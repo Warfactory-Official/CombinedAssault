@@ -17,10 +17,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.reflect.Field;
 import java.util.UUID;
 import org.joml.Vector3f;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.norwood.ahf.geometry.Obb;
+import com.wf.combinedassault.pack.serialize.GsonUtil;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.part.data.PartUnitData;
+import com.wf.combinedassault.vehicle.part.data.PartUnitPojo;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -103,6 +108,77 @@ public class SeatPoseGameTest {
             return "hull pitch 20 moved the head " + level + " -> " + tilted + "; expected " + expected + " along z";
         }
         return null;
+    }
+
+    /**
+     * Riverine {@code crew_1} re-declared {@code prone} (no shipped prone seat): rider gets the prone set; rig lies flat
+     * (head and feet within 0.3 m height), head ahead of the feet, head centre within 0.2 m of the standing one
+     * ({@code (0, 1.75, 0)}: seat eye = feet + 1.62 unchanged).
+     */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aProneRiderLiesFlat(GameTestHelper helper) throws ReflectiveOperationException {
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        AbstractVehicle boat = CommonAssetsManager.vehicleDataManager().getVehicleData(BOAT).orElseThrow()
+                .construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
+        boat.setDisplayId(BOAT);
+        helper.getLevel().addFreshEntity(boat);
+        AbstractVehicle.Seat seat = boat.seats.stream().filter(s -> s.partUnit.getId().equals("crew_1")).findFirst()
+                .orElseThrow();
+        Field data = PartUnit.class.getDeclaredField("data");
+        data.setAccessible(true);
+        data.set(seat.partUnit, new PartUnitData(GsonUtil.GSON.fromJson("{\"id\":\"crew_1\",\"pose\":\"prone\"}",
+                PartUnitPojo.class)));
+        Player rider = new Player(helper.getLevel(), at, 0, new GameProfile(UUID.randomUUID(), "prone_rider")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
+        rider.moveTo(boat.position());
+        try {
+            if (!rider.startRiding(boat, true) || !boat.changeSeat(rider, seat.seatIndex)) {
+                helper.fail("the test player could not take crew_1");
+                return;
+            }
+            if (!SeatPoses.set("prone").equals(SeatPoses.of(rider))) {
+                helper.fail("crew_1 pose set " + SeatPoses.of(rider) + ", expected prone");
+                return;
+            }
+            HumanoidRig.LocalRig rig = HumanoidRig.computeServer(rider);
+            double low = 9, back = 9, front = -9;
+            StringBuilder parts = new StringBuilder();
+            for (HumanoidRig.LocalRig.Slot slot : HumanoidRig.LocalRig.SLOTS) {
+                Obb o = slot.get(rig);
+                for (int k = 0; k < 8; k++) {
+                    Vec3 c = o.center().add(o.axisX().scale((k & 1) == 0 ? -o.half().x : o.half().x))
+                            .add(o.axisY().scale((k & 2) == 0 ? -o.half().y : o.half().y))
+                            .add(o.axisZ().scale((k & 4) == 0 ? -o.half().z : o.half().z));
+                    low = Math.min(low, c.y);
+                    back = Math.min(back, c.z);
+                    front = Math.max(front, c.z);
+                }
+                Vec3 c = o.center();
+                double bottom = c.y - Math.abs(o.axisX().y) * o.half().x - Math.abs(o.axisY().y) * o.half().y
+                        - Math.abs(o.axisZ().y) * o.half().z;
+                parts.append(slot).append(String.format(" (%.2f %.2f %.2f) low %.2f; ", c.x, c.y, c.z, bottom));
+            }
+            Vec3 head = rig.head.center();
+            Vec3 feet = rig.rightShin.center().add(rig.leftShin.center()).scale(0.5);
+            String msg = String.format("eye-low %.3f eye-back %.3f front-eye %.3f head %s feet %s | %s",
+                    1.62 - low, -back, front, head, feet, parts);
+            CombinedAssault.LOGGER.info("prone rig: {}", msg);
+            helper.assertTrue(Math.abs(head.y - feet.y) < 0.3 && head.z - feet.z > 1.0
+                    && head.distanceTo(new Vec3(0, 1.75, 0)) < 0.2, msg);
+        } finally {
+            rider.stopRiding();
+            boat.discard();
+        }
+        helper.succeed();
     }
 
     /**

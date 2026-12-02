@@ -1,0 +1,9 @@
+{
+  "model": "combinedassault:models/weapon/m134/m134.glb",
+  "item": "ma_crew:m134",
+  "replaces": "combinedassault:m134",
+  "weapons": ["combinedassault:m134"],
+  "fits": ["door"],
+  "install_ticks": 120,
+  "station": {"optical_sight_type": "operator", "zoom_max": 2}
+}

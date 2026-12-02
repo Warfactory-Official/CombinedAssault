@@ -1,0 +1,27 @@
+{
+  "type": "combinedassault:vehicle_printing",
+  "materials": [
+    {
+      "count": 8,
+      "ingredient": {
+        "tag": "c:ingots/iron"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    }
+  ],
+  "result": {
+    "id": "combinedassault:vehicle_spawn_item",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "CombinedAssaultId": "combinedassault:at_tripod_sit"
+      }
+    }
+  },
+  "printingTime": 120
+}

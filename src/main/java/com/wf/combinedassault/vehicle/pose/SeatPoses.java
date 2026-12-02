@@ -38,7 +38,7 @@ public final class SeatPoses {
     private static final Map<String, ResourceLocation> SETS = new LinkedHashMap<>();
 
     static {
-        for (String name : new String[]{"sit", "drive", "pilot", "stand", "kneel", "recline"}) {
+        for (String name : new String[]{"sit", "drive", "pilot", "stand", "kneel", "recline", "prone"}) {
             SETS.put(name, CombinedAssault.modLocation("seat_" + name));
         }
     }

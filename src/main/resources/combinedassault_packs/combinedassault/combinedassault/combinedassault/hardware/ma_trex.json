@@ -1,0 +1,8 @@
+{
+  "model": "combinedassault:models/weapon/ma/ma_trex.glb",
+  "item": "ma_snipers:trex",
+  "weapons": ["combinedassault:ma_trex"],
+  "fits": ["at_tripod"],
+  "install_ticks": 160,
+  "station": {"optical_sight_type": "operator", "zoom_max": 2}
+}

@@ -99,7 +99,10 @@ public final class SeatPoseAnim {
         return AbstractFadeModifier.standardFadeIn(FADE_TICKS, Ease.INOUTSINE);
     }
 
-    /** Rig's rotation layer ({@link GunPoses#adjust}): head + arms + pitch, body none while riding. */
+    /**
+     * Rig's rotation layer ({@link GunPoses#adjust}): head + arms pitch. Body passes through: zeroed => clip body
+     * pitch (recline, prone) lost, render != rig.
+     */
     static final class RotationLayer implements IAnimation {
         private final AbstractClientPlayer player;
         /** {@link PoseClip#CHANNELS} of one bone: {@link GunPoses#adjust} reads and writes the rotation at 3..5. */
@@ -127,7 +130,6 @@ public final class SeatPoseAnim {
             }
             int bone = PoseClip.bone(part);
             switch (bone) {
-                case PoseClip.BODY -> Arrays.fill(r, 0);
                 case PoseClip.HEAD, PoseClip.RIGHT_ARM, PoseClip.LEFT_ARM -> {
                     Arrays.fill(r, 0);
                     r[3] = value.getX();

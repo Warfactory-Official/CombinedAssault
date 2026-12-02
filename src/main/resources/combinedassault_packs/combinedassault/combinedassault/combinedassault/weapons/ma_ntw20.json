@@ -1,0 +1,12 @@
+{
+    "type": "combinedassault:cannon",
+    "name": "Denel NTW-20",
+    "shoot_interval": 3000,
+    "max_capacity": 3,
+    "reload": {"time": 65, "ammo": "wflib:cartridge_20x82"},
+    "barrel": {"perShot": 9.15, "tau": 261},
+    "sounds": {
+        "fire": {"event": "ma_stalker:fire/amr", "range": 96},
+        "reload": {"event": "combinedassault:gun_reload", "range": 24}
+    }
+}

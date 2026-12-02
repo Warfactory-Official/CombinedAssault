@@ -1,0 +1,12 @@
+{
+    "type": "combinedassault:cannon",
+    "name": "Snipex Alligator",
+    "shoot_interval": 3000,
+    "max_capacity": 5,
+    "reload": {"time": 65, "ammo": "wflib:cartridge_14_5x114"},
+    "barrel": {"perShot": 8.97, "tau": 243},
+    "sounds": {
+        "fire": {"event": "ma_motions_awp:ai_awp/awp_shoot", "range": 96},
+        "reload": {"event": "combinedassault:gun_reload", "range": 24}
+    }
+}

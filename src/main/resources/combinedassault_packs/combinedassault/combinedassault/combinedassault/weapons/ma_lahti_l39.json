@@ -1,0 +1,12 @@
+{
+    "type": "combinedassault:cannon",
+    "name": "Lahti L-39",
+    "shoot_interval": 2000,
+    "max_capacity": 10,
+    "reload": {"time": 102, "ammo": "wflib:cartridge_20x138b"},
+    "barrel": {"perShot": 12.45, "tau": 305},
+    "sounds": {
+        "fire": {"event": "ma_motions_lmg:rpk/rpk_shoot", "range": 96},
+        "reload": {"event": "combinedassault:gun_reload", "range": 24}
+    }
+}

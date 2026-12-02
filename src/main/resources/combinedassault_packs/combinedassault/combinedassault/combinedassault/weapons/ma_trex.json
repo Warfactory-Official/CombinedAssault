@@ -1,0 +1,12 @@
+{
+    "type": "combinedassault:cannon",
+    "name": "Snipex T-Rex",
+    "shoot_interval": 3000,
+    "max_capacity": 1,
+    "reload": {"time": 41, "ammo": "wflib:cartridge_14_5x114"},
+    "barrel": {"perShot": 9.35, "tau": 237},
+    "sounds": {
+        "fire": {"event": "ma_stalker:fire/_rifle", "range": 96},
+        "reload": {"event": "combinedassault:gun_reload", "range": 24}
+    }
+}

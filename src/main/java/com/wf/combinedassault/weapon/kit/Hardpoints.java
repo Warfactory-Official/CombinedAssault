@@ -6,6 +6,8 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.wflib.carry.api.Carry;
+import com.wf.wflib.carry.api.Shoulder;
 import com.wf.wflib.probe.api.ProbeActions;
 import com.wf.wflib.probe.api.ProbeInventory;
 import net.minecraft.ChatFormatting;
@@ -109,7 +111,8 @@ public final class Hardpoints {
             return busy;
         }
         HardwareKit wanted = unit.hardpoint().kits().get(kit);
-        if (!player.getAbilities().instabuild && ProbeInventory.count(player, wanted::matches) < 1) {
+        if (!player.getAbilities().instabuild && !wanted.matches(Carry.carried(player))
+                && ProbeInventory.count(player, wanted::matches) < 1) {
             return Component.translatable(KEY + "need", wanted.name());
         }
         return null;
@@ -168,11 +171,15 @@ public final class Hardpoints {
         return stack -> found != null && found.matches(stack);
     }
 
-    /** Server, refusal checked: item taken (survival; kept on the part), kit fitted, its first weapon selected. */
+    /** Server, refusal checked: item taken (survival; carried first, kept on the part), kit fitted, first weapon selected. */
     public static void fit(ServerPlayer player, WeaponUnit unit, int kit) {
         HardwareKit fitted = unit.hardpoint().kits().get(kit);
         ItemStack carried = fitted.stack();
-        if (!player.getAbilities().instabuild) {
+        Shoulder.stash(player);
+        if (!player.getAbilities().instabuild && fitted.matches(Carry.carried(player))) {
+            carried = Carry.carried(player).copy();
+            Carry.set(player, ItemStack.EMPTY);
+        } else if (!player.getAbilities().instabuild) {
             carried = ProbeInventory.find(player, fitted::matches).split(1);
             player.getInventory().setChanged();
         }
@@ -181,7 +188,7 @@ public final class Hardpoints {
         sound(player, unit);
     }
 
-    /** Server, refusal checked: kit item (the stack fitted, else a fresh one) back to {@code player} (survival). */
+    /** Server, refusal checked: kit item (the stack fitted, else a fresh one) back to {@code player} (survival); wflib carry-only => carried. */
     public static void takeOff(ServerPlayer player, WeaponUnit unit) {
         ItemStack item = unit.kitStack();
         unit.fitKit(-1);
