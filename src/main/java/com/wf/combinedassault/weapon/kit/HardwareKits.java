@@ -33,6 +33,8 @@ public final class HardwareKits {
     private static volatile Map<ResourceLocation, ResourceLocation> aliases = Map.of();
     /** Kits whose {@code item} no loaded mod registers. */
     private static volatile Set<ResourceLocation> absent = Set.of();
+    /** {@code fits} of the {@link #absent} kits. */
+    private static volatile Set<String> absentFits = Set.of();
 
     private HardwareKits() {
     }
@@ -40,11 +42,13 @@ public final class HardwareKits {
     public static void load(Map<ResourceLocation, JsonObject> defs, List<String> problems) {
         Map<ResourceLocation, HardwareKit> out = new LinkedHashMap<>();
         Set<ResourceLocation> missing = new HashSet<>();
+        Set<String> missingFits = new HashSet<>();
         defs.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> {
             try {
                 HardwareKit kit = HardwareKit.parse(e.getKey(), e.getValue());
                 if (kit == null) {
                     missing.add(e.getKey());
+                    GsonHelper.getAsJsonArray(e.getValue(), "fits").forEach(f -> missingFits.add(f.getAsString()));
                 } else {
                     out.put(e.getKey(), kit);
                 }
@@ -64,6 +68,14 @@ public final class HardwareKits {
         kits = Map.copyOf(out);
         aliases = Map.copyOf(alias);
         absent = Set.copyOf(missing);
+        absentFits = Set.copyOf(missingFits);
+    }
+
+    /** Hardpoint whose every fitting kit is absent: the vehicle is skipped, not a content error. */
+    public static final class AbsentKitsException extends IllegalArgumentException {
+        AbsentKitsException(Set<String> accepts) {
+            super("only absent kits fit " + accepts);
+        }
     }
 
     /** {@code id}, or the kit replacing it. */
@@ -105,6 +117,8 @@ public final class HardwareKits {
                 String id = GsonHelper.getAsString(part, "id", "?");
                 try {
                     expandPart(part);
+                } catch (AbsentKitsException e) {
+                    throw e;
                 } catch (RuntimeException e) {
                     throw new IllegalArgumentException("part " + id + " hardpoint: " + e.getMessage(), e);
                 }
@@ -190,6 +204,9 @@ public final class HardwareKits {
             }
             List<HardwareKit> kits = accepting(accepts);
             if (kits.isEmpty()) {
+                if (accepts.stream().anyMatch(absentFits::contains)) {
+                    throw new AbsentKitsException(accepts);
+                }
                 throw new IllegalArgumentException("no kit fits " + accepts);
             }
             List<ResourceLocation> ids = new ArrayList<>(kits.stream().map(HardwareKit::id).toList());

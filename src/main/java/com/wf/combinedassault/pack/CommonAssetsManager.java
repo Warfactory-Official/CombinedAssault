@@ -61,6 +61,9 @@ public final class CommonAssetsManager {
             try {
                 HardwareKits.expand(e.getValue());
                 return false;
+            } catch (HardwareKits.AbsentKitsException ex) {
+                CombinedAssault.LOGGER.info("vehicle {} skipped: {}", e.getKey(), ex.getMessage());
+                return true;
             } catch (RuntimeException ex) {
                 problems.add("vehicle " + e.getKey() + ": " + ex.getMessage());
                 return true;
