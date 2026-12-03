@@ -36,6 +36,13 @@ BEDDED = {("blast_door", "door_rails"), ("danger_sign", "door_rails"), ("batteri
 # rods whose free end is the point: grips and knobs
 FREE_ENDS = {"steering"}
 PIVOT = np.array((0.0, 1.7941, 1.5554))
+# gun pitch (degrees, as pitched() takes them), height under which turret-borne parts can meet hull-borne ones, and
+# whether the hull's own walls and floors count in that sweep
+PITCH = (-13, 5)
+TURRET_LOW = 1.49
+SWEEP_SHELLS = False
+# (x, z) of the axis the turret turns about
+TURRET_AXIS = (0.0, 0.0)
 
 
 def load(work):
@@ -214,7 +221,8 @@ def crew(tris, comp, parts, bodies, shrink=0.025):
 def turned(t, yaw):
     c, s = math.cos(yaw), math.sin(yaw)
     r = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-    return t @ r.T
+    axis = np.array((TURRET_AXIS[0], 0.0, TURRET_AXIS[1]))
+    return (t - axis) @ r.T + axis
 
 
 def pitched(t, deg):
@@ -297,8 +305,9 @@ def screen_view(tris, comp, parts, doc, blob, worlds):
 def sweeps(tris, comp, parts):
     frame = np.array([FRAMES[parts[c]["node"]] for c in comp])
     name = [parts[c]["asm"] for c in comp]
-    hull = [i for i in range(len(tris)) if frame[i] == "hull" and not name[i].startswith("shell")]
-    low = [i for i in range(len(tris)) if frame[i] == "turret" and tris[i][:, 1].min() < 1.49 and name[i] != "shell_liner"]
+    hull = [i for i in range(len(tris)) if frame[i] == "hull" and (SWEEP_SHELLS or not name[i].startswith("shell"))
+            and name[i] != "shell_liner"]
+    low = [i for i in range(len(tris)) if frame[i] == "turret" and tris[i][:, 1].min() < TURRET_LOW and name[i] != "shell_liner"]
     htree = tree_of([tris[i] for i in hull])
     yawed = {}
     for deg in range(0, 360, 5):
@@ -308,7 +317,7 @@ def sweeps(tris, comp, parts):
     rest = [i for i in range(len(tris)) if frame[i] == "turret" and name[i] not in ("shell_liner", "mantlet")]
     rtree = tree_of([tris[i] for i in rest])
     pitch = {}
-    for deg in range(-13, 6):
+    for deg in range(PITCH[0], PITCH[1] + 1):
         for a, b in tree_of(pitched(tris[gun], deg)).overlap(rtree):
             pitch.setdefault((name[gun[a]], name[rest[b]]), set()).add(deg)
     return yawed, pitch
@@ -329,7 +338,7 @@ def main(work):
     bodies = rigs(work)
     report["crew"] = sorted([list(k) + [v] for k, v in crew(tris, comp, parts, bodies).items()])
     worst = {}
-    for deg in range(-13, 6, 3):
+    for deg in range(PITCH[0], PITCH[1] + 1, 3):
         moved = tris.copy()
         gun = np.array([FRAMES[parts[c]["node"]] == "breech" for c in comp])
         moved[gun] = pitched(tris[gun], deg)
