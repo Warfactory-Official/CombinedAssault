@@ -271,11 +271,12 @@
             },
             "hardpoint": {
                 "node": "roof_mount_pitch",
-                "accepts": ["pintle"],
+                "accepts": ["pintle", "tow"],
                 "overrides": {
                     "combinedassault:m2": {"vehicle_name": "entity.combinedassault.humvee_m2"},
                     "combinedassault:kord": {"vehicle_name": "entity.combinedassault.humvee_kord"},
-                    "combinedassault:mk19": {"vehicle_name": "entity.combinedassault.humvee_mk19"}
+                    "combinedassault:mk19": {"vehicle_name": "entity.combinedassault.humvee_mk19"},
+                    "combinedassault:tow": {"vehicle_name": "entity.combinedassault.humvee_tow"}
                 }
             },
             "mounts": [

@@ -1,0 +1,9 @@
+{
+  "model": "combinedassault:models/weapon/tow/tow.glb",
+  "weapons": ["combinedassault:tow"],
+  "fits": ["tow"],
+  "install_ticks": 200,
+  "station": {"optical_sight_type": "optical_scope", "crosshair_style": "cross", "zoom_max": 12,
+    "fire_control_sensor_type": "eo", "optic": {"zoom": [4, 12], "objective": 0.65},
+    "rot_info": {"x_rot_min": -20, "x_rot_max": 10, "x_rot_speed": 2, "y_rot_speed": 3}}
+}

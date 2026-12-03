@@ -9,13 +9,18 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.weapon.VehicleLoadedWeapon;
+import com.wf.combinedassault.weapon.VehicleMissile;
 import com.wf.combinedassault.weapon.kit.Hardpoints;
 import com.wf.combinedassault.weapon.kit.HardwareItem;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
+import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.Rounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -52,6 +57,11 @@ public class HumveeMountGameTest {
     private static final ResourceLocation M2 = CombinedAssault.modLocation("gun_12.7mm");
     private static final ResourceLocation KORD = CombinedAssault.modLocation("kord");
     private static final ResourceLocation B32 = ResourceLocation.fromNamespaceAndPath("wflib", "12.7x108/ball");
+    private static final String TOW_HUMVEE = "tow";
+    private static final ResourceLocation TOW = CombinedAssault.modLocation("tow");
+    private static final ResourceLocation TOW_ROUND = CombinedAssault.modLocation("missile_tow");
+    /** tow.glb socket_bolt_0 tip: tube axis 0.17 to starboard of the ring's pivot. */
+    private static final Vec3 TOW_MUZZLE = new Vec3(-0.17, 2.6917, 1.6421);
     /** Vehicle frame: {mk19,m2}.glb socket_bolt_0 tip on the roof mount. */
     private static final Vec3 MK19_MUZZLE = new Vec3(0, 2.4552, 1.31462);
     private static final Vec3 M2_MUZZLE = new Vec3(0, 2.3904, 1.84415);
@@ -64,7 +74,7 @@ public class HumveeMountGameTest {
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void eachGunMountPutsTheMuzzleAtItsBarrelTip(GameTestHelper helper) {
         for (var c : List.of(new Object[]{MK19_HUMVEE, MK19_MUZZLE}, new Object[]{M2_HUMVEE, M2_MUZZLE},
-                new Object[]{KORD_HUMVEE, KORD_MUZZLE})) {
+                new Object[]{KORD_HUMVEE, KORD_MUZZLE}, new Object[]{TOW_HUMVEE, TOW_MUZZLE})) {
             WeaponUnit unit = roofMount(helper, (String) c[0]);
             if (unit == null) {
                 return;
@@ -81,7 +91,8 @@ public class HumveeMountGameTest {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void theMuzzleTraversesWithTheRing(GameTestHelper helper) {
-        for (var c : List.of(new Object[]{MK19_HUMVEE, MK19_MUZZLE}, new Object[]{M2_HUMVEE, M2_MUZZLE})) {
+        for (var c : List.of(new Object[]{MK19_HUMVEE, MK19_MUZZLE}, new Object[]{M2_HUMVEE, M2_MUZZLE},
+                new Object[]{TOW_HUMVEE, TOW_MUZZLE})) {
             WeaponUnit unit = roofMount(helper, (String) c[0]);
             if (unit == null) {
                 return;
@@ -193,6 +204,40 @@ public class HumveeMountGameTest {
             helper.fail("round flies preset " + preset.id() + " != " + B32);
             return;
         }
+        helper.succeed();
+    }
+
+    /** EO station: a sighted point is enough, no lock; the round is a WFLib missile off the tube mouth. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void theTowSendsItsMissileFromTheTubeMouth(GameTestHelper helper) {
+        WeaponUnit unit = roofMount(helper, TOW_HUMVEE);
+        if (unit == null) {
+            return;
+        }
+        AbstractVehicle vehicle = unit.getVehicle();
+        AbstractVehicleWeapon<?> weapon = unit.getCurrentWeapon().orElse(null);
+        ItemStack round = new ItemStack(BuiltInRegistries.ITEM.get(TOW_ROUND));
+        if (!(weapon instanceof VehicleMissile tow) || !TOW.equals(unit.currentWeaponId())
+                || !tow.isAmmoForWeapon(round)
+                || unit.getFireControlSensorType() != WeaponUnitData.FireControlSensorType.EO) {
+            vehicle.discard();
+            helper.fail("roof mount weapon " + weapon + " is not the EO-sighted TOW taking " + TOW_ROUND);
+            return;
+        }
+        tow.setRemainAmmo(1);
+        tow.setLoadedRound(round);
+        AimContext aim = unit.aimContext();
+        Vec3 muzzle = aim.from;
+        aim.position = muzzle.add(0, 0, 200);
+        boolean shot = tow.shoot(new ArrayList<>(List.of(aim)), null);
+        List<MissileEntity> missiles = helper.getLevel().getEntitiesOfClass(MissileEntity.class,
+                new AABB(muzzle, muzzle).inflate(2));
+        double off = missiles.isEmpty() ? Double.NaN : missiles.get(0).position().distanceTo(muzzle);
+        int flown = missiles.size();
+        missiles.forEach(MissileEntity::discard);
+        vehicle.discard();
+        helper.assertTrue(shot && flown == 1 && off < EPS, "shot " + shot + ", " + flown + " missiles, " + off
+                + " off the muzzle");
         helper.succeed();
     }
 

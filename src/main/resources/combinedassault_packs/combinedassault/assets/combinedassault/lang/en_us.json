@@ -90,6 +90,7 @@
   "entity.combinedassault.humvee_mk19": "M1151 Humvee (Mk 19)",
   "entity.combinedassault.humvee_m2": "M1151 Humvee (M2)",
   "entity.combinedassault.humvee_kord": "M1151 Humvee (Kord)",
+  "entity.combinedassault.humvee_tow": "M1151 Humvee (TOW)",
   "vehicle.weapon.mk19": "Mk 19 40mm",
   "part.combinedassault.roof_mount": "Roof mount",
   "part.combinedassault.gun_bow_port": "Bow gun (port)",

@@ -65,6 +65,7 @@
   "entity.combinedassault.humvee_mk19": "M1151 悍马 (Mk 19)",
   "entity.combinedassault.humvee_m2": "M1151 悍马 (M2)",
   "entity.combinedassault.humvee_kord": "M1151 悍马 (Kord)",
+  "entity.combinedassault.humvee_tow": "M1151 悍马 (陶式)",
   "vehicle.weapon.mk19": "Mk 19 40毫米",
   "part.combinedassault.roof_mount": "车顶武器站",
   "part.combinedassault.gun_bow_port": "左舷艏炮位",
