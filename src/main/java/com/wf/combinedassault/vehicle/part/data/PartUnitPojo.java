@@ -76,6 +76,10 @@ public class PartUnitPojo {
     @SerializedName("periscope_depth")
     public Float periscopeDepth = null;
 
+    /** Ship seat inside a watertight hull: its rider breathes there, and sees no underwater effects from the seat's own view. */
+    @SerializedName("enclosed")
+    public boolean enclosed = false;
+
     /** Seat: weapon part whose sight this seat may look through and slew (spotter / WSO); fires nothing. */
     @SerializedName("sensor")
     public String sensor = null;

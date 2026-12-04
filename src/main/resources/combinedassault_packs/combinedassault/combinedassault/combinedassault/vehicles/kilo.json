@@ -144,12 +144,13 @@
             "is_seat": true,
             "operator_on_weapon_unit": false,
             "fire_control_sensor_type": "eo",
-            "optical_sight_type": "operator",
+            "optical_sight_type": "crt",
             "crosshair_style": "cross",
             "zoom_max": 8,
             "periscope_yaw": 180,
             "periscope_zoom": [1, 3],
             "periscope_depth": 6,
+            "enclosed": true,
             "rot_info": {
                 "x_rot_speed": 0,
                 "y_rot_speed": 0,
@@ -195,6 +196,7 @@
             "name": "planesman",
             "type": "combinedassault:generic",
             "is_seat": true,
+            "enclosed": true,
             "periscope_yaw": 180,
             "periscope_zoom": [1, 4, 8],
             "periscope_depth": 12
@@ -228,6 +230,35 @@
             "max_scan_distance": 256,
             "anti_ground": true,
             "recon_role": "NODE"
+        },
+        {
+            "id": "sonar",
+            "name": "part.combinedassault.kilo.sonar",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "enclosed": true
+        },
+        {
+            "id": "torpedo",
+            "name": "part.combinedassault.kilo.torpedo",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "enclosed": true
+        },
+        {
+            "id": "crew",
+            "name": "part.combinedassault.kilo.crew",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "enclosed": true
+        },
+        {
+            "id": "bridge",
+            "name": "part.combinedassault.kilo.bridge",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": ["driver"],
+            "protect_passenger": false
         }
     ],
     "model": "combinedassault:models/ships/kilo/kilo.glb",

@@ -13,6 +13,7 @@ import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.vehicle.VehicleConfig;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import net.minecraft.nbt.CompoundTag;
@@ -174,8 +175,24 @@ public class ShipVehicle extends AbstractVehicle
         long start = server ? System.nanoTime() : 0;
         super.tick();
         if (server) {
+            airEnclosedSeats();
             lastTickNanos = System.nanoTime() - start;
             tickCostNanos += (lastTickNanos - tickCostNanos) * COST_SMOOTHING;
+        }
+    }
+
+    /**
+     * A seat inside the pressure hull sits under the waterline even surfaced. Here and not in {@link #tickMove}: a resting
+     * hull runs that only on its heartbeat.
+     */
+    private void airEnclosedSeats() {
+        for (Entity passenger : getPassengers()) {
+            if (passenger instanceof LivingEntity rider) {
+                PartUnit<?> seat = getOwnOperatorUnit(rider);
+                if (seat != null && seat.getData().isEnclosed()) {
+                    rider.setAirSupply(rider.getMaxAirSupply());
+                }
+            }
         }
     }
 

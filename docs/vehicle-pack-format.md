@@ -621,6 +621,7 @@ that type adds — there is no nested `data` object.
 | `periscope_yaw` | float | `45` | seat: periscope / binocular look limit, ± deg about the hull (`180` = all round) |
 | `periscope_zoom` | float[] | `[1]` | seat: magnification steps (`switch_scope` cycles). `length > 1` without a `sight` socket => binoculars: same toggle, eye = seat `view` |
 | `periscope_depth` | float | none | seat, ship: deepest `depth` (blocks) the periscope works; deeper => toggle falls back to the seat view. Any OPTICS cell `failed` on the vehicle => same |
+| `enclosed` | bool | `false` | ship seat inside a watertight hull (eye under the waterline, `kilo`): rider's air refilled surfaced as well as submerged; client, own seat view (not periscope / scope / third person): no water overlay, water fog or underwater FOV, hull drawn with block light >= 11. Water surfaces are not masked: keep the room's ceiling under `waterline` |
 | `view_hide` | string[] | `[]` | seat: base-model nodes (subtree) hidden while its rider is in first person. Each drawn subtree wholly within 1.5 m of one of the seat's `seat` / `view` / `sight` sockets, else load error. Last rung after an eye move (`/combinedassault camaudit`, `SightlineGameTest`) |
 | `crew_roles` | enum[] | derived | `driver`, `gunner`, `commander`, `loader`; gate stations under server config `crew.required`; driver seat always. Absent => seat 0 `driver` (+ `gunner` if a weapon station), other weapon seat `gunner`, else `commander`. Driver = first occupied `driver` seat (`crew.required` off: none occupied => seat 0 drives too); boarding takes an empty `driver` seat first; free seat probe node boards that seat |
 | `display_id` | id | — | |
@@ -1460,6 +1461,9 @@ The shipped hulls are `riverine` (patrol boat, 3 gun stations), `nimitz` (carrie
 points, a flight deck), `kilo` (submarine, six tubes), `meko_a200` (frigate, 127 mm), `visby` (corvette, 57 mm gun),
 `osa` (missile boat, 2 twin guns + 4 launcher housings) and `narcosub` (semi-submersible, unarmed).
 Speed: 1 kn = 0.0257 b/t (kilo 0.31 = 12 kn, nimitz 0.77 = 30 kn).
+`kilo` seats: `helm` (driver, weapon `crt`: own view = central post, scope = lens on the large sensor mast), `planesman`
+(periscope), `sonar`, `torpedo`, `crew` (mess table), all `enclosed`; `bridge` = open sail-top driver seat. Rooms
+`interior_control` / `interior_torpedo` / `interior_quarters` (`tools/internal/interior_kilo.py`).
 
 ---
 

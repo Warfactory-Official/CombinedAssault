@@ -1,5 +1,6 @@
 package com.wf.combinedassault.naval.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.HullComponents;
@@ -8,10 +9,12 @@ import com.wf.combinedassault.naval.ShipVehicle;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Kilo hit-node pools (own batch per test: a 72 m hull spans neighbouring arenas): counts, sink threshold, mobility averaging. Stock basin; no buoyancy asserted. */
 @PrefixGameTestTemplate(false)
@@ -95,6 +99,75 @@ public class KiloSystemsGameTest {
         }
         discard(ship);
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "kilo3", template = POOL, timeoutTicks = 100)
+    public static void kiloCrewBreathesInsideTheHullAndNotOnTheBridge(GameTestHelper helper) {
+        ShipVehicle ship = spawn(helper);
+        if (ship == null) {
+            return;
+        }
+        for (String id : new String[]{"helm", "planesman", "sonar", "torpedo", "crew", "bridge"}) {
+            PartUnit<?> seat = ship.getPartUnit(id).orElse(null);
+            if (seat == null || seat.getData().isEnclosed() == id.equals("bridge")) {
+                helper.fail(id + ": " + (seat == null ? "no such seat" : "wrong side of the pressure hull"));
+                return;
+            }
+        }
+        float facing = ship.getPartUnit("sonar").orElseThrow().getData().getSeatRot();
+        if (Math.abs(facing + 90) > 0.5f) {
+            helper.fail("sonar seat turned " + facing + ", expected -90 (port)");
+            return;
+        }
+        Player[] riders = new Player[2];
+        // a vehicle puts off anyone already aboard at its first tick: board after it
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            riders[0] = board(helper, ship, "sonar");
+            riders[1] = board(helper, ship, "bridge");
+            if (riders[0] != null && riders[1] != null) {
+                riders[0].setAirSupply(50);
+                riders[1].setAirSupply(50);
+            }
+        }).thenIdle(3).thenExecute(() -> {
+            boolean seated = ship.getOwnOperatorUnit(riders[0]) != null && ship.getOwnOperatorUnit(riders[1]) != null;
+            int sealed = riders[0].getAirSupply();
+            int open = riders[1].getAirSupply();
+            riders[0].stopRiding();
+            riders[1].stopRiding();
+            discard(ship);
+            if (!seated) {
+                helper.fail("a rider lost its seat");
+            } else if (sealed != riders[0].getMaxAirSupply()) {
+                helper.fail("sonar rider air " + sealed + " in a surfaced hull");
+            } else if (open >= riders[1].getMaxAirSupply()) {
+                // in the open a rider only gets its breath back at the vanilla rate
+                helper.fail("bridge rider air " + open + ": refilled outside the hull (hull submerged?)");
+            }
+        }).thenSucceed();
+    }
+
+    /** A rider the vehicle sees but the level does not tick: only the vehicle changes its air. */
+    @Nullable
+    private static Player board(GameTestHelper helper, ShipVehicle ship, String id) {
+        // FakePlayer#startRiding always refuses.
+        Player rider = new Player(helper.getLevel(), ship.blockPosition(), 0, new GameProfile(UUID.randomUUID(), "kilo_" + id)) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
+        rider.moveTo(ship.position());
+        int seat = ship.seats.stream().filter(s -> s.partUnit.getId().equals(id)).findFirst().orElseThrow().seatIndex;
+        if (!ship.board(rider, seat)) {
+            helper.fail("could not board the " + id + " seat");
+            return null;
+        }
+        return rider;
     }
 
     private static void expect(GameTestHelper helper, HullComponents pools, ComponentKind kind, int count) {

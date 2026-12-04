@@ -1,6 +1,7 @@
 package com.wf.combinedassault.render.gem;
 
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
+import com.wf.combinedassault.naval.client.EnclosedSeatView;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.vehicle.VehicleContent;
@@ -279,7 +280,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         int blockCentre = LightTexture.block(packed);
         int skyCentre = LightTexture.sky(packed);
         packed = LightTexture.pack(
-                VehicleRender.probeMax(entity, LightLayer.BLOCK, blockCentre),
+                Math.max(EnclosedSeatView.cabinLight(entity), VehicleRender.probeMax(entity, LightLayer.BLOCK, blockCentre)),
                 VehicleRender.probeMax(entity, LightLayer.SKY, skyCentre));
         if (!entity.isDestroyed()) {
             return packed;

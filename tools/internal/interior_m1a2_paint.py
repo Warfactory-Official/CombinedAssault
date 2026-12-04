@@ -579,7 +579,7 @@ def paint_atlas(work, fontfile):
         if isl["turned"]:
             img = img.transpose(Image.ROTATE_270)
         atlas.paste(img, (isl["rect"][0], isl["rect"][1]))
-    with open(os.path.join(work, "lint.txt"), "w") as f:
+    with open(os.path.join(work, "lint.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(sorted(set(lint))) + "\n")
     print("stencil warnings:", len(set(lint)))
     arr = np.asarray(atlas, np.float32)

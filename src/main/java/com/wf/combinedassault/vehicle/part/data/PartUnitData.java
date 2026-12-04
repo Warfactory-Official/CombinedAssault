@@ -36,6 +36,7 @@ public class PartUnitData {
     protected float[] periscopeZoom;
     @Nullable
     protected Float periscopeDepth;
+    protected boolean enclosed;
     protected String sensor;
     protected List<CrewRole> crewRoles;
     protected String needsOn;
@@ -86,6 +87,7 @@ public class PartUnitData {
         this.periscopeYaw = pojo.periscopeYaw;
         this.periscopeZoom = pojo.periscopeZoom.clone();
         this.periscopeDepth = pojo.periscopeDepth;
+        this.enclosed = pojo.enclosed;
         this.crewRoles = pojo.crewRoles;
         this.needsOn = pojo.needsOn;
         this.hatch = pojo.hatch;
@@ -271,6 +273,11 @@ public class PartUnitData {
     @Nullable
     public Float getPeriscopeDepth() {
         return periscopeDepth;
+    }
+
+    /** Seat inside a watertight hull. */
+    public boolean isEnclosed() {
+        return enclosed;
     }
 
     public Vec3 getPivotOffset() {
