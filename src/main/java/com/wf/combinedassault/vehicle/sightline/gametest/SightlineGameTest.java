@@ -103,7 +103,6 @@ public class SightlineGameTest {
             Map.entry("combinedassault:osa gun_aft view", new Known(0, 1.000f)),
             Map.entry("combinedassault:osa gun_aft sight", new Known(38, 0.068f)),
             Map.entry("combinedassault:oto127 gun sight", new Known(2, 0.039f)),
-            Map.entry("combinedassault:riverine helm view", new Known(0, 0.644f)),
             Map.entry("combinedassault:riverine gun_bow_port view", new Known(0, 0.402f)),
             Map.entry("combinedassault:riverine gun_bow_port sight", new Known(205, 0.316f)),
             Map.entry("combinedassault:riverine gun_bow_starboard view", new Known(0, 0.417f)),
