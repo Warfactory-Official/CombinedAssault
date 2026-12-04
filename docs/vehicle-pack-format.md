@@ -610,7 +610,7 @@ that type adds — there is no nested `data` object.
 | `detachable` | bool | `true` | may be blown off as its own entity; `suspension` at 0 health on a live vehicle pops off, repair refits |
 | `is_seat` | bool | `true` | **defaults to true** — a part that is not a seat must say so |
 | `dismount_offset` | Vec3 | none | |
-| `pose` | string | driver seat: `drive` (`pilot` on aircraft); else `sit` | rider pose: `sit` / `drive` / `pilot` / `stand` / `kneel` / `recline` (tank driver, ~70 deg back, fits 0.9 m hull height; `assets/combinedassault/player_animator/seat_*.json`, AHF pose set: drawn = hit rig); unknown => load error |
+| `pose` | string | driver seat: `drive` (`pilot` on aircraft); else `sit` | rider pose: `sit` / `drive` / `pilot` / `stand` / `kneel` / `recline` (tank driver, ~70 deg back, fits 0.9 m hull height; `assets/combinedassault/animations/seat_*.glb`, AHF pose set: drawn = hit rig); unknown => load error |
 | `protect_passenger` | bool | vehicle `protect_passenger` | seat override; `false` on exposed stations (shipped `stand` seats) => AHF rig hits land |
 | `passenger_can_use_item` | bool | `false` | |
 | `sensor` | string | none | seat: weapon part id whose sight it looks through and slews (SCOPE; WSO); fires nothing; reticle = boresight. Spotter seated => owner's SCOPE view-only, other views stop aiming it. `crew.required` => only this seat aims the station (empty => holds); station seat fires (SPG-9: `sight` aims, `gun` fires + loads) |

@@ -4,7 +4,7 @@
     "shoot_interval": 86,
     "max_capacity": 100,
     "reload": {"time": 168, "ammo": "wflib:cartridge_7_62x54r"},
-    "barrel": {"perShot": 1.76, "tau": 190, "type": "ma_lmgs:pkm", "swap": {"self": 5.2, "coop": 2.1}},
+    "barrel": {"perShot": 1.76, "tau": 190, "type": "ma_lmgs:pkm", "spareKg": 2.4, "swap": {"self": 5.2, "coop": 2.1}},
     "sounds": {
         "fire": {"event": "ma_stalker:fire/pkm", "range": 96},
         "reload": {"event": "combinedassault:gun_reload", "range": 24}

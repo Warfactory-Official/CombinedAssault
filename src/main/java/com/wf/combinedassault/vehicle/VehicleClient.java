@@ -3,7 +3,6 @@ package com.wf.combinedassault.vehicle;
 import com.wf.combinedassault.vehicle.audio.CabinAcoustics;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.client.VehicleNodes;
-import com.wf.combinedassault.vehicle.pose.client.SeatPoseAnim;
 import com.wf.wflib.audio.api.client.AudioMixer;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.bus.api.IEventBus;
@@ -22,7 +21,6 @@ public final class VehicleClient {
     static void start(IEventBus modBus) {
         modBus.addListener(FMLClientSetupEvent.class, event -> {
             AudioMixer.addCabin(CabinAcoustics::muffle);
-            event.enqueueWork(SeatPoseAnim::register);
             event.enqueueWork(VehicleNodes::register);
         });
         NeoForge.EVENT_BUS.register(VehicleClient.class);

@@ -8,7 +8,7 @@
         "ammo": "wflib:cartridge_14_5x114"
     },
     "barrel": {
-        "type": "combinedassault:kpvt",
+        "type": "combinedassault:kpvt", "spareKg": 17.0,
         "perShot": 1.5,
         "tau": 150,
         "swap": {"self": 10, "coop": 4.5}

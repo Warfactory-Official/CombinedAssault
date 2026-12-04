@@ -43,7 +43,7 @@ public final class StationRecoil {
     static final RecoilProfile PROFILE = new RecoilProfile(
             List.of(new CurveKey(0, 0, 0), new CurveKey(RISE, 0.7F, 1), new CurveKey(SETTLE, 0.15F, 0.25F)),
             List.of(new CurveKey(0, 0, 0), new CurveKey(RISE, -0.35F, 0.35F), new CurveKey(SETTLE, -0.14F, 0.14F)),
-            0.15F, 5, 1, 1, RecoilProfile.Flip.NONE);
+            0.15F, 5, 1, 1, RecoilProfile.Flip.NONE, List.of());
 
     private static final RecoilRing RING = new RecoilRing();
     private static final SplittableRandom RANDOM = new SplittableRandom();
