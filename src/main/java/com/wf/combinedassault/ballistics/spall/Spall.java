@@ -1,6 +1,6 @@
 package com.wf.combinedassault.ballistics.spall;
 
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.hit.HitModel;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;

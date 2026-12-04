@@ -1,7 +1,7 @@
 package com.wf.combinedassault.mixin.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.norwood.ahf.client.body.AhfBody;
+import com.wf.ahf.client.body.AhfBody;
 import com.wf.combinedassault.vehicle.hands.client.RiderHands;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;

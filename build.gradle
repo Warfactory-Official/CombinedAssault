@@ -107,11 +107,11 @@ repositories {
         dir 'libs'
     }
     // A local WFLib / GemRender / AHF (`publishToMavenLocal` in its checkout) wins over the published snapshot of the same version.
-    mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.gemrender'; includeGroup 'com.norwood'; includeGroup 'warfactory.ultimateweight' } }
+    mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.wfweight' } }
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.norwood'; includeGroup 'com.wf.gemrender' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender' }
         // Anonymous reads work on this server; only `publish` needs credentials. A present-but-null
         // credentials block makes Gradle refuse anonymous reads too, so omit it entirely when unset.
         def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
@@ -196,10 +196,10 @@ dependencies {
     implementation "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
     // wfweight: no API use; on dev runs so wflib compat.wfweight bridges load.
     if (!project.hasProperty('maJar')) {
-        localRuntime "warfactory.ultimateweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
+        localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
     }
     // AHF: seat pose sets (rig = drawn pose) + vehicle-tilt stance.
-    implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    implementation "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
 
     // GemRender (+ Flywheel): required on the client, absent on a server run => compileOnly; runtime via installClientMods.
     compileOnly "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
