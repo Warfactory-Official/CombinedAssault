@@ -16,7 +16,7 @@ import java.lang.invoke.MethodType;
 public final class UltimateWeightCompat {
 
     private static final String MOD_ID = "wfweight";
-    private static final String VIEWS_CLASS = "com.warfactory.ultimateweight.v1211.WeightViews1211";
+    private static final String VIEWS_CLASS = "com.wf.wfweight.v1211.WeightViews1211";
     private static final String WEIGHT_METHOD = "weightOf";
 
     private static MethodHandle weightOf;

@@ -1,7 +1,7 @@
 package com.wf.combinedassault.vehicle.pose.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.norwood.ahf.rig.HumanoidRig;
+import com.wf.ahf.rig.HumanoidRig;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.ballistics.hit.ModelMounts;
@@ -21,7 +21,7 @@ import java.lang.reflect.Field;
 import java.util.UUID;
 import org.joml.Vector3f;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
-import com.norwood.ahf.geometry.Obb;
+import com.wf.ahf.geometry.Obb;
 import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.data.PartUnitData;
