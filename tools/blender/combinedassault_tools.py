@@ -820,7 +820,9 @@ def plain(value):
     if hasattr(value, "to_dict"):
         return value.to_dict()
     if hasattr(value, "to_list"):
-        return value.to_list()
+        return [plain(v) for v in value.to_list()]
+    if isinstance(value, (list, tuple)):  # IDP array of groups: Python list of IDPropertyGroup
+        return [plain(v) for v in value]
     return value
 
 

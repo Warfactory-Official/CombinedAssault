@@ -26,7 +26,7 @@ side = "BOTH"
 [[dependencies.${ mod_id }]]
 modId = "wflib"
 type = "required"
-versionRange = "[1.8.35,2)"
+versionRange = "[1.8.39,2)"
 ordering = "AFTER"
 side = "BOTH"
 
@@ -38,16 +38,9 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.${ mod_id }]]
-modId = "playeranimator"
-type = "required"
-versionRange = "[2.0.4,)"
-ordering = "AFTER"
-side = "CLIENT"
-
-[[dependencies.${ mod_id }]]
 modId = "gemrender"
 type = "required"
-versionRange = "[0.1.16,1)"
+versionRange = "[0.1.25,1)"
 ordering = "AFTER"
 side = "CLIENT"
 

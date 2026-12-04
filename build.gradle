@@ -141,11 +141,6 @@ repositories {
         url = "https://maven.createmod.net"
         content { includeGroupAndSubgroups 'dev.engine-room' }
     }
-    maven {
-        name = 'KosmX'
-        url = 'https://maven.kosmx.dev/'
-        content { includeGroup 'dev.kosmx.player-anim' }
-    }
 }
 
 configurations {
@@ -203,9 +198,8 @@ dependencies {
     if (!project.hasProperty('maJar')) {
         localRuntime "warfactory.ultimateweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
     }
-    // AHF: seat pose sets (rig = drawn pose) + vehicle-tilt stance. PlayerAnimator: client-only mod, draws seat poses.
+    // AHF: seat pose sets (rig = drawn pose) + vehicle-tilt stance.
     implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
-    implementation "dev.kosmx.player-anim:player-animation-lib-forge:${project.playeranimator_version}"
 
     // GemRender (+ Flywheel): required on the client, absent on a server run => compileOnly; runtime via installClientMods.
     compileOnly "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
@@ -240,6 +234,41 @@ dependencies {
 
     additionalRuntimeClasspath 'org.ywzj:rhino:1.8.1'
     additionalRuntimeClasspath('com.maydaymemory:mae:1.1.2') { transitive = false }
+}
+
+// standaloneJar: `<jar>-standalone.jar` = jar + the slim WFLib jar (wflib `slim` classifier: no zone artifacts, doors,
+// anomaly X-Ray assets) jar-in-jar. Nested WFLib => its systems default off, requirements turn on only what this mod
+// needs (WFSystems). A WFLib jar in mods/ at a higher version wins and runs full. Published with the jar (`standalone` classifier).
+configurations { wflibSlim { transitive = false } }
+dependencies { wflibSlim "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT:slim" }
+def standaloneMeta = layout.buildDirectory.file('generated/standalone/metadata.json')
+def standaloneMetaTask = tasks.register('standaloneMetadata') {
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    dependsOn tasks.named('jar')
+    inputs.file(jarFile)
+    inputs.files(configurations.wflibSlim)
+    outputs.file(standaloneMeta)
+    doLast {
+        def zip = new java.util.zip.ZipFile(jarFile.get().asFile)
+        def entry = zip.getEntry('META-INF/jarjar/metadata.json')
+        def meta = entry == null ? [jars: []] : zip.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+        zip.close()
+        meta.jars << [identifier: [group: 'com.wf.wflib', artifact: 'wflib'],
+                      version: [range: "[${wflib_version}-SNAPSHOT,2)".toString(), artifactVersion: "${wflib_version}-SNAPSHOT".toString()],
+                      path: "META-INF/jarjar/${configurations.wflibSlim.singleFile.name}".toString(), isObfuscated: false]
+        standaloneMeta.get().asFile.parentFile.mkdirs()
+        standaloneMeta.get().asFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(meta))
+    }
+}
+def standaloneJar = tasks.register('standaloneJar', Jar) {
+    archiveClassifier = 'standalone'
+    dependsOn tasks.named('jar'), standaloneMetaTask
+    manifest.from(tasks.named('jar', Jar).get().manifest)
+    from(zipTree(tasks.named('jar', Jar).flatMap { it.archiveFile })) {
+        exclude 'META-INF/jarjar/metadata.json', 'META-INF/MANIFEST.MF'
+    }
+    from(configurations.wflibSlim) { into 'META-INF/jarjar' }
+    from(standaloneMeta) { into 'META-INF/jarjar' }
 }
 
 // GemRender + clientRunMods -> client run mods/, not run classpath: client only, server run must not see them.
@@ -307,8 +336,68 @@ tasks.named('runGameTestServer').configure {
     }
 }
 
+def glbpackDir = file('tools/glbpack')
+def compressedGlbDir = layout.buildDirectory.dir('generated/compressedGlbs')
+def installGlbpack = tasks.register('installGlbpack', Exec) {
+    workingDir glbpackDir
+    commandLine 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'
+    inputs.files(new File(glbpackDir, 'package.json'), new File(glbpackDir, 'package-lock.json'))
+    outputs.dir(new File(glbpackDir, 'node_modules'))
+}
+def compressGlbs = tasks.register('compressGlbs', Exec) {
+    description = 'Meshopt-compresses src/main/resources glbs (gltfpack) for the jar.'
+    dependsOn installGlbpack
+    onlyIf { compress_glb.toBoolean() }
+    inputs.files(fileTree(glbpackDir) { include '*.mjs', 'package-lock.json' })
+    inputs.files(fileTree('src/main/resources') { include '**/*.glb' }).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(compressedGlbDir)
+    doFirst { delete compressedGlbDir }
+    workingDir glbpackDir
+    commandLine 'node', 'optimize.mjs', compressedGlbDir.get().asFile.absolutePath, file('src/main/resources').absolutePath + '='
+}
+
+// compress_png: jar PNGs -> lossless WebP bytes under the same .png path (tools/texpack.py, python3 + Pillow; GemRender >= 0.1.25 decodes).
+def compressedPngDir = layout.buildDirectory.dir('generated/compressedPngs')
+def compressPngs = tasks.register('compressPngs', Exec) {
+    inputs.dir('src/main/resources')
+    inputs.file('tools/texpack.py')
+    outputs.dir(compressedPngDir)
+    commandLine 'python3', '-I', file('tools/texpack.py').absolutePath,
+            file('src/main/resources').absolutePath, compressedPngDir.get().asFile.absolutePath
+}
+
+// compress_ogg: tools/oggpack.py (ffmpeg): libvorbis q5 re-encode, kept iff smaller (jar only).
+def compressedOggDir = layout.buildDirectory.dir('generated/compressedOggs')
+def compressOggs = tasks.register('compressOggs', Exec) {
+    inputs.dir('src/main/resources')
+    inputs.file('tools/oggpack.py')
+    outputs.dir(compressedOggDir)
+    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
+            compressedOggDir.get().asFile.absolutePath
+}
+
 tasks.named('jar', Jar).configure {
     from('LICENSE.txt', 'LICENSE-CC-BY-NC-4.0.txt', 'ASSETS.md')
+    if (compress_glb.toBoolean()) {
+        dependsOn compressGlbs
+        from(compressedGlbDir)
+        def rawResources = layout.buildDirectory.dir('resources/main').get().asFile.toPath()
+        filesMatching('**/*.glb') { if (it.file.toPath().startsWith(rawResources)) it.exclude() }
+    }
+    if (compress_ogg.toBoolean()) {
+        dependsOn compressOggs
+        from(compressedOggDir) { exclude 'removed.txt' }
+        filesMatching('**/*.ogg') {
+            if (compressedOggDir.get().file(it.relativePath.pathString).asFile.exists() && !it.file.toPath().startsWith(compressedOggDir.get().asFile.toPath())) it.exclude()
+        }
+    }
+    if (compress_png.toBoolean()) {
+        dependsOn compressPngs
+        from(compressedPngDir)
+        filesMatching('**/*.png') {
+            if (compressedPngDir.get().file(it.relativePath.pathString).asFile.exists() && !it.file.toPath().startsWith(compressedPngDir.get().asFile.toPath())) it.exclude()
+        }
+    }
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,
@@ -346,6 +435,7 @@ publishing {
     publications {
         register('mavenJava', MavenPublication) {
             artifact tasks.named('jar')
+            artifact standaloneJar
             groupId = mod_group_id
             artifactId = mod_id
             version = "${mod_version}-SNAPSHOT"
@@ -371,6 +461,11 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+    if (compress_glb.toBoolean()) {
+        dependsOn compressGlbs
+        systemProperty 'combinedassault.compressedGlbs', compressedGlbDir.get().asFile.absolutePath
+    }
+    systemProperty 'combinedassault.rawGlbs', file('src/main/resources').absolutePath
     systemProperty 'combinedassault.architectureDoc', file('docs/internal/ARCHITECTURE.md').absolutePath
     maxHeapSize = '3g'
 }

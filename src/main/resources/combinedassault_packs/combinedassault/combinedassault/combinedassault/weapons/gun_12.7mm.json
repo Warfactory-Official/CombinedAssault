@@ -10,7 +10,7 @@
         "loose": true
     },
     "barrel": {
-        "type": "combinedassault:m2",
+        "type": "combinedassault:m2", "spareKg": 10.9,
         "perShot": 1.2,
         "tau": 160,
         "swap": {"self": 9, "coop": 4},

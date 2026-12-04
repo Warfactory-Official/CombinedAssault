@@ -2,6 +2,7 @@ package com.wf.combinedassault.vehicle.hands.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.norwood.ahf.client.body.AhfBody;
+import com.norwood.ahf.client.body.BodyRenderer;
 import com.norwood.ahf.rig.ArmSolver;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
@@ -14,14 +15,10 @@ import com.wf.combinedassault.vehicle.hands.RiderHand;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
-import dev.kosmx.playerAnim.core.util.Pair;
-import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
-import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.wflib.view.api.ArmLimits;
 import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.PlayerArms;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -71,6 +68,7 @@ public final class RiderHands {
     private static final Vector3f ACTION = new Vector3f();
     private static final Vector3f TARGET = new Vector3f();
     private static final float[] BEND = new float[2];
+    private static final float[] BENDS = new float[BodyRenderer.BENDS * 2];
     private static final int HAS_REST = 1, HAS_ACTION = 2;
     /** Right elbow pole, PlayerModel space (+Y down, -Z forward, right arm at -X): outward, down, a little back. */
     private static final Vector3f ELBOW_POLE = new Vector3f(-0.7F, 1, 0.15F).normalize();
@@ -318,7 +316,7 @@ public final class RiderHands {
             }
             Side side = SIDES[l];
             side.skin = SEGMENTS.computeIfAbsent(limb, RiderHands::landmarks);
-            bend(player, (left ? "left" : "right") + (leg ? "Leg" : "Arm"));
+            bend(model, left, leg);
             if ((targets & HAS_REST) != 0) {
                 ENTITY_INVERSE.transformPosition(REST);
             } else {
@@ -497,7 +495,7 @@ public final class RiderHands {
                 (float) (Mth.lerp(partialTick, vehicle.zo, vehicle.getZ()) + c.z - camera.z));
     }
 
-    /** Clip's own wrist / sole (limb pose + PlayerAnimator bend), as {@link ArmSolver#solve} reads it. */
+    /** Clip's own wrist / sole (limb pose + clip bend), as {@link ArmSolver#solve} reads it. */
     private static void authoredWrist(ModelPart arm, ArmSolver.Landmarks lm, Vector3f out) {
         float axis = -BEND[0];
         ARM.translation(arm.x / 16F, arm.y / 16F, arm.z / 16F).rotateZYX(arm.zRot, arm.yRot, arm.xRot)
@@ -506,17 +504,14 @@ public final class RiderHands {
                 .transformPosition(0, (lm.wristY() - lm.elbowY()) / 16F, 0, out);
     }
 
-    private static void bend(Player player, String part) {
+    private static void bend(PlayerModel<?> model, boolean left, boolean leg) {
         BEND[0] = 0;
         BEND[1] = 0;
-        if (!(player instanceof IAnimatedPlayer animated)) {
-            return;
-        }
-        AnimationApplier anim = animated.playerAnimator_getAnimation();
-        if (anim.isActive()) {
-            Pair<Float, Float> b = anim.getBend(part);
-            BEND[0] = b.getLeft();
-            BEND[1] = b.getRight();
+        int slot = leg ? left ? BodyRenderer.LEFT_LEG : BodyRenderer.RIGHT_LEG
+                : left ? BodyRenderer.LEFT_ARM : BodyRenderer.RIGHT_ARM;
+        if (BodyRenderer.bends(model, BENDS)) {
+            BEND[0] = BENDS[slot * 2];
+            BEND[1] = BENDS[slot * 2 + 1];
         }
     }
 

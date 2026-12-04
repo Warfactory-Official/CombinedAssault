@@ -1,7 +1,5 @@
 package com.wf.combinedassault.vehicle.pose;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.norwood.ahf.geometry.Obb;
 import com.norwood.ahf.hook.AhfHooks;
 import com.norwood.ahf.pose.PoseLibrary;
@@ -23,14 +21,12 @@ import org.joml.Vector3d;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Rider pose = AHF {@link PoseLibrary} set per seat ({@code ride_lower} + {@code hold_upper}): server rig and client
- * PlayerAnimator layers play the same clips. Part {@code pose}, else driver seat => {@code drive} ({@code pilot} on
+ * Rider pose = AHF {@link PoseLibrary} set per seat ({@code ride_lower} + {@code hold_upper}): server rig and AHF
+ * {@code RenderPose} play the same clips. Part {@code pose}, else driver seat => {@code drive} ({@code pilot} on
  * aircraft), other => {@code sit}. {@link Tilt}: vehicle pitch / roll on the rig, as the rider render.
  */
 public final class SeatPoses {
@@ -64,20 +60,20 @@ public final class SeatPoses {
 
     /** Mod construction, both sides. */
     public static void register() {
-        SETS.values().forEach(id -> PoseLibrary.register(id, file(id)));
+        SETS.values().forEach(SeatPoses::load);
         // TODO: AhfHooks pose sets are first-non-null => a gun set registered earlier (MineAssault) wins over the
         //  seat set when the rider holds a gun; no priority in AHF.
         AhfHooks.addPoseSet(SeatPoses::of);
         AhfStances.register(new Tilt());
     }
 
-    public static JsonObject file(ResourceLocation id) {
-        String path = "/assets/" + id.getNamespace() + "/player_animator/" + id.getPath() + ".json";
+    private static void load(ResourceLocation id) {
+        String path = "/assets/" + id.getNamespace() + "/animations/" + id.getPath() + ".glb";
         try (InputStream in = SeatPoses.class.getResourceAsStream(path)) {
             if (in == null) {
                 throw new IllegalStateException("missing " + path);
             }
-            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            PoseLibrary.register(id, in);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -10,7 +10,7 @@
         "loose": true
     },
     "barrel": {
-        "type": "combinedassault:kord",
+        "type": "combinedassault:kord", "spareKg": 9.0,
         "perShot": 1.1,
         "tau": 160,
         "swap": {"self": 7, "coop": 3}

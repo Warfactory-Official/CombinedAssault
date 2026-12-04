@@ -31,3 +31,4 @@ __pycache__/
 forge*changelog.txt
 webeditor/node_modules/
 webeditor/dist/
+tools/glbpack/node_modules/
