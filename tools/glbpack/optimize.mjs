@@ -6,7 +6,7 @@ import { availableParallelism } from 'node:os';
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { chunks, assemble, lossy, restoreExtras, restoreShapes, verify } from './glb.mjs';
+import { chunks, assemble, lossy, refold, restoreExtras, restoreShapes, verify } from './glb.mjs';
 
 const run = promisify(execFile);
 const cli = createRequire(import.meta.url).resolve('gltfpack/cli.js');
@@ -50,6 +50,7 @@ await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.len
         continue;
       }
       restoreExtras(original.json, packed.json);
+      refold(original.json, packed.json);
       restoreShapes(original.json, original.bin, packed);
       const problems = verify(original.json, packed.json);
       if (problems.length) throw new Error(problems.join('; '));

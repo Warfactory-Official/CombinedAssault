@@ -318,6 +318,11 @@ def optionalPacks() {
     return (project.file('optional_packs').listFiles()?.findAll { it.isDirectory() }*.name ?: []).sort().join(',')
 }
 
+// Windows: Python is `python` (no python3), npm is npm.cmd (a bare `npm` does not start).
+def onWindows = System.getProperty('os.name').startsWith('Windows')
+def pythonCmd = onWindows ? 'python' : 'python3'
+def npmCmd = onWindows ? 'npm.cmd' : 'npm'
+
 // Bench packs (tools/internal/bench_pack.py) only under -Pbench: the suite must see the shipped packs alone.
 tasks.named('runGameTestServer').configure {
     doFirst {
@@ -329,7 +334,7 @@ tasks.named('runGameTestServer').configure {
             project.copy { from "optional_packs/${id}"; into new File(packs, id) }
         }
         if (project.hasProperty('bench')) {
-            def bench_pack = new ProcessBuilder('python3', 'tools/internal/bench_pack.py', bench.path)
+            def bench_pack = new ProcessBuilder(pythonCmd, 'tools/internal/bench_pack.py', bench.path)
                     .directory(project.projectDir).inheritIO().start()
             if (bench_pack.waitFor() != 0) throw new GradleException('bench_pack.py failed')
         }
@@ -340,7 +345,7 @@ def glbpackDir = file('tools/glbpack')
 def compressedGlbDir = layout.buildDirectory.dir('generated/compressedGlbs')
 def installGlbpack = tasks.register('installGlbpack', Exec) {
     workingDir glbpackDir
-    commandLine 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'
+    commandLine npmCmd, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'
     inputs.files(new File(glbpackDir, 'package.json'), new File(glbpackDir, 'package-lock.json'))
     outputs.dir(new File(glbpackDir, 'node_modules'))
 }
@@ -356,13 +361,13 @@ def compressGlbs = tasks.register('compressGlbs', Exec) {
     commandLine 'node', 'optimize.mjs', compressedGlbDir.get().asFile.absolutePath, file('src/main/resources').absolutePath + '='
 }
 
-// compress_png: jar PNGs -> lossless WebP bytes under the same .png path (tools/texpack.py, python3 + Pillow; GemRender >= 0.1.25 decodes).
+// compress_png: jar PNGs -> lossless WebP bytes under the same .png path (tools/texpack.py, Python + Pillow; GemRender >= 0.1.25 decodes).
 def compressedPngDir = layout.buildDirectory.dir('generated/compressedPngs')
 def compressPngs = tasks.register('compressPngs', Exec) {
     inputs.dir('src/main/resources')
     inputs.file('tools/texpack.py')
     outputs.dir(compressedPngDir)
-    commandLine 'python3', '-I', file('tools/texpack.py').absolutePath,
+    commandLine pythonCmd, '-I', file('tools/texpack.py').absolutePath,
             file('src/main/resources').absolutePath, compressedPngDir.get().asFile.absolutePath
 }
 
@@ -372,7 +377,7 @@ def compressOggs = tasks.register('compressOggs', Exec) {
     inputs.dir('src/main/resources')
     inputs.file('tools/oggpack.py')
     outputs.dir(compressedOggDir)
-    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
+    commandLine pythonCmd, '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
             compressedOggDir.get().asFile.absolutePath
 }
 

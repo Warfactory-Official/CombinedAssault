@@ -8,13 +8,22 @@ import com.wf.combinedassault.naval.ShipVehicle;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.physics.api.DeckAttachment;
+import com.wf.wflib.physics.api.DeckCollision;
+import com.wf.wflib.physics.api.DeckFrame;
+import com.wf.wflib.physics.api.DeckSnapshot;
+import com.wf.wflib.physics.api.VehicleParenting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -144,6 +153,79 @@ public class NimitzSystemsGameTest {
         }
         discard(ship);
         helper.succeed();
+    }
+
+    /**
+     * The carrier's inside is walked on its collider boxes: a player clipped by the engine's own deck collision climbs
+     * from the hangar to the navigation bridge, and goes down to the mess. Waypoints are hull-frame x, z; y is the feet.
+     */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "nimitz7", template = POOL, timeoutTicks = 100)
+    public static void nimitzDecksCanBeWalked(GameTestHelper helper) {
+        ShipVehicle ship = spawn(helper);
+        if (ship == null) {
+            return;
+        }
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    walk(helper, ship, "hangar to the navigation bridge", new Vec3(-12, 8, -67.5), 29.6, new double[][]{
+                            {-15.8, -67}, {-15.8, -57.4}, {-15.8, -55}, {-16.6, -51.5}, {-18.5, -51.5}, {-22, -51.5},
+                            {-27, -53.4}, {-29.55, -53.4}, {-29.55, -48}, {-27, -45.4}, {-28, -45}, {-31, -50},
+                            {-31, -63.2}, {-35.05, -63}, {-35.05, -56.9}, {-33.45, -56.9}, {-33.45, -63.2},
+                            {-35.05, -63.2}, {-35.05, -56.9}, {-32.5, -55}, {-32.5, -48}, {-28.32, -44.2}});
+                    walk(helper, ship, "hangar to the mess", new Vec3(11.9, 8, -5.2), 4.4, new double[][]{
+                            {11.9, 1.4}, {11.9, 3}, {0, 4}, {0, 10}, {0, 29}});
+                    walk(helper, ship, "flight deck into pri-fly's island door", new Vec3(-20, 19, -45.4), 19,
+                            new double[][]{{-26.5, -45.4}});
+                })
+                .thenExecute(() -> discard(ship))
+                .thenSucceed();
+    }
+
+    private static void walk(GameTestHelper helper, ShipVehicle ship, String what, Vec3 start, double endY,
+                             double[][] points) {
+        DeckSnapshot deck = ship.deckSnapshot();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        DeckAttachment attachment = new DeckAttachment(ship);
+        player.setPos(world(deck, start.x, start.y, start.z));
+        player.setOnGround(true);
+        Vector3d local = new Vector3d();
+        double fall = 0;
+        for (double[] point : points) {
+            int steps = 0;
+            while (true) {
+                VehicleParenting.toLocal(deck, player.getX(), player.getY(), player.getZ(), local);
+                double dx = point[0] - local.x;
+                double dz = point[1] - local.z;
+                double far = Math.hypot(dx, dz);
+                if (far < 0.12) {
+                    break;
+                }
+                if (++steps > 3000) {
+                    helper.fail(what + ": stuck at " + local.x + " " + local.y + " " + local.z + " heading for "
+                            + point[0] + " " + point[1]);
+                    return;
+                }
+                double pace = Math.min(0.18, far);
+                fall = player.onGround() ? -0.0784 : (fall - 0.08) * 0.98;
+                Vector3f along = deck.rotation().transform(new Vector3f((float) (dx / far * pace), 0,
+                        (float) (dz / far * pace)));
+                Vec3 want = new Vec3(along.x, along.y + fall, along.z);
+                Vec3 got = DeckCollision.clip(player, deck, want, attachment);
+                player.setOnGround(want.y < 0 && got.y > want.y + 1.0e-6);
+                player.setPos(player.position().add(got));
+            }
+        }
+        VehicleParenting.toLocal(deck, player.getX(), player.getY(), player.getZ(), local);
+        if (Math.abs(local.y - endY) > 0.25) {
+            helper.fail(what + ": ends at height " + local.y + ", expected " + endY);
+        }
+    }
+
+    private static Vec3 world(DeckSnapshot deck, double x, double y, double z) {
+        Vector3d out = DeckFrame.toWorld(deck.rotation(), deck.pivotX(), deck.pivotY(), deck.pivotZ(), x, y, z,
+                new Vector3d());
+        return new Vec3(out.x, out.y, out.z);
     }
 
     private static void check(GameTestHelper helper, String what, List<String> lost, ShipVehicle ship, float speed, float turn) {

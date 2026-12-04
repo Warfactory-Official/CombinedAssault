@@ -283,26 +283,26 @@ Shipped plate sets: `humvee`, `m113`, `m1129`, `centauro`, `bob_semple`, `m1a2`,
 | plate | layers | faces |
 |---|---|---|
 | `belt` | rha 63 (HY-80 figure) + spall_liner 100 (4 in Kevlar, reported; costs 0 pen) | hull meshes, centroid z -124..117 |
-| `hull_plating` | rha 25 ESTIMATE | hull meshes, bow / stern |
+| `hull_plating` | rha 25 ESTIMATE | hull meshes bow / stern, `07_SPONSONS` (flight deck overhang) |
 | `flight_deck` | rha 38 ESTIMATE (1.5 in), hull 0.5 | `06_FLIGHT_DECK`, `11_JBD_*` |
-| `elevator` `island` | rha 25 ESTIMATE, hull 0.3 | `10_ELEVATOR_*`, `12_ISLAND_base` |
-| `bridge` | rha 12 ESTIMATE, hull 0.15 | `13_BRIDGE_level_*` |
-| `fittings` | rha 3 ESTIMATE, hull 0.15 | mast, radars, comms, galleries, supports, catwalks, emplacements, `19_*` |
+| `elevator` `island` | rha 25 ESTIMATE, hull 0.3 | `10_ELEVATOR_*`; island walls up to the flag bridge (`12_ISLAND_base`, `13_BRIDGE_level_1`) |
+| `bridge` | rha 12 ESTIMATE, hull 0.15 | navigation bridge and pri-fly (`13_BRIDGE_level_2` / `_3`) |
+| `fittings` | rha 3 ESTIMATE, hull 0.15 | mast, radars, comms, catwalks, gun and launcher sponsons, `19_*` |
 | `running_gear` | cast 25 ESTIMATE, hull 0.1 | screws, rudders |
 
-- Unbound: `14_ISLAND_markings` (decals over hull / island => tier value).
-- Hit nodes (boxes ESTIMATE, below waterline inside the hull; `tools/internal/aircraft_views/ship.py nimitz out.png`):
+- `decor`: `14_MARKINGS` (numerals, doors, vents over hull / island) and every `interior_*` node.
+- Hit nodes (boxes ESTIMATE, below waterline inside the hull):
 
 | pool | count | health | rha | box |
 |---|---|---|---|---|
-| `compartment b<1-8>_{left,right}` | 16 | 700 | 0 | 8 bays z -148..146, x 1..14, y -9..-1.8 |
-| `engine mmr<1,2>_{left,right}` | 4 | 800 | 63 | z -122..-68 |
+| `compartment b<1-8>_{left,right}` | 16 | 700 | 0 | 8 bays z -140..138, x 1..14, y -9..-1.8 (aft bay from -6.4) |
+| `engine mmr<1,2>_{left,right}` | 4 | 800 | 63 | z -118..-68 |
 | `engine reactor_{left,right}` | 2 | 1000 | 100 | z -62..-14 |
-| `ammo {fwd,aft}` | 2 | 800 | 100 | z 78..108 / -146..-126 |
+| `ammo {fwd,aft}` | 2 | 800 | 100 | z 78..108 / -138..-121 |
 | `fuel jp5_{left,right}` / `hangar` | 3 | 600 / 400 | 3 | z 36..72; hangar y 8..15 |
-| `propeller {left,right}_{outer,inner}` | 4 | 500 | 0 | hub r 2.8 at z -167.5, under `04_SHAFT_*` |
+| `propeller {left,right}_{outer,inner}` | 4 | 500 | 0 | hubs r 2.9: x ±11 z -145.5, ±4.6 z -150.5, under `04_SHAFT_*` |
 | `rudder {left,right}` | 2 | 500 | 0 | under `05_RUDDER_*` |
-| `optics bridge` / `mast` | 2 | 300 | 1 | under `13_BRIDGE_level_2` / `15_MAIN_MAST` |
+| `optics bridge` / `mast` | 2 | 300 | 1 | bridge windows to pri-fly, under `13_BRIDGE_level_2` / `15_MAIN_MAST` |
 
 - Flood: 12 of 16 compartments lost = 0.75 sinks; 8 one-sided = list 0.5 / 0.75 x 12 = 8 deg. Speed = mean(6 engine pools) x mean(4 propeller pools); turn = mean(2 rudders): one propeller lost = 0.75.
 
@@ -933,6 +933,9 @@ Role `collider`: a mesh node, the convex solid it bounds, in its frame. Collisio
 | `world` | bool | `true` | false => vehicles only: blocks, hill fill, providers pass through. Ramp opened past the ground (C-5, CH-47: lip under the ground, no lift of the carrier) |
 | `name` | string | node name | readout label |
 | `dig` | object | absent | block-breaking zone, selected by a `tool` weapon ([§5.1](#51-type)); `{id, tool, level, speed, drops}` below |
+| `boxes` | number[6][] | absent | `[x0,y0,z0,x1,y1,z1]` in the node frame: one collider per box, sharing the node's other keys; node needs no mesh; excludes `main` / `hit` / `dig` |
+
+- A model gets 256 renderer palette slots, one per glTF node (hidden ones included) and skin joint; more => never drawn (client log `Could not load`). Server and game tests do not notice (`ModelPaletteTest` does). Many box colliders => `boxes`.
 
 - `dig`: `id` string (required); `tool` `pickaxe` (default) / `axe` / `shovel` / `hoe` / `none`; `level` vanilla tier `wood` / `stone` / `iron` (default) / `gold` / `diamond` / `netherite`; `speed` float `6` (destroy speed on blocks `tool` is right for, others `1`); `drops` bool `true` (loot rolled against the tier's tool, only where harvestable).
 - Dig zone: cells within 0.35 of the box mined by vanilla progress `speed / hardness / 30` per tick (`/ 100` unharvestable, hardness 0 instant); cracks shown, decay 0.05 / tick off-zone. Wall (never mined, hull still collides): hardness < 0 or >= 20, `requiresCorrectToolForDrops` + tier-incorrect, WarForge `excavationVerdict` refusing (operator's faction; no player operator => outsider; claim rules follow wflib `excavationsRespectClaims`).
@@ -1461,6 +1464,19 @@ The shipped hulls are `riverine` (patrol boat, 3 gun stations), `nimitz` (carrie
 points, a flight deck), `kilo` (submarine, six tubes), `meko_a200` (frigate, 127 mm), `visby` (corvette, 57 mm gun),
 `osa` (missile boat, 2 twin guns + 4 launcher housings) and `narcosub` (semi-submersible, unarmed).
 Speed: 1 kn = 0.0257 b/t (kilo 0.31 = 12 kn, nimitz 0.77 = 30 kn).
+`nimitz` is walked inside (`tools/internal/model_nimitz.py`, `_interior.py`, `_engineering.py`, `_compartments.py`,
+`_gear.py`; build with `_paint.py`): hangar bay (floor y 8) with the fantail and forecastle; second deck (y 4.4:
+mess, berthing, sick bay, ship's store, fitness room); engine rooms aft of it (two reactor compartments, two main
+machinery rooms, enclosed operating station; lower flat y 1.0, gallery y 4.4, hatches up to the hangar); gallery deck
+(y 16.1: combat direction, ready rooms, wardroom, staterooms, catapult room, arresting gear); flight deck y 19; island
+(flight deck control, electronics, flag bridge, navigation bridge with both seats, pri-fly). The deck and hangar
+tractors and carts are scenery with colliders; no aircraft are modelled, the hangar is left clear for vehicles.
+Colliders are axis boxes (stairs = one per tread, <= 0.42 rise), interior ones `world: false`; the main box stops
+under the engine rooms. Nothing walkable below the waterline (world water would fill it), so the engine rooms sit
+higher than the real ship's. Elevators are fixed at deck level. Checks: `model_nimitz_audit.py` (walk routes,
+dismounts, gun platforms); in Blender `model_nimitz_holes.py` (see-through faces, z-fighting), `_inspect.py`
+(stretched textures, floating pieces, covered signs, fittings through each other) and `_tour.py` (renders every room
+and the outside from several angles).
 `kilo` seats: `helm` (driver, weapon `crt`: own view = central post, scope = lens on the large sensor mast), `planesman`
 (periscope), `sonar`, `torpedo`, `crew` (mess table), all `enclosed`; `bridge` = open sail-top driver seat. Rooms
 `interior_control` / `interior_torpedo` / `interior_quarters` (`tools/internal/interior_kilo.py`).

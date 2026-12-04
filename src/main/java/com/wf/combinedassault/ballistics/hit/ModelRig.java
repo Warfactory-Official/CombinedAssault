@@ -1,5 +1,7 @@
 package com.wf.combinedassault.ballistics.hit;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.wf.combinedassault.dynamics.dig.DigSpec;
 import com.wf.wflib.physics.api.ConvexHull;
@@ -14,13 +16,14 @@ import java.util.*;
 /**
  * Vehicle skeleton from glTF node roles. Frames: {@code body} (one, world = identity), {@code part} / {@code pitch}
  * (interface = part id, one each per part). Every node rides its nearest frame (self or ancestor). Colliders: convex
- * mesh nodes, vehicle frame.
+ * mesh nodes, or nodes listing boxes (many colliders in one node: renderer palette slots are per node), vehicle frame.
  *
  * @param nodeFrame per glTF node (reader order): frame index
  */
 public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colliders) {
 
-    private static final Set<String> COLLIDER_KEYS = Set.of("main", "deck", "solid", "world", "name", "hit", "dig");
+    private static final Set<String> COLLIDER_KEYS = Set.of("main", "deck", "solid", "world", "name", "hit", "dig",
+            "boxes");
     /** Vertex weld and coplanarity, blocks. */
     private static final float WELD = 1.0e-4f;
     private static final float PLANE = 1.0e-4f;
@@ -124,18 +127,26 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
             if (main && nodeFrame[i] != BODY) {
                 throw new IllegalArgumentException(source + ": main collider " + node.name() + " rides a part");
             }
-            ConvexHull hull;
+            boolean boxed = meta.has("boxes");
+            if (boxed && (main || meta.has("hit") || meta.has("dig"))) {
+                throw new IllegalArgumentException(source + ": collider " + node.name()
+                        + ": boxes excludes main, hit and dig");
+            }
+            List<ConvexHull> hulls;
             try {
-                hull = hull(node);
+                hulls = boxed ? boxes(node.world(), meta.getAsJsonArray("boxes")) : List.of(hull(node));
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException(source + ": collider " + node.name() + ": " + e.getMessage(), e);
             }
-            colliders.add(new Collider(nodeFrame[i], node.name(), hull, main,
-                    meta.has("deck") && meta.get("deck").getAsBoolean(),
-                    !meta.has("solid") || meta.get("solid").getAsBoolean(),
-                    !meta.has("world") || meta.get("world").getAsBoolean(),
-                    meta.has("name") ? meta.get("name").getAsString() : node.name(),
-                    meta.has("dig") ? DigSpec.parse(meta.getAsJsonObject("dig"), source + ": collider " + node.name()) : null));
+            for (int h = 0; h < hulls.size(); h++) {
+                colliders.add(new Collider(nodeFrame[i], boxed ? node.name() + "#" + h : node.name(), hulls.get(h), main,
+                        meta.has("deck") && meta.get("deck").getAsBoolean(),
+                        !meta.has("solid") || meta.get("solid").getAsBoolean(),
+                        !meta.has("world") || meta.get("world").getAsBoolean(),
+                        meta.has("name") ? meta.get("name").getAsString() : node.name(),
+                        meta.has("dig") ? DigSpec.parse(meta.getAsJsonObject("dig"), source + ": collider " + node.name())
+                                : null));
+            }
         }
         if (colliders.stream().filter(Collider::main).count() > 1) {
             throw new IllegalArgumentException(source + ": more than one main collider");
@@ -143,9 +154,42 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
         return new ModelRig(List.copyOf(frames), nodeFrame, List.copyOf(colliders));
     }
 
-    /** Triangles (world) -> welded vertices; faces = one per primitive, else one loop per plane. */
+    /** Box faces as corner quads, wound outward; corner bits: 1 = max x, 2 = max y, 4 = max z. */
+    private static final int[][] BOX_FACES = {{0, 4, 6, 2}, {1, 3, 7, 5}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1},
+            {4, 5, 7, 6}};
+    private static final int[] QUAD = {0, 1, 2, 0, 2, 3};
+
+    /** {@code [[x0, y0, z0, x1, y1, z1], ...]} in the node's frame: one convex solid each. */
+    private static List<ConvexHull> boxes(Matrix4f world, JsonArray list) {
+        if (list.isEmpty()) {
+            throw new IllegalArgumentException("empty boxes");
+        }
+        List<ConvexHull> out = new ArrayList<>(list.size());
+        for (JsonElement element : list) {
+            JsonArray box = element.getAsJsonArray();
+            if (box.size() != 6) {
+                throw new IllegalArgumentException("box " + out.size() + ": " + box.size() + " numbers, not 6");
+            }
+            float[] tris = new float[BOX_FACES.length * QUAD.length * 3];
+            int at = 0;
+            for (int[] face : BOX_FACES) {
+                for (int k : QUAD) {
+                    for (int axis = 0; axis < 3; axis++) {
+                        tris[at++] = box.get((face[k] >> axis & 1) * 3 + axis).getAsFloat();
+                    }
+                }
+            }
+            out.add(hull(tris, world, new int[]{0}));
+        }
+        return out;
+    }
+
     static ConvexHull hull(GltfReader.Node node) {
-        float[] tris = node.triangles();
+        return hull(node.triangles(), node.world(), node.primitives());
+    }
+
+    /** Triangles (node frame) -> welded vehicle-frame vertices; faces = one per primitive, else one loop per plane. */
+    private static ConvexHull hull(float[] tris, Matrix4f world, int[] starts) {
         if (tris.length == 0) {
             throw new IllegalArgumentException("no mesh");
         }
@@ -153,7 +197,7 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
         int[] index = new int[tris.length / 3];
         Vector3f v = new Vector3f();
         for (int k = 0; k < index.length; k++) {
-            node.world().transformPosition(v.set(tris[k * 3], tris[k * 3 + 1], tris[k * 3 + 2]));
+            world.transformPosition(v.set(tris[k * 3], tris[k * 3 + 1], tris[k * 3 + 2]));
             int found = -1;
             for (int p = 0; p < points.size(); p++) {
                 if (points.get(p).distanceSquared(v) < WELD * WELD) {
@@ -173,7 +217,6 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
             flat[p * 3 + 1] = points.get(p).y;
             flat[p * 3 + 2] = points.get(p).z;
         }
-        int[] starts = node.primitives();
         if (starts.length > 1) {
             // One primitive per face, fan-triangulated: loop = vertices in first-seen order. Exact authored faces.
             int[][] faces = new int[starts.length][];

@@ -120,6 +120,42 @@ export function restoreShapes(from, fromBin, packed) {
   to.buffers[target].byteLength = packed.bin.length;
 }
 
+/** gltfpack shares a primitive identical across nodes and moves such a node's other primitives onto new unnamed children. Folded back: node list as raw. Before restoreShapes. */
+export function refold(from, to) {
+  const raw = new Map((from.nodes ?? []).map((n) => [n.name, n]));
+  const unnamed = (g, n) => (n.children ?? []).filter((c) => !g.nodes[c].name);
+  const folded = new Set();
+  for (const n of to.nodes ?? []) {
+    const source = n.name ? raw.get(n.name) : undefined;
+    if (!source || unnamed(from, source).length) continue;
+    const split = unnamed(to, n).filter((c) => Object.keys(to.nodes[c]).join() === 'mesh');
+    if (!split.length) continue;
+    const meshes = [n.mesh, ...split.map((c) => to.nodes[c].mesh)].filter((m) => m !== undefined).map((m) => to.meshes[m]);
+    to.meshes.push({ ...meshes[0], primitives: meshes.flatMap((m) => m.primitives) });
+    n.mesh = to.meshes.length - 1;
+    n.children = n.children.filter((c) => !split.includes(c));
+    if (!n.children.length) delete n.children;
+    split.forEach((c) => folded.add(c));
+  }
+  if (!folded.size) return;
+  const index = new Map();
+  to.nodes = to.nodes.filter((_, i) => {
+    if (folded.has(i)) return false;
+    index.set(i, index.size);
+    return true;
+  });
+  const moved = (list) => list.map((i) => index.get(i));
+  for (const n of to.nodes) if (n.children) n.children = moved(n.children);
+  for (const s of to.scenes ?? []) if (s.nodes) s.nodes = moved(s.nodes);
+  for (const s of to.skins ?? []) {
+    s.joints = moved(s.joints);
+    if (s.skeleton !== undefined) s.skeleton = index.get(s.skeleton);
+  }
+  for (const a of to.animations ?? []) {
+    for (const c of a.channels) if (c.target.node !== undefined) c.target.node = index.get(c.target.node);
+  }
+}
+
 function local(n) {
   if (n.matrix) return n.matrix;
   const [x, y, z, w] = n.rotation ?? [0, 0, 0, 1];
@@ -184,6 +220,8 @@ export function verify(a, b) {
     else if (!same(x.extras, y.extras)) bad.push(`node ${name} extras changed`);
   }
   for (const name of nb.keys()) if (!na.has(name)) bad.push(`node ${name} added`);
+  const count = (g) => (g.nodes ?? []).length;
+  if (count(a) !== count(b)) bad.push(`node count ${count(a)} -> ${count(b)}`);
   if ((a.skins ?? []).length !== (b.skins ?? []).length) bad.push('skin count changed');
   const names = (g, k) => (g[k] ?? []).map((e) => e.name ?? null);
   if (!same(names(a, 'animations'), names(b, 'animations'))) bad.push('animation names changed');

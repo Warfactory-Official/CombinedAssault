@@ -137,6 +137,12 @@
             "is_seat": false
         },
         {
+            "id": "ramp_ext",
+            "name": "ramp_ext",
+            "type": "combinedassault:generic",
+            "is_seat": false
+        },
+        {
             "id": "clamshell_l",
             "name": "clamshell_l",
             "type": "combinedassault:generic",
@@ -160,6 +166,12 @@
                 "y_rot_speed": 0,
                 "need_power": false
             }
+        },
+        {
+            "id": "ramp_deck",
+            "name": "ramp_deck",
+            "type": "combinedassault:generic",
+            "is_seat": false
         },
         {
             "id": "landing_gear",

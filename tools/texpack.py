@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """texpack.py <resources dir> <out dir>: PNG -> lossless WebP bytes under the same .png path. Needs Pillow with libimagequant + webp.
+Windows Pillow wheels ship without libimagequant (GPL): there the palette gate is skipped (lossless only, larger jar).
 
 GemRender's NativeImage.read hook decodes them (>= 0.1.25). Writes only files that pass the gates to <out>/<rel>; the rest ship unchanged.
 Palette gate: 256-colour quantization kept iff alpha-premultiplied PSNR >= MIN_PSNR (and the PNG was not already a smaller palette).
@@ -31,25 +32,34 @@ def webp(image):
     return buf.getvalue()
 
 
-def convert(path):
+def palettized(image):
+    quant = image.quantize(256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.NONE).convert('RGBA')
+    mse = ((premultiplied(np.asarray(image)) - premultiplied(np.asarray(quant))) ** 2).mean()
+    psnr = 99.0 if mse == 0 else 10 * np.log10(255.0 ** 2 / mse)
+    return quant if psnr >= MIN_PSNR else image
+
+
+def convert(path, palette):
     raw = open(path, 'rb').read()
     if len(raw) < MIN_BYTES:
         return None
     image = Image.open(io.BytesIO(raw)).convert('RGBA')
-    quant = image.quantize(256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.NONE)
-    mse = ((premultiplied(np.asarray(image)) - premultiplied(np.asarray(quant.convert('RGBA')))) ** 2).mean()
-    psnr = 99.0 if mse == 0 else 10 * np.log10(255.0 ** 2 / mse)
-    out = webp(quant.convert('RGBA') if psnr >= MIN_PSNR else image)
+    out = webp(palettized(image) if palette else image)
     return out if len(out) < len(raw) * MAX_RATIO else None
 
 
 def main(src, out):
-    if not (features.check('libimagequant') and features.check('webp')):
-        sys.exit('Pillow lacks libimagequant or webp')
+    if not features.check('webp'):
+        sys.exit('Pillow lacks webp')
+    palette = features.check('libimagequant')
+    if not palette:
+        if sys.platform != 'win32':
+            sys.exit('Pillow lacks libimagequant')
+        print('texpack: Pillow lacks libimagequant, lossless only')
     shutil.rmtree(out, ignore_errors=True)
     paths = sorted(os.path.join(r, n) for r, _, ns in os.walk(src) for n in ns if n.endswith('.png') and n not in SKIP)
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        results = list(pool.map(convert, paths))
+        results = list(pool.map(lambda p: convert(p, palette), paths))
     before = after = converted = 0
     for path, data in zip(paths, results):
         size = os.path.getsize(path)
