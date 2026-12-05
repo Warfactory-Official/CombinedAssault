@@ -76,11 +76,11 @@ public final class VehicleSystem implements CombinedAssaultSystem {
             registrar.playToServer(VehicleLockMessage.TYPE, VehicleLockMessage.STREAM_CODEC, VehicleLockMessage::handle);
             registrar.playToServer(IrSightMessage.TYPE, IrSightMessage.STREAM_CODEC, IrSightMessage::handle);
         });
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("summon"), 0, SummonCommand::get);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("spawn"), 0, SpawnCommand::get);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("camaudit"), 0,
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("summon"), 0, SummonCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("spawn"), 0, SpawnCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("camaudit"), 0,
                 CamAudit::command);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("crew"), 0, CrewCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("crew"), 0, CrewCommand::get);
         NeoForge.EVENT_BUS.register(VehicleEvents.class);
         AccessActions.register();
         InteractionActions.register();

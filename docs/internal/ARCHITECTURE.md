@@ -30,7 +30,7 @@ NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib (all wflib access via `api`,
 <!-- systems:end -->
 - Mandatory = one block (mutual deps, `SystemBoundaryTest`); leaves depend on own + `requires()` + mandatory.
 - Own ids bare in `requires()`, wflib ids `wflib:`-qualified; needed-but-off => kernel auto-enables with warning.
-- Off removes: items, entities, menus, payloads (`<sys>-N` registrar in `<Sys>System`), commands (`RootCommand.SUBCOMMANDS`), config, part/data/display types, gametests (`GameTestSetup.tests/testsNeeding`).
+- Off removes: items, entities, menus, payloads (`<sys>-N` registrar in `<Sys>System`), commands (`RootCommand.ROOT.sub`), config, part/data/display types, gametests (`GameTestSetup.tests/testsNeeding`).
 - Pack defs naming an off type skipped, one warning per system (`OffSystemDefs.OWNER`). New leaf type => add there.
 - Data naming off content: `neoforge:conditions` `{"type":"wflib:system","system":"combinedassault:<sys>"}`; tag entries `required:false`. Boot with each leaf off MUST log 0 parse errors.
 - Client UI naming leaf-only keys/signals ships in a conditional resource pack (`resource_packs/indirect`, `IndirectClient`); `wf_ui` has no conditions.

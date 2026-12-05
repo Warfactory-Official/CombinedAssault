@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.wf.wflib.core.api.command.CommandGates;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
@@ -28,7 +29,7 @@ public class SummonCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> get() {
         return Commands.literal(SUMMON_NAME)
-                .requires(stack -> stack.hasPermission(2))
+                .requires(CommandGates.OPS)
                 .then(Commands.argument(VEHICLE_ID_NAME, ResourceLocationArgument.id())
                         .suggests(SummonCommand::suggestVehicleIds)
                         .executes(SummonCommand::setValue)

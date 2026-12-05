@@ -47,8 +47,8 @@ public final class BallisticsSystem implements CombinedAssaultSystem {
         AddonActions.register();
         SystemRepair.register();
         ArmorRepair.register();
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("debug"), 0, DebugCommand::get);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("ballistics"), 0, BallisticsCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("debug"), 0, DebugCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("ballistics"), 0, BallisticsCommand::get);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("ballistics-1");
             registrar.playToClient(ServerHitVehicleEvent.TYPE, ServerHitVehicleEvent.STREAM_CODEC, ServerHitVehicleEvent::handle);

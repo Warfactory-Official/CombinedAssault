@@ -60,7 +60,7 @@ public final class NavalSystem implements CombinedAssaultSystem {
         DisplayTypes.register("ship",
                 json -> new ShipVehicleDisplay(GsonUtil.GSON.fromJson(json, VehicleDisplayPojo.class)),
                 AnimationContextFactory.ship());
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("naval"), 0, NavalCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("naval"), 0, NavalCommand::get);
         NeoForge.EVENT_BUS.register(Trials.class);
     }
 }

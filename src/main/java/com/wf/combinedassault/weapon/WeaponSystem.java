@@ -64,7 +64,7 @@ public final class WeaponSystem implements CombinedAssaultSystem {
         BatteryActions.register();
         BarrelCharge.register();
         BarrelActions.register();
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("barrel"), 0, BarrelCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("barrel"), 0, BarrelCommand::get);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("weapon-1");
             registrar.playToServer(ClientVehicleSwitchWeapon.TYPE, ClientVehicleSwitchWeapon.STREAM_CODEC, ClientVehicleSwitchWeapon::handle);

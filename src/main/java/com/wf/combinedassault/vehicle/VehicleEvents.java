@@ -29,7 +29,7 @@ public final class VehicleEvents {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        RootCommand.register(event.getDispatcher());
+        RootCommand.ROOT.register(event.getDispatcher());
     }
 
     @SubscribeEvent

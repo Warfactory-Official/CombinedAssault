@@ -22,7 +22,7 @@ public final class IndirectSystem implements CombinedAssaultSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, BallisticSolverGameTest.class, CorrectionGameTest.class, TrajectoryGameTest.class, MortarEmplacementGameTest.class, ReachBandGameTest.class, HimarsGameTest.class);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("indirect"), 0, IndirectFireCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("indirect"), 0, IndirectFireCommand::get);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("indirect-1");
             registrar.playToServer(CallForFirePacket.TYPE, CallForFirePacket.STREAM_CODEC, CallForFirePacket::handle);

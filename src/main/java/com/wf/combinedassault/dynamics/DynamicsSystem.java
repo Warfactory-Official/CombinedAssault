@@ -38,7 +38,7 @@ public final class DynamicsSystem implements CombinedAssaultSystem {
         container.registerConfig(ModConfig.Type.COMMON, DynamicsConfig.SPEC, "combinedassault/dynamics.toml");
         modBus.addListener(ModConfigEvent.Loading.class, DynamicsConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, DynamicsConfig::onLoad);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("physicstrace"), 0, PhysicsTraceCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("physicstrace"), 0, PhysicsTraceCommand::get);
         CollisionProviderGameTest.install();
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("dynamics-1")
                 .playToClient(ServerCrashImpact.TYPE, ServerCrashImpact.STREAM_CODEC, ServerCrashImpact::handle));

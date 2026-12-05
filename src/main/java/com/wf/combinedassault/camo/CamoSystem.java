@@ -39,7 +39,7 @@ public final class CamoSystem implements CombinedAssaultSystem {
             registrar.playToClient(ServerCamoAction.TYPE, ServerCamoAction.STREAM_CODEC, ServerCamoAction::handle);
             registrar.playToClient(ServerCamoSync.TYPE, ServerCamoSync.STREAM_CODEC, ServerCamoSync::handle);
         });
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("camo"), 0, CamoCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("camo"), 0, CamoCommand::get);
     }
 
     @Override

@@ -37,7 +37,7 @@ public final class TowSystem implements CombinedAssaultSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, TowGameTest.class);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("tow"), 0, TowCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("tow"), 0, TowCommand::get);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("tow-1");
             registrar.playToServer(TowCoupleMessage.TYPE, TowCoupleMessage.STREAM_CODEC, TowCoupleMessage::handle);

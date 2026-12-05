@@ -35,7 +35,7 @@ public final class PackSystem implements CombinedAssaultSystem {
         VehicleDataTypes.registerTypes();
         DisplayTypes.registerTypes();
         VehicleTabs.register(modBus);
-        RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("reload"), 0, ReloadCommand::get);
+        RootCommand.ROOT.sub(CombinedAssault.modLocation("reload"), 0, ReloadCommand::get);
         modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(CommonAssetsManager::ensureLoaded));
     }
 }

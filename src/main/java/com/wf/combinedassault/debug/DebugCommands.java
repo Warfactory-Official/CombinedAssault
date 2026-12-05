@@ -2,7 +2,7 @@ package com.wf.combinedassault.debug;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.wf.combinedassault.render.util.CollisionMeshRenderer;
-import com.wf.wflib.core.api.client.DebugGate;
+import com.wf.wflib.core.api.command.CommandGates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -15,7 +15,7 @@ public final class DebugCommands {
     }
 
     public static void register(RegisterClientCommandsEvent event) {
-        var collision = Commands.literal("collision").requires(source -> DebugGate.allowed())
+        var collision = Commands.literal("collision").requires(source -> CommandGates.devClient())
                 .executes(context -> collision(context, CollisionMeshRenderer.next()));
         for (CollisionMeshRenderer.Mode mode : CollisionMeshRenderer.Mode.values()) {
             collision.then(Commands.literal(mode.name().toLowerCase(java.util.Locale.ROOT))

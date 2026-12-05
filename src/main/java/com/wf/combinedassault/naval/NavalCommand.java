@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.wf.wflib.core.api.command.CommandGates;
 import com.wf.combinedassault.naval.trial.TrialCommand;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.ordnance.BallisticsMissiles;
@@ -31,7 +32,7 @@ public final class NavalCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> get() {
         return Commands.literal("naval")
-                .requires(stack -> stack.hasPermission(2))
+                .requires(CommandGates.OPS)
                 .then(Commands.literal("status").executes(NavalCommand::status)
                         .then(Commands.argument("id", IntegerArgumentType.integer(0)).executes(NavalCommand::status)))
                 .then(Commands.literal("helm")

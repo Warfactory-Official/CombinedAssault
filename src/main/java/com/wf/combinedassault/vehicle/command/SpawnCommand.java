@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.wf.wflib.core.api.command.CommandGates;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -27,7 +28,7 @@ public final class SpawnCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> get() {
         return Commands.literal("naval")
-                .requires(stack -> stack.hasPermission(2))
+                .requires(CommandGates.OPS)
                 .then(Commands.literal("spawn")
                         .then(Commands.argument("vehicle_id", ResourceLocationArgument.id())
                                 .then(Commands.argument("pos", Vec3Argument.vec3())
