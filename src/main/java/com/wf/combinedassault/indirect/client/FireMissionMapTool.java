@@ -6,7 +6,6 @@ import com.wf.combinedassault.indirect.IndirectFireSpec;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.gemrender.ui.Canvas;
-import java.util.Arrays;
 import com.wf.wflib.map.api.client.*;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -18,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 

@@ -34,11 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
+import java.util.*;
 
 /** MIM-104: large rounds in four canisters; unmanned interception through the WFLib battery; manual lock; probe; station load. */
 @PrefixGameTestTemplate(false)

@@ -9,24 +9,21 @@ import com.wf.wflib.drone.api.DroneNetBlock;
 import net.minecraft.world.phys.Vec3;
 
 /** UAV vehicle as a wflib camera feed (tablet preview): lens = first seat's sight, gimbal free. Small UAVs: drone-net catchable. */
-public record UavCamera(AbstractVehicle vehicle) implements CameraSource {
+public record UavCamera(AbstractVehicle vehicle, UavRole role) implements CameraSource {
 
-    /** Heaviest UAV a wflib drone net holds, kg. */
-    public static final double NET_MAX_KG = 25;
-    /** Datalink, blocks. */
-    public static final double RANGE = 4000;
     private static final float FOV = 70;
     private static final float SLEW = 9;
 
     public static void register() {
-        DroneNetBlock.catches(entity -> entity instanceof AbstractVehicle vehicle && vehicle.uav
-                && vehicle.physicsEngine.mass <= NET_MAX_KG);
-        CameraSources.PROVIDERS.register(CombinedAssault.modLocation("uav"), 0, entity -> entity instanceof AbstractVehicle vehicle && vehicle.uav
-                && !vehicle.isDestroyed() && !vehicle.seats.isEmpty() ? new UavCamera(vehicle) : null);
+        DroneNetBlock.catches(entity -> entity instanceof AbstractVehicle vehicle && vehicle.remote() instanceof UavRole role
+                && vehicle.physicsEngine.mass <= role.netKg());
+        CameraSources.PROVIDERS.register(CombinedAssault.modLocation("uav"), 0, entity -> entity instanceof AbstractVehicle vehicle
+                && vehicle.remote() instanceof UavRole role && !vehicle.isDestroyed() && vehicle.seats.size() > role.info().cameraSeat
+                ? new UavCamera(vehicle, role) : null);
     }
 
     private PartUnit<?> station() {
-        return vehicle.seats.get(0).partUnit;
+        return vehicle.seats.get(role.info().cameraSeat).partUnit;
     }
 
     @Override
@@ -46,7 +43,7 @@ public record UavCamera(AbstractVehicle vehicle) implements CameraSource {
             }
             zoom = Math.max(zoom, unit.getZoomMax());
         }
-        return new CameraSpec(FOV, zoom, -60, 90, CameraSpec.FREE_YAW, SLEW, RANGE, modes, 0);
+        return new CameraSpec(FOV, zoom, -60, 90, CameraSpec.FREE_YAW, SLEW, role.range(), modes, 0);
     }
 
     @Override

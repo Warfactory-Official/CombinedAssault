@@ -50,6 +50,11 @@ public class WheeledVehicleData extends BaseVehicleData<WheeledVehicle> {
         }
     }
 
+    @Override
+    protected TowClass towClass() {
+        return TowClass.GROUND;
+    }
+
     public void inject(WheeledVehicle vehicle) {
         vehicle.brakeForce = this.brakeForce;
         vehicle.forwardForce = this.forwardForce;

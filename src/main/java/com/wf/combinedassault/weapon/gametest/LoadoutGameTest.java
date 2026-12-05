@@ -2,9 +2,9 @@ package com.wf.combinedassault.weapon.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.uav.fpv.gametest.KamikazeKit;
-import com.wf.combinedassault.uav.fpv.payload.FpvTrigger;
-import com.wf.combinedassault.uav.fpv.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.PayloadTrigger;
+import com.wf.combinedassault.uav.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.gametest.KamikazeKit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.weapon.kit.Loadouts;
@@ -126,7 +126,7 @@ public class LoadoutGameTest {
             PayloadUnit hardpoint = KamikazeKit.strap(drone);
             hardpoint.setOn(true);
             helper.runAfterDelay(hardpoint.armingTicks() + 2, () -> {
-                boolean fired = hardpoint.fire(FpvTrigger.OPERATOR, null, 0);
+                boolean fired = hardpoint.fire(PayloadTrigger.OPERATOR, null, 0);
                 helper.assertTrue(fired && drone.isRemoved(), "fired " + fired + ", drone removed " + drone.isRemoved());
                 helper.succeed();
             });
@@ -165,7 +165,7 @@ public class LoadoutGameTest {
             hardpoint.setOn(true);
             helper.runAfterDelay(hardpoint.armingTicks() + 2, () -> {
                 int before = Rounds.count(helper.getLevel());
-                boolean fired = hardpoint.fire(FpvTrigger.RELEASE, null, 0);
+                boolean fired = hardpoint.fire(PayloadTrigger.RELEASE, null, 0);
                 int after = Rounds.count(helper.getLevel());
                 boolean loaded = hardpoint.isLoaded();
                 boolean removed = drone.isRemoved();
@@ -182,9 +182,9 @@ public class LoadoutGameTest {
     public static void strikeNeedsAPayload(GameTestHelper helper) {
         AbstractVehicle drone = mavic(helper);
         helper.runAfterDelay(2, () -> {
-            boolean empty = drone.drone.supports(DroneTask.Kind.STRIKE);
+            boolean empty = drone.remote().drone().supports(DroneTask.Kind.STRIKE);
             KamikazeKit.strap(drone);
-            boolean armed = drone.drone.supports(DroneTask.Kind.STRIKE);
+            boolean armed = drone.remote().drone().supports(DroneTask.Kind.STRIKE);
             drone.discard();
             helper.assertTrue(!empty && armed, "strike empty " + empty + ", strapped " + armed);
             helper.succeed();

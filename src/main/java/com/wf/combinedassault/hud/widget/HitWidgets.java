@@ -7,10 +7,11 @@ import com.mojang.math.Axis;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.message.HitDetail;
 import com.wf.combinedassault.ballistics.message.ServerHitVehicleEvent;
-import com.wf.combinedassault.render.util.HullRenderer;
 import com.wf.combinedassault.hud.AimPoint;
 import com.wf.combinedassault.hud.CaDraw;
 import com.wf.combinedassault.hud.HitFeedback;
+import com.wf.combinedassault.render.util.HullRenderer;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.VehicleConfig;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -20,7 +21,6 @@ import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -141,7 +141,7 @@ public final class HitWidgets {
                     ServerHitVehicleEvent top = events.get(events.size() - 1);
                     Entity entity = player.level().getEntity(top.entityId);
                     if (entity == null) {
-                        LocalVehiclePlayer.ServerEntity remote = LocalVehiclePlayer.instance().serverEntities.get(top.entityId);
+                        ClientTracking.ServerEntity remote = ClientTracking.get().serverEntities.get(top.entityId);
                         if (remote == null || remote.entity == null) {
                             return;
                         }

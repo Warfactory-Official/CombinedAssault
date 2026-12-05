@@ -7,11 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 /**
  * Load-time join of the mesh's {@code armor:<id>} faces and {@code armor.plates}: ids must match both ways; a plate

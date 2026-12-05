@@ -1,9 +1,8 @@
 package com.wf.combinedassault.hud;
 
-import org.joml.*;
+import org.joml.Quaternionf;
 
 import javax.annotation.Nonnull;
-import java.lang.Math;
 
 /** Ported from TACZ Guns. */
 public class MathUtil {

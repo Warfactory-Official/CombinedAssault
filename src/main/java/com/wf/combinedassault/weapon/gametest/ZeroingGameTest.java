@@ -29,7 +29,7 @@ public class ZeroingGameTest {
      */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void eachGunZeroesToItsRoundWithinItsStops(GameTestHelper helper) {
-        BaseVehicleData data = CommonAssetsManager.vehicleDataManager()
+        BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager()
                 .getVehicleData(CombinedAssault.modLocation("m1a2")).orElse(null);
         if (data == null) {
             helper.fail("m1a2 missing");

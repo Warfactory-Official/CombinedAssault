@@ -1,8 +1,5 @@
 package com.wf.combinedassault.aircraft;
 
-import com.wf.combinedassault.ballistics.component.ComponentDamage;
-import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.aircraft.client.FixedWingVehicleContext;
 import com.wf.combinedassault.aircraft.client.FixedWingVehicleDisplay;
 import com.wf.combinedassault.aircraft.part.AirbrakeUnit;
@@ -10,8 +7,11 @@ import com.wf.combinedassault.aircraft.part.FlapUnit;
 import com.wf.combinedassault.aircraft.part.ThrustUnit;
 import com.wf.combinedassault.aircraft.part.data.FlapUnitData;
 import com.wf.combinedassault.aircraft.pojo.Exhaust;
+import com.wf.combinedassault.ballistics.component.ComponentDamage;
+import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleRotors;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
+import com.wf.combinedassault.dynamics.Attitude;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
@@ -22,7 +22,9 @@ import com.wf.combinedassault.vehicle.VehicleDamageTypes;
 import com.wf.combinedassault.vehicle.audio.HullLoop;
 import com.wf.combinedassault.vehicle.audio.VehicleSounds;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
+import com.wf.combinedassault.vehicle.message.VehicleCommand;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -108,7 +110,7 @@ public class FixedWingVehicle extends AbstractVehicle
     public ThrustUnit thrustUnit;
     private IAnimationInstance<FixedWingVehicleContext> animationInstance;
 
-    /** Arcade flight response. Fixed-wing uses only its sideslip term; the rest is its own. */
+    /** Flight response; fixed-wing uses only its sideslip term, the rest is its own. */
     protected final AircraftAerodynamics aerodynamics = new AircraftAerodynamics();
     private final WingLoss wingLoss = new WingLoss();
 
@@ -177,40 +179,42 @@ public class FixedWingVehicle extends AbstractVehicle
     }
 
     @Override
-    public void onClientVehicleAction(ClientVehicleAction message, Player player) {
-        if (message.toggleLandingGear) {
-            if (landingGear == null) {
-                player.displayClientMessage(Component.translatable("tips.no_landing_gear"), true);
-            } else if (hasPower()) {
-                LandingGearUnit.setAll(this, !isLandingGearUp());
-            }
-        }
-        if (message.toggleAirbrake) {
-            if (airbrakeUnit == null) {
-                player.displayClientMessage(Component.translatable("tips.no_airbrake"), true);
-            } else if (hasPower()) {
-                airbrakeUnit.setOn(!airbrakeUnit.isOn());
-            }
-        }
-        if (message.flapStep != 0) {
-            if (flapUnits.isEmpty()) {
-                player.displayClientMessage(Component.translatable("tips.no_flaps"), true);
-            } else if (hasPower()) {
-                for (FlapUnit flap : flapUnits) {
-                    flap.step(message.flapStep);
+    public void onCommand(VehicleCommand command, Player player) {
+        switch (command) {
+            case VehicleCommand.Gear g -> {
+                if (landingGear == null) {
+                    player.displayClientMessage(Component.translatable("tips.no_landing_gear"), true);
+                } else if (hasPower()) {
+                    LandingGearUnit.setAll(this, !isLandingGearUp());
                 }
             }
-        }
-        if (message.toggleAerobaticSmoke) {
-            setAerobaticSmokeOn(!isAerobaticSmokeOn());
-            setAerobaticSmokeR(message.aerobaticSmokeR & 0xFF);
-            setAerobaticSmokeG(message.aerobaticSmokeG & 0xFF);
-            setAerobaticSmokeB(message.aerobaticSmokeB & 0xFF);
-            if (isAerobaticSmokeOn()) {
-                VehicleSounds.at(this, position(), VehicleSounds.SMOKE_START, AudioCategory.VEHICLES);
+            case VehicleCommand.Airbrake a -> {
+                if (airbrakeUnit == null) {
+                    player.displayClientMessage(Component.translatable("tips.no_airbrake"), true);
+                } else if (hasPower()) {
+                    airbrakeUnit.setOn(!airbrakeUnit.isOn());
+                }
             }
+            case VehicleCommand.FlapStep f -> {
+                if (flapUnits.isEmpty()) {
+                    player.displayClientMessage(Component.translatable("tips.no_flaps"), true);
+                } else if (hasPower()) {
+                    for (FlapUnit flap : flapUnits) {
+                        flap.step(f.step());
+                    }
+                }
+            }
+            case VehicleCommand.Smoke s -> {
+                setAerobaticSmokeOn(!isAerobaticSmokeOn());
+                setAerobaticSmokeR(s.r() & 0xFF);
+                setAerobaticSmokeG(s.g() & 0xFF);
+                setAerobaticSmokeB(s.b() & 0xFF);
+                if (isAerobaticSmokeOn()) {
+                    VehicleSounds.at(this, position(), VehicleSounds.SMOKE_START, AudioCategory.VEHICLES);
+                }
+            }
+            default -> super.onCommand(command, player);
         }
-        super.onClientVehicleAction(message, player);
     }
 
     @Override
@@ -306,7 +310,7 @@ public class FixedWingVehicle extends AbstractVehicle
                 } else {
                     thrustUnit.setXAimRot(Math.min(thrustUnit.getXAimRot() + 5, thrustUnit.getXRotMax()));
                 }
-                if (controlUnit.getOperator() instanceof Player player) {
+                if (operatorChannel.get() instanceof Player player) {
                     player.displayClientMessage(Component.translatable("tips.thrust_vector", thrustUnit.getXAimRot()), true);
                 }
             }
@@ -416,12 +420,10 @@ public class FixedWingVehicle extends AbstractVehicle
         double speedSquared = al * al * PhysicsHelper.TICKS_PER_SECOND_SQUARED;
         double f = speedSquared * k;
         airSpeed = airSpeed.normalize().scale(al - PhysicsHelper.accelerationPerTick(f, mass));
-        if (AircraftConfig.get().arcadeFlightModel()) {
-            // Sideslip drag prevents the plane from drifting sideways as cheaply as it flies forward.
-            Vec3 right = relativeRotDirection(new Vec3(1, 0, 0), false);
-            double lateral = airSpeed.dot(right);
-            airSpeed = airSpeed.subtract(right.scale(aerodynamics.sideslipBleed((float) lateral)));
-        }
+        // Sideslip drag prevents the plane from drifting sideways as cheaply as it flies forward.
+        Vec3 right = relativeRotDirection(new Vec3(1, 0, 0), false);
+        double lateral = airSpeed.dot(right);
+        airSpeed = airSpeed.subtract(right.scale(aerodynamics.sideslipBleed((float) lateral)));
         double aRaw = airSpeed.length();
         double degreeX = Math.toDegrees(angelX);
         float[] wings = WingLoss.intact(hullComponents());
@@ -458,7 +460,7 @@ public class FixedWingVehicle extends AbstractVehicle
         double hover = thrustUnit == null ? 0 : Math.abs(Math.sin(Math.toRadians(thrustUnit.getXRot())));
         double rcs = vtolTurnRate * power * hover;
         if (hover > HOVER_HOLD && !onGround && !(controlUnit.forward || controlUnit.backward)
-                && (getDriver() != null || autopilotControl) && AircraftConfig.get().arcadeFlightModel()) {
+                && (getDriver() != null || autopilotControl)) {
             // Nozzles down, throttle untouched: trims to hold height (helicopter collective rule).
             float delta = aerodynamics.altitudeHoldDelta((float) (airSpeed.y - physicsEngine.G));
             if (delta != 0) {
@@ -518,20 +520,22 @@ public class FixedWingVehicle extends AbstractVehicle
             q.rotateZ((float) Math.toRadians((wings[0] < wings[1] ? -1 : 1) * WING_LOSS_ROLL * horizontal));
         }
         Vector3f rot = new Vector3f();
-        q.getEulerAnglesYXZ(rot);
+        if (!Attitude.decompose(q, getXRot(), getYRot(), getZRot(), false, rot)) {
+            rot.set(getXRot(), getYRot(), getZRot());
+        }
         if (stance) {
             // yawRotOnly => contacts never pitch / roll the hull: look-up 10 deg sat an A-10 on its tail at 0.07 b/t,
             // landed one parked at -10. Gear stance eases to ground_pitch (pre-rewrite AUTO_LEVEL_EASE), released as lift at
             // the stall angle reaches weight (current lift: ease held AoA down, never flew).
             float keep = GEAR_LEVEL_EASE + (1 - GEAR_LEVEL_EASE) * unloaded;
-            float rest = (float) Math.toRadians(groundSlope.pitch() - groundPitch);
-            float bank = (float) Math.toRadians(groundSlope.roll());
+            float rest = groundSlope.pitch() - groundPitch;
+            float bank = groundSlope.roll();
             rot.x = rest + (rot.x - rest) * keep;
             rot.z = bank + (rot.z - bank) * keep;
         }
-        setXRot((float) Math.toDegrees(rot.x));
-        setYRot((float) Math.toDegrees(-rot.y));
-        setZRot((float) Math.toDegrees(rot.z));
+        setXRot(rot.x);
+        setYRot(rot.y);
+        setZRot(rot.z);
         setDeltaMovement(airSpeed);
         setPitchInput(xRotInput);
         setYawInput(yRotInput);
@@ -893,4 +897,8 @@ public class FixedWingVehicle extends AbstractVehicle
         this.entityData.set(AEROBATIC_SMOKE_B, value);
     }
 
+    @Override
+    public Mobility mobility() {
+        return Mobility.FIXED_WING;
+    }
 }

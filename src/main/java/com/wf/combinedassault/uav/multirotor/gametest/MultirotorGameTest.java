@@ -3,7 +3,7 @@ package com.wf.combinedassault.uav.multirotor.gametest;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.pack.CommonAssetsManager;
-import com.wf.combinedassault.uav.fpv.gametest.KamikazeKit;
+import com.wf.combinedassault.uav.payload.gametest.KamikazeKit;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;

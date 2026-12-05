@@ -6,7 +6,6 @@ import com.wf.combinedassault.ballistics.spall.gametest.SpallGameTest;
 import com.wf.combinedassault.labs.gametest.VehicleParityGameTest;
 import com.wf.combinedassault.labs.gametest.VehicleStageGameTest;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
-import com.wf.wflib.labs.api.LabDefenders;
 import com.wf.wflib.labs.api.*;
 import com.wf.wflib.packs.api.Pack;
 import com.wf.wflib.packs.api.PackEntry;
@@ -14,11 +13,11 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class LabsSystem implements CombinedAssaultSystem {
 

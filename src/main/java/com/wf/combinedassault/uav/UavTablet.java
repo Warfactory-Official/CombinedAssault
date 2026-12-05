@@ -41,7 +41,7 @@ public final class UavTablet {
     /** Common setup. */
     public static void register() {
         NeoForge.EVENT_BUS.addListener(UavTablet::onTick);
-        RemoteBody.PROVIDERS.register(CombinedAssault.modLocation("uav"), 0, e -> e instanceof AbstractVehicle vehicle && vehicle.uav ? new Uav(vehicle) : null);
+        RemoteBody.PROVIDERS.register(CombinedAssault.modLocation("uav"), 0, e -> e instanceof AbstractVehicle vehicle && vehicle.isRemote() ? new Uav(vehicle) : null);
     }
 
     public static CameraChannels channels(ItemStack stack) {
@@ -67,7 +67,7 @@ public final class UavTablet {
     }
 
     private static void checkFuel(ServerPlayer player, UUID id) {
-        if (!(player.serverLevel().getEntity(id) instanceof AbstractVehicle uav) || !uav.uav) {
+        if (!(player.serverLevel().getEntity(id) instanceof AbstractVehicle uav) || !uav.isRemote()) {
             return;
         }
         float capacity = uav.energyInfo.capacityUnits();
@@ -86,7 +86,7 @@ public final class UavTablet {
 
     /** PDA used on an entity (sneak + use at rest): a commandable UAV => linked; anything else => PASS. */
     public static InteractionResult interact(ItemStack stack, Player player, Entity target) {
-        if (!(target instanceof AbstractVehicle vehicle) || !vehicle.uav || vehicle.isDestroyed()) {
+        if (!(target instanceof AbstractVehicle vehicle) || !vehicle.isRemote() || vehicle.isDestroyed()) {
             return InteractionResult.PASS;
         }
         if (!player.level().isClientSide) {

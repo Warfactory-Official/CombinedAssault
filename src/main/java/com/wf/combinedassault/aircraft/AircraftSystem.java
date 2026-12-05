@@ -7,13 +7,7 @@ import com.wf.combinedassault.aircraft.data.FixedWingVehicleData;
 import com.wf.combinedassault.aircraft.data.FixedWingVehicleDataPojo;
 import com.wf.combinedassault.aircraft.data.RotaryWingVehicleData;
 import com.wf.combinedassault.aircraft.data.RotaryWingVehicleDataPojo;
-import com.wf.combinedassault.aircraft.gametest.AircraftHitModelGameTest;
-import com.wf.combinedassault.aircraft.gametest.AircraftPartsGameTest;
-import com.wf.combinedassault.aircraft.gametest.CrashGameTest;
-import com.wf.combinedassault.aircraft.gametest.ControlSurfaceGameTest;
-import com.wf.combinedassault.aircraft.gametest.FlapsGameTest;
-import com.wf.combinedassault.aircraft.gametest.LevelTrimGameTest;
-import com.wf.combinedassault.aircraft.gametest.WingLossGameTest;
+import com.wf.combinedassault.aircraft.gametest.*;
 import com.wf.combinedassault.aircraft.part.AircraftPartTypes;
 import com.wf.combinedassault.pack.BuiltinPartUnits;
 import com.wf.combinedassault.pack.VehicleDataTypes;
@@ -22,11 +16,12 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplayPojo;
 import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.render.animation.context.AnimationContextFactory;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
-import java.util.Set;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+
+import java.util.Set;
 
 public final class AircraftSystem implements CombinedAssaultSystem {
 

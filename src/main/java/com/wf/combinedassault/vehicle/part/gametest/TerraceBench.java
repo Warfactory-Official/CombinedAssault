@@ -99,7 +99,7 @@ public class TerraceBench {
                 .thenIdle(SETTLE_TICKS)
                 .thenExecute(() -> {
                     vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                    vehicle.controlUnit.setOperator(driver);
+                    vehicle.operatorChannel.set(driver);
                     vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })
@@ -169,7 +169,7 @@ public class TerraceBench {
                 .thenIdle(SETTLE_TICKS)
                 .thenExecute(() -> {
                     vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                    vehicle.controlUnit.setOperator(driver);
+                    vehicle.operatorChannel.set(driver);
                     vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })

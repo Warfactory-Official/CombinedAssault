@@ -2,9 +2,9 @@ package com.wf.combinedassault.ballistics;
 
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.armor.api.hull.HullResult;
+import com.wf.wflib.armor.api.hull.PlateWalk;
 import com.wf.wflib.damage.api.Threat;
 import net.minecraft.world.phys.Vec3;
-import com.wf.wflib.armor.api.hull.PlateWalk;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;

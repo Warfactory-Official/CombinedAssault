@@ -1,8 +1,8 @@
 package com.wf.combinedassault.weapon.client;
 
-import com.wf.combinedassault.uav.fpv.payload.FpvPayload;
-import com.wf.combinedassault.uav.fpv.payload.FpvPayloadType;
-import com.wf.combinedassault.uav.fpv.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.Payload;
+import com.wf.combinedassault.uav.payload.PayloadType;
+import com.wf.combinedassault.uav.payload.PayloadUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.kit.Loadouts;
@@ -31,11 +31,11 @@ public final class LoadoutProbe {
     }
 
     private static void payload(ProbeInfo info, Player player, PayloadUnit hardpoint) {
-        FpvPayloadType type = hardpoint.payloadType();
+        PayloadType type = hardpoint.payloadType();
         if (type == null) {
             return;
         }
-        FpvPayload probe = type.empty().create(type);
+        Payload probe = type.empty().create(type);
         List<ItemStack> contents = hardpoint.contents();
         info.entry(Component.translatable(KEY + "slots"), Component.literal(contents.size() + " / " + probe.capacity())
                 .withStyle(contents.isEmpty() ? ChatFormatting.YELLOW : ChatFormatting.GREEN));

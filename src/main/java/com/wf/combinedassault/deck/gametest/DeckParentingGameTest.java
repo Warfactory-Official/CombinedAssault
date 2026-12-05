@@ -12,6 +12,7 @@ import com.wf.wflib.physics.api.DeckAttachment;
 import com.wf.wflib.physics.api.VehicleParenting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +29,6 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import net.minecraft.gametest.framework.GameTestAssertException;
 
 /**
  * What a moving deck does to things standing on it, measured in the hull's own frame.

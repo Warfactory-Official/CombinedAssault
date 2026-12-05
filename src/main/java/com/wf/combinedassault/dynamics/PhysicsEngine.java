@@ -499,34 +499,12 @@ public class PhysicsEngine {
     }
 
     /**
-     * Entity (xRot, yRot, zRot) degrees of rotation: YXZ branch (x, y, z) or (180-x, y+180, z+180), whichever is
-     * nearer the rig's current angles. Fixed branch => yaw/roll jump 180 as pitch crosses 90 (parts, riders, yaw frame).
-     * lockZRot => roll 0.
+     * Entity (xRot, yRot, zRot) degrees of rotation, branch chosen against the rig's current angles
+     * ({@link Attitude#decompose}); lockZRot => roll 0.
      * @return false when not finite
      */
     private boolean attitudeOf(PhysicsRig rig, Quaternionf rotation, Vector3f dest) {
-        rotation.getEulerAnglesYXZ(dest);
-        if (!Float.isFinite(dest.x) || !Float.isFinite(dest.y) || !Float.isFinite(dest.z)) {
-            return false;
-        }
-        float x = (float) Math.toDegrees(dest.x);
-        float y = -(float) Math.toDegrees(dest.y);
-        float z = (float) Math.toDegrees(dest.z);
-        float px = rig.getXRot(), py = rig.getYRot(), pz = rig.getZRot();
-        if (lockZRot) {
-            dest.set(x, py + Mth.wrapDegrees(y - py), 0);
-            return true;
-        }
-        float fx = Mth.wrapDegrees(180 - x), fy = y + 180, fz = Mth.wrapDegrees(z + 180);
-        float direct = Math.abs(Mth.wrapDegrees(x - px)) + Math.abs(Mth.wrapDegrees(y - py)) + Math.abs(Mth.wrapDegrees(z - pz));
-        float flipped = Math.abs(Mth.wrapDegrees(fx - px)) + Math.abs(Mth.wrapDegrees(fy - py)) + Math.abs(Mth.wrapDegrees(fz - pz));
-        if (flipped < direct) {
-            x = fx;
-            y = fy;
-            z = fz;
-        }
-        dest.set(x, py + Mth.wrapDegrees(y - py), z);
-        return true;
+        return Attitude.decompose(rotation, rig.getXRot(), rig.getYRot(), rig.getZRot(), lockZRot, dest);
     }
 
     /** Tick thread: controller dv this tick (drive model's velocity edit), horizontal part. */

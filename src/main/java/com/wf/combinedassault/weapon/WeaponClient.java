@@ -1,7 +1,7 @@
 package com.wf.combinedassault.weapon;
 
-import com.wf.combinedassault.weapon.client.*;
 import com.wf.combinedassault.vehicle.screen.SightScreens;
+import com.wf.combinedassault.weapon.client.*;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;

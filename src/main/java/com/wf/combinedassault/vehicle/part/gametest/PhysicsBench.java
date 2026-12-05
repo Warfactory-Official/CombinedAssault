@@ -148,7 +148,7 @@ public class PhysicsBench {
                     for (int i = 0; i < vehicles.size(); i++) {
                         AbstractVehicle vehicle = vehicles.get(i);
                         vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                        vehicle.controlUnit.setOperator(drivers.get(i));
+                        vehicle.operatorChannel.set(drivers.get(i));
                         vehicle.toggleEngine(true);
                         vehicle.controlUnit.forward = c.drive();
                     }

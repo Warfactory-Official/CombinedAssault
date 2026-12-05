@@ -21,8 +21,8 @@ import com.wf.combinedassault.vehicle.entity.NoneVehicle;
 import com.wf.combinedassault.vehicle.interact.Interaction;
 import com.wf.combinedassault.vehicle.interact.InteractionTypes;
 import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.vehicle.pojo.AutonomyInfo;
 import com.wf.combinedassault.vehicle.pojo.MountableInfo;
+import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
 import com.wf.combinedassault.weapon.pojo.LoadoutInfo;
@@ -39,7 +39,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -65,11 +64,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected CargoInfo cargo = CargoInfo.NONE;
     protected HullProfile armor;
     protected List<AddonMount> addonMounts = List.of();
-    protected boolean uav;
     protected boolean pickup;
     protected Integer breachSeconds;
     @Nullable
-    protected AutonomyInfo autonomy;
+    protected RemoteInfo remote;
     protected List<LoadoutInfo> loadouts = List.of();
     protected boolean canWade;
     protected boolean withWarningReceiver;
@@ -133,17 +131,16 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         return new NoneVehicle(VehicleContent.NONE_VEHICLE.get(), level);
     }
 
-    protected static String check(BaseVehicleDataPojo pojo) {
-        return "";
+    /** Pojo-only rules; throws so a bad pack never leaves a half-built data object. */
+    static void validate(BaseVehicleDataPojo pojo) {
+        pojo.screens.forEach((id, screen) -> screen.validate(id));
+        if (pojo.breachSeconds != null && pojo.breachSeconds < 1) {
+            throw new IllegalArgumentException("breach_seconds must be >= 1");
+        }
     }
 
     public void build(BaseVehicleDataPojo pojo) {
-        String checkResult = check(pojo);
-        if (!StringUtils.isBlank(checkResult)) {
-            CombinedAssault.LOGGER.warn(checkResult);
-            return;
-        }
-
+        validate(pojo);
         this.maxHealth = pojo.maxHealth;
         this.viewInfo = pojo.viewInfo;
         this.energyInfo = pojo.energyInfo;
@@ -153,17 +150,12 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.mountPoints = pojo.mountPoints == null ? List.of() : List.copyOf(pojo.mountPoints);
         this.mountable = pojo.mountable == null ? new MountableInfo() : pojo.mountable;
         this.towing = pojo.towing == null ? TowInfo.NONE : pojo.towing;
-        pojo.screens.forEach((id, screen) -> screen.validate(id));
         this.screens = pojo.screens;
         this.cargo = pojo.cargo == null ? CargoInfo.NONE : pojo.cargo;
         this.armor = pojo.armor;
-        this.uav = pojo.uav;
         this.pickup = pojo.pickup;
-        if (pojo.breachSeconds != null && pojo.breachSeconds < 1) {
-            throw new IllegalArgumentException("breach_seconds must be >= 1");
-        }
         this.breachSeconds = pojo.breachSeconds;
-        this.autonomy = pojo.uav ? pojo.autonomy : null;
+        this.remote = pojo.remote;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
         this.canWade = pojo.canWade;
         this.withWarningReceiver = pojo.withWarningReceiver;
@@ -261,6 +253,26 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     }
 
     public void inject(T vehicle) {}
+
+    @SuppressWarnings("unchecked")
+    public final void injectInto(AbstractVehicle vehicle) {
+        inject((T) vehicle);
+    }
+
+    /** How the vehicle class completes the pack's tow rules. */
+    protected enum TowClass { PACK, GROUND, AIRCRAFT }
+
+    protected TowClass towClass() {
+        return TowClass.PACK;
+    }
+
+    public final TowInfo towing(VehicleCubeOBB main) {
+        return switch (towClass()) {
+            case PACK -> towing;
+            case GROUND -> towing.forGround(main);
+            case AIRCRAFT -> towing.forAircraft(main);
+        };
+    }
 
     /** @param groups type-level group -> this vehicle's copy (part groups only; body groups are shared) */
     public record PartUnitsAndSeats(
@@ -579,10 +591,6 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         return cargo;
     }
 
-    public boolean isUav() {
-        return uav;
-    }
-
     public List<String> getEntry() {
         return entry;
     }
@@ -605,8 +613,8 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     }
 
     @Nullable
-    public AutonomyInfo getAutonomy() {
-        return autonomy;
+    public RemoteInfo remote() {
+        return remote;
     }
 
     public List<LoadoutInfo> getLoadouts() {

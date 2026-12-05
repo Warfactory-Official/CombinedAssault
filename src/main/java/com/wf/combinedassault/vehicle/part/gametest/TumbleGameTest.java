@@ -98,7 +98,7 @@ public class TumbleGameTest {
                     settled[0] = up(truck);
                     parked[0] = truck.position();
                     truck.setEnergy(truck.energyInfo.capacityUnits());
-                    truck.controlUnit.setOperator(driver);
+                    truck.operatorChannel.set(driver);
                     truck.toggleEngine(true);
                     truck.controlUnit.forward = true;
                 })

@@ -66,9 +66,9 @@ public final class VehicleSystem implements CombinedAssaultSystem {
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("vehicle-1");
             registrar.playToServer(ClientVehicleMoveControl.TYPE, ClientVehicleMoveControl.STREAM_CODEC, ClientVehicleMoveControl::handle);
-            registrar.playToServer(ClientVehicleAction.TYPE, ClientVehicleAction.STREAM_CODEC, ClientVehicleAction::handle);
+            registrar.playToServer(ClientStationAction.TYPE, ClientStationAction.STREAM_CODEC, ClientStationAction::handle);
+            registrar.playToServer(ClientVehicleCommand.TYPE, ClientVehicleCommand.STREAM_CODEC, ClientVehicleCommand::handle);
             registrar.playToClient(ServerVehicleSeatsChange.TYPE, ServerVehicleSeatsChange.STREAM_CODEC, ServerVehicleSeatsChange::handle);
-            registrar.playToServer(ClientVehicleChangeSeat.TYPE, ClientVehicleChangeSeat.STREAM_CODEC, ClientVehicleChangeSeat::handle);
             registrar.playToClient(ServerEntityDataUpdate.TYPE, ServerEntityDataUpdate.STREAM_CODEC, ServerEntityDataUpdate::handle);
             registrar.playToClient(ServerVehicleChangeDisplay.TYPE, ServerVehicleChangeDisplay.STREAM_CODEC, ServerVehicleChangeDisplay::handle);
             registrar.playToServer(ClientVehicleChangeDisplay.TYPE, ClientVehicleChangeDisplay.STREAM_CODEC, ClientVehicleChangeDisplay::handle);

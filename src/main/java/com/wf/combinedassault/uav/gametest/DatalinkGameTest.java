@@ -1,7 +1,7 @@
 package com.wf.combinedassault.uav.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.uav.UavCamera;
+import com.wf.combinedassault.uav.UavRole;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import net.minecraft.gametest.framework.GameTest;
@@ -35,7 +35,7 @@ public class DatalinkGameTest {
                 .thenExecute(() -> helper.assertTrue(quad.link() > 0.99f && !quad.linkLost(),
                         "link beside the body " + quad.link()))
                 .thenExecute(() -> {
-                    quad.setDetachedBodyAnchor(pilot, quad.position().add(UavCamera.RANGE + 100, 0, 0));
+                    quad.setDetachedBodyAnchor(pilot, quad.position().add(((UavRole) quad.remote()).range() + 100, 0, 0));
                     heldY[0] = quad.getY();
                 })
                 .thenIdle(3)

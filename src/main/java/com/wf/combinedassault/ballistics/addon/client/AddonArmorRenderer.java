@@ -2,9 +2,9 @@ package com.wf.combinedassault.ballistics.addon.client;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.mojang.blaze3d.vertex.*;
 import com.wf.combinedassault.ballistics.addon.*;
+import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.camo.client.CamoMesh;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.vehicle.compat.IrisCompat;

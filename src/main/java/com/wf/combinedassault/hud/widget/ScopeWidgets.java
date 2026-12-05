@@ -10,6 +10,7 @@ import com.wf.combinedassault.hud.HudSubjects;
 import com.wf.combinedassault.render.gem.SchematicBake;
 import com.wf.combinedassault.render.gem.SchematicSprites;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.render.util.GuiHelper;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -26,16 +27,11 @@ import com.wf.gemrender.ui.TextBuffer;
 import com.wf.wflib.ui.api.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /** Scope-view instruments of a weapon station; GUI coordinates, size 0. */
 public final class ScopeWidgets {
@@ -303,7 +299,7 @@ public final class ScopeWidgets {
                     if (state == SchematicSprites.Sheet.State.FAILED) {
                         return false;
                     }
-                    VehicleModelInstance instance = vehicle.getVehicleModelInstance();
+                    VehicleModelInstance instance = VehicleRenderState.of(vehicle).hull;
                     if (state == SchematicSprites.Sheet.State.PENDING || !instance.posed()) {
                         return true;
                     }
@@ -363,7 +359,7 @@ public final class ScopeWidgets {
                             }
                         }
                     }
-                    sheet = SchematicSprites.request(vehicle.getVehicleModelInstance(), new ArrayList<>(boneParts.keySet()));
+                    sheet = SchematicSprites.request(VehicleRenderState.of(vehicle).hull, new ArrayList<>(boneParts.keySet()));
                     resolved = null;
                 }
 

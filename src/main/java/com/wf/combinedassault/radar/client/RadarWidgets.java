@@ -4,6 +4,7 @@ import com.wf.combinedassault.hud.CaDraw;
 import com.wf.combinedassault.hud.HudSubjects;
 import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.radar.WarningReceiver;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -11,11 +12,11 @@ import com.wf.combinedassault.vehicle.pojo.WarnType;
 import com.wf.combinedassault.vehicle.screen.MfdView;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.gemrender.ui.Canvas;
+import com.wf.gemrender.ui.TextBuffer;
+import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.ScopeFrame;
 import com.wf.wflib.recon.api.TrackQuality;
-import com.wf.gemrender.ui.TextBuffer;
-import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.ui.api.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -166,7 +167,7 @@ public final class RadarWidgets {
                     for (Map.Entry<Integer, WarningReceiver.WarnTarget> entry : receiver.targets.entrySet()) {
                         Entity entity = local.getPlayer().level().getEntity(entry.getKey());
                         if (entity == null) {
-                            LocalVehiclePlayer.ServerEntity remote = local.serverEntities.get(entry.getKey());
+                            ClientTracking.ServerEntity remote = ClientTracking.get().serverEntities.get(entry.getKey());
                             if (remote == null || remote.entity == null) {
                                 continue;
                             }

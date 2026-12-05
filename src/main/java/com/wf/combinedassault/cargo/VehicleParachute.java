@@ -33,7 +33,7 @@ public final class VehicleParachute {
     private int staticLine = -1;
 
     public static boolean accepts(AbstractVehicle vehicle) {
-        return !(vehicle instanceof FixedWingVehicle) && !(vehicle instanceof RotaryWingVehicle) && !vehicle.uav;
+        return !(vehicle instanceof FixedWingVehicle) && !(vehicle instanceof RotaryWingVehicle) && !vehicle.isRemote();
     }
 
     public boolean fitted() {

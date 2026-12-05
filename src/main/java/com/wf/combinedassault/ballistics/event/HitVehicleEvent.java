@@ -2,9 +2,9 @@ package com.wf.combinedassault.ballistics.event;
 
 import com.wf.combinedassault.ballistics.message.HitDetail;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.Event;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 

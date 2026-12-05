@@ -1,8 +1,5 @@
 package com.wf.combinedassault.render.gem;
 
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL12C;
-import org.lwjgl.opengl.GL30C;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
@@ -18,6 +15,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL12C;
+import org.lwjgl.opengl.GL30C;
 
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -51,12 +51,12 @@ def build_animation(bones, duration=1.0):
         next_name = f"tread_{part}_{idx + 1}"
         next_bone = bones_map.get(next_name)
         if not next_bone:
-            # 如果不存在下一个骨骼则跳过
+            # Skip when there is no next bone
             continue
         t0 = extract_transform(bone)
         t1 = extract_transform(next_bone)
-        # 生成两个关键帧：time 0 -> time duration
-        # 使用常见的骨骼动画结构：每个属性为关键帧数组（可根据具体引擎调整）
+        # Two keyframes: time 0 -> time duration
+        # Bone animation layout: each property is a keyframe array
         bone_anim = {}
 
         if t0["rotation"] is None or t1["rotation"] is None:
@@ -64,7 +64,7 @@ def build_animation(bones, duration=1.0):
         if t0["pivot"] is None or t1["pivot"] is None:
             continue
 
-        # 平移关键帧
+        # Translation keyframes
         d_rot = [t1["rotation"][i] - t0["rotation"][i] for i in range(3)]
         d_pos = [t1["pivot"][i] - t0["pivot"][i] for i in range(3)]
         bone_anim["rotation"] = {
@@ -89,10 +89,10 @@ def build_animation(bones, duration=1.0):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="履带动画生成工具")
-    parser.add_argument("model", nargs="?", help="输入模型 JSON 文件，例如 `ztz99a.json`")
-    parser.add_argument("--out", "-o", help="输出动画文件名，默认：<modelname>.animation.json")
-    parser.add_argument("--duration", "-d", type=float, default=1.0, help="关键帧间时长（秒），默认 1.0")
+    parser = argparse.ArgumentParser(description="Track animation generator")
+    parser.add_argument("model", nargs="?", help="input model JSON file, e.g. `ztz99a.json`")
+    parser.add_argument("--out", "-o", help="output animation file name, default: <modelname>.animation.json")
+    parser.add_argument("--duration", "-d", type=float, default=1.0, help="seconds between keyframes, default 1.0")
     args = parser.parse_args()
 
     if not args.model:
@@ -101,7 +101,7 @@ def main():
 
     model_path = Path(args.model)
     if not model_path.exists():
-        print(f"模型文件未找到: {model_path}")
+        print(f"Model file not found: {model_path}")
         return
 
     model = load_json(model_path)
@@ -115,7 +115,7 @@ def main():
 
     out_path = Path(args.out) if args.out else model_path.with_name(model_path.stem + ".animation.json")
     save_json(animation, out_path)
-    print(f"已生成动画: {out_path}")
+    print(f"Animation written: {out_path}")
 
 
 if __name__ == "__main__":

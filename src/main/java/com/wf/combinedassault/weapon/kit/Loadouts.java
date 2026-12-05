@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.pack.part.PartUnitEntry;
-import com.wf.combinedassault.uav.fpv.payload.*;
+import com.wf.combinedassault.uav.payload.*;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -71,8 +71,8 @@ public final class Loadouts {
     }
 
     @Nullable
-    private static FpvPayloadType payloadType(LoadoutInfo loadout) {
-        return FpvPayloadTypes.get(ResourceLocation.tryParse(GsonHelper.getAsString(loadout.payload, "type", "")));
+    private static PayloadType payloadType(LoadoutInfo loadout) {
+        return PayloadTypes.get(ResourceLocation.tryParse(GsonHelper.getAsString(loadout.payload, "type", "")));
     }
 
     @Nullable
@@ -136,7 +136,7 @@ public final class Loadouts {
         if (!(part instanceof PayloadUnit hardpoint) || !inReach(player, part)) {
             return false;
         }
-        FpvPayload payload = hardpoint.getPayload();
+        Payload payload = hardpoint.getPayload();
         ItemStack found = payload == null ? ItemStack.EMPTY : ProbeInventory.find(player, payload::canLoad);
         if (found.isEmpty()) {
             refuse(player, Component.translatable(KEY + "need_payload"));
@@ -163,7 +163,7 @@ public final class Loadouts {
         List<LoadoutInfo> all = vehicle.loadouts();
         for (int i = 0; i < all.size(); i++) {
             LoadoutInfo loadout = all.get(i);
-            FpvPayloadType type = loadout.payload == null ? null : payloadType(loadout);
+            PayloadType type = loadout.payload == null ? null : payloadType(loadout);
             if (type != null && type.fromJson().create(type, loadout.payload.deepCopy()).canLoad(stack)) {
                 return i;
             }

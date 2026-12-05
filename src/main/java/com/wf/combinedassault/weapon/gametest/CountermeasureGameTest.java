@@ -3,9 +3,9 @@ package com.wf.combinedassault.weapon.gametest;
 import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
-import com.wf.combinedassault.uav.fpv.gametest.KamikazeKit;
-import com.wf.combinedassault.uav.fpv.payload.FpvTrigger;
-import com.wf.combinedassault.uav.fpv.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.PayloadTrigger;
+import com.wf.combinedassault.uav.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.gametest.KamikazeKit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.weapon.ordnance.Munitions;
@@ -14,11 +14,7 @@ import com.wf.wflib.grenade.api.ChargeSpec;
 import com.wf.wflib.grenade.api.GrenadeWarheads;
 import com.wf.wflib.grenade.api.SightBlocker;
 import com.wf.wflib.grenade.api.ThrownCharge;
-import com.wf.wflib.missile.api.AttackProfile;
-import com.wf.wflib.missile.api.MissileEntity;
-import com.wf.wflib.missile.api.MissilePreset;
-import com.wf.wflib.missile.api.MissilePresets;
-import com.wf.wflib.missile.api.SeekerMode;
+import com.wf.wflib.missile.api.*;
 import com.wf.wflib.recon.api.*;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
@@ -244,7 +240,7 @@ public class CountermeasureGameTest {
             hardpoint.setOn(true);
             helper.runAfterDelay(hardpoint.armingTicks() + 2, () -> {
                 int before = Rounds.count(level);
-                boolean fired = hardpoint.fire(FpvTrigger.RELEASE, null, 0);
+                boolean fired = hardpoint.fire(PayloadTrigger.RELEASE, null, 0);
                 long[] keys = Rounds.within(level, drone.getBoundingBox().inflate(APS_REACH));
                 ApsGrenadeEntity charge = aps(level, drone.position().add(0.0, 0.0, 3.0));
                 charge.tick();
@@ -272,7 +268,7 @@ public class CountermeasureGameTest {
             PayloadUnit hardpoint = KamikazeKit.strap(drone);
             hardpoint.setOn(true);
             helper.runAfterDelay(hardpoint.armingTicks() + 2, () -> {
-                boolean fired = hardpoint.fire(FpvTrigger.RELEASE, null, 0);
+                boolean fired = hardpoint.fire(PayloadTrigger.RELEASE, null, 0);
                 ApsGrenadeEntity charge = aps(level, drone.position().add(0.0, 0.0, 3.0));
                 charge.tick();
                 boolean spent = charge.isRemoved();

@@ -12,7 +12,6 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.countermeasure.api.Countermeasures;
 import com.wf.wflib.countermeasure.api.FlareEntity;
 import com.wf.wflib.countermeasure.api.SmokeGrenadeEntity;
-import com.wf.wflib.missile.api.MissileContent;
 import com.wf.wflib.missile.api.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -21,13 +20,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.world.item.ItemStack;
 
 /** Vehicle missiles: seeker mapping, countermeasures, glide, beam riding. */
 @PrefixGameTestTemplate(false)

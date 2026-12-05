@@ -1,7 +1,7 @@
 package com.wf.combinedassault.weapon.seeker;
 
 import com.wf.combinedassault.radar.RadarUnit;
-import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -165,7 +165,7 @@ public class Radar {
             entities.add(entity);
             entityIds.add(entity.getId());
         });
-        entities.addAll(LocalVehiclePlayer.instance().serverEntities.values().stream()
+        entities.addAll(ClientTracking.get().serverEntities.values().stream()
                 .filter(serverEntity -> !entityIds.contains(serverEntity.entity.getId()))
                 .map(serverEntity -> serverEntity.entity)
                 .toList());

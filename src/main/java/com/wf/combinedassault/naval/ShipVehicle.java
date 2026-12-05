@@ -14,6 +14,7 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.vehicle.VehicleConfig;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import net.minecraft.nbt.CompoundTag;
@@ -542,6 +543,11 @@ public class ShipVehicle extends AbstractVehicle
 
     public boolean aground() {
         return entityData.get(AGROUND);
+    }
+
+    @Override
+    public Mobility mobility() {
+        return Mobility.SURFACE;
     }
 
     /** Sets the telegraph and rudder directly; for commands and tests. */

@@ -1,9 +1,9 @@
 package com.wf.combinedassault.uav.autonomy.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.uav.UavRole;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
-import com.wf.wflib.drone.api.DroneProgram;
 import com.wf.wflib.drone.api.*;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
@@ -57,13 +57,13 @@ public class AutopilotGameTest {
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    helper.assertTrue(quad[0].drone != null, "quadcopter has no autonomy body");
-                    helper.assertTrue(DroneTracker.byId(level, quad[0].getUUID()) == quad[0].drone, "body not tracked");
-                    String error = DroneTasking.assign(quad[0].drone, null, DroneTask.Kind.MOVE_TO, target);
+                    helper.assertTrue(((UavRole) quad[0].remote()).vehicleDrone() != null, "quadcopter has no autonomy body");
+                    helper.assertTrue(DroneTracker.byId(level, quad[0].getUUID()) == ((UavRole) quad[0].remote()).vehicleDrone(), "body not tracked");
+                    String error = DroneTasking.assign(((UavRole) quad[0].remote()).vehicleDrone(), null, DroneTask.Kind.MOVE_TO, target);
                     helper.assertTrue(error == null, "assign: " + error);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(quad[0].getX() > origin.getX() + 8,
-                        "outbound: " + quad[0].drone.flight().getDroneState() + " at " + quad[0].position()))
+                        "outbound: " + ((UavRole) quad[0].remote()).vehicleDrone().flight().getDroneState() + " at " + quad[0].position()))
                 .thenExecute(() -> {
                     pilot[0] = new ArmorStand(level, quad[0].getX(), quad[0].getY(), quad[0].getZ());
                     level.addFreshEntity(pilot[0]);
@@ -83,11 +83,11 @@ public class AutopilotGameTest {
                     if (quad[0].position().subtract(target).horizontalDistance() < 21) {
                         reached[0] = true;
                     }
-                    helper.assertTrue(reached[0], "resume: " + quad[0].drone.flight().getDroneState()
+                    helper.assertTrue(reached[0], "resume: " + ((UavRole) quad[0].remote()).vehicleDrone().flight().getDroneState()
                             + " at " + quad[0].position());
                 })
-                .thenWaitUntil(() -> helper.assertTrue(quad[0].drone.flight().getDroneState() == DroneState.IDLE,
-                        "homeward: " + quad[0].drone.flight().getDroneState()))
+                .thenWaitUntil(() -> helper.assertTrue(((UavRole) quad[0].remote()).vehicleDrone().flight().getDroneState() == DroneState.IDLE,
+                        "homeward: " + ((UavRole) quad[0].remote()).vehicleDrone().flight().getDroneState()))
                 .thenExecute(() -> {
                     double home = quad[0].position().subtract(Vec3.atBottomCenterOf(origin)).horizontalDistance();
                     helper.assertTrue(home < 12, "landed " + home + " from home");
@@ -116,11 +116,11 @@ public class AutopilotGameTest {
             int before = DroneTracker.drones(level).size();
             DroneMission.Result result = pad.dispatch(player, DroneTask.Kind.LOITER, quad.position().add(10, 0, 0));
             helper.assertTrue(result.ok(), "dispatch: " + result.error());
-            helper.assertTrue(result.drones().size() == 1 && result.drones().get(0) == quad.drone,
+            helper.assertTrue(result.drones().size() == 1 && result.drones().get(0) == ((UavRole) quad.remote()).vehicleDrone(),
                     "pad flew " + result.drones() + ", not the parked quadcopter");
             helper.assertTrue(DroneTracker.drones(level).size() == before, "pad spawned a wflib drone too");
-            helper.assertTrue(player.getUUID().equals(quad.drone.getOperatorId()), "operator not stamped");
-            quad.drone.orders().setProgram(DroneProgram.EMPTY);
+            helper.assertTrue(player.getUUID().equals(((UavRole) quad.remote()).vehicleDrone().getOperatorId()), "operator not stamped");
+            ((UavRole) quad.remote()).vehicleDrone().orders().setProgram(DroneProgram.EMPTY);
             quad.discard();
             level.removeBlock(padPos, false);
             helper.succeed();
@@ -132,9 +132,9 @@ public class AutopilotGameTest {
         AbstractVehicle quad = TestLanes.spawn(helper, CombinedAssault.modLocation("mavic"),
                 helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
         helper.runAfterDelay(2, () -> {
-            String error = DroneTasking.assign(quad.drone, null, DroneTask.Kind.DELIVER, quad.position());
+            String error = DroneTasking.assign(((UavRole) quad.remote()).vehicleDrone(), null, DroneTask.Kind.DELIVER, quad.position());
             helper.assertTrue(error != null, "a quadcopter accepted a delivery");
-            helper.assertTrue(quad.drone.flight().getDroneState() == DroneState.IDLE, "refusal changed state");
+            helper.assertTrue(((UavRole) quad.remote()).vehicleDrone().flight().getDroneState() == DroneState.IDLE, "refusal changed state");
             quad.discard();
             helper.succeed();
         });

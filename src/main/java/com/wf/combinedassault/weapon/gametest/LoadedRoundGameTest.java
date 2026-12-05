@@ -2,11 +2,11 @@ package com.wf.combinedassault.weapon.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
-import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.weapon.VehicleLoadedWeapon;
 import com.wf.combinedassault.weapon.data.BaseVehicleWeaponData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;

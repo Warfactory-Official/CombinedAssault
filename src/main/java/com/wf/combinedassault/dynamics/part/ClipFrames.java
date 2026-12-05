@@ -5,6 +5,7 @@ import com.wf.combinedassault.ballistics.hit.ModelRig;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -13,7 +14,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Frames flagged {@code follows_clips} (frame {@code extras.combinedassault}) whose part, if any, is not a

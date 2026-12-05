@@ -1,6 +1,7 @@
 package com.wf.combinedassault.radar.message;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.RemoteTickEntity;
@@ -80,8 +81,8 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
         }
         Level level = Minecraft.getInstance().level;
         for (BroadcastEntity broadcastEntity : message.entities) {
-            ConcurrentHashMap<Integer, LocalVehiclePlayer.ServerEntity> serverEntities = LocalVehiclePlayer.instance().serverEntities;
-            LocalVehiclePlayer.ServerEntity serverEntity = serverEntities.get(broadcastEntity.entityId);
+            ConcurrentHashMap<Integer, ClientTracking.ServerEntity> serverEntities = ClientTracking.get().serverEntities;
+            ClientTracking.ServerEntity serverEntity = serverEntities.get(broadcastEntity.entityId);
             if (serverEntity == null) {
                 EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(broadcastEntity.entityType);
                 Entity entity = type.create(level);
@@ -92,7 +93,7 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
                     entity.zo = broadcastEntity.entityPosition.z;
                     entity.setPos(broadcastEntity.entityPosition);
                     entity.setDeltaMovement(broadcastEntity.entityVelocity);
-                    serverEntity = new LocalVehiclePlayer.ServerEntity();
+                    serverEntity = new ClientTracking.ServerEntity();
                     serverEntity.entity = entity;
                     serverEntity.updateTick = LocalVehiclePlayer.instance().getPlayer().tickCount;
                     if (entity instanceof AbstractVehicle vehicle) {

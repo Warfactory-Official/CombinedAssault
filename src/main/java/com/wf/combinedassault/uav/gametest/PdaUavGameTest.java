@@ -45,7 +45,7 @@ public class PdaUavGameTest {
             ItemStack pda = operator.getMainHandItem();
             InteractionResult result = UavTablet.interact(pda, operator, drone);
             if (!result.consumesAction()) {
-                helper.fail("PDA on an owned-by-nobody UAV must link it: " + result + " uav=" + drone.uav
+                helper.fail("PDA on an owned-by-nobody UAV must link it: " + result + " uav=" + drone.isRemote()
                         + " mayCommand=" + drone.mayCommand(operator));
                 return;
             }

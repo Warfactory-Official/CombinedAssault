@@ -1,10 +1,10 @@
 package com.wf.combinedassault.uav.multirotor;
 
 import com.google.gson.JsonObject;
+import com.wf.combinedassault.aircraft.AcroFlight;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
-import com.wf.combinedassault.uav.fpv.FpvFlight;
 import com.wf.combinedassault.vehicle.control.ControlUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.geom.api.flight.Airframe;
@@ -22,7 +22,7 @@ import org.joml.Vector3f;
 /**
  * Multirotor flight on wflib {@link Multirotor}: thrust only along the tilted disc, drag from the airframe, real
  * thrust-to-weight. Replaces the helicopter force law ({@code attributes.multirotor}); mass/curb = load factor.
- * STABILIZED: keys = velocity setpoint (same controller the autopilot flies). FPV: {@link FpvFlight} attitude,
+ * STABILIZED: keys = velocity setpoint (same controller the autopilot flies). FPV: {@link AcroFlight} attitude,
  * collective = throttle.
  */
 public final class MultirotorFlight {
@@ -46,7 +46,7 @@ public final class MultirotorFlight {
     private final double yawRate;
     private final double yawResponse;
     private final boolean defaultFpv;
-    private final FpvFlight fpvAttitude;
+    private final AcroFlight fpvAttitude;
 
     /** Crippled tumble, body frame, rad/tick. */
     private final Vector3f spin = new Vector3f();
@@ -73,7 +73,7 @@ public final class MultirotorFlight {
         this.yawRate = GsonHelper.getAsDouble(json, "yaw_rate", 8.0);
         this.yawResponse = Mth.clamp(GsonHelper.getAsDouble(json, "yaw_response", 0.35), 0.01, 1.0);
         this.defaultFpv = "fpv".equals(GsonHelper.getAsString(json, "mode", "stabilized"));
-        this.fpvAttitude = FpvFlight.of(GsonHelper.getAsJsonObject(json, "fpv", new JsonObject()));
+        this.fpvAttitude = AcroFlight.of(GsonHelper.getAsJsonObject(json, "acro", new JsonObject()));
         this.fpv = this.defaultFpv;
     }
 
@@ -90,7 +90,7 @@ public final class MultirotorFlight {
         this.fpv = fpv;
     }
 
-    public FpvFlight fpvAttitude() {
+    public AcroFlight fpvAttitude() {
         return this.fpvAttitude;
     }
 
@@ -182,7 +182,7 @@ public final class MultirotorFlight {
         if (this.spin.lengthSquared() > 0) {
             rot.rotateAxis(this.spin.length(), new Vector3f(this.spin).normalize());
         }
-        FpvFlight.setAttitude(vehicle, rot);
+        AcroFlight.setAttitude(vehicle, rot);
         Airframe frame = this.airframe(vehicle, 1.0, true);
         Vec3 axis = vehicle.relativeRotDirection(new Vec3(0, 1, 0), false);
         double specific = rotors.meanOutput(throttle) * frame.maxSpecificThrust(massFactor);

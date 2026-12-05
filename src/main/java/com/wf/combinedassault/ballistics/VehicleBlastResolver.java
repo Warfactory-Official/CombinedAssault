@@ -1,10 +1,8 @@
 package com.wf.combinedassault.ballistics;
 
-import com.wf.wflib.core.api.HitRouter;
-import com.wf.combinedassault.ballistics.addon.AddonPhysics;
 import com.wf.combinedassault.ballistics.addon.AddonStrike;
-import com.wf.combinedassault.ballistics.addon.IntegralEra;
 import com.wf.combinedassault.ballistics.addon.AddonStrikes;
+import com.wf.combinedassault.ballistics.addon.IntegralEra;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.event.HitVehicleEvent;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
@@ -16,11 +14,8 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.wflib.armor.api.hull.HullResult;
-import com.wf.wflib.damage.api.BlastDamageSource;
-import com.wf.wflib.damage.api.DamageClass;
-import com.wf.wflib.damage.api.Threat;
-import com.wf.wflib.damage.api.ThreatKind;
-import com.wf.wflib.damage.api.WFDamageSources;
+import com.wf.wflib.core.api.HitRouter;
+import com.wf.wflib.damage.api.*;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.geom.api.OBB;

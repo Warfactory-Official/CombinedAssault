@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-vehicle pack boilerplate.
 
-    python3 tools/pack_scaffold.py <vid> "<en name>" "<zh name>" [recipe_template_vid]
+    python3 tools/pack_scaffold.py <vid> "<en name>" [recipe_template_vid]
 
 Writes def display.variants <vid>_<paint> per assets/<ns>/paints/*.json, recipe/<vid>.json (template's materials,
 result retargeted), lang combinedassault.<vid> + entity.combinedassault.<vid>.
@@ -48,10 +48,10 @@ def lang(vid, names):
 
 def main():
     os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    vid, en, zh = sys.argv[1:4]
+    vid, en = sys.argv[1:3]
     variants(vid)
-    recipe(vid, sys.argv[4] if len(sys.argv) > 4 else "t84")
-    lang(vid, {"en_us": en, "zh_cn": zh})
+    recipe(vid, sys.argv[3] if len(sys.argv) > 3 else "t84")
+    lang(vid, {"en_us": en})
 
 
 if __name__ == "__main__":

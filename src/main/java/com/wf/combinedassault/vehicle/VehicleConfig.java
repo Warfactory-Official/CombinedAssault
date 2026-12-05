@@ -41,17 +41,17 @@ public final class VehicleConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
-        ALLOW_MELEE_DAMAGE_VEHICLE = builder.comment("近战是否能伤害载具")
+        ALLOW_MELEE_DAMAGE_VEHICLE = builder.comment("Whether melee attacks can damage vehicles")
                 .define("allowMeleeDamageVehicle", false);
-        CAMERA_SHAKE_MULTIPLIER = builder.comment("镜头晃动强度倍率")
+        CAMERA_SHAKE_MULTIPLIER = builder.comment("Camera shake intensity multiplier")
                 .defineInRange("cameraShakeMultiplier", 1.0, 0.0, 10.0);
-        CHECK_TEAM_ON_ENTER_VEHICLE = builder.comment("载具乘客是否需为同队")
+        CHECK_TEAM_ON_ENTER_VEHICLE = builder.comment("Whether vehicle passengers must be on the same team")
                 .define("checkTeamOnEnterVehicle", true);
-        HIT_INDICATOR = builder.comment("开启命中提示")
+        HIT_INDICATOR = builder.comment("Enable hit indicator")
                 .define("hitIndicator", true);
-        OVERLOAD = builder.comment("是否启用过载机制")
+        OVERLOAD = builder.comment("Enable the overload mechanic")
                 .define("overload", true);
-        OVERLOAD_CAPACITY_MULTIPLIER = builder.comment("过载耐受倍率")
+        OVERLOAD_CAPACITY_MULTIPLIER = builder.comment("Overload tolerance multiplier")
                 .defineInRange("overloadCapacityMultiplier", 1.0, 0.1, 100.0);
         COMMON_SPEC = builder.build();
 

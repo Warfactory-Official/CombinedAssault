@@ -10,6 +10,7 @@ import com.wf.combinedassault.camo.CamoConfig;
 import com.wf.combinedassault.camo.CamoLayer;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.compat.IrisCompat;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.client.Minecraft;
@@ -104,7 +105,7 @@ public final class VehicleCamoRenderer {
     public static void enqueue(AbstractVehicle vehicle, PoseStack poseStack, MultiBufferSource bufferSource,
                                int packedLight, float partialTick) {
         CamoLayer layer = vehicle.getCamoLayer();
-        VehicleModelInstance instance = vehicle.getVehicleModelInstance();
+        VehicleModelInstance instance = VehicleRenderState.of(vehicle).hull;
         if (layer.isEmpty() || instance == null) {
             return;
         }
@@ -121,8 +122,7 @@ public final class VehicleCamoRenderer {
         if (entry.mesh.isEmpty()) {
             return;
         }
-        // Config is a fallback for anything else that doesn't survive a hand-issued draw.
-        if (IrisCompat.isRenderingShadowPass() || !CamoConfig.get().bufferedRender()) {
+        if (IrisCompat.isRenderingShadowPass()) {
             entry.mesh.emit(poseStack, bufferSource, packedLight, partialTick);
             return;
         }

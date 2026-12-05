@@ -9,7 +9,7 @@ public class RenderLivingHandler {
     @SubscribeEvent
     public static void onRenderLiving(RenderLivingEvent.Pre event) {
         if (event.getEntity().getVehicle() instanceof AbstractVehicle vehicle) {
-            if (vehicle.uav && vehicle.getDetachedBodyAnchor(event.getEntity()) == null) {
+            if (vehicle.isRemote() && vehicle.getDetachedBodyAnchor(event.getEntity()) == null) {
                 event.setCanceled(true);
             }
         }

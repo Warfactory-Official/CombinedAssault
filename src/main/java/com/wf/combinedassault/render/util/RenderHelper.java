@@ -1,6 +1,7 @@
 package com.wf.combinedassault.render.util;
 
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.wf.combinedassault.CombinedAssault;
 import net.minecraft.client.gui.Font;

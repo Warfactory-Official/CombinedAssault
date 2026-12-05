@@ -9,8 +9,6 @@ import com.wf.wflib.missile.api.InterceptBattery;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.PortableJammerItem;
-import java.util.Set;
-import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,6 +19,9 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Set;
+import java.util.TreeSet;
 
 /** Laser trailer, AUTO + own radar: mass/armour formula => a Mavic burns, an MQ-9 shrugs. */
 @PrefixGameTestTemplate(false)

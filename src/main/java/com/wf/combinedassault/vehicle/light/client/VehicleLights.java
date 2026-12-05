@@ -5,6 +5,7 @@ import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.ballistics.hit.ModelMounts;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.light.LightToggleMessage;
 import com.wf.combinedassault.vehicle.light.VehicleLight;
@@ -169,7 +170,7 @@ public final class VehicleLights {
                 if ((on & light.kind().bit()) == 0) {
                     continue;
                 }
-                node(vehicle.getVehicleModelInstance(), model.mounts().links(), light.node(), NODE);
+                node(VehicleRenderState.of(vehicle).hull, model.mounts().links(), light.node(), NODE);
                 WORLD.mul(NODE, NODE);
                 Vector3f at = NODE.getTranslation(new Vector3f());
                 sink.spot(camera.x + at.x, camera.y + at.y, camera.z + at.z,

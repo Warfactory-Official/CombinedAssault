@@ -39,7 +39,7 @@ public final class RadarConfig {
         RECEIVER_RANGE = builder.comment("How far an unaffiliated vehicle looks for a recon hub to adopt as its network, in blocks.",
                         "Only used when the vehicle cannot say whose it is. A vehicle on a team or in a faction is on that network wherever it goes, because a relay carrying a picture beyond its owner's ground presence is what relays are for.")
                 .defineInRange("receiverRange", 1024.0, 0.0, 8192.0);
-        BROADCAST_INTERVAL = builder.comment("服务端向玩家广播其所在世界超视距实体的时间间隔（单位：tick）")
+        BROADCAST_INTERVAL = builder.comment("Interval in ticks between server broadcasts of beyond-visual-range entities to players in the same world")
                 .defineInRange("broadcastInterval", 5, 1, 72000);
         SPEC = builder.build();
     }

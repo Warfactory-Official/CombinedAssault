@@ -105,7 +105,7 @@ public class DrillGameTest {
                 .thenIdle(SETTLE)
                 .thenExecute(() -> {
                     bore[0].setEnergy(bore[0].energyInfo.energyCapacity);
-                    bore[0].controlUnit.setOperator(driver[0]);
+                    bore[0].operatorChannel.set(driver[0]);
                     bore[0].toggleEngine(true);
                     bore[0].controlUnit.forward = true;
                 })

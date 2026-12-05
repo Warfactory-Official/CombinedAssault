@@ -4,7 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.joml.Vector3f;
 
 /**
- * Arcade flight response for rotary- and fixed-wing vehicles: attitude is driven, not solved.
+ * Flight response for rotary- and fixed-wing vehicles: attitude is driven, not solved.
  * Contact solver owns translation and impacts; flight model drives orientation. Implements
  * drag and control authority ramping. Not a lift/drag model.
  */

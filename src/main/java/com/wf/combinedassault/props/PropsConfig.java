@@ -19,7 +19,7 @@ public final class PropsConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
-        ONLY_CAPTURE_VEHICLE = builder.comment("手办盒是否只能收纳载具")
+        ONLY_CAPTURE_VEHICLE = builder.comment("Whether the figure box can only capture vehicles")
                 .define("figureBoxOnlyCaptureVehicle", false);
         SPEC = builder.build();
     }

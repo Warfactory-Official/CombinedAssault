@@ -11,15 +11,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import net.minecraft.world.phys.AABB;
 
 /** Beam, one tick per shot: first entity on the aim line burns (wflib {@link LaserDamage}); no ammo, vehicle energy. */
 public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> {

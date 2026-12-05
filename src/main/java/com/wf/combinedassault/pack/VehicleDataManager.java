@@ -14,8 +14,6 @@ import com.wf.combinedassault.weapon.kit.HardwareKits;
 import com.wf.combinedassault.weapon.kit.Loadouts;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.combinedassault.weapon.pojo.WeaponInfo;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -38,7 +36,7 @@ public class VehicleDataManager implements IVehicleDataManager {
         for (var entry : defs.entrySet()) {
             ResourceLocation vehicleId = entry.getKey();
             try {
-                BaseVehicleData data = parse(vehicleId, entry.getValue(), models.get(vehicleId));
+                BaseVehicleData<?> data = parse(vehicleId, entry.getValue(), models.get(vehicleId));
                 if (data == null) {
                     problems.add("vehicle " + vehicleId + ": its type refused it");
                     continue;
@@ -71,7 +69,7 @@ public class VehicleDataManager implements IVehicleDataManager {
             throw new IllegalArgumentException("unknown type " + type);
         }
         MountDefaults.Result mounted = MountDefaults.apply(vehicleId.toString(), obj, model.mounts());
-        BaseVehicleData data;
+        BaseVehicleData<?> data;
         BaseVehicleData.MODEL.set(model);
         try {
             data = dataType.parse(mounted.vehicle());

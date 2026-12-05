@@ -2,9 +2,9 @@ package com.wf.combinedassault.vehicle.entity;
 
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.vehicle.VehicleConfig;
+import com.wf.combinedassault.vehicle.control.ControlUnit;
 import com.wf.combinedassault.vehicle.drive.Transmission;
 import com.wf.combinedassault.vehicle.light.VehicleLight;
-import com.wf.combinedassault.vehicle.control.ControlUnit;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;

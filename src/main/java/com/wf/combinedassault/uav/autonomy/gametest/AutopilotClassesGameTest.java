@@ -1,10 +1,11 @@
 package com.wf.combinedassault.uav.autonomy.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.uav.autonomy.VehicleDrone;
+import com.wf.combinedassault.uav.UavRole;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.vehicle.pojo.AutonomyInfo;
+import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
 import com.wf.wflib.drone.api.DroneTask;
 import com.wf.wflib.drone.api.DroneTasking;
 import com.wf.wflib.drone.api.DroneTracker;
@@ -51,20 +52,22 @@ public class AutopilotClassesGameTest {
                     info.tasks = List.of("moveto", "exfil");
                     info.cruiseAltitude = 20.0;
                     info.minSpeed = minSpeed;
-                    v[0].drone = new VehicleDrone(v[0], info);
-                    DroneTracker.track(v[0].drone);
-                    String error = DroneTasking.assign(v[0].drone, null, DroneTask.Kind.MOVE_TO, target);
+                    RemoteInfo remote = new RemoteInfo();
+                    remote.autonomy = info;
+                    v[0].setRemote(new UavRole(v[0], remote));
+                    DroneTracker.track(((UavRole) v[0].remote()).vehicleDrone());
+                    String error = DroneTasking.assign(((UavRole) v[0].remote()).vehicleDrone(), null, DroneTask.Kind.MOVE_TO, target);
                     helper.assertTrue(error == null, "assign: " + error);
                 })
                 .thenWaitUntil(() -> {
                     if (v[0].position().subtract(target).horizontalDistance() < 21) {
                         reached[0] = true;
                     }
-                    helper.assertTrue(reached[0], id + ": " + v[0].drone.flight().getDroneState() + " at "
+                    helper.assertTrue(reached[0], id + ": " + ((UavRole) v[0].remote()).vehicleDrone().flight().getDroneState() + " at "
                             + v[0].position().subtract(Vec3.atBottomCenterOf(origin)) + " v " + v[0].getDeltaMovement());
                 })
                 .thenExecute(() -> {
-                    DroneTracker.untrack(v[0].drone);
+                    DroneTracker.untrack(((UavRole) v[0].remote()).vehicleDrone());
                     v[0].discard();
                     for (int cx = cx0; cx <= cx1; cx++) {
                         for (int z = cz - 1; z <= cz + 1; z++) {

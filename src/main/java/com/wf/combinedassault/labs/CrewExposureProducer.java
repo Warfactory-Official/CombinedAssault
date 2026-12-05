@@ -14,12 +14,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
-import net.minecraft.world.level.Explosion;
 
 /**
  * What reaches a seated occupant (a mob: vanilla health; players' wounds and armour run in WFMedical in game), through
@@ -101,7 +101,7 @@ public final class CrewExposureProducer implements LabProducer {
         return z;
     }
 
-    private static void ballistic(LabContext ctx, ResourceLocation id, BaseVehicleData data, VehicleProducer.Launch launch,
+    private static void ballistic(LabContext ctx, ResourceLocation id, BaseVehicleData<?> data, VehicleProducer.Launch launch,
                                   VehicleProducer.Arrival arrival, String[] aspect, double range, LabSink sink) {
         VehicleRig rig = VehicleRig.spawnLive(ctx.level(), id, data, false);
         try {
@@ -130,7 +130,7 @@ public final class CrewExposureProducer implements LabProducer {
         }
     }
 
-    private static void direct(LabContext ctx, ResourceLocation id, BaseVehicleData data, String threat, double amount, LabSink sink,
+    private static void direct(LabContext ctx, ResourceLocation id, BaseVehicleData<?> data, String threat, double amount, LabSink sink,
                                BiFunction<AbstractVehicle, Zombie, DamageSource> source) {
         VehicleRig rig = VehicleRig.spawnLive(ctx.level(), id, data, false);
         try {
@@ -150,7 +150,7 @@ public final class CrewExposureProducer implements LabProducer {
     }
 
     /** Warhead payload on the vehicle: outside = charge 3 m off the left side, else a burst at the hull's centre. */
-    private static void payload(LabContext ctx, ResourceLocation id, BaseVehicleData data, String threat, double kg,
+    private static void payload(LabContext ctx, ResourceLocation id, BaseVehicleData<?> data, String threat, double kg,
                                 BlastPayload payload, boolean inside, LabSink sink) {
         VehicleRig rig = VehicleRig.spawnLive(ctx.level(), id, data, false);
         try {
@@ -181,7 +181,7 @@ public final class CrewExposureProducer implements LabProducer {
         }
     }
 
-    private static void wreck(LabContext ctx, ResourceLocation id, BaseVehicleData data, LabSink sink) {
+    private static void wreck(LabContext ctx, ResourceLocation id, BaseVehicleData<?> data, LabSink sink) {
         VehicleRig rig = VehicleRig.spawnLive(ctx.level(), id, data, false);
         try {
             Zombie z = seat(rig.vehicle, rig.vehicle.position().add(0, 1.2, 0));

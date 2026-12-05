@@ -7,6 +7,7 @@ import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.audio.api.EngineSound;
@@ -37,6 +38,11 @@ public class VesselVehicle extends AbstractVehicle implements IAnimationEntity<V
     public float turnAngle;
     public float turnAngleO;
     private IAnimationInstance<VesselVehicleContext> animationInstance;
+
+    @Override
+    public Mobility mobility() {
+        return Mobility.SURFACE;
+    }
 
     public VesselVehicle(EntityType<? extends AbstractVehicle> entityType, Level level) {
         super(entityType, level);

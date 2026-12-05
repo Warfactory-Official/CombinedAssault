@@ -11,7 +11,7 @@ public class VehicleDataTypes {
                 "generic",
                 json -> {
                     var pojo = GsonUtil.GSON.fromJson(json, BaseVehicleDataPojo.class);
-                    BaseVehicleData baseVehicleData = new BaseVehicleData();
+                    BaseVehicleData<?> baseVehicleData = new BaseVehicleData();
                     baseVehicleData.build(pojo);
                     return baseVehicleData;
                 }

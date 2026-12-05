@@ -8,14 +8,15 @@ import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
-import com.wf.combinedassault.uav.fpv.FpvFlight;
 import com.wf.combinedassault.uav.multirotor.MultirotorFlight;
 import com.wf.combinedassault.uav.multirotor.RotorLayout;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
+import com.wf.combinedassault.vehicle.control.DirectAttitude;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
+import com.wf.combinedassault.vehicle.message.VehicleCommand;
 import com.wf.combinedassault.vehicle.part.DoorUnit;
 import com.wf.combinedassault.vehicle.part.RopeUnit;
+import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -80,7 +81,7 @@ public class RotaryWingVehicle extends AbstractVehicle
     public float yRotSpeed;
     public float zRotSpeed;
     public Vec3 airSpeed = new Vec3(0, 0, 0);
-    /** Arcade flight response. Per-vehicle so its control-authority ramp has somewhere to live. */
+    /** Flight response. Per-vehicle so its control-authority ramp has somewhere to live. */
     protected final AircraftAerodynamics aerodynamics = new AircraftAerodynamics();
 
     public AircraftAerodynamics aerodynamics() {
@@ -96,7 +97,7 @@ public class RotaryWingVehicle extends AbstractVehicle
     public Vec3 autopilotVelocity;
     private double hoverVyO = Double.NaN;
     /** Direct attitude control, or null for the stock rate-limited model. */
-    public FpvFlight fpvFlight;
+    public AcroFlight fpvFlight;
     /** Multirotor force law, or null for the helicopter model. */
     public MultirotorFlight multirotor;
     @Nullable
@@ -204,18 +205,24 @@ public class RotaryWingVehicle extends AbstractVehicle
 
     /** Acro model in effect, either side; null => stock or STABILIZED. */
     @Nullable
-    public FpvFlight fpvAttitude() {
+    public AcroFlight fpvAttitude() {
         if (multirotor != null) {
             return entityData.get(MULTIROTOR_FPV) ? multirotor.fpvAttitude() : null;
         }
         return fpvFlight;
     }
 
-    /** Operator's own FPV drone: stepped at input sample ({@link FpvFlight#clientStep}); server adopts the report. */
+    @Override
+    @Nullable
+    public DirectAttitude directAttitude() {
+        return fpvAttitude();
+    }
+
+    /** Operator's own FPV drone: stepped at input sample ({@link AcroFlight#clientStep}); server adopts the report. */
     @Override
     protected boolean clientOwnsAttitude() {
         return level().isClientSide() && LocalVehiclePlayer.instance().vehicle == this
-                && LocalVehiclePlayer.instance().fpvFlight() != null && fpvAuthority() > 0;
+                && LocalVehiclePlayer.instance().directAttitude() != null && fpvAuthority() > 0;
     }
 
     /** Rotor output factor for FPV steering; 0 => nothing to steer with. */
@@ -334,26 +341,18 @@ public class RotaryWingVehicle extends AbstractVehicle
         if (position().y > flameoutY() && airSpeed.y > 0) {
             airSpeed = new Vec3(airSpeed.x, 0, airSpeed.z);
         }
-        boolean arcade = AircraftConfig.get().arcadeFlightModel();
-        double tiltCompensation = arcade ? aerodynamics.liftTiltCompensation((float) vP.y) : 1.0;
+        double tiltCompensation = aerodynamics.liftTiltCompensation((float) vP.y);
         Vec3 force = vP.scale(scale * scaleAir * mainRotorForce * tiltCompensation);
         // dVH: horizontal airspeed lift bonus (translational lift).
         double dVH = Math.sqrt(Math.max(0, airSpeed.lengthSqr() - dVV * dVV));
         force = force.add(vP.scale(dVH * scaleAir * rotors.lift() * 0.005f * curbWeight * PhysicsHelper.TICKS_PER_SECOND_SQUARED));
-        if (arcade) {
-            float gain = aerodynamics.discTiltGain;
-            force = new Vec3(force.x * gain, force.y, force.z * gain);
-        }
+        float gain = aerodynamics.discTiltGain;
+        force = new Vec3(force.x * gain, force.y, force.z * gain);
         airSpeed = airSpeed.add(force.scale(PhysicsHelper.accelerationPerTick(1, physicsEngine.mass)));
-        if (arcade) {
-            Vector3f v = airSpeed.toVector3f();
-            aerodynamics.applyToVelocity(v, maxAirSpeed, physicsEngine.G,
-                    (float) (getPower() / 100f * strain()) * (float) rotors.lift());
-            airSpeed = new Vec3(v);
-        } else {
-            double al = airSpeed.length();
-            airSpeed = airSpeed.normalize().scale(al - al * PhysicsHelper.accelerationPerTick(physicsEngine.friction, physicsEngine.mass));
-        }
+        Vector3f v = airSpeed.toVector3f();
+        aerodynamics.applyToVelocity(v, maxAirSpeed, physicsEngine.G,
+                (float) (getPower() / 100f * strain()) * (float) rotors.lift());
+        airSpeed = new Vec3(v);
         if (airSpeed.length() >= maxAirSpeed) {
             airSpeed = airSpeed.normalize().scale(maxAirSpeed);
         }
@@ -361,7 +360,7 @@ public class RotaryWingVehicle extends AbstractVehicle
 
         if (hoverMode) {
             tickHover();
-        } else if (arcade && !controlUnit.up && !controlUnit.down && !onGround()) {
+        } else if (!controlUnit.up && !controlUnit.down && !onGround()) {
             // Hands off collective: trim to hold height. PhysicsEngine subtracts one tick of gravity
             // after tickMove, so airSpeed.y here is velocity before the fall; trimming it to zero
             // prevents a permanent sink of one tick of gravity.
@@ -452,9 +451,8 @@ public class RotaryWingVehicle extends AbstractVehicle
 
         float targetZRot = hoverMode ? hoverRoll
                 : !yawAimControl ? 0
-                : arcade ? yawAssistRoll(trackDiff(controlUnit.yRot, yDiff), aerodynamics.maxTurnBank)
-                : yawAssistRoll(yDiff, 60);
-        if (!(controlUnit.left || controlUnit.right) && arcade && targetZRot == 0) {
+                : yawAssistRoll(trackDiff(controlUnit.yRot, yDiff), aerodynamics.maxTurnBank);
+        if (!(controlUnit.left || controlUnit.right) && targetZRot == 0) {
             // Bleed bank off slowly; snapping level instantly prevents holding a turn.
             this.setZRot(aerodynamics.settleRoll(this.getZRot(), false, onGround()));
             zRotSpeed = 0;
@@ -647,31 +645,31 @@ public class RotaryWingVehicle extends AbstractVehicle
     }
 
     @Override
-    public void onClientVehicleAction(ClientVehicleAction message, Player player) {
-        if (message.toggleLandingGear) {
-            if (landingGear == null) {
-                player.displayClientMessage(Component.translatable("tips.no_landing_gear"), true);
-            } else if (hasPower()) {
-                LandingGearUnit.setAll(this, !isLandingGearUp());
+    public void onCommand(VehicleCommand command, Player player) {
+        switch (command) {
+            case VehicleCommand.Gear g -> {
+                if (landingGear == null) {
+                    player.displayClientMessage(Component.translatable("tips.no_landing_gear"), true);
+                } else if (hasPower()) {
+                    LandingGearUnit.setAll(this, !isLandingGearUp());
+                }
             }
-        }
-        if (message.toggleHoverMode && multirotor != null) {
-            multirotor.setFpv(!multirotor.fpv());
-            player.displayClientMessage(Component.translatable(multirotor.fpv()
-                    ? "tips.multirotor_fpv" : "tips.multirotor_stabilized"), true);
-        } else if (message.toggleHoverMode) {
-            hoverAnchor = null;
-            hoverRoll = 0;
-            hoverVyO = Double.NaN;
-            if (!hoverMode) {
-                hoverMode = true;
-                player.displayClientMessage(Component.translatable("tips.hover_mode_on"), true);
-            } else {
-                hoverMode = false;
-                player.displayClientMessage(Component.translatable("tips.hover_mode_off"), true);
+            case VehicleCommand.Hover h -> {
+                if (multirotor != null) {
+                    multirotor.setFpv(!multirotor.fpv());
+                    player.displayClientMessage(Component.translatable(multirotor.fpv()
+                            ? "tips.multirotor_fpv" : "tips.multirotor_stabilized"), true);
+                } else {
+                    hoverAnchor = null;
+                    hoverRoll = 0;
+                    hoverVyO = Double.NaN;
+                    hoverMode = !hoverMode;
+                    player.displayClientMessage(Component.translatable(hoverMode
+                            ? "tips.hover_mode_on" : "tips.hover_mode_off"), true);
+                }
             }
+            default -> super.onCommand(command, player);
         }
-        super.onClientVehicleAction(message, player);
     }
 
     @Override
@@ -765,7 +763,7 @@ public class RotaryWingVehicle extends AbstractVehicle
         return maxBank * speedFactor * (float) horizontalFactor * yawFactor;
     }
 
-    /** Arcade bank error: target vs velocity track, not heading; heading error => settles crabbing at the sideslip limit. */
+    /** Bank error: target vs velocity track, not heading; heading error => settles crabbing at the sideslip limit. */
     private float trackDiff(float targetYaw, float headingDiff) {
         Vec3 horizontalAirSpeed = new Vec3(airSpeed.x, 0, airSpeed.z);
         if (horizontalAirSpeed.lengthSqr() < 1.0E-6) {
@@ -977,4 +975,8 @@ public class RotaryWingVehicle extends AbstractVehicle
 
     }
 
+    @Override
+    public Mobility mobility() {
+        return Mobility.ROTARY;
+    }
 }

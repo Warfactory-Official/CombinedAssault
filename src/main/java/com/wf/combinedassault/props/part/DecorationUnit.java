@@ -11,6 +11,7 @@ import com.wf.combinedassault.props.client.DecorationSettingsScreen;
 import com.wf.combinedassault.props.pojo.DecorationAction;
 import com.wf.combinedassault.render.gem.GemModels;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.data.PartUnitData;
@@ -103,7 +104,7 @@ public class DecorationUnit extends PartUnit<PartUnitData> {
             return;
         }
         boolean rootAttachment = baseBoneName == null || baseBoneName.isBlank();
-        VehicleModelInstance vehicleModelInstance = vehicle.getVehicleModelInstance();
+        VehicleModelInstance vehicleModelInstance = VehicleRenderState.of(vehicle).hull;
         if (vehicleModelInstance == null) {
             return;
         }

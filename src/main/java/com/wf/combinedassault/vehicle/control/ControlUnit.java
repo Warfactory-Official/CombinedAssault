@@ -1,18 +1,12 @@
 package com.wf.combinedassault.vehicle.control;
 
-import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.message.ClientVehicleMoveControl;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.ArrayDeque;
 
+/** One tick of operator input; the live controls of a vehicle and the unit of prediction history and wire. */
 public class ControlUnit {
 
-    private final AbstractVehicle vehicle;
-    private LivingEntity operator;
-    private int operatorId;
     public boolean forward;
     public boolean backward;
     public boolean left;
@@ -49,40 +43,6 @@ public class ControlUnit {
     public static final byte NO_GEAR = Byte.MIN_VALUE;
     /** Server: seq of the input in effect (ack); client: seq of this input. -1 none. */
     public int seq = -1;
-    /** Server: arrived, not yet consumed; one per tick. Cap: past it the oldest is dropped (client reconciles). */
-    private final ArrayDeque<ClientVehicleMoveControl> queued = new ArrayDeque<>();
-    private static final int QUEUE = 8;
-
-    public ControlUnit(AbstractVehicle vehicle) {
-        this.vehicle = vehicle;
-    }
-
-    public LivingEntity getOperator() {
-        if (operator == null && operatorId != -1) {
-            if (vehicle.level().getEntity(operatorId) instanceof LivingEntity livingEntity) {
-                operator = livingEntity;
-            }
-        }
-        return operator;
-    }
-
-    public void setOperator(LivingEntity operator) {
-        if (operator != this.operator) {
-            queued.clear();
-            seq = -1;
-        }
-        if (operator == null) {
-            this.operator = null;
-            this.operatorId = -1;
-        } else {
-            this.operator = operator;
-            this.operatorId = operator.getId();
-        }
-    }
-
-    public void setOperatorId(int operatorId) {
-        this.operatorId = operatorId;
-    }
 
     public void reset() {
         forward = false;
@@ -119,83 +79,123 @@ public class ControlUnit {
         yRotKeep = true;
     }
 
-    public void update(ControlUnit controlUnit) {
-        forward = controlUnit.forward;
-        backward = controlUnit.backward;
-        left = controlUnit.left;
-        right = controlUnit.right;
-        up = controlUnit.up;
-        down = controlUnit.down;
-        leftYaw = controlUnit.leftYaw;
-        rightYaw = controlUnit.rightYaw;
-        functionalUp = controlUnit.functionalUp;
-        functionalDown = controlUnit.functionalDown;
-        functionalLeft = controlUnit.functionalLeft;
-        functionalRight = controlUnit.functionalRight;
-        xRot = controlUnit.xRot;
-        xRotKeep = controlUnit.xRotKeep;
-        yRot = controlUnit.yRot;
-        yRotKeep = controlUnit.yRotKeep;
-        stick = controlUnit.stick;
-        stickX = controlUnit.stickX;
-        stickY = controlUnit.stickY;
-        reported = controlUnit.reported;
-        reportedXRot = controlUnit.reportedXRot;
-        reportedYRot = controlUnit.reportedYRot;
-        reportedZRot = controlUnit.reportedZRot;
-        gearRequest = controlUnit.gearRequest;
-        wheelSteer = controlUnit.wheelSteer;
-        wheel = controlUnit.wheel;
-        seq = controlUnit.seq;
+    /**
+     * Everything the wire carries. {@link #turnX}/{@link #turnY} are server-side driver inputs and are not
+     * copied: they persist across inputs until their writer clears them.
+     */
+    public void copyFrom(ControlUnit from) {
+        forward = from.forward;
+        backward = from.backward;
+        left = from.left;
+        right = from.right;
+        up = from.up;
+        down = from.down;
+        leftYaw = from.leftYaw;
+        rightYaw = from.rightYaw;
+        functionalUp = from.functionalUp;
+        functionalDown = from.functionalDown;
+        functionalLeft = from.functionalLeft;
+        functionalRight = from.functionalRight;
+        xRot = from.xRot;
+        xRotKeep = from.xRotKeep;
+        yRot = from.yRot;
+        yRotKeep = from.yRotKeep;
+        stick = from.stick;
+        stickX = from.stickX;
+        stickY = from.stickY;
+        reported = from.reported;
+        reportedXRot = from.reportedXRot;
+        reportedYRot = from.reportedYRot;
+        reportedZRot = from.reportedZRot;
+        gearRequest = from.gearRequest;
+        wheelSteer = from.wheelSteer;
+        wheel = from.wheel;
+        seq = from.seq;
     }
 
-    /** Server tick start: next queued input into effect; false => none arrived, last held, ack unchanged. */
-    public boolean consume() {
-        ClientVehicleMoveControl message = queued.poll();
-        if (message == null) {
+    /** Floats finite; false => reject. Axis inputs clamped to their range. */
+    public boolean sanitize() {
+        if (!Float.isFinite(xRot + yRot + stickX + stickY + wheel + reportedXRot + reportedYRot + reportedZRot)) {
             return false;
         }
-        forward = message.forward;
-        backward = message.backward;
-        left = message.left;
-        right = message.right;
-        up = message.up;
-        down = message.down;
-        leftYaw = message.leftYaw;
-        rightYaw = message.rightYaw;
-        functionalUp = message.functionalUp;
-        functionalDown = message.functionalDown;
-        functionalLeft = message.functionalLeft;
-        functionalRight = message.functionalRight;
-        xRot = message.xRot;
-        xRotKeep = message.xRotKeep;
-        yRot = message.yRot;
-        yRotKeep = message.yRotKeep;
-        stick = message.stick;
-        stickX = Mth.clamp(message.stickX, -1, 1);
-        stickY = Mth.clamp(message.stickY, -1, 1);
-        reported = message.reported;
-        reportedXRot = message.reportedXRot;
-        reportedYRot = message.reportedYRot;
-        reportedZRot = message.reportedZRot;
-        gearRequest = message.gearRequest;
-        wheelSteer = message.wheelSteer;
-        wheel = Mth.clamp(message.wheel, -1, 1);
-        seq = message.seq;
+        stickX = Mth.clamp(stickX, -1, 1);
+        stickY = Mth.clamp(stickY, -1, 1);
+        wheel = Mth.clamp(wheel, -1, 1);
         return true;
     }
 
-    public static void onClientMessageReceived(ClientVehicleMoveControl message, IPayloadContext ctx) {
-        if (ctx.player().level().getEntity(message.vehicleEntityId) instanceof AbstractVehicle vehicle
-                && ctx.player() == vehicle.controlUnit.operator && vehicle.aboard(ctx.player())
-                && Float.isFinite(message.xRot + message.yRot + message.stickX + message.stickY + message.wheel
-                + message.reportedXRot + message.reportedYRot + message.reportedZRot)) {
-            ArrayDeque<ClientVehicleMoveControl> queued = vehicle.controlUnit.queued;
-            if (queued.size() >= QUEUE) {
-                queued.poll();
-            }
-            queued.add(message);
+    /** Optional floats are sent only when their flag is set. */
+    public void write(FriendlyByteBuf buf) {
+        buf.writeInt(seq);
+        buf.writeBoolean(forward);
+        buf.writeBoolean(backward);
+        buf.writeBoolean(left);
+        buf.writeBoolean(right);
+        buf.writeBoolean(up);
+        buf.writeBoolean(down);
+        buf.writeBoolean(leftYaw);
+        buf.writeBoolean(rightYaw);
+        buf.writeBoolean(functionalUp);
+        buf.writeBoolean(functionalDown);
+        buf.writeBoolean(functionalLeft);
+        buf.writeBoolean(functionalRight);
+        buf.writeFloat(xRot);
+        buf.writeBoolean(xRotKeep);
+        buf.writeFloat(yRot);
+        buf.writeBoolean(yRotKeep);
+        buf.writeBoolean(stick);
+        if (stick) {
+            buf.writeFloat(stickX);
+            buf.writeFloat(stickY);
+        }
+        buf.writeBoolean(reported);
+        if (reported) {
+            buf.writeFloat(reportedXRot);
+            buf.writeFloat(reportedYRot);
+            buf.writeFloat(reportedZRot);
+        }
+        buf.writeByte(gearRequest);
+        buf.writeBoolean(wheelSteer);
+        if (wheelSteer) {
+            buf.writeFloat(wheel);
         }
     }
 
+    public static ControlUnit read(FriendlyByteBuf buf) {
+        ControlUnit input = new ControlUnit();
+        input.seq = buf.readInt();
+        input.forward = buf.readBoolean();
+        input.backward = buf.readBoolean();
+        input.left = buf.readBoolean();
+        input.right = buf.readBoolean();
+        input.up = buf.readBoolean();
+        input.down = buf.readBoolean();
+        input.leftYaw = buf.readBoolean();
+        input.rightYaw = buf.readBoolean();
+        input.functionalUp = buf.readBoolean();
+        input.functionalDown = buf.readBoolean();
+        input.functionalLeft = buf.readBoolean();
+        input.functionalRight = buf.readBoolean();
+        input.xRot = buf.readFloat();
+        input.xRotKeep = buf.readBoolean();
+        input.yRot = buf.readFloat();
+        input.yRotKeep = buf.readBoolean();
+        input.stick = buf.readBoolean();
+        if (input.stick) {
+            input.stickX = buf.readFloat();
+            input.stickY = buf.readFloat();
+        }
+        input.reported = buf.readBoolean();
+        if (input.reported) {
+            input.reportedXRot = buf.readFloat();
+            input.reportedYRot = buf.readFloat();
+            input.reportedZRot = buf.readFloat();
+        }
+        input.gearRequest = buf.readByte();
+        input.wheelSteer = buf.readBoolean();
+        if (input.wheelSteer) {
+            input.wheel = buf.readFloat();
+        }
+        return input;
+    }
 }

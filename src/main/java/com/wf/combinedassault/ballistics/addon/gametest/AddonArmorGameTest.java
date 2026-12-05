@@ -7,11 +7,7 @@ import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.wflib.armor.api.hull.HullProfile;
-import com.wf.wflib.armor.api.hull.PlateLayer;
-import com.wf.wflib.armor.api.hull.PlateSpec;
-import com.wf.wflib.armor.api.hull.EraType;
-import com.wf.wflib.armor.api.hull.EraTypes;
+import com.wf.wflib.armor.api.hull.*;
 import com.wf.wflib.damage.api.Threat;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
@@ -21,7 +17,6 @@ import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.explosion.api.PlayerProcessorStandard;
 import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.testkit.api.ForcedChunks;
-import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -34,6 +29,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -47,13 +44,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Consumer;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Cow;
 
 /** ERA and slat: the mechanism in isolation, then through a real hull, a real round, a save and the probe actions. */
 @GameTestHolder(CombinedAssault.MOD_ID)

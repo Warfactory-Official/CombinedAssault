@@ -4,7 +4,7 @@ import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.indirect.client.IndirectView;
 import com.wf.combinedassault.naval.ShipVehicle;
-import com.wf.combinedassault.uav.fpv.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.PayloadUnit;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;

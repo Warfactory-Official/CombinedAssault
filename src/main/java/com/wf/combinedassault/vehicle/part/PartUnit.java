@@ -12,7 +12,7 @@ import com.wf.combinedassault.vehicle.crew.CrewRole;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.VehiclePart;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
+import com.wf.combinedassault.vehicle.message.ClientStationAction;
 import com.wf.combinedassault.vehicle.part.data.PartUnitData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.geom.api.OBB;
@@ -539,7 +539,7 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
         syncData.onUpdateReceived(entries);
     }
 
-    public void onClientMessageReceived(ClientVehicleAction message, Player player) {
+    public void onClientMessageReceived(ClientStationAction message, Player player) {
         // Aim and fire name any part by index: only that part's owner (crew on => its gunner), or aim from its spotter seat.
         PartUnit<?> target = vehicle.getPartUnits().get(message.partUnitIndex);
         PartUnit<?> own = vehicle.getOwnOperatorUnit(player);

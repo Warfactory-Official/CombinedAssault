@@ -91,8 +91,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `hitbox` | bool | `true` | `false` => no hit mesh: colliders are the hit surface, default pools only |
 | `center_offset` | Vec3 | `[0,0,0]` | the point the hull rotates about, and the origin of the deck frame; glTF `pivot` socket |
 | `parts` | array | `[]` | see [§4](#4-parts) |
-| `uav` | bool | `false` | operated remotely (wflib PDA, UAVs app); the operator's body stays behind, standing; no storage over the link |
-| `autonomy` | object | absent | `uav` only; wflib autopilot body — [§19](#19-autonomy) |
+| `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
@@ -114,7 +113,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `mountable` | object | — | [§3.9](#39-mount_points-and-mountable) |
 | `attributes` | object | — | per-type and required for all but `generic`, which has none — [§3.10](#310-attributes-per-type) |
 
-- Link: synced `LINK` = wflib `Datalink` from the operator's parked body to seat 0 sight (`UavCamera.RANGE` 4000). Picture `Degrade`, `DroneCamHud` meter. Lost => inputs neutral (both sides), operator fire refused, `autonomy` body flies its program or holds. Leaving a remote UAV with the PDA in hand => its feed full screen; attack there re-CONNECTs. EMP / portable jammer => link 0 (wflib `Datalink`). wflib `drone_net` pins UAVs <= 25 kg (`UavCamera.NET_MAX_KG`).
+- Link: synced `LINK` = wflib `Datalink` from the operator's parked body to `camera_seat` sight (`remote.link_range`, default 4000). Picture `Degrade`, `DroneCamHud` meter. Lost => inputs neutral (both sides), operator fire refused, `autonomy` body flies its program or holds. Leaving a remote UAV with the PDA in hand => its feed full screen; attack there re-CONNECTs. EMP / portable jammer => link 0 (wflib `Datalink`). wflib `drone_net` pins UAVs <= `remote.net_max_kg` (default 25).
 - UAV controls: leave = `leave_vehicle` (sneak = DOWN); payload arm / safe = `arm_payload`, trigger = vehicle shoot. `free_camera` toggles on UAVs (held elsewhere): mouse turns the seat 0 sight only, heading held, Q/E still yaw. Feed lens = seat 0 `sight` socket (Mavic: gimbal camera face).
 - UAVs = wflib PDA Drones app via `RemoteBody` (`uav/UavTablet`; `uav_links` component and CA app removed, no migration). Sneak + use PDA on a UAV => wflib `CHANNELS` (cap = wflib camera channel config). Feed: wflib `CameraSources`, kind `MOUNTED`, lens = seat 0 sight, else view. Entry: systems cells, ammo, fuel/charge, link; CONNECT = remote ride (side's allies, a free seat). `autonomy` => DISPATCH to it directly.
 
@@ -138,7 +137,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `energy_type` | string | `"fuel"` | `"fuel"` burns a fluid; `"electric"` holds a charge. Also accepts `electricity`, `battery`, `ev`, `fe` |
 | `energy_capacity` | float | `80` | energy units. 1 unit = 1 kg fuel = 1 mB, and adds 1 kg of mass |
 | `energy_consumption_per_tick` | float | `0.001` | units per tick at full power, before fuel efficiency |
-| `fuels` | array | `[]` | which fluids burn and how well — [§10.2](#102-declaring-fuels). Empty inherits the `fuelNameWhiteList` config |
+| `fuels` | array | `[]` | which fluids burn and how well — [§10.2](#102-declaring-fuels). Empty inherits the default fuels (`fuel`, `gas`, `lava`) |
 | `tank_capacity` | int | — | tank size in mB, if you would rather say it that way. Overrides `energy_capacity` |
 | `fe_per_unit` | int | `20` | electric only: Forge Energy worth one unit, so the buffer holds `energy_capacity × fe_per_unit` FE |
 | `charge_rate` | int | `4096` | electric only: ceiling on FE/t going in |
@@ -509,11 +508,11 @@ Both ground types also take a top-level `landing_gear_part_id` where applicable.
 | `x_rot_speed_acceleration` / `_max` | float | — | pitch rate authority and cap |
 | `y_rot_speed_acceleration` / `_max` | float | — | yaw |
 | `z_rot_speed_acceleration` / `_max` | float | — | roll |
-| `max_air_speed` | float | — | blocks/tick; arcade drag reaches it at 20° nose-down |
+| `max_air_speed` | float | — | blocks/tick; drag reaches it at 20° nose-down |
 | `fast_roping` | bool | `false` | |
 | `fast_roping_door_id` | string | — | |
-| `fpv` | object | absent | acro control; absent means the stock helicopter model — [§8](#8-multirotor-and-fpv-flight) |
-| `multirotor` | object | absent | multirotor force law replaces `main_rotor_force`/arcade aero — [§8](#8-multirotor-and-fpv-flight) |
+| `acro` | object | absent | acro control; absent means the stock helicopter model — [§8](#8-multirotor-and-fpv-flight) |
+| `multirotor` | object | absent | multirotor force law replaces `main_rotor_force`/aero — [§8](#8-multirotor-and-fpv-flight) |
 
 **`fixed_wing_vehicle`** — plus top-level `landing_gear_part_id`, `airbrake_part_id`, `thrust_part_id`
 
@@ -540,7 +539,7 @@ Both ground types also take a top-level `landing_gear_part_id` where applicable.
 | `directional_stability` | float | `1` | fin share of weathercock + side force; rest flown by drag rudders: ≤ `y_turn_rate`, drag as yaw input (`y_rot_input_drag_k`). Flying wing ~`0.2` |
 | `propeller_speed` | float | `0` | m/s; `thrust` holds to this airspeed, then × `propeller_speed` / airspeed (constant power) => top `∛(thrust·propeller_speed/k_min)`. `0` = jet |
 | `propeller_wash` | float | `0` | m/s; slipstream over the tail at full power, added to airspeed for pitch / yaw authority (`turn_rate_by_speed`). Pusher: `0` |
-| `vtol_turn_rate` | float | `0` | hover pitch/roll floor: share of `x/z_turn_rate` × power × \|sin(thrust part pitch)\| (reaction controls); needs `thrust_part_id`. Thrust part past 45° down, airborne, throttle keys idle (arcade model): throttle trims to hold height. Hover: `thrust` > 9.8 × mass |
+| `vtol_turn_rate` | float | `0` | hover pitch/roll floor: share of `x/z_turn_rate` × power × \|sin(thrust part pitch)\| (reaction controls); needs `thrust_part_id`. Thrust part past 45° down, airborne, throttle keys idle: throttle trims to hold height. Hover: `thrust` > 9.8 × mass |
 | `vortex_offsets` | Vec3[] | `[]` |
 | `exhausts` | array | `[]` | jet nozzles, client effect only; entry keys below |
 | `aerobatic_smoke_offsets` | Vec3[] | `[]` |
@@ -1192,7 +1191,7 @@ mass = physics_info.mass          (curb weight)
 
 wflib `Multirotor` force law: thrust along the tilted disc only, airframe drag, gravity owned by the model
 (vehicle `noGravity`). `thrust / (mass·9.8)` = live T/W => payload and fuel mass cost climb and top speed.
-Skips `main_rotor_force`, arcade aero, `max_air_speed`.
+Skips `main_rotor_force`, aero, `max_air_speed`.
 
 | field | default | notes |
 | --- | --- | --- |
@@ -1205,14 +1204,14 @@ Skips `main_rotor_force`, arcade aero, `max_air_speed`.
 | `max_speed` / `climb_speed` | `0.9` / `0.3` | STABILIZED stick authority, blocks/tick |
 | `yaw_rate` / `yaw_response` | `8` / `0.35` | deg/tick cap; fraction of mouse-yaw error per tick |
 | `mode` | `stabilized` | `stabilized` \| `fpv`; hover key toggles |
-| `fpv` | `{}` | FPV acro, §8.2 |
+| `acro` | `{}` | FPV acro, §8.2 |
 
 - STABILIZED: WASD/space/ctrl = velocity setpoint in heading frame, mouse = heading. Same controller as autopilot.
 - FPV: §8.2.
 - Not client-predicted; FPV attitude excepted (§8.2).
 - ≥2 rotor `unit` pools => per-rotor thrust: max thrust share holdable at zero roll/pitch/yaw torque, each rotor ≤ its effectiveness (LP). Quad: any dead rotor => 0 => uncontrolled; rotors at power × last collective × effectiveness tumble it toward the dead one (yaw from spin), FPV attitude server-owned. Hexa/octa: hover on reduced share. <2 units => lumped `rotor` pool.
 
-### 8.2 `attributes.fpv`
+### 8.2 `attributes.acro`
 
 Acro: body rates, no self-levelling, no attitude limit. Mouse = body pitch, heading about world vertical (sign by
 body up => screen-right inverted too; tilt turns with it); W/S pitch, A/D roll, Q/E body yaw;
@@ -1312,7 +1311,7 @@ skipped, so the tag is exactly as wide as the modpack it is in.
 worse; it burns twice as fast for the same work, so the tank lasts half as long. That is the whole
 of it — the endurance readout on aircraft already accounts for what is in the tank.
 
-**A vehicle that declares no `fuels` inherits the `fuelNameWhiteList` config** (`fuel`, `gas`, `lava`
+**A vehicle that declares no `fuels` inherits the default fuels** (`fuel`, `gas`, `lava`
 by substring, at efficiency 1), which is what every vehicle did before fuels were data-driven. None
 of the shipped vehicles declares any, so shipped content behaves exactly as it did. Declaring
 `fuels` opts one vehicle into the stricter, rated list.
@@ -1754,7 +1753,7 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 
 ## 18. Air defence
 
-- Per station: `air_defense` ([§4.4](#44-weapon-stations--weapon-auto_weapon)). Shipped: `mim104` (`uav`; four `LARGE` canisters on the elevating launcher; `indirect_fire` map); `laser_trailer` (LOCUST module on towed chassis), `laser_emplacement` (LOCUST cabinet; `mountable` `naval_emplacement`): weapon `laser`; turret = part mounts `weapon/locust/locust_yoke` (yaw node) + `locust_head` (pitch node).
+- Per station: `air_defense` ([§4.4](#44-weapon-stations--weapon-auto_weapon)). Shipped: `mim104` (`remote`; four `LARGE` canisters on the elevating launcher; `indirect_fire` map); `laser_trailer` (LOCUST module on towed chassis), `laser_emplacement` (LOCUST cabinet; `mountable` `naval_emplacement`): weapon `laser`; turret = part mounts `weapon/locust/locust_yoke` (yaw node) + `locust_head` (pitch node).
 - Laser station `AUTO`: same battery; lead speed 1e6, fire = beam tick with clear line, energy-gated. Damage: wflib `LaserDamage` per vehicle mass (kg) + nominal armour of the face toward the source; `DamageSystem` LASER = no threshold, THERMAL wear at nearest hull point. Measured: Mavic burns, MQ-9 > 95 % after 100 beam ticks (`LaserGameTest`). Probe: no salvo / interceptor rows.
 
 | field | default | |
@@ -1774,13 +1773,22 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
   - own radar: surveillance radar registered on the owner's net (feeds it too).
   - Unowned => private net: the shared unaffiliated net reads unaffiliated missiles as friendly.
 - Interceptor leaves along its canister (WFLib `intercept` ascent keeps a launch velocity).
-- `uav` vehicles = `InterceptTarget` class `DRONE` (side = claim, else operator faction). Gap: manned aircraft/vehicles are not => never engaged.
+- `remote` vehicles = `InterceptTarget` class `DRONE` (side = claim, else operator faction). Gap: manned aircraft/vehicles are not => never engaged.
 
 ---
 
 ## 19. Autonomy
 
-`uav` + `autonomy` => `VehicleDrone`: wflib `ControllableDrone` (missions, squads, telemetry, pads). Absent => manual only.
+`remote` fields:
+
+| field | default | notes |
+| --- | --- | --- |
+| `camera_seat` | `0` | seat whose sight is the lens |
+| `link_range` | config `defaultRange` (4000) | blocks; honoured iff config `perVehicle`; config `rangeCap` (> 0) clamps it |
+| `net_max_kg` | config `defaultNetKg` (25) | honoured iff config `perVehicle` |
+| `autonomy` | absent | below; absent => manual only |
+
+`remote.autonomy` => `VehicleDrone`: wflib `ControllableDrone` (missions, squads, telemetry, pads). Autopilot follows `AbstractVehicle.mobility()` (rotary, fixed wing, wheeled, tracked, ship); `NONE` (default) => spawn error.
 
 | field | default | notes |
 | --- | --- | --- |

@@ -2,13 +2,13 @@ package com.wf.combinedassault.vehicle.lock;
 
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.compat.api.WarforgeCompat;
-import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 

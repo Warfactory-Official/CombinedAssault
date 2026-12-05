@@ -39,7 +39,7 @@ public final class CrewCommand {
     private static int status(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         AbstractVehicle vehicle = vehicle(ctx);
         StringBuilder out = new StringBuilder("crew required=" + CrewRules.enabled()
-                + " driver=" + name(vehicle.controlUnit.getOperator()) + " loader=" + CrewRules.loaderAboard(vehicle));
+                + " driver=" + name(vehicle.operatorChannel.get()) + " loader=" + CrewRules.loaderAboard(vehicle));
         for (AbstractVehicle.Seat seat : vehicle.seats) {
             out.append(" | seat ").append(seat.seatIndex).append(' ').append(seat.partUnit.getId())
                     .append(' ').append(CrewRules.roles(seat)).append(' ')

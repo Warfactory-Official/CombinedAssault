@@ -16,13 +16,13 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.util.Mth;
 
 /** Console coupling for testing: exact hitch + mode (the dashboard key can't), plus a per-coupling strain report when a trial run ends wrong. */
 public final class TowCommand {

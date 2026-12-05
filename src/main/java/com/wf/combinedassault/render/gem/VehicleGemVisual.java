@@ -2,6 +2,7 @@ package com.wf.combinedassault.render.gem;
 
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
 import com.wf.combinedassault.naval.client.EnclosedSeatView;
+import com.wf.combinedassault.render.entity.vehicle.VehicleFrame;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.vehicle.VehicleContent;
@@ -28,6 +29,7 @@ import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.engine_room.flywheel.api.visualization.VisualizerRegistry;
 import dev.engine_room.flywheel.lib.visual.AbstractEntityVisual;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
@@ -43,7 +45,6 @@ import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.LightTexture;
 
 /**
  * Draws a vehicle whose display was read by {@link GemRenderModelLoader}: one Flywheel instance for the
@@ -158,7 +159,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
     private void updatePose(float partialTick) {
         // Before model's early returns: cable independent of which loader draws the hull.
         cable.update(entity, renderOrigin(), partialTick);
-        VehicleModelInstance active = VehicleRender.activeModelInstance(entity);
+        VehicleModelInstance active = VehicleFrame.prepare(entity, partialTick);
         GemRenderModelInstance gem = active instanceof GemRenderModelInstance instance ? instance : null;
         GemRenderGltfModel gltf = gem == null ? null : ((GemRenderVehicleModel) gem.model()).gltf();
         if (gltf == null) {

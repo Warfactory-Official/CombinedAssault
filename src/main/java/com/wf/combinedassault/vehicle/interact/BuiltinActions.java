@@ -102,7 +102,7 @@ final class BuiltinActions {
             @Override
             public boolean apply(InteractionContext ctx, int arg) {
                 AbstractVehicle vehicle = ctx.vehicle();
-                return arg < vehicle.seats.size() && !vehicle.uav && !ctx.player().isShiftKeyDown() && boardable(ctx, arg)
+                return arg < vehicle.seats.size() && !vehicle.isRemote() && !ctx.player().isShiftKeyDown() && boardable(ctx, arg)
                         && vehicle.board(ctx.player(), arg);
             }
 

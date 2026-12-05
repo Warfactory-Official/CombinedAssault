@@ -1,11 +1,11 @@
 package com.wf.combinedassault.weapon.client;
 
-import com.wf.gemrender.ui.SharpTextScreen;
 import com.wf.combinedassault.indirect.IndirectFire;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.weapon.VehicleMissile;
 import com.wf.combinedassault.weapon.ordnance.Munitions;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.gemrender.ui.SharpTextScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;

@@ -40,6 +40,9 @@ public final class OffSystemDefs {
     }
 
     private static String off(JsonObject def) {
+        if (def.has("remote") && !WFSystems.enabled(CombinedAssault.MOD_ID + ":uav")) {
+            return "uav";
+        }
         Map<String, Boolean> seen = new LinkedHashMap<>();
         if (def.has("type")) {
             seen.put(def.get("type").getAsString(), true);

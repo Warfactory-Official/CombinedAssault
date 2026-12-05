@@ -7,16 +7,7 @@ import com.mojang.math.Axis;
 import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.pack.client.vehicle.BaseDisplay;
 import com.wf.combinedassault.render.util.RenderHelper;
-import com.wf.combinedassault.screen.Badge;
-import com.wf.combinedassault.screen.Label;
-import com.wf.combinedassault.screen.ModelPort;
-import com.wf.combinedassault.screen.Navbar;
-import com.wf.combinedassault.screen.Ore;
-import com.wf.combinedassault.screen.OreScreen;
-import com.wf.combinedassault.screen.Panel;
-import com.wf.combinedassault.screen.Paragraph;
-import com.wf.combinedassault.screen.Pick;
-import com.wf.combinedassault.screen.Port;
+import com.wf.combinedassault.screen.*;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -41,9 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.wf.combinedassault.screen.Ore.pct;
-import static com.wf.wflib.ui.api.Ui.at;
-import static com.wf.wflib.ui.api.Ui.stack;
-import static com.wf.wflib.ui.api.Ui.when;
+import static com.wf.wflib.ui.api.Ui.*;
 
 public class VehicleWeaponSelectScreen extends OreScreen {
     private static VehicleWeaponSelectScreen current;

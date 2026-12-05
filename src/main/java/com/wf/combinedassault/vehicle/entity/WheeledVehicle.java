@@ -3,6 +3,7 @@ package com.wf.combinedassault.vehicle.entity;
 import com.wf.combinedassault.ballistics.component.VehicleMobility;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
+import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
@@ -11,7 +12,7 @@ import com.wf.combinedassault.render.animation.context.WheeledVehicleContext;
 import com.wf.combinedassault.vehicle.audio.HullLoop;
 import com.wf.combinedassault.vehicle.audio.VehicleSounds;
 import com.wf.combinedassault.vehicle.drive.WheelSpin;
-import com.wf.combinedassault.dynamics.part.SuspensionUnit;
+import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -77,7 +78,6 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
     public float turnAngleO;
     public float wheelRotation;
     public double trackLength;
-    public long lastRenderTime;
     private IAnimationInstance<WheeledVehicleContext> animationInstance;
 
     public WheeledVehicle(EntityType<? extends AbstractVehicle> pEntityType, Level pLevel) {
@@ -501,4 +501,8 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
         return (float) getDeltaMovement().length();
     }
 
+    @Override
+    public Mobility mobility() {
+        return Mobility.SURFACE;
+    }
 }

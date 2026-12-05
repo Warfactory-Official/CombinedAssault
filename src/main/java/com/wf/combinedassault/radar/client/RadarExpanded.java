@@ -1,10 +1,10 @@
 package com.wf.combinedassault.radar.client;
 
+import com.wf.combinedassault.radar.message.ClientRadarScope;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
-import com.wf.combinedassault.radar.message.ClientRadarScope;
 import com.wf.wflib.recon.api.ScopeFrame;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;

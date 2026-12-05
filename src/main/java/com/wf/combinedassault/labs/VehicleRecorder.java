@@ -7,11 +7,12 @@ import com.wf.wflib.labs.api.LabRecorder;
 import com.wf.wflib.labs.api.LabTable;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.Rounds;
-import java.util.Locale;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.Locale;
 
 /** Live vehicle hits as {@code combinedassault:vehicle_shots} rows; dims and measures named as in {@code vehicle}. */
 final class VehicleRecorder {

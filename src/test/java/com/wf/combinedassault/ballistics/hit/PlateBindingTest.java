@@ -3,19 +3,16 @@ package com.wf.combinedassault.ballistics.hit;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.wf.wflib.armor.api.hull.HullProfile;
-import java.util.Arrays;
-import java.util.BitSet;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PlateBindingTest {
 

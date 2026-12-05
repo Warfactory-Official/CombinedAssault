@@ -1,11 +1,7 @@
 package com.wf.combinedassault.screen;
 
 import com.wf.gemrender.ui.Canvas;
-import com.wf.wflib.ui.api.Binder;
-import com.wf.wflib.ui.api.NumProp;
-import com.wf.wflib.ui.api.UiEval;
-import com.wf.wflib.ui.api.Widget;
-import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.*;
 
 /** Ore {@code .progress}: 2 edge, 2 padding, 3 px top shade; green bar with 4 px shadow + 2 px highlight. */
 public record Meter(Ore.Num value, String w, float h) implements WidgetDef {

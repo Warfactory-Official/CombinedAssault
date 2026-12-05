@@ -97,7 +97,7 @@ public class CompoundBodyGameTest {
         VehicleCubeOBB cube = vehicle.getMainCubeOBB();
         OBB pose = cube.obb();
         float extentY = pose.extents().y;
-        double skirt = vehicle.sweepSkirt(pose.rotation());
+        double skirt = vehicle.body().skirt(pose.rotation());
         OBB climb = SweptHull.climbHull(pose, skirt,
                 new OBB(new Vector3f(), new Vector3f(), new Quaternionf()));
 

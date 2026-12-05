@@ -1,23 +1,26 @@
 package com.wf.combinedassault.uav;
 
 import com.wf.combinedassault.CombinedAssaultSystem;
+import com.wf.combinedassault.aircraft.gametest.AcroFlightGameTest;
 import com.wf.combinedassault.pack.BuiltinPartUnits;
 import com.wf.combinedassault.uav.autonomy.gametest.AutopilotClassesGameTest;
 import com.wf.combinedassault.uav.autonomy.gametest.AutopilotGameTest;
-import com.wf.combinedassault.uav.fpv.gametest.DroneRideGameTest;
-import com.wf.combinedassault.uav.fpv.gametest.FpvFlightGameTest;
-import com.wf.combinedassault.uav.fpv.net.FpvTriggerMessage;
-import com.wf.combinedassault.uav.fpv.payload.FpvPayloadTypes;
-import com.wf.combinedassault.uav.fpv.payload.FpvPayloadUnitType;
 import com.wf.combinedassault.uav.gametest.CounterplayGameTest;
 import com.wf.combinedassault.uav.gametest.DatalinkGameTest;
 import com.wf.combinedassault.uav.gametest.PdaUavGameTest;
 import com.wf.combinedassault.uav.multirotor.gametest.AmazogGameTest;
 import com.wf.combinedassault.uav.multirotor.gametest.MultirotorGameTest;
 import com.wf.combinedassault.uav.multirotor.gametest.RotorDamageGameTest;
+import com.wf.combinedassault.uav.payload.PayloadTypes;
+import com.wf.combinedassault.uav.payload.PayloadUnitType;
+import com.wf.combinedassault.uav.payload.gametest.DroneRideGameTest;
+import com.wf.combinedassault.uav.payload.net.PayloadTriggerMessage;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
+import com.wf.combinedassault.vehicle.remote.RemoteRoles;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -38,15 +41,19 @@ public final class UavSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.tests(modBus, AutopilotGameTest.class, AutopilotClassesGameTest.class, DroneRideGameTest.class, FpvFlightGameTest.class, AmazogGameTest.class, RotorDamageGameTest.class, MultirotorGameTest.class, CounterplayGameTest.class, DatalinkGameTest.class, PdaUavGameTest.class);
-        BuiltinPartUnits.add(FpvPayloadUnitType.PAYLOAD);
-        FpvPayloadTypes.registerTypes();
+        GameTestSetup.tests(modBus, AutopilotGameTest.class, AutopilotClassesGameTest.class, DroneRideGameTest.class, AcroFlightGameTest.class, AmazogGameTest.class, RotorDamageGameTest.class, MultirotorGameTest.class, CounterplayGameTest.class, DatalinkGameTest.class, PdaUavGameTest.class);
+        BuiltinPartUnits.add(PayloadUnitType.PAYLOAD);
+        PayloadTypes.registerTypes();
+        RemoteRoles.register(UavRole::new);
+        container.registerConfig(ModConfig.Type.COMMON, UavConfig.SPEC, "combinedassault-uav.toml");
+        modBus.addListener(ModConfigEvent.Loading.class, UavConfig::onLoad);
+        modBus.addListener(ModConfigEvent.Reloading.class, UavConfig::onLoad);
         UavCamera.register();
         UavTablet.register();
         NeoForge.EVENT_BUS.register(UavEvents.class);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("uav-1");
-            registrar.playToServer(FpvTriggerMessage.TYPE, FpvTriggerMessage.STREAM_CODEC, FpvTriggerMessage::handle);
+            registrar.playToServer(PayloadTriggerMessage.TYPE, PayloadTriggerMessage.STREAM_CODEC, PayloadTriggerMessage::handle);
         });
     }
 

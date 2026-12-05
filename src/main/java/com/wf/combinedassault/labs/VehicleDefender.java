@@ -28,9 +28,9 @@ final class VehicleDefender implements LabDefender {
     private static volatile List<LabDefender> roster;
 
     private final ResourceLocation id;
-    private final BaseVehicleData data;
+    private final BaseVehicleData<?> data;
 
-    private VehicleDefender(ResourceLocation id, BaseVehicleData data) {
+    private VehicleDefender(ResourceLocation id, BaseVehicleData<?> data) {
         this.id = id;
         this.data = data;
     }

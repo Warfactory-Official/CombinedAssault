@@ -7,7 +7,6 @@ import com.wf.combinedassault.weapon.message.ClientSelectRound;
 import com.wf.combinedassault.weapon.ordnance.Ordnance;
 import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -17,6 +16,8 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /** Operator-side fire missions: lay AUTO on the point, pick the round, fire as each round is ready. */
 public final class FireMissions {

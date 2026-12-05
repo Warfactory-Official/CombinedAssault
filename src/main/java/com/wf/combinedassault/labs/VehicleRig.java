@@ -6,6 +6,7 @@ import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -18,7 +19,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-import net.minecraft.core.BlockPos;
 
 /** One vehicle at rest (yaw 0, unticked) with its aim points. Lab frame: vehicle origin, +Z front, +X port, +Y up. */
 public final class VehicleRig {
@@ -42,7 +42,7 @@ public final class VehicleRig {
         this.nodeCentres = nodeCentres;
     }
 
-    static VehicleRig spawn(ServerLevel level, ResourceLocation id, BaseVehicleData data, boolean parts) {
+    static VehicleRig spawn(ServerLevel level, ResourceLocation id, BaseVehicleData<?> data, boolean parts) {
         AbstractVehicle vehicle = data.construct(level, new Vec3(0, 64, 0), 0, 0);
         vehicle.setDisplayId(id);
         vehicle.initData();
@@ -50,7 +50,7 @@ public final class VehicleRig {
     }
 
     /** In the level (chunk loaded, never ticked): paths that call {@code AbstractVehicle.hurt} or carry riders. */
-    static VehicleRig spawnLive(ServerLevel level, ResourceLocation id, BaseVehicleData data, boolean parts) {
+    static VehicleRig spawnLive(ServerLevel level, ResourceLocation id, BaseVehicleData<?> data, boolean parts) {
         BlockPos spawn = level.getSharedSpawnPos();
         level.getChunk(spawn);
         AbstractVehicle vehicle = data.construct(level, Vec3.atBottomCenterOf(spawn.above(40)), 0, 0);

@@ -100,7 +100,7 @@ public class ClimbGameTest {
                 .thenIdle(40)
                 .thenExecute(() -> {
                     vehicle.setEnergy(vehicle.energyInfo.capacityUnits());
-                    vehicle.controlUnit.setOperator(driver);
+                    vehicle.operatorChannel.set(driver);
                     vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })

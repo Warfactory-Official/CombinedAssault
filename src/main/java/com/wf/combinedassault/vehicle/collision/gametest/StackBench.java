@@ -263,7 +263,7 @@ public class StackBench {
                     start[0] = v[0].getY();
                     start[1] = v[1].getY();
                     v[1].setEnergy(v[1].energyInfo.capacityUnits());
-                    v[1].controlUnit.setOperator(driver);
+                    v[1].operatorChannel.set(driver);
                     v[1].toggleEngine(true);
                     v[1].controlUnit.forward = true;
                 })

@@ -2,9 +2,10 @@ package com.wf.combinedassault.vehicle.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.wflib.core.api.WFSystems;
-import java.util.Set;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+import java.util.Set;
 
 /** A system registers its own gametest classes, so an off system runs none; {@code testsNeeding}: only when the named systems are on too. */
 public final class GameTestSetup {

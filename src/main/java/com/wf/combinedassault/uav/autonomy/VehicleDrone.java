@@ -1,7 +1,7 @@
 package com.wf.combinedassault.uav.autonomy;
 
-import com.wf.combinedassault.uav.fpv.payload.FpvTrigger;
-import com.wf.combinedassault.uav.fpv.payload.PayloadUnit;
+import com.wf.combinedassault.uav.payload.PayloadTrigger;
+import com.wf.combinedassault.uav.payload.PayloadUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.pojo.AutonomyInfo;
 import com.wf.wflib.drone.api.*;
@@ -29,7 +29,7 @@ public final class VehicleDrone implements ControllableDrone {
 
     private final AbstractVehicle vehicle;
     private final Set<DroneTask.Kind> tasks = EnumSet.noneOf(DroneTask.Kind.class);
-    private final VehiclePilot pilot;
+    private final Autopilot pilot;
     private final DroneFlight flight = new DroneFlight(this);
     private final DroneRoute route = new DroneRoute(this);
     private final DroneOrders orders = new DroneOrders(this);
@@ -54,7 +54,7 @@ public final class VehicleDrone implements ControllableDrone {
         for (String id : info.tasks) {
             this.tasks.add(DroneTask.Kind.byId(id));
         }
-        this.pilot = VehiclePilot.of(vehicle, info);
+        this.pilot = Autopilot.of(vehicle, info);
         if (info.cruiseSpeed != null) {
             this.flight.setCruiseSpeed(info.cruiseSpeed);
         }
@@ -74,7 +74,7 @@ public final class VehicleDrone implements ControllableDrone {
         ServerLevel level = (ServerLevel) this.vehicle.level();
         if (!this.flight.getDroneState().airborne()) {
             this.chunkLoader.releaseAll(this.vehicle, level);
-            if (this.vehicle.linkLost() && !this.vehicle.onGround()) {
+            if (this.vehicle.remote().linkLost() && !this.vehicle.onGround()) {
                 this.vehicle.autopilotControl = true;
                 this.pilot.fly(this.vehicle, Vec3.ZERO, Vec3.ZERO, this.vehicle.getYRot());
             }
@@ -99,7 +99,7 @@ public final class VehicleDrone implements ControllableDrone {
 
     /** Remote pilot aboard with a working link; lost link => the program flies. */
     private boolean piloted() {
-        return this.vehicle.getDriver() != null && !this.vehicle.linkLost();
+        return this.vehicle.getDriver() != null && !this.vehicle.remote().linkLost();
     }
 
     /** Server, leaving the level. */
@@ -145,7 +145,7 @@ public final class VehicleDrone implements ControllableDrone {
     @Override
     @Nullable
     public UUID getTeamId() {
-        return this.vehicle.uavSide();
+        return this.vehicle.remote().side();
     }
 
     /** Mission side stamps the claim only when the vehicle has none. */
@@ -292,10 +292,10 @@ public final class VehicleDrone implements ControllableDrone {
     /** Drone-consuming payload => dive on {@code aim}; else drop one. */
     private void release(Vec3 aim) {
         PayloadUnit hardpoint = PayloadUnit.on(this.vehicle);
-        if (hardpoint.getPayload().consumesDrone(FpvTrigger.OPERATOR)) {
+        if (hardpoint.getPayload().consumesDrone(PayloadTrigger.OPERATOR)) {
             this.dive = aim;
         } else {
-            hardpoint.fire(FpvTrigger.OPERATOR, null, 0);
+            hardpoint.fire(PayloadTrigger.OPERATOR, null, 0);
         }
     }
 

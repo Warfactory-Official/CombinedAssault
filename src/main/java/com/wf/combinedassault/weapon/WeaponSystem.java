@@ -9,7 +9,6 @@ import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
 import com.wf.combinedassault.weapon.barrel.BarrelActions;
 import com.wf.combinedassault.weapon.barrel.BarrelCommand;
 import com.wf.combinedassault.weapon.barrel.BarrelPacket;
-import com.wf.combinedassault.weapon.gametest.CountermeasureGameTest;
 import com.wf.combinedassault.weapon.gametest.*;
 import com.wf.combinedassault.weapon.kit.Hardpoints;
 import com.wf.combinedassault.weapon.kit.HardwareItem;
@@ -23,6 +22,8 @@ import com.wf.combinedassault.weapon.part.BatteryActions;
 import com.wf.combinedassault.weapon.part.StationActions;
 import com.wf.combinedassault.weapon.part.WeaponActions;
 import com.wf.wflib.carry.api.Shoulder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -30,8 +31,6 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 
 public final class WeaponSystem implements CombinedAssaultSystem {
 

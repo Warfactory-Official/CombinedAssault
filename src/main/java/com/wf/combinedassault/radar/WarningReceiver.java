@@ -1,6 +1,7 @@
 package com.wf.combinedassault.radar;
 
 import com.wf.combinedassault.ballistics.message.ServerVehicleWarn;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.audio.VehicleSounds;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -37,7 +38,7 @@ public class WarningReceiver {
             // RWR vertical FOV: |pitch| > 45 deg ignored.
             Entity entity = level.getEntity(message.fromEntityId);
             if (entity == null) {
-                LocalVehiclePlayer.ServerEntity serverEntity = LocalVehiclePlayer.instance().serverEntities.get(message.fromEntityId);
+                ClientTracking.ServerEntity serverEntity = ClientTracking.get().serverEntities.get(message.fromEntityId);
                 if (serverEntity == null || serverEntity.entity == null) {
                     return;
                 }

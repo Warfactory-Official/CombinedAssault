@@ -1,27 +1,22 @@
 package com.wf.combinedassault.ballistics.hit;
 
-import com.wf.wflib.packs.api.PackHost;
-import com.wf.wflib.packs.api.PackHosts;
-
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
-import com.wf.combinedassault.vehicle.sightline.ViewHide;
 import com.wf.combinedassault.vehicle.hands.RiderHand;
 import com.wf.combinedassault.vehicle.light.VehicleLight;
+import com.wf.combinedassault.vehicle.sightline.ViewHide;
+import com.wf.wflib.packs.api.PackHost;
+import com.wf.wflib.packs.api.PackHosts;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.BitSet;
-import java.util.Collections;
-import java.util.Locale;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

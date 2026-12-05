@@ -17,7 +17,7 @@ import java.util.List;
  * The fluids one vehicle burns, resolved from its pack.
  *
  * <p>Entries are matched in declaration order, so a specific fluid listed before a tag it belongs to
- * wins. A pack that declares nothing falls back to the {@code fuelNameWhiteList} config at efficiency
+ * wins. A pack that declares nothing falls back to {@link EnergyConfig#DEFAULT_FUELS} at efficiency
  * 1, which is what every vehicle did before fuels were data-driven.
  */
 public final class FuelSpec {
@@ -117,7 +117,7 @@ public final class FuelSpec {
     }
 
     private static List<? extends String> configWhitelist() {
-        return EnergyConfig.get().fuelNameWhiteList();
+        return EnergyConfig.DEFAULT_FUELS;
     }
 
     @Nullable

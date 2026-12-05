@@ -17,12 +17,12 @@ import com.wf.wflib.labs.api.LabSink;
 import com.wf.wflib.labs.api.LabTable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.world.level.Explosion;
 
 /**
  * Non-ballistic threats CA applies to a vehicle, each through its real entry point on a live (never ticked) vehicle:
@@ -143,7 +143,7 @@ public final class VehicleHazardsProducer implements LabProducer {
         return Double.NaN;
     }
 
-    private static void row(LabContext ctx, ResourceLocation id, BaseVehicleData data, Threat t, double intensity, String[] aspect,
+    private static void row(LabContext ctx, ResourceLocation id, BaseVehicleData<?> data, Threat t, double intensity, String[] aspect,
                             LabSink sink) {
         VehicleRig rig = VehicleRig.spawnLive(ctx.level(), id, data, false);
         try {

@@ -6,10 +6,10 @@ import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.GroundVehicle;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
@@ -179,7 +179,7 @@ public class TerrainGameTest {
                 .thenIdle(SETTLE_TICKS)
                 .thenExecute(() -> {
                     vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                    vehicle.controlUnit.setOperator(driver);
+                    vehicle.operatorChannel.set(driver);
                     vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })

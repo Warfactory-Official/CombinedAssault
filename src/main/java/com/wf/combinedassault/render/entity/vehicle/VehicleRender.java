@@ -1,15 +1,8 @@
 package com.wf.combinedassault.render.entity.vehicle;
 
-import com.maydaymemory.mae.basic.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
-import com.wf.combinedassault.aircraft.RotorStrike;
-import com.wf.combinedassault.aircraft.WingLoss;
-import com.wf.combinedassault.ballistics.component.ComponentKind;
-import com.wf.combinedassault.ballistics.component.HullComponents;
-import com.wf.combinedassault.ballistics.hit.HitModel;
-import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.ballistics.addon.client.AddonArmorRenderer;
 import com.wf.combinedassault.camo.client.VehicleCamoRenderer;
 import com.wf.combinedassault.cargo.client.CargoRenderer;
@@ -20,19 +13,21 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.render.animation.VehicleAnimationInstance;
 import com.wf.combinedassault.render.animation.context.EntityContext;
-import com.wf.combinedassault.render.gem.GemScreens;
-import com.wf.combinedassault.weapon.kit.client.KitBelts;
-import com.wf.combinedassault.render.model.VehicleModelInstance;
-import com.wf.combinedassault.render.part.RoundStations;
 import com.wf.combinedassault.render.fx.GlassChips;
+import com.wf.combinedassault.render.gem.GemScreens;
+import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
+import com.wf.combinedassault.render.part.RoundStations;
 import com.wf.combinedassault.render.particle.BulletHoleParticle;
 import com.wf.combinedassault.render.util.DebugRenderTypes;
 import com.wf.combinedassault.render.util.HullRenderer;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.event.VehicleFireEvent;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.weapon.kit.client.KitBelts;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.core.api.client.DebugGate;
 import com.wf.wflib.geom.api.OBB;
@@ -57,11 +52,8 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
-import java.util.WeakHashMap;
-
-import static com.wf.combinedassault.render.animation.util.PoseBlenders.BLENDER;
+import java.util.Map;
 
 public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> {
 
@@ -101,16 +93,10 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
     @Override
     public void render(T vehicle, float pEntityYaw, float pPartialTick, PoseStack pPoseStack, MultiBufferSource bufferSource, int pPackedLight) {
         renderHitbox(vehicle, pPoseStack, bufferSource);
-        VehicleDisplay<?, ?> display = ClientAssetsManager.INSTANCE.getVehicleDisplay(vehicle.getDisplayId()).orElse(null);
-        if (display == null) {
-            return;
-        }
-        boolean isCabinView = isCabinView(vehicle, display);
-        VehicleModelInstance modelInstance = isCabinView ? vehicle.getCabinModelInstance() : vehicle.getVehicleModelInstance();
+        VehicleModelInstance modelInstance = VehicleFrame.prepare(vehicle, pPartialTick);
         if (modelInstance == null) {
             return;
         }
-        modelInstance.driveParts(vehicle, pPartialTick);
         int modelLight = pPackedLight;
         if (vehicle.isDestroyed()) {
             int blockLight = (int) (LightTexture.block(pPackedLight) / 1.5f);
@@ -120,12 +106,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         pPoseStack.pushPose();
         try {
             super.render(vehicle, pEntityYaw, pPartialTick, pPoseStack, bufferSource, pPackedLight);
-            applyDetachedPart(vehicle, modelInstance);
-            applyViewHide(vehicle, modelInstance);
             applyVehicleRotation(vehicle, pPartialTick, pPoseStack);
-            applyAnimationPose(vehicle, pPartialTick, modelInstance, isCabinView);
-            RoundStations.apply(vehicle, modelInstance);
-            modelInstance.publish();
             for (PartUnit<?> partUnit : vehicle.getPartUnits()) {
                 if (partUnit.isDetached()) {
                     continue;
@@ -145,7 +126,6 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
                 bulletHoleParticle.renderOnVehicle(pPartialTick, pPoseStack, bufferSource, modelInstance);
             }
             GlassChips.render(vehicle, pPoseStack, bufferSource, modelLight, pPartialTick);
-            vehicle.lastRenderTime = System.currentTimeMillis();
         } finally {
             pPoseStack.popPose();
         }
@@ -153,7 +133,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
 
     /** Piloted UAV seen from its own lens; scripts hide the camera head ({@code isOwnLensView}). */
     public static boolean ownLensView(AbstractVehicle vehicle) {
-        return vehicle.uav && vehicle == LocalVehiclePlayer.instance().vehicle
+        return vehicle.isRemote() && vehicle == LocalVehiclePlayer.instance().vehicle
                 && LocalVehiclePlayer.instance().viewType != LocalVehiclePlayer.ViewType.THIRD_PERSON;
     }
 
@@ -171,7 +151,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         if (display == null) {
             return null;
         }
-        return isCabinView(vehicle, display) ? vehicle.getCabinModelInstance() : vehicle.getVehicleModelInstance();
+        return isCabinView(vehicle, display) ? VehicleRenderState.of(vehicle).cabin : VehicleRenderState.of(vehicle).hull;
     }
 
     /**
@@ -196,7 +176,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
             }
             partUnits.addAll(vehicle.getDecorationUnits().values());
         } else {
-            PartUnit<?> partUnit = LocalVehiclePlayer.instance().lookAtPartUnit;
+            PartUnit<?> partUnit = ClientTracking.get().lookAtPartUnit;
             if (VehicleKeys.INSPECT_VEHICLE.isDown() && partUnit != null) {
                 partUnits.add(partUnit);
             }
@@ -291,76 +271,10 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         bufferSource.endBatch(DebugRenderTypes.LINES_NO_DEPTH);
     }
 
-    /** Hides the bones of parts that have fallen off, and of rotors and wings whose pool is spent ({@link RotorStrike}, {@link WingLoss}). */
-    public static void applyDetachedPart(AbstractVehicle vehicle, VehicleModelInstance modelInstance) {
-        for (PartUnit<?> partUnit : vehicle.getPartUnits()) {
-            String renderBoneName = partUnit.getRenderBoneName();
-            if (renderBoneName != null && modelInstance.boneIndex(renderBoneName) >= 0) {
-                modelInstance.setBoneVisible(renderBoneName, !partUnit.isDetached());
-            }
-        }
-        VehicleHits hits = vehicle.hits();
-        if (hits == null) {
-            return;
-        }
-        HullComponents pools = vehicle.hullComponents();
-        List<HitModel.Node> nodes = hits.model().nodes();
-        for (int i = 0; i < nodes.size(); i++) {
-            HitModel.Node node = nodes.get(i);
-            if (node.mesh().disc() != null && RotorStrike.rotor(node.kind())) {
-                int pool = pools.indexOf(node.systemId());
-                modelInstance.setBoneVisible(node.mesh().name(), pool < 0 || pools.health(pool) > 0);
-            } else if (node.kind() == ComponentKind.WING && node.mesh().mesh() != null) {
-                modelInstance.setBoneVisible(node.mesh().name(), !WingLoss.spent(node, pools));
-            }
-        }
-    }
-
-    /** Per instance: the {@code view_hide} nodes it hid last frame. */
-    private static final Map<VehicleModelInstance, List<String>> VIEW_HIDDEN = new WeakHashMap<>();
-
-    /** Local rider's seat {@code view_hide} hidden while in first person (after {@link #applyDetachedPart}: wins). */
-    public static void applyViewHide(AbstractVehicle vehicle, VehicleModelInstance modelInstance) {
-        LocalVehiclePlayer local = LocalVehiclePlayer.instance();
-        List<String> now = local.vehicle == vehicle && local.seat != null
-                && local.viewType != LocalVehiclePlayer.ViewType.THIRD_PERSON
-                ? local.seat.partUnit.getData().getViewHide() : List.of();
-        List<String> before = VIEW_HIDDEN.getOrDefault(modelInstance, List.of());
-        for (String node : before) {
-            if (!now.contains(node)) {
-                modelInstance.setBoneVisible(node, true);
-            }
-        }
-        for (String node : now) {
-            modelInstance.setBoneVisible(node, false);
-        }
-        if (now.isEmpty()) {
-            VIEW_HIDDEN.remove(modelInstance);
-        } else {
-            VIEW_HIDDEN.put(modelInstance, now);
-        }
-    }
-
     public static void applyVehicleRotation(AbstractVehicle vehicle, float partialTick, PoseStack poseStack) {
         Vec3 root = vehicle.centerOffset;
         Quaternionf rot = vehicle.rotYXZ(partialTick);
         poseStack.rotateAround(rot, (float) root.x, (float) root.y, (float) root.z);
-    }
-
-    public static void applyAnimationPose(AbstractVehicle vehicle, float partialTick, VehicleModelInstance modelInstance, boolean isCabinView) {
-        if (vehicle instanceof IAnimationEntity<?, ?> animationEntity) {
-            var animationInstance = animationEntity.getAnimationInstance();
-            if (animationInstance instanceof VehicleAnimationInstance<? extends EntityContext<?>> vehicleAnimationInstance) {
-                if (isCabinView) {
-                    animationInstance = vehicleAnimationInstance.getCabinAnimationInstance();
-                }
-                animationInstance.getContext().setPartialTick(partialTick);
-                animationInstance.tick();
-                Pose animation = animationInstance.getCurrentPose();
-                modelInstance.claim(animation);
-                modelInstance.applyPose(BLENDER.blend(modelInstance.bindPose(), animation));
-            }
-        }
     }
 
     @SubscribeEvent

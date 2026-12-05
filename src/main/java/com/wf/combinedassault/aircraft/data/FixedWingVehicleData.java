@@ -123,6 +123,11 @@ public class FixedWingVehicleData extends BaseVehicleData<FixedWingVehicle> {
         this.thrustPartId = pojo.thrustPartId;
     }
 
+    @Override
+    protected TowClass towClass() {
+        return TowClass.AIRCRAFT;
+    }
+
     public void inject(FixedWingVehicle vehicle) {
         vehicle.aerodynamicCubeOBB = new VehicleCubeOBB(this.aerodynamicCubeOBB);
         vehicle.thrust = this.thrust;

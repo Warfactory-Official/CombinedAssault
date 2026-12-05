@@ -23,7 +23,7 @@ public class EnergyInfo {
     @SerializedName("energy_consumption_per_tick")
     public float energyConsumptionPerTick = 0.001f;
 
-    /** Fluids this vehicle burns. Empty falls back to the {@code fuelNameWhiteList} config. */
+    /** Fluids this vehicle burns. Empty falls back to {@code EnergyConfig.DEFAULT_FUELS}. */
     @SerializedName("fuels")
     public List<FuelEntry> fuels = new ArrayList<>();
 

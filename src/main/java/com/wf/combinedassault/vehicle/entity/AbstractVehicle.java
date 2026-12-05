@@ -37,8 +37,6 @@ import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.dynamics.structure.VehicleStructOBBs;
-import com.wf.combinedassault.energy.FuelTransfer;
-import com.wf.combinedassault.energy.VehicleFluids;
 import com.wf.combinedassault.energy.*;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.naval.trial.TrialProfile;
@@ -48,49 +46,41 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.radar.WarningReceiver;
 import com.wf.combinedassault.render.model.VehicleModel;
-import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.render.particle.BulletHoleParticle;
-import com.wf.combinedassault.tow.TowInfo;
-import com.wf.combinedassault.tow.TowLink;
-import com.wf.combinedassault.tow.TowLinks;
-import com.wf.combinedassault.tow.TowMode;
-import com.wf.combinedassault.tow.TowSolver;
-import com.wf.wflib.core.api.HitRouter;
-import com.wf.wflib.physics.api.RegionHost;
-import com.wf.combinedassault.uav.UavCamera;
-import com.wf.combinedassault.uav.autonomy.VehicleDrone;
-import com.wf.combinedassault.uav.fpv.payload.FpvPayloadTypes;
-import com.wf.combinedassault.uav.fpv.payload.PayloadUnit;
+import com.wf.combinedassault.tow.*;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.OversizedVehicles;
 import com.wf.combinedassault.vehicle.VehicleConfig;
 import com.wf.combinedassault.vehicle.VehicleDamageTypes;
 import com.wf.combinedassault.vehicle.audio.VehicleAudio;
 import com.wf.combinedassault.vehicle.audio.VehicleSoundEvents;
+import com.wf.combinedassault.vehicle.collision.VehicleBody;
 import com.wf.combinedassault.vehicle.control.ControlUnit;
+import com.wf.combinedassault.vehicle.control.DirectAttitude;
+import com.wf.combinedassault.vehicle.control.OperatorChannel;
 import com.wf.combinedassault.vehicle.crew.CrewRole;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.event.VehicleAttackEvent;
 import com.wf.combinedassault.vehicle.event.VehicleMoveEvent;
 import com.wf.combinedassault.vehicle.interact.Interaction;
-import com.wf.combinedassault.vehicle.lock.VehicleBreach;
-import com.wf.combinedassault.vehicle.lock.VehicleLock;
 import com.wf.combinedassault.vehicle.item.VehicleItem;
 import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
 import com.wf.combinedassault.vehicle.light.VehicleLight;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
-import com.wf.combinedassault.vehicle.message.ClientVehicleChangeSeat;
+import com.wf.combinedassault.vehicle.lock.VehicleBreach;
+import com.wf.combinedassault.vehicle.lock.VehicleLock;
 import com.wf.combinedassault.vehicle.message.ServerVehicleChangeDisplay;
 import com.wf.combinedassault.vehicle.message.ServerVehicleSeatsChange;
-import com.wf.combinedassault.vehicle.part.DoorUnit;
-import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.vehicle.part.RotatableUnit;
-import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.combinedassault.vehicle.message.VehicleCommand;
+import com.wf.combinedassault.vehicle.part.*;
 import com.wf.combinedassault.vehicle.part.data.PartUnitData;
 import com.wf.combinedassault.vehicle.part.data.PartUnitPojo;
 import com.wf.combinedassault.vehicle.pojo.MountableInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
+import com.wf.combinedassault.vehicle.remote.Mobility;
+import com.wf.combinedassault.vehicle.remote.RemoteRole;
+import com.wf.combinedassault.vehicle.remote.RemoteRoles;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
 import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
@@ -102,16 +92,12 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.combinedassault.weapon.pojo.LoadoutInfo;
-import com.wf.wflib.armor.api.hull.HullBody;
-import com.wf.wflib.armor.api.hull.HullFace;
-import com.wf.wflib.armor.api.hull.HullProfile;
-import com.wf.wflib.armor.api.hull.HullWear;
-import com.wf.wflib.armor.api.hull.PlateWear;
+import com.wf.wflib.armor.api.hull.*;
 import com.wf.wflib.audio.api.EngineSound;
 import com.wf.wflib.cam.api.Datalink;
 import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.drone.api.DroneNetBlock;
-import com.wf.wflib.drone.api.DroneTracker;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.BlastTarget;
 import com.wf.wflib.explosion.api.ExplosionAEF;
@@ -121,8 +107,6 @@ import com.wf.wflib.laser.api.LaserTarget;
 import com.wf.wflib.missile.api.BeamSource;
 import com.wf.wflib.missile.api.InterceptTarget;
 import com.wf.wflib.missile.api.TargetIlluminator;
-import com.wf.wflib.physics.api.PhysicsTags;
-import com.wf.wflib.physics.api.TickClock;
 import com.wf.wflib.physics.api.*;
 import com.wf.wflib.probe.api.ProbeJobs;
 import com.wf.wflib.radio.api.RadioCarrier;
@@ -130,7 +114,6 @@ import com.wf.wflib.radio.api.RadioVoice;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.recon.api.Telemetry;
-import com.wf.wflib.recon.api.TelemetryKind;
 import com.wf.wflib.recon.api.TelemetryReporter;
 import com.wf.wflib.sim.api.SimTargets;
 import com.wf.wflib.stream.api.DetachedAnchors;
@@ -139,9 +122,6 @@ import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -210,7 +190,6 @@ public abstract class AbstractVehicle extends ContainerCraft
     public static final EntityDataAccessor<Float> CARGO_MASS = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
     /** UAV datalink to its remote pilot, 0..1 (wflib {@link Datalink}); 1 with no remote pilot. */
     public static final EntityDataAccessor<Float> LINK = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
-    private static final float LINK_QUANTUM = 1f / 64f;
     /** Index into the data's {@code loadouts}; -1 = none chosen yet. */
     public static final EntityDataAccessor<Integer> LOADOUT = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Float> POWER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
@@ -262,10 +241,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     private static final String DETACHED_ANCHORS_TAG = "DetachedAnchors";
     protected ResourceLocation vehicleId;
     protected ResourceLocation displayId;
-    private VehicleModelInstance vehicleModelInstance;
-    private VehicleModelInstance cabinModelInstance;
     private Component name;
     public final ControlUnit controlUnit;
+    public final OperatorChannel operatorChannel;
     public List<Seat> seats;
     /** Server: passenger id that set each {@link #IR_SIGHTS} bit. */
     private final Int2IntMap irSightOwners = new Int2IntOpenHashMap();
@@ -345,19 +323,37 @@ public abstract class AbstractVehicle extends ContainerCraft
     private ChunkCollisionCache.Cursor collisionCursor;
     // Providers hand back real AABBs, cached and reused across ticks rather than rebuilt.
     // Hull swept against world, rewritten per substep; must not live on shared cube groups.
-    private final OBB sweepHull = new OBB(new Vector3f(), new Vector3f(), new Quaternionf());
-    private final SweptHull.Broadphase sweptBroadphase = new SweptHull.Broadphase();
-    private final OBB.SatFrame sweepFrame = new OBB.SatFrame();
-    /**
-     * Real cast shape, for a vehicle whose pack drew one. Cut to climb skirt, held in cast box's
-     * frame: rebuilt only on skirt/shape change (rare). Pose = rotation, once/tick. Owned by the solve.
-     */
-    private final ConvexSweep castSweep = new ConvexSweep();
-    /**
-     * The pieces this vehicle collides as, beyond the one above. Empty unless the pack drew shapes
-     * the physics hull does not already cover. Refilled by {@link #updateOBBs}; owned by the solve.
-     */
-    private final CompoundBody collisionBody = new CompoundBody();
+    private final VehicleBody body = new VehicleBody(new VehicleBody.Owner() {
+        @Override
+        public VehicleCubeOBB hullCube() {
+            return mainCubeOBB;
+        }
+
+        @Override
+        public float stepHeight() {
+            return maxUpStep();
+        }
+
+        @Override
+        public CarrierLink carrier() {
+            return carrierLink;
+        }
+
+        @Override
+        public PhysicsTrace trace() {
+            return physicsTrace;
+        }
+
+        @Override
+        public float spin() {
+            return physicsEngine.angularVelocity.length();
+        }
+
+        @Override
+        public void recordSweep(PhysicsTrace trace, PhysicsRig rig, int substep, int substeps, Vec3 requested) {
+            trace.sweep(AbstractVehicle.this, rig, substep, substeps, requested);
+        }
+    });
     /** Damage to systems that are hull geometry rather than parts; see {@link #hullComponents()}. */
     @Nullable
     private HullComponents hullComponents;
@@ -373,20 +369,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Nullable
     private CompoundTag hullComponentSave;
     @Nullable
-    private ConvexHull castHull;
-    @Nullable
-    private ConvexHull castSource;
-    private double castSkirt = Double.NaN;
-    private float castExtentY = Float.NaN;
-    @Nullable
     private AABB preparedBounds;
     private boolean tickAnySolidNearby;
-    private final OBB.SatFrame supportFrame = new OBB.SatFrame();
-    private final Vector3f supportMtv = new Vector3f();
-    private final Quaternionf cachedRotYXZ = new Quaternionf();
-    private float cachedRotYXZYaw = Float.NaN;
-    private float cachedRotYXZPitch = Float.NaN;
-    private float cachedRotYXZRoll = Float.NaN;
+    private final Attitude.Cache rotation = new Attitude.Cache();
     /** Blocks; covers sample overshoot + block rounding. */
     private static final double SAMPLE_GATE_MARGIN = 2.0;
     /** Flattened body+part geometry, indexed once at startup; static after initData. */
@@ -398,7 +383,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Nullable
     private ClipFrames clipFrames;
     private int[] cubeGroupIndex = new int[0];
-    /** Group poses a solid cube or the main one: its transform is {@link #collisionBody} geometry. */
+    /** Group poses a solid cube or the main one: its transform is {@link #collisionBody()} geometry. */
     private boolean[] groupSolid = new boolean[0];
     /** Last {@link #refreshGroupTransforms} moved a {@link #groupSolid} group. */
     private boolean solidGroupsChanged;
@@ -447,19 +432,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     private boolean carrierRegistered;
     /** Entities parented to this vehicle. */
     private final List<Entity> deckRiders = new ArrayList<>();
-    /**
-     * support() resolve passes. One pass sums overlapping pushes; re-test converges
-     * instead. Bounded against pathological geometry.
-     */
-    private static final int SUPPORT_RESOLVE_PASSES = 4;
-    /** Upper bound on movement substeps; caps a fast vehicle's per-tick cost. */
-    private static final int MAX_COLLISION_SUBSTEPS = 16;
-    /** Blocks per collision step; half block width hides between samples. */
-    private static final double SAFE_STEP = 0.5;
     /** Rider eye -> {@code entry} part frame, m. */
     public static final double ENTRY_REACH = 3.0;
-    /** Clearance above max step height in sweep hull; avoids clipping on boundary-height steps. */
-    private static final double SWEEP_STEP_MARGIN = 0.05;
     protected double structureLength;
     protected float bodyDepth;
     @OnlyIn(Dist.CLIENT)
@@ -485,7 +459,6 @@ public abstract class AbstractVehicle extends ContainerCraft
     private final HashMap<LivingEntity, Vec3> dismountLocations;
     private final DetachedAnchors anchors = new DetachedAnchors(this, DETACHED_ANCHORS);
     protected boolean driverXYRotControl = false;
-    public boolean uav = false;
     /** Probe pick up -> spawn item carrying {@link com.wf.combinedassault.vehicle.item.VehicleSpawnItem#TAG_STATE}. */
     public boolean pickup = false;
     /** Def {@code breach_seconds}; null => server config. */
@@ -493,20 +466,15 @@ public abstract class AbstractVehicle extends ContainerCraft
     public Integer breachSeconds;
     /** Set each tick the autopilot wrote {@link #controlUnit}: no-driver reset skipped. */
     public boolean autopilotControl;
-    /** wflib autonomy body; null = manual only. */
-    @Nullable
-    public VehicleDrone drone;
+    private RemoteRole remoteRole = RemoteRole.MANNED;
     private List<LoadoutInfo> loadouts = List.of();
-    /** Saved drone state read before initData built the body. */
+    /** Saved role state read before initData built the role. */
     @Nullable
-    private CompoundTag droneTag;
+    private CompoundTag remoteTag;
     /** {@link #board} -> {@link #onEnterVehicle}; -1 = default pick. */
     private int requestedSeat = -1;
     /** Server: passenger id -> seat index, moved once every seat {@code hatch} involved is open. */
     private final Map<Integer, Integer> pendingSeats = new HashMap<>();
-    /** Last player to fly this UAV: its datalink keeps reporting to them while it flies itself. */
-    @Nullable
-    private UUID uavOperator;
     /** Claimed side (WarForge faction / team UUID), server only; null = crew's team. */
     @Nullable
     private UUID side;
@@ -522,13 +490,13 @@ public abstract class AbstractVehicle extends ContainerCraft
     protected boolean dataInitialized;
     protected int destroyedTick;
     protected int engineParticleTick;
-    public long lastRenderTime;
 
     protected AbstractVehicle(EntityType<? extends AbstractVehicle> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.vehicleId = EntityType.getKey(pEntityType);
         this.seats = new ArrayList<>();
-        this.controlUnit = new ControlUnit(this);
+        this.controlUnit = new ControlUnit();
+        this.operatorChannel = new OperatorChannel(this);
         this.partUnits = new ArrayList<>();
         this.partUnitMap = Map.of();
         this.suspensionUnits = new ArrayList<>();
@@ -654,11 +622,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             compound.put(CargoHold.TAG, hold);
         }
         parachute.save(compound);
-        if (uavOperator != null) {
-            compound.putUUID("UavOperator", uavOperator);
-        }
-        if (drone != null) {
-            compound.put("Drone", drone.save());
+        CompoundTag remoteState = remoteRole.save();
+        if (remoteState != null) {
+            compound.put("Remote", remoteState);
         }
         compound.putInt("Loadout", loadoutIndex());
         if (side != null) {
@@ -714,15 +680,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (compound.contains("Power")) {
             setPower(compound.getFloat("Power"));
         }
-        uavOperator = compound.hasUUID("UavOperator") ? compound.getUUID("UavOperator") : null;
         if (compound.contains("Loadout")) {
             setLoadout(compound.getInt("Loadout"));
         }
-        if (compound.contains("Drone")) {
-            if (drone != null) {
-                drone.load(compound.getCompound("Drone"));
+        if (compound.contains("Remote")) {
+            if (remoteRole.operated()) {
+                remoteRole.load(compound.getCompound("Remote"));
             } else {
-                droneTag = compound.getCompound("Drone");
+                remoteTag = compound.getCompound("Remote");
             }
         }
         side = compound.hasUUID("Side") ? compound.getUUID("Side") : null;
@@ -820,7 +785,7 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public void readData(CompoundTag data) {
         if (data.contains("driverId")) {
-            controlUnit.setOperatorId(data.getInt("driverId"));
+            operatorChannel.setId(data.getInt("driverId"));
         }
         if (data.contains("teamName")) {
             remoteTeam = level().getScoreboard().getPlayerTeam(data.getString("teamName"));
@@ -892,9 +857,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             if (!dataInitialized) {
                 initData();
             }
-            if (drone != null) {
-                DroneTracker.track(drone);
-            }
+            remoteRole.added();
             if (!loadouts.isEmpty() && loadoutIndex() < 0) {
                 Loadouts.select(this, 0, null);
             }
@@ -904,9 +867,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        if (!level().isClientSide() && drone != null) {
-            DroneTracker.untrack(drone);
-            drone.release();
+        if (!level().isClientSide()) {
+            remoteRole.removed();
         }
         CarrierDecks.unregister(this);
         carrierRegistered = false;
@@ -955,17 +917,17 @@ public abstract class AbstractVehicle extends ContainerCraft
     public void initDisplayData(VehicleDisplay<?, ?> display) {
         VehicleModel vehicleModel = display.getVehicleModel();
         if (vehicleModel != null) {
-            vehicleModelInstance = vehicleModel.createInstance();
+            VehicleRenderState.of(this).hull = vehicleModel.createInstance();
         }
         if (display.getCabinDisplay() != null) {
             VehicleModel cabinModel = display.getCabinDisplay().getVehicleModel();
             if (cabinModel != null) {
-                cabinModelInstance = cabinModel.createInstance();
+                VehicleRenderState.of(this).cabin = cabinModel.createInstance();
             }
         }
     }
 
-    private void initData(BaseVehicleData vehicleData) {
+    private void initData(BaseVehicleData<?> vehicleData) {
         if (getHealth() < 0) {
             setMaxHealth(vehicleData.getMaxHealth());
             setHealth(vehicleData.getMaxHealth());
@@ -1020,31 +982,17 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.vehicleCubeOBBs.addAll(vehicleStruct.obbs());
         this.mainCubeOBB = vehicleStruct.mainCubeOBB();
         if (mainCubeOBB != null) {
-            if (this instanceof GroundVehicle) {
-                this.towing = vehicleData.getTowing().forGround(mainCubeOBB);
-            } else if (this instanceof FixedWingVehicle || this instanceof RotaryWingVehicle) {
-                this.towing = vehicleData.getTowing().forAircraft(mainCubeOBB);
-            }
+            this.towing = vehicleData.towing(mainCubeOBB);
         }
         this.structureLength = vehicleData.getStructureLength();
         this.bodyDepth = vehicleData.getBodyDepth();
         BaseVehicleData.PartUnitsAndSeats partUnitsAndSeats = vehicleData.createPartUnits(this);
-        this.partUnits.addAll(partUnitsAndSeats.partUnitMap().values());
-        // Fresh holders restart at version 0 => tracking clients drop every update until it passes theirs.
-        for (int i = 0; i < Math.min(replaced.size(), partUnits.size()); i++) {
-            partUnits.get(i).getSyncData().continueFrom(replaced.get(i).getSyncData());
-        }
+        VehicleRebuild.Result rebuilt = VehicleRebuild.continued(partUnitsAndSeats, replaced, riders,
+                vehicleData.getEntry(), getVehicleId());
+        this.partUnits.addAll(rebuilt.parts());
         this.suspensionUnits.clear();
-        for (PartUnit<?> partUnit : partUnits) {
-            if (partUnit instanceof SuspensionUnit<?> suspension) {
-                suspensionUnits.add(suspension);
-            }
-        }
-        this.seats.addAll(partUnitsAndSeats.seats());
-        for (int i = 0; i < Math.min(riders.length, seats.size()); i++) {
-            seats.get(i).passengerId = riders[i];
-        }
-        this.uav = vehicleData.isUav();
+        this.suspensionUnits.addAll(rebuilt.suspensions());
+        this.seats.addAll(rebuilt.seats());
         this.pickup = vehicleData.canPickUp();
         this.breachSeconds = vehicleData.breachSeconds();
         this.loadouts = vehicleData.getLoadouts();
@@ -1053,20 +1001,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             this.warningReceiver = new WarningReceiver(this);
         }
         this.protectPassenger = vehicleData.isProtectPassenger();
-        Map<String, PartUnit<?>> map = new HashMap<>();
-        for (PartUnit<?> partUnit : partUnits) {
-            map.put(partUnit.getId(), partUnit);
-        }
+        Map<String, PartUnit<?>> map = rebuilt.byId();
         this.partUnitMap = map;
-        List<SwitchableUnit<?>> entries = new ArrayList<>();
-        List<String> entryIds = vehicleData.getEntry();
-        for (String entryId : entryIds) {
-            if (!(map.get(entryId) instanceof SwitchableUnit<?> switchable)) {
-                throw new IllegalArgumentException(getVehicleId() + ": entry " + entryId + " is not a switchable part");
-            }
-            entries.add(switchable);
-        }
-        this.entries = List.copyOf(entries);
+        this.entries = rebuilt.entries();
         this.interactions = vehicleData.getInteractions();
         this.interactionClaims = vehicleData.getInteractionClaims();
         ClipRig clipRig = vehicleData.getClipRig();
@@ -1077,20 +1014,20 @@ public abstract class AbstractVehicle extends ContainerCraft
         HitModel hitModel = vehicleData.getHitModel();
         this.hits = hitModel == null ? null
                 : new VehicleHits(this, hitModel, partUnitsAndSeats.groups(), map, clipTracks, clipFrames);
-        vehicleData.inject(this);
-        if (vehicleData.getAutonomy() == null) {
-            this.drone = null;
-        } else if (this.drone == null) {
-            this.drone = new VehicleDrone(this, vehicleData.getAutonomy());
-            if (droneTag != null) {
-                this.drone.load(droneTag);
-                droneTag = null;
+        vehicleData.injectInto(this);
+        if (vehicleData.remote() == null) {
+            this.remoteRole = RemoteRole.MANNED;
+        } else if (!this.remoteRole.operated()) {
+            this.remoteRole = RemoteRoles.create(this, vehicleData.remote());
+            if (remoteTag != null) {
+                this.remoteRole.load(remoteTag);
+                remoteTag = null;
             }
         }
         // Re-index from scratch; initData runs more than once, on the save and spawn data paths,
         // and parts finish attaching cubes here.
         this.allCubeOBBs = null;
-        this.collisionBody.clear();
+        this.body.pieces().clear();
         this.hullComponents = null;
         SuspensionUnit.calibrateRestLengths(this);
         updateOBBs();
@@ -1146,10 +1083,10 @@ public abstract class AbstractVehicle extends ContainerCraft
             trace.beginTick(this);
         }
         lastTickTime = TickClock.now(level());
-        if (!level().isClientSide() && controlUnit.consume() && predictable()) {
+        if (!level().isClientSide() && operatorChannel.consume(controlUnit) && predictable()) {
             Prediction.due(this);
         }
-        if (linkLost()) {
+        if (remoteRole.linkLost()) {
             controlUnit.neutral();
         }
         VehicleParenting.capture(this);
@@ -1173,10 +1110,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             if (isEngineOn() && !VehicleSystems.engineWorks(this)) {
                 toggleEngine(false);
             }
-            tickLink();
-            if (drone != null) {
-                drone.tick();
-            }
+            remoteRole.tick();
             VehicleResupply.tick(this);
             FuelTransfer.tick(this);
             VehicleBattery.tick(this);
@@ -1461,7 +1395,7 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** A resting hull re-derives the same contacts and zero movement every tick; redundant. */
     private boolean skipRestingSolve() {
-        if (!VehicleSettings.current().restingVehicleSleep() || !atRest()) {
+        if (!atRest()) {
             physicsRestTicks = 0;
             return false;
         }
@@ -1531,14 +1465,6 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Nullable
     public ChunkCollisionCache.Cursor collisionCursor() {
         return collisionCursor;
-    }
-
-    /**
-     * The substep broadphase, already pointed at this level's snapshot cache. The tick's prepare
-     * covers the climb band, so the headroom check can query it instead of walking sections.
-     */
-    public SweptHull.Broadphase sweptBroadphase() {
-        return sweptBroadphase;
     }
 
     /** Whether the outer box fully contains the inner one. False when nothing was prepared. */
@@ -1612,14 +1538,6 @@ public abstract class AbstractVehicle extends ContainerCraft
             this.markHurt();
             return true;
         }
-    }
-
-    public VehicleModelInstance getVehicleModelInstance() {
-        return vehicleModelInstance;
-    }
-
-    public VehicleModelInstance getCabinModelInstance() {
-        return cabinModelInstance;
     }
 
     public SoundEvent getHurtSound(@NotNull DamageSource pDamageSource) {
@@ -2010,7 +1928,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         // Off the poses just written, and before any solve reads them. Relative geometry only
         // changes when a bone moves, which is once a tick, here.
         if (collisionStale) {
-            collisionBody.refresh(mainCubeOBB, allCubeOBBs, cubeDetached);
+            body.pieces().refresh(mainCubeOBB, allCubeOBBs, cubeDetached);
             collisionStale = false;
         }
         deckBoxCount = boxCount;
@@ -2264,15 +2182,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
     }
 
-    /** UAVs only. */
     @Override
     @Nullable
     public Telemetry datalink() {
-        if (!uav || isDestroyed() || drone != null && drone.orders().isClassified()) {
-            return null;
-        }
-        return new Telemetry(TelemetryKind.DRONE,
-                getVehicleId().getPath(), uavSide(), uavOperator);
+        return remoteRole.telemetry();
     }
 
     public List<LoadoutInfo> loadouts() {
@@ -2294,27 +2207,37 @@ public abstract class AbstractVehicle extends ContainerCraft
         entityData.set(LOADOUT, index);
     }
 
-    /** Server: remote pilot's link from their parked body to the camera seat. */
-    private void tickLink() {
-        float link = 1f;
-        Entity driver = getDriver();
-        if (uav && driver != null && !seats.isEmpty()) {
-            UavCamera camera = new UavCamera(this);
-            link = Datalink.quality((ServerLevel) level(), camera.spec(), Datalink.operatorAt(driver), this,
-                    camera.eye());
-        }
-        if (Math.abs(link - entityData.get(LINK)) >= LINK_QUANTUM || link == 1f && entityData.get(LINK) != 1f) {
-            entityData.set(LINK, link);
-        }
-    }
-
     public float link() {
         return entityData.get(LINK);
     }
 
-    /** Remote pilot out of reach: their inputs are dropped; {@link VehicleDrone} holds. */
+    public RemoteRole remote() {
+        return remoteRole;
+    }
+
+    /** The operator's own direct-attitude mode in effect, either side; null => none. */
+    @Nullable
+    public DirectAttitude directAttitude() {
+        return null;
+    }
+
+    /** Movement capability for autonomy; override per class. */
+    public Mobility mobility() {
+        return Mobility.NONE;
+    }
+
+    public void setRemote(RemoteRole role) {
+        this.remoteRole = role;
+    }
+
+    /** Remote operator out of reach: inputs are dropped. */
     public boolean linkLost() {
-        return uav && !Datalink.usable(entityData.get(LINK));
+        return remoteRole.linkLost();
+    }
+
+    /** Operated from a parked body, never boarded. */
+    public boolean isRemote() {
+        return remoteRole.operated();
     }
 
     @Override
@@ -2333,25 +2256,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         return defenseStats.laserResistance;
     }
 
-    /** The vehicle's team, else its operator's WarForge faction. */
-    @Nullable
-    public UUID uavSide() {
-        UUID team = ReconOwners.owningEntity(this);
-        if (team == null && uavOperator != null) {
-            team = WarforgeCompat.factionOfPlayer(uavOperator);
-        }
-        return team;
-    }
-
-    /** UAVs only: air defence engages unmanned bodies. */
     @Override
     public boolean interceptEngageable() {
-        return uav && !isDestroyed() && !isRemoved();
+        return remoteRole.engageable();
     }
 
     @Override
     public ContactClass interceptClass() {
-        return uav ? ContactClass.DRONE : ContactClass.VEHICLE;
+        return remoteRole.interceptClass();
     }
 
     @Override
@@ -2363,7 +2275,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Override
     @Nullable
     public UUID interceptTeamId() {
-        return uavSide();
+        return remoteRole.side();
     }
 
     @Override
@@ -2497,12 +2409,7 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public void onEnterVehicle(LivingEntity livingEntity) {
         if (!level().isClientSide()) {
-            // UAV ride is always remote (interact() refuses by-hand boarding): record real position
-            // before tick 1, or a freshly deployed drone has no anchor to return them to.
-            if (uav && livingEntity instanceof ServerPlayer serverPlayer) {
-                setDetachedBodyAnchor(serverPlayer, serverPlayer.position());
-                uavOperator = serverPlayer.getUUID();
-            }
+            remoteRole.entered(livingEntity);
             Seat targetSeat = requestedSeat >= 0 ? seats.get(requestedSeat) : null;
             // Reachable through an entry first; forced mounts (/ride) take any open seat.
             for (boolean reach : new boolean[]{true, false}) {
@@ -2669,9 +2576,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         Seat driving = drivingSeat();
         if (driving != null) {
-            controlUnit.setOperatorId(driving.passengerId);
+            operatorChannel.setId(driving.passengerId);
         } else {
-            controlUnit.setOperator(null);
+            operatorChannel.set(null);
         }
     }
 
@@ -2690,8 +2597,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         Seat driving = drivingSeat();
         LivingEntity driver = driving != null && level().getEntity(driving.passengerId) instanceof LivingEntity living
                 ? living : null;
-        if (driver != controlUnit.getOperator()) {
-            controlUnit.setOperator(driver);
+        if (driver != operatorChannel.get()) {
+            operatorChannel.set(driver);
             if (driver != null) {
                 toggleEngine(true);
             }
@@ -2721,23 +2628,27 @@ public abstract class AbstractVehicle extends ContainerCraft
         return getBoundingBox().inflate(lagSlack(player, this)).contains(point);
     }
 
-    public void onClientVehicleChangeSeat(ClientVehicleChangeSeat message, Player player) {
-        if (aboard(player)) {
-            changeSeat(player, message.toSeat);
-        }
-    }
-
-    public void onClientVehicleAction(ClientVehicleAction message, Player player) {
-        if (message.leaveVehicle) {
-            player.stopRiding();
-        } else if (message.toggleEngine) {
-            toggleEngine(null);
-        } else if (message.lockEntity) {
-            PartUnit<?> partUnit = getOwnOperatorUnit(player);
-            if (partUnit instanceof WeaponUnit weaponUnit && CrewRules.mayOperate(player, weaponUnit)
-                    && (weaponUnit.getFireControlSensorType() != WeaponUnitData.FireControlSensorType.RF
-                    || weaponUnit.getMainRadarUnit() != null && weaponUnit.getMainRadarUnit().mayLock(message.lockedEntityId))) {
-                weaponUnit.setLockedEntity(SimTargets.resolve((ServerPlayer) player, message.lockedEntityId));
+    public void onCommand(VehicleCommand command, Player player) {
+        switch (command) {
+            case VehicleCommand.Leave l -> player.stopRiding();
+            case VehicleCommand.Engine e -> toggleEngine(null);
+            case VehicleCommand.ChangeSeat c -> changeSeat(player, c.seat());
+            case VehicleCommand.TogglePart t -> {
+                if (t.partIndex() >= 0 && t.partIndex() < getPartUnits().size()
+                        && getPartUnits().get(t.partIndex()) instanceof SwitchableUnit<?> unit
+                        && mayClose(unit, player) && mayOpen(unit, player)) {
+                    unit.setOn(!unit.isOn());
+                }
+            }
+            case VehicleCommand.Lock k -> {
+                PartUnit<?> partUnit = getOwnOperatorUnit(player);
+                if (partUnit instanceof WeaponUnit weaponUnit && CrewRules.mayOperate(player, weaponUnit)
+                        && (weaponUnit.getFireControlSensorType() != WeaponUnitData.FireControlSensorType.RF
+                        || weaponUnit.getMainRadarUnit() != null && weaponUnit.getMainRadarUnit().mayLock(k.entityId()))) {
+                    weaponUnit.setLockedEntity(SimTargets.resolve((ServerPlayer) player, k.entityId()));
+                }
+            }
+            default -> {
             }
         }
     }
@@ -2766,14 +2677,8 @@ public abstract class AbstractVehicle extends ContainerCraft
                 || MissileHolderUnit.podHolder(this, pPlayer.getItemInHand(pHand)) != null)) {
             return InteractionResult.SUCCESS;
         }
-        if (uav) {
-            // Never boarded by hand; still armed by hand.
-            if (!this.level().isClientSide() && pHand == InteractionHand.MAIN_HAND
-                    && (MissileHolderUnit.tryLoad(this, pPlayer.getItemInHand(pHand))
-                    || Loadouts.strap(pPlayer, this, pPlayer.getItemInHand(pHand)))) {
-                return InteractionResult.SUCCESS;
-            }
-            return InteractionResult.PASS;
+        if (remoteRole.operated()) {
+            return remoteRole.interact(pPlayer, pHand);
         }
         if (!this.level().isClientSide()) {
             if (isDestroyed()) {
@@ -2880,12 +2785,12 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** UAV riders are remote (parked body at its anchor): stand. */
     @Override
     public boolean shouldRiderSit() {
-        return !uav && super.shouldRiderSit();
+        return !remoteRole.operated() && super.shouldRiderSit();
     }
 
     @Override
     public boolean isDetachedBodyActive() {
-        return this.uav && !anchors.isEmpty();
+        return remoteRole.operated() && !anchors.isEmpty();
     }
 
     @Nullable
@@ -2932,7 +2837,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     public LivingEntity getDriver() {
-        return controlUnit.getOperator();
+        return operatorChannel.get();
     }
 
     @Override
@@ -3141,30 +3046,19 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     public float getViewXRot(float pPartialTicks) {
-        return pPartialTicks == 1.0F ? this.getXRot() : Mth.lerp(pPartialTicks, this.xRotO, this.getXRot());
+        return VehiclePose.angle(xRotO, getXRot(), pPartialTicks);
     }
 
     public float getViewYRot(float pPartialTicks) {
-        float dYRot = yRot - yRotO;
-        if (Math.abs(dYRot) > 180) {
-            yRotO += Math.signum(dYRot) * 360;
-        }
-        return pPartialTicks == 1.0F ? this.getYRot() : Mth.lerp(pPartialTicks, this.yRotO, this.getYRot());
+        return VehiclePose.yaw(yRotO, getYRot(), pPartialTicks);
     }
 
     public float getViewZRot(float pPartialTicks) {
-        return pPartialTicks == 1.0F ? this.getZRot() : Mth.lerp(pPartialTicks, this.zRotO, this.getZRot());
+        return VehiclePose.angle(zRotO, getZRot(), pPartialTicks);
     }
 
     public Quaternionf rotYXZ(float partialTick) {
-        if (partialTick == 1.0F) {
-            return rotYXZ();
-        }
-        Quaternionf previousRotation = new Quaternionf()
-                .rotateY(Math.toRadians(-yRotO))
-                .rotateX(Math.toRadians(xRotO))
-                .rotateZ(Math.toRadians(zRotO));
-        return previousRotation.slerp(rotYXZ(), partialTick);
+        return VehiclePose.rotation(yRotO, xRotO, zRotO, yRot, xRot, zRot, partialTick);
     }
 
     @Override
@@ -3174,25 +3068,11 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** The composed rotation without the defensive copy. Read-only; shared until a rotation field changes. */
     public Quaternionf rotYXZShared() {
-        if (yRot != cachedRotYXZYaw || xRot != cachedRotYXZPitch || zRot != cachedRotYXZRoll) {
-            cachedRotYXZ.identity()
-                    .rotateY(Math.toRadians(-yRot))
-                    .rotateX(Math.toRadians(xRot))
-                    .rotateZ(Math.toRadians(zRot));
-            cachedRotYXZYaw = yRot;
-            cachedRotYXZPitch = xRot;
-            cachedRotYXZRoll = zRot;
-        }
-        return cachedRotYXZ;
+        return rotation.of(yRot, xRot, zRot);
     }
 
     public Vec3 position(float partialTick) {
-        if (partialTick == 1.0F) {
-            return position();
-        }
-        return new Vec3(Mth.lerp(partialTick, xo, getX()),
-                Mth.lerp(partialTick, yo, getY()),
-                Mth.lerp(partialTick, zo, getZ()));
+        return partialTick == 1.0F ? position() : VehiclePose.position(new Vec3(xo, yo, zo), position(), partialTick);
     }
 
     public Vector3f[] axes() {
@@ -3487,16 +3367,16 @@ public abstract class AbstractVehicle extends ContainerCraft
         entityData.set(IR_SIGHTS, mask);
     }
 
-    /** Strapped loudspeaker => SPEAKER; crewed non-UAV hull => CABIN; else none. */
+    /** Voice part => its voice; crewed non-UAV hull => CABIN; else none. */
     @Override
     @Nullable
     public RadioVoice radioVoice() {
-        PayloadUnit hardpoint = PayloadUnit.on(this);
-        if (hardpoint != null && hardpoint.payloadType() == FpvPayloadTypes.SPEAKER
-                && hardpoint.isLoaded()) {
-            return RadioVoice.SPEAKER;
+        for (int i = 0, size = partUnits.size(); i < size; i++) {
+            if (partUnits.get(i) instanceof VoicePart part && part.voice() != null) {
+                return part.voice();
+            }
         }
-        return uav || seats.isEmpty() || isDestroyed() ? null : RadioVoice.CABIN;
+        return remoteRole.operated() || seats.isEmpty() || isDestroyed() ? null : RadioVoice.CABIN;
     }
 
     @Override
@@ -3757,30 +3637,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         boolean carried = false;
         List<OBB> obbs = getOBBs();
-        for (int pass = 0; pass < SUPPORT_RESOLVE_PASSES; pass++) {
+        for (int pass = 0; pass < VehicleBody.SUPPORT_PASSES; pass++) {
             boolean resolvedAny = false;
             for (int i = 0, size = obbs.size(); i < size; i++) {
-                OBB obb = obbs.get(i);
-                AABB entityAABB = pEntity.getBoundingBox();
-                double offX = (entityAABB.minX + entityAABB.maxX) * 0.5 - obb.centerX();
-                double offY = (entityAABB.minY + entityAABB.maxY) * 0.5 - obb.centerY();
-                double offZ = (entityAABB.minZ + entityAABB.maxZ) * 0.5 - obb.centerZ();
-                double entityHalfX = (entityAABB.maxX - entityAABB.minX) * 0.5;
-                double entityHalfY = (entityAABB.maxY - entityAABB.minY) * 0.5;
-                double entityHalfZ = (entityAABB.maxZ - entityAABB.minZ) * 0.5;
-                double reach = obb.extents().length() + Math.sqrt(entityHalfX * entityHalfX
-                        + entityHalfY * entityHalfY + entityHalfZ * entityHalfZ);
-                if (offX * offX + offY * offY + offZ * offZ > reach * reach) {
+                if (body.supportDepth(obbs.get(i), pEntity.getBoundingBox()) <= 0) {
                     continue;
                 }
-                float depth = OBB.mtv(supportFrame.set(obb.rotation()),
-                        obb.centerX(), obb.centerY(), obb.centerZ(), obb.extents(),
-                        entityAABB.minX, entityAABB.minY, entityAABB.minZ,
-                        entityAABB.maxX, entityAABB.maxY, entityAABB.maxZ, supportMtv);
-                if (depth <= 0) {
-                    continue;
-                }
-                Vec3 mtv = new Vec3(supportMtv.x, supportMtv.y, supportMtv.z);
+                Vector3f push = body.supportMtv();
+                Vec3 mtv = new Vec3(push.x, push.y, push.z);
                 if (mtv.y < 0) {
                     Vec3 direction = pEntity.position().subtract(this.position()).normalize();
                     direction = direction.scale(0.2f);
@@ -3801,29 +3665,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
         }
         if (carried) {
-            Vec3 carry = carriedDisplacement(pEntity.position());
+            Vec3 carry = body.carriedDisplacement(pEntity.position(), this.getDeltaMovement());
             pEntity.setPos(pEntity.getX() + carry.x, pEntity.getY() + carry.y, pEntity.getZ() + carry.z);
         }
-    }
-
-
-    private Vec3 carriedDisplacement(Vec3 worldPos) {
-        Vec3 prevPos = mainCubeOBB.positionO;
-        Quaternionf prevRot = mainCubeOBB.rotationO;
-        Vec3 currPos = mainCubeOBB.position;
-        Quaternionf currRot = mainCubeOBB.rotation;
-        if (prevPos == null || prevRot == null || currPos == null || currRot == null) {
-            return this.getDeltaMovement();
-        }
-        Vector3f offset = new Vector3f(
-                (float) (worldPos.x - prevPos.x),
-                (float) (worldPos.y - prevPos.y),
-                (float) (worldPos.z - prevPos.z));
-        new Quaternionf(prevRot).conjugate().transform(offset);
-        currRot.transform(offset);
-        return new Vec3(currPos.x + offset.x - worldPos.x,
-                currPos.y + offset.y - worldPos.y,
-                currPos.z + offset.z - worldPos.z);
     }
 
     private void supportEntities(List<Entity> candidates) {
@@ -3841,22 +3685,6 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
 
-    private int collisionSubsteps(Vec3 movement) {
-        Vector3f extents = mainCubeOBB.obb().extents();
-        // The whole vehicle's reach, not the physics hull's: a gun barrel out past the nose sweeps
-        // further under a spin than any corner of the hull does, and it is the furthest point that
-        // decides how fine a slice has to be.
-        float radius = collisionBody.hasPieces()
-                ? Math.max(extents.length(), collisionBody.reachRadius())
-                : extents.length();
-        double tipDisplacement = movement.length() + physicsEngine.angularVelocity.length() * radius;
-        return Mth.clamp(Mth.ceil(tipDisplacement / SAFE_STEP), 1, MAX_COLLISION_SUBSTEPS);
-    }
-
-    private final BoxBuffer turnBoxes = new BoxBuffer();
-    private final OBB turnTrialHull = new OBB(new Vector3f(), new Vector3f(), new Quaternionf());
-    private final Quaternionf turnSpin = new Quaternionf();
-
     /**
      * Turns the hull by the given degrees, but only as far as the world allows; rams whatever refuses.
      * @return the rotation actually applied, in degrees
@@ -3872,6 +3700,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         OBB obb = mainCubeOBB.obb();
         double radius = obb.extents().length();
         double tipSwing = Math.toRadians(Math.abs(degrees)) * radius;
+        BoxBuffer turnBoxes = body.turnBoxes();
         turnBoxes.clear();
         AABB bounds = getBoundingBox().inflate(Math.max(1.0, tipSwing + 0.5));
         ChunkCollisionCache cache = ChunkCollisionCache.of(this.level());
@@ -3886,107 +3715,24 @@ public abstract class AbstractVehicle extends ContainerCraft
             return degrees;
         }
 
-        turnSpin.rotationY((float) Math.toRadians(-degrees));
-        turnTrialHull.extents().set(obb.extents());
-        turnSpin.mul(obb.rotation(), turnTrialHull.rotation());
-        // Spin the hull's offset from the pivot, then put it back; the arm is formed in doubles so
-        // the rotation is about the vehicle's real position rather than a narrowed one.
-        Vector3f arm = turnTrialHull.center().set(
-                (float) (obb.centerX() - getX()),
-                (float) (obb.centerY() - getY()),
-                (float) (obb.centerZ() - getZ()));
-        turnSpin.transform(arm);
-        turnTrialHull.setCenter(getX() + arm.x, getY() + arm.y, getZ() + arm.z);
-        OBB trial = SweptHull.climbHull(turnTrialHull, sweepSkirt(turnTrialHull.rotation()), sweepHull);
-        int hit = SweptHull.firstOverlappingBox(trial, sweepShape(trial), turnBoxes);
-        AABB rammed = hit >= 0 ? turnBoxes.get(hit)
-                : collisionBody.firstOverlap(trial, sweepRise(trial.rotation()), sweepBottom(trial.rotation()), turnBoxes);
+        AABB rammed = body.turnRam(degrees, getX(), getY(), getZ());
         if (rammed == null) {
-            if (deckNear && carrierLink.overlaps(trial)) {
+            if (deckNear && carrierLink.overlaps(body.turnTrial())) {
                 return 0;
             }
             this.setYRot(this.getYRot() + degrees);
             return degrees;
         }
-        double tipSpeed = Math.toRadians(Math.abs(degrees)) * radius;
-        physicsEngine.ramByRotation(rammed, tipSpeed);
+        physicsEngine.ramByRotation(rammed, tipSwing);
         return 0;
     }
 
-    private static boolean horizontal(Vec3 step) {
-        return step.x != 0 || step.z != 0;
-    }
-
-    /**
-     * The shape to cast this step, or null to cast the box.
-     *
-     * <p>A vehicle with no hull in its pack, or one whose hull is shorter than its own ride band, gets
-     * null and sweeps the box exactly as it always did. The box is larger than any shape inside it,
-     * so that answer stops early rather than passing through anything.
-     */
-    @Nullable
-    private ConvexSweep sweepShape(OBB posed) {
-        ConvexHull shape = mainCubeOBB == null ? null : mainCubeOBB.hull();
-        if (shape == null) {
-            castSweep.clear();
-            return null;
-        }
-        float extentY = mainCubeOBB.obb().extents().y;
-        double skirt = sweepSkirt(posed.rotation());
-        if (shape != castSource || skirt != castSkirt || extentY != castExtentY) {
-            castSource = shape;
-            castSkirt = skirt;
-            castExtentY = extentY;
-            castHull = SweptHull.castShape(shape, extentY, skirt);
-        }
-        if (castHull == null) {
-            castSweep.clear();
-            return null;
-        }
-        castSweep.pose(castHull, posed.rotation());
-        return castSweep.ready() ? castSweep : null;
-    }
-
-    /**
-     * The pieces this vehicle collides as beyond its physics hull.
-     *
-     * <p>Empty for a vehicle whose pack drew no shapes, and for one whose shapes all fit inside the
-     * hull's own; a hull file is not by itself a compound.
-     */
     public CompoundBody collisionBody() {
-        return collisionBody;
+        return body.pieces();
     }
 
-    /** One sweep cast against world boxes and carrier decks, for every piece the vehicle is. */
-    private double castToi(OBB hull, BoxBuffer near, double moveX, double moveY, double moveZ,
-                           @Nullable SweptHull.Probe probe, OBB.SatFrame frame) {
-        double toi = SweptHull.timeOfImpact(hull, sweepShape(hull), near, moveX, moveY, moveZ,
-                probe, frame);
-        if (collisionBody.hasPieces()) {
-            double hullAlone = toi;
-            toi = collisionBody.timeOfImpact(hull, sweepRise(hull.rotation()), sweepBottom(hull.rotation()), near,
-                    moveX, moveY, moveZ, toi);
-            if (probe != null && toi < hullAlone) {
-                // The blocker stays whatever the hull met; the probe carries one, and what matters
-                // to a trace is that the step was cut and by how much.
-                probe.outcome = SweptHull.Outcome.CLIPPED;
-                probe.toi = toi;
-            }
-        }
-        if (carrierLink.active()) {
-            toi = Math.min(toi, carrierLink.timeOfImpact(hull, moveX, moveY, moveZ));
-        }
-        return toi;
-    }
-
-    /** How far the swept climb box's centre sits above the hull's own, in the hull's frame. */
-    private float sweepRise(Quaternionf rotation) {
-        return SweptHull.climbRise(mainCubeOBB.obb().extents().y, sweepSkirt(rotation));
-    }
-
-    /** The skirt plane every piece of the vehicle is cut against, as a height in the hull's frame. */
-    private float sweepBottom(Quaternionf rotation) {
-        return SweptHull.climbBottom(mainCubeOBB.obb().extents().y, sweepSkirt(rotation));
+    public VehicleBody body() {
+        return body;
     }
 
     @Override
@@ -4326,87 +4072,6 @@ public abstract class AbstractVehicle extends ContainerCraft
         entityData.set(HARNESS_CARRIER, id);
     }
 
-    private double sweptLegX, sweptLegZ;
-
-    /** Larger-magnitude axis swept first (carries the probe). */
-    private void sweepHorizontal(OBB hull, BoxBuffer near, double moveX, double moveZ,
-                                 @Nullable SweptHull.Probe probe) {
-        if (Math.abs(moveX) >= Math.abs(moveZ)) {
-            sweepLegX(hull, near, moveX, probe);
-            sweepLegZ(hull, near, moveZ, null);
-        } else {
-            sweepLegZ(hull, near, moveZ, probe);
-            sweepLegX(hull, near, moveX, null);
-        }
-    }
-
-    private void sweepLegX(OBB hull, BoxBuffer near, double moveX,
-                           @Nullable SweptHull.Probe probe) {
-        sweptLegX = 0;
-        if (moveX != 0) {
-            sweptLegX = moveX * castToi(hull, near, moveX, 0, 0, probe, sweepFrame);
-            hull.translate(sweptLegX, 0, 0);
-        }
-    }
-
-    private void sweepLegZ(OBB hull, BoxBuffer near, double moveZ,
-                           @Nullable SweptHull.Probe probe) {
-        sweptLegZ = 0;
-        if (moveZ != 0) {
-            sweptLegZ = moveZ * castToi(hull, near, 0, 0, moveZ, probe, sweepFrame);
-            hull.translate(0, 0, sweptLegZ);
-        }
-    }
-
-    private static final int STEP_UP_ITERATIONS = 4;
-    /**
-     * Raised retry must gain this share of the move. Slop-level gain at a wall face => M983
-     * ratcheted up a 2-block wall.
-     */
-    private static final double STEP_UP_MIN_GAIN = 0.05;
-
-    /** Retries a clipped horizontal step with the hull raised, returning the smallest lift that helps. */
-    private double stepUp(OBB hull, BoxBuffer near, double baseX, double baseY, double baseZ,
-                          double moveX, double moveZ, double baseGain) {
-        double stepLen = Math.sqrt(moveX * moveX + moveZ * moveZ);
-        double budget = Math.min(maxUpStep(), stepLen * PhysicsEngine.CLIMB_GRADIENT);
-        if (budget <= 1.0e-4) {
-            return 0;
-        }
-        hull.setCenter(baseX, baseY, baseZ);
-        budget *= castToi(hull, near, 0, budget, 0, null, sweepFrame);
-        if (budget <= 1.0e-4) {
-            return 0;
-        }
-        hull.setCenter(baseX, baseY + budget, baseZ);
-        sweepHorizontal(hull, near, moveX, moveZ, null);
-        double raisedGain = Math.abs(sweptLegX) + Math.abs(sweptLegZ);
-        if (raisedGain <= baseGain + STEP_UP_MIN_GAIN * stepLen) {
-            return 0;
-        }
-        double bestX = sweptLegX;
-        double bestZ = sweptLegZ;
-        double lo = 0;
-        double hi = budget;
-        for (int i = 0; i < STEP_UP_ITERATIONS; i++) {
-            double mid = (lo + hi) * 0.5;
-            hull.setCenter(baseX, baseY + mid, baseZ);
-            sweepHorizontal(hull, near, moveX, moveZ, null);
-            if (Math.abs(sweptLegX) + Math.abs(sweptLegZ) >= raisedGain - 1.0e-7) {
-                hi = mid;
-                bestX = sweptLegX;
-                bestZ = sweptLegZ;
-            } else {
-                lo = mid;
-            }
-        }
-        sweptLegX = bestX;
-        sweptLegZ = bestZ;
-        return hi;
-    }
-
-    private static final double MAX_TICK_DISPLACEMENT = MAX_COLLISION_SUBSTEPS * SAFE_STEP;
-
     private static final int OVERSPEED_LOG_INTERVAL = 100;
 
     private int overspeedLogTick = -OVERSPEED_LOG_INTERVAL;
@@ -4414,7 +4079,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Caps this tick's movement at what the substep loop can actually slice safely. */
     private Vec3 clampToSweepBudget(Vec3 movement) {
         double length = movement.length();
-        if (length <= MAX_TICK_DISPLACEMENT || length <= 1.0e-9) {
+        if (!VehicleBody.overBudget(length)) {
             return movement;
         }
         if (tickCount - overspeedLogTick >= OVERSPEED_LOG_INTERVAL) {
@@ -4424,10 +4089,10 @@ public abstract class AbstractVehicle extends ContainerCraft
                             + " substeps stay under {} blocks. Velocity is {} — this usually means"
                             + " nothing is cancelling its fall.",
                     getType().toShortString(), getId(), String.format(Locale.ROOT, "%.2f", length),
-                    String.format(Locale.ROOT, "%.2f", MAX_TICK_DISPLACEMENT), SAFE_STEP,
+                    String.format(Locale.ROOT, "%.2f", VehicleBody.MAX_TRAVEL), VehicleBody.SAFE_STEP,
                     getDeltaMovement());
         }
-        return movement.scale(MAX_TICK_DISPLACEMENT / length);
+        return VehicleBody.clampTravel(movement);
     }
 
     public void impact(Entity entity) {
@@ -4476,27 +4141,6 @@ public abstract class AbstractVehicle extends ContainerCraft
         return hasSuspension() ? 1.0F : 0.0F;
     }
 
-    /** |x axis . up| at which the skirt band is gone; fades from {@link PhysicsEngine#MAX_STEP_ROLL} (sin 20 deg). */
-    private static final double SKIRT_GONE_ROLL = 0.5;
-    /** Band quantum: cast shape rebuilt per distinct skirt. */
-    private static final double SKIRT_STEPS = 8;
-
-    /**
-     * Hull-local Y of the underside swept against the world, at this attitude. Rolled past step-up => nothing lifts
-     * the hull over band geometry => band fades: M142 (chassis wholly in band) rolled 37 deg slid 0.56 into a wall.
-     */
-    public double sweepSkirt(Quaternionf rotation) {
-        // No step => no margin: 0.05 over the underside sank a dropped base plate 5 cm into the floor.
-        float step = maxUpStep();
-        float extentY = mainCubeOBB.obb().extents().y;
-        double skirt = Math.min(mainCubeOBB.climbSkirt(),
-                -extentY + step + (step > 0 ? SWEEP_STEP_MARGIN : SweptHull.SLOP));
-        double roll = Math.abs(2 * (rotation.x * rotation.y + rotation.z * rotation.w));
-        double keep = Mth.clamp((SKIRT_GONE_ROLL - roll) / (SKIRT_GONE_ROLL - PhysicsEngine.MAX_STEP_ROLL), 0, 1);
-        keep = Math.ceil(keep * SKIRT_STEPS) / SKIRT_STEPS;
-        return -extentY + (skirt + extentY) * keep;
-    }
-
     @Nullable
     public PhysicsTrace physicsTrace() {
         return physicsTrace;
@@ -4516,7 +4160,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         TrialProfile.stop(TrialProfile.Stage.PLAN, planAt);
         TrialProfile.count(TrialProfile.Work.SUBSTEPS, physicsRig.substeps);
         long travelAt = TrialProfile.start();
-        solveTravelLive(physicsRig);
+        body.solve(physicsRig);
         flushTravel(physicsRig);
         TrialProfile.stop(TrialProfile.Stage.TRAVEL, travelAt);
         this.level().getProfiler().pop();
@@ -4647,17 +4291,16 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** Swept gate, sweep budget, slices. Worker-safe: rig sections only. */
     private void plan(PhysicsRig rig, Vec3 movement, boolean deckNear, boolean anySolidNear) {
-        sweptBroadphase.init(rig.sections);
         boolean swept = collision && movement.lengthSqr() > 1.0e-8
                 && (deckNear || (anySolidNear && ChunkCollisionCache.anyBoxIn(rig.sections,
                         rig.bounds().expandTowards(movement).inflate(1.0))));
         if (swept) {
             movement = clampToSweepBudget(movement);
-            sweepFrame.set(rig.hull.rotation());
         }
+        body.plan(rig.sections, rig.hull.rotation());
         rig.travelMovement = movement;
         rig.swept = swept;
-        rig.substeps = swept ? collisionSubsteps(movement) : 1;
+        rig.substeps = swept ? body.substeps(movement) : 1;
     }
 
 
@@ -4716,7 +4359,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         step.cursor = rig.cursor;
         carrierLink.refresh(this, gather);
         Vec3 movement = getDeltaMovement();
-        rig.carried = collisionSubsteps(movement) > 1
+        rig.carried = body.substeps(movement) > 1
                 ? this.level().getEntities(this, getBoundingBox().expandTowards(movement), EntitySelector.pushableBy(this))
                 : List.of();
     }
@@ -4763,7 +4406,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         // Unswept: the solver's contacts are the collision (speculative margin covers the tick); a second sweep
         // geometry refused what the solver resolved (scope doc). Slices only pace carried entities.
         Vec3 movement = new Vec3(dp.x, dp.y, dp.z);
-        int slices = collisionSubsteps(movement);
+        int slices = body.substeps(movement);
         rig.travelMovement = movement;
         rig.swept = true;
         rig.substeps = slices;
@@ -4800,13 +4443,18 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     private boolean predictionEligible() {
-        if (!VehicleSettings.current().predictDriving() || !predictable() || mainCubeOBB == null || isDestroyed() || isRemoved()
-                || VehicleHarness.isHarnessed(this) || deckCarrierId() >= 0 || carrierLink.active()
-                || entityData.get(TOW_TRACTOR) >= 0 || entityData.get(TOW_HITCH) >= 0) {
+        var local = new PredictionPolicy.Facts(VehicleSettings.current().predictDriving(), predictable(), mainCubeOBB != null,
+                isDestroyed() || isRemoved(), VehicleHarness.isHarnessed(this), deckCarrierId() >= 0, carrierLink.active(),
+                entityData.get(TOW_TRACTOR) >= 0, entityData.get(TOW_HITCH) >= 0, true, false);
+        // World queries only for a vehicle that passes the local rules.
+        if (!PredictionPolicy.eligible(local)) {
             return false;
         }
-        // Terrain absent client-side => the step flies through what the server collides with.
-        AABB swept = getBoundingBox().expandTowards(getDeltaMovement().scale(PREDICT_TERRAIN_TICKS));
+        return PredictionPolicy.eligible(local.withWorld(terrainLoaded(), neighbourInReach()));
+    }
+
+    private boolean terrainLoaded() {
+        AABB swept = getBoundingBox().expandTowards(getDeltaMovement().scale(PredictionPolicy.TERRAIN_TICKS));
         // ClientLevel.hasChunk == true => ask the chunk source.
         var chunks = level().getChunkSource();
         for (int cx = SectionPos.blockToSectionCoord(swept.minX), maxX = SectionPos.blockToSectionCoord(swept.maxX); cx <= maxX; cx++) {
@@ -4816,19 +4464,18 @@ public abstract class AbstractVehicle extends ContainerCraft
                 }
             }
         }
-        // Gap: no neighbour bodies client-side; within reach the server's contacts would correct every tick.
-        AABB reach = getBoundingBox().inflate(NEIGHBOUR_REACH);
-        for (AbstractVehicle other : level().getEntitiesOfClass(AbstractVehicle.class, reach)) {
-            if (other != this && other.collision) {
-                return false;
-            }
-        }
         return true;
     }
 
-    private static final double NEIGHBOUR_REACH = 4;
-    /** Lookahead of the client-terrain check: covers an RTT of unacked steps. */
-    private static final double PREDICT_TERRAIN_TICKS = 10;
+    private boolean neighbourInReach() {
+        AABB reach = getBoundingBox().inflate(PredictionPolicy.NEIGHBOUR_REACH);
+        for (AbstractVehicle other : level().getEntitiesOfClass(AbstractVehicle.class, reach)) {
+            if (other != this && other.collision) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** Back to the server's pose: its last report blended in over the usual 3 ticks. */
     void dropPrediction() {
@@ -4848,17 +4495,17 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     @Override
     public ControlUnit newInput() {
-        return new ControlUnit(this);
+        return new ControlUnit();
     }
 
     @Override
     public void copyInput(ControlUnit from, ControlUnit into) {
-        into.update(from);
+        into.copyFrom(from);
     }
 
     @Override
     public void applyInput(ControlUnit input) {
-        controlUnit.update(input);
+        controlUnit.copyFrom(input);
     }
 
     @Override
@@ -4869,7 +4516,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Override
     @Nullable
     public ServerPlayer predictionOperator() {
-        return controlUnit.getOperator() instanceof ServerPlayer player ? player : null;
+        return operatorChannel.get() instanceof ServerPlayer player ? player : null;
     }
 
     @Override
@@ -5054,84 +4701,6 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Collision piece gone with a lost part (never the main piece). */
     protected boolean pieceShed(VehicleCubeOBB cube) {
         return false;
-    }
-
-    /** The substep sweep. Worker-safe; reads prepared snapshots and records each slice. */
-    void solveTravelLive(PhysicsRig rig) {
-        boolean swept = rig.swept;
-        int substeps = rig.substeps;
-        Vec3 stepMovement = substeps > 1 ? rig.travelMovement.scale(1.0 / substeps) : rig.travelMovement;
-        PhysicsTrace trace = physicsTrace != null && physicsTrace.isRecording()
-                ? physicsTrace : null;
-        SweptHull.Probe probe = trace != null ? trace.probe() : null;
-        boolean sidewaysTick = horizontal(stepMovement);
-        // Gathered once for the whole tick rather than per slice. Every substep's query bound is
-        // contained in the bound of the tick's full movement, because a slice can only ever move
-        // the hull less than it asked for, so the per-slice gathers were re-reading the same
-        // sections and refilling the same buffer up to sixteen times over.
-        BoxBuffer near = null;
-        if (swept) {
-            OBB tickHull = SweptHull.climbHull(rig.hull, sweepSkirt(rig.hull.rotation()), sweepHull);
-            Vec3 whole = rig.travelMovement;
-            double lift = whole.y + (sidewaysTick ? maxUpStep() : 0);
-            // A compound reaches past the hull's own box, so the gather is bounded by what covers
-            // every piece. That bound is not centred on the hull, hence the second overload.
-            near = collisionBody.hasPieces()
-                    ? sweptBroadphase.near(tickHull, collisionBody.sweptCentre(sweepRise(rig.hull.rotation())),
-                            collisionBody.sweptExtents(), whole.x, lift, whole.z)
-                    : sweptBroadphase.near(tickHull, whole.x, lift, whole.z);
-        }
-        for (int step = 0; step < substeps; step++) {
-            Vec3 clipped = stepMovement;
-            if (swept) {
-                OBB hull = SweptHull.climbHull(rig.hull, sweepSkirt(rig.hull.rotation()), sweepHull);
-                boolean sideways = sidewaysTick;
-                double stepY = stepMovement.y;
-                if (stepY != 0) {
-                    stepY *= castToi(hull, near, 0, stepY, 0,
-                            sideways ? null : probe, sweepFrame);
-                }
-                double movedX = 0;
-                double movedZ = 0;
-                double stepUpLift = 0;
-                if (sideways) {
-                    hull.translate(0, stepY, 0);
-                    double baseX = hull.centerX();
-                    double baseY = hull.centerY();
-                    double baseZ = hull.centerZ();
-                    sweepHorizontal(hull, near, stepMovement.x, stepMovement.z, probe);
-                    movedX = sweptLegX;
-                    movedZ = sweptLegZ;
-                    double got = Math.abs(movedX) + Math.abs(movedZ);
-                    double wanted = Math.abs(stepMovement.x) + Math.abs(stepMovement.z);
-                    if (got < wanted - 1.0e-7 && rig.onGround()
-                            && Math.abs(rig.hull.getAxes()[0].y) <= PhysicsEngine.MAX_STEP_ROLL) {
-                        stepUpLift = stepUp(hull, near, baseX, baseY, baseZ,
-                                stepMovement.x, stepMovement.z, got);
-                        if (stepUpLift > 0) {
-                            movedX = sweptLegX;
-                            movedZ = sweptLegZ;
-                            if (trace != null) {
-                                trace.add(PhysicsTrace.Source.STEP_UP, stepUpLift);
-                            }
-                        }
-                    }
-                }
-                clipped = new Vec3(movedX, stepY + stepUpLift, movedZ);
-            } else if (probe != null) {
-                probe.reset();
-            }
-            rig.move(clipped.x, clipped.y, clipped.z);
-            if (trace != null) {
-                if (swept) {
-                    // Measured against the tick's buffer; it is a superset of what a fresh gather
-                    // at this pose would return, and re-gathering would clobber the shared scratch.
-                    OBB ended = SweptHull.climbHull(rig.hull, sweepSkirt(rig.hull.rotation()), sweepHull);
-                    SweptHull.measurePenetration(ended, near, probe);
-                }
-                trace.sweep(this, rig, step, substeps, stepMovement);
-            }
-        }
     }
 
     /** Tick thread only. */

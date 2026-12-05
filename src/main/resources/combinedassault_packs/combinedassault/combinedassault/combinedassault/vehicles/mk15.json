@@ -10,7 +10,7 @@
         "energy_capacity": 1000,
         "energy_consumption_per_tick": 0.01
     },
-    "uav": true,
+    "remote": {},
     "mountable": {
         "enabled": true,
         "tags": [

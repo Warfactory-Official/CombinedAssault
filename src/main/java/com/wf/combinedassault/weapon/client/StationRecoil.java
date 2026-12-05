@@ -10,6 +10,7 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilProfile.CurveKey;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
 import com.wf.wflib.round.api.KineticPreset;
 import net.minecraft.client.Minecraft;
@@ -32,9 +33,10 @@ public final class StationRecoil {
     static final float NON_KINETIC_NS = 100;
     /** {@code backblast} => recoilless: momentum vented rearwards. */
     static final float RECOILLESS = 0.1F;
-    static final float MANUAL_OMEGA = 30, MANUAL_ZETA = 0.45F, ROLL_OMEGA = 22, ROLL_ZETA = 0.35F;
-    static final float REMOTE_OMEGA = 28, REMOTE_ZETA = 0.35F;
-    static final float MAX_DEG = 1, MAX_ROLL_DEG = 1;
+    /** Jolt channels, deg: manual yaw / pitch, manual roll, remote all. */
+    static final RecoilResponse MANUAL = new RecoilResponse(1, new RecoilResponse.Spring(30, 0.45F), 1),
+            MANUAL_ROLL = new RecoilResponse(1, new RecoilResponse.Spring(22, 0.35F), 1),
+            REMOTE = new RecoilResponse(1, new RecoilResponse.Spring(28, 0.35F), 1);
     static final float RISE = 0.05F, SETTLE = 0.18F;
     /** Manual peak climb {@code K sqrt(p)} deg, p = N s per shot event. */
     static final float MANUAL_K = 0.025F, MANUAL_MIN = 0.04F, MANUAL_MAX = 0.6F;
@@ -161,11 +163,10 @@ public final class StationRecoil {
         }
         double now = now(partialTick);
         boolean manual = station.getData().getHandling() == WeaponUnitData.Handling.MANUAL;
-        float omega = manual ? MANUAL_OMEGA : REMOTE_OMEGA, zeta = manual ? MANUAL_ZETA : REMOTE_ZETA;
-        out[0] = Math.clamp(RING.spring(now, RecoilRing.YAW, omega, zeta), -MAX_DEG, MAX_DEG);
-        out[1] = -Math.clamp(RING.spring(now, RecoilRing.PITCH, omega, zeta), -MAX_DEG, MAX_DEG);
-        out[2] = Math.clamp(manual ? RING.spring(now, RecoilRing.ROLL, ROLL_OMEGA, ROLL_ZETA)
-                : RING.spring(now, RecoilRing.ROLL, omega, zeta), -MAX_ROLL_DEG, MAX_ROLL_DEG);
+        RecoilResponse r = manual ? MANUAL : REMOTE;
+        out[0] = r.at(RING, now, RecoilRing.YAW);
+        out[1] = -r.at(RING, now, RecoilRing.PITCH);
+        out[2] = (manual ? MANUAL_ROLL : r).at(RING, now, RecoilRing.ROLL);
         return out;
     }
 }

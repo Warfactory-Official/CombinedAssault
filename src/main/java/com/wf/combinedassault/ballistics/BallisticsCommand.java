@@ -8,11 +8,7 @@ import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleMobility;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
-import com.wf.combinedassault.ballistics.hit.HitMesh;
-import com.wf.combinedassault.ballistics.hit.HitModel;
-import com.wf.combinedassault.ballistics.hit.PlateBinding;
-import com.wf.combinedassault.ballistics.hit.TriangleBvh;
-import com.wf.combinedassault.ballistics.hit.VehicleHits;
+import com.wf.combinedassault.ballistics.hit.*;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
@@ -41,11 +37,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 /**
  * Debug readout for the armour model on the looked-at vehicle.
@@ -342,7 +334,7 @@ public final class BallisticsCommand {
         if (source.getLevel() == null) {
             return 0;
         }
-        BaseVehicleData data = CommonAssetsManager.vehicleDataManager().getVehicleData(vehicleId).orElse(null);
+        BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(vehicleId).orElse(null);
         if (data == null) {
             source.sendFailure(Component.literal("no vehicle data for " + vehicleId));
             return 0;

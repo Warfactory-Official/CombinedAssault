@@ -48,6 +48,11 @@ public class TrackedVehicleData extends BaseVehicleData<TrackedVehicle> {
         }
     }
 
+    @Override
+    protected TowClass towClass() {
+        return TowClass.GROUND;
+    }
+
     public void inject(TrackedVehicle vehicle) {
         vehicle.brakeAcceleration = this.brakeAcceleration;
         vehicle.forwardAcceleration = this.forwardAcceleration;

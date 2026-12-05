@@ -4,20 +4,17 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.dynamics.Attitude;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.hud.HudCache;
 import com.wf.combinedassault.naval.ShipVehicle;
-import com.wf.combinedassault.radar.RadarConfig;
 import com.wf.combinedassault.render.shader.OverloadHandler;
-import com.wf.combinedassault.uav.fpv.FpvFlight;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
-import com.wf.combinedassault.vehicle.control.ControlUnit;
-import com.wf.combinedassault.vehicle.control.InputHandler;
+import com.wf.combinedassault.vehicle.control.*;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.entity.RemoteTickEntity;
 import com.wf.combinedassault.vehicle.entity.WheeledVehicle;
 import com.wf.combinedassault.vehicle.light.IrSightMessage;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
+import com.wf.combinedassault.vehicle.message.ClientStationAction;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
@@ -30,27 +27,21 @@ import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.cam.api.CameraMode;
 import com.wf.wflib.cam.api.client.DroneCamHud;
 import com.wf.wflib.cam.api.client.ScreenSensor;
-import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.pda.api.client.PdaClient;
-import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-
-import java.util.concurrent.ConcurrentHashMap;
 
 @OnlyIn(Dist.CLIENT)
 public class LocalVehiclePlayer {
@@ -58,18 +49,11 @@ public class LocalVehiclePlayer {
     private static final LocalVehiclePlayer instance;
     public static final float CAMERA_UPWARD_ANGLE = 10;
     /** Stick deflection per mouse turn unit (vanilla turn delta; x0.15 = deg). */
-    private static final float STICK_GAIN = 0.01F;
-    private static final float STICK_RECENTRE = 0.8F;
     /** Mouse degrees (camera scale) for full wheel lock. */
-    private static final float WHEEL_FULL_LOCK = 60F;
-    private static final float WHEEL_FADE_IN = 0.35F;
-    private static final float WHEEL_FADE_OUT = 0.08F;
     private static final float HEAD_RECENTRE = 0.6F;
     /** Periscope field: head yaw / pitch limits, deg. */
     private static final float PERISCOPE_UP = -10;
     private static final float PERISCOPE_DOWN = 15;
-    private static final float HELI_PITCH = 30;
-    private static final float HELI_HEADING_LEAD = 60;
     public float cameraAimRotX;
     public float cameraAimRotY;
     public float cameraAimRotZ;
@@ -87,23 +71,8 @@ public class LocalVehiclePlayer {
     public float fpvTurnX;
     public float fpvTurnY;
     /** Fixed-wing cockpit stick ({@link ControlUnit#stickX}/{@link ControlUnit#stickY}); recentres per tick. */
-    public float stickX;
-    public float stickY;
     /** Helicopter cockpit: commanded pitch / heading ({@link ControlUnit#xRot}/{@link ControlUnit#yRot}) the mouse moves. */
-    public float heliPitch;
     /** Steering wheel lock wanted, -1..1 (+ right); {@link #wheelKeyed}: A / D moved it, recentres on release. */
-    public float wheel;
-    private boolean wheelKeyed;
-    public float wheelFade;
-    public float wheelFadeO;
-    public float heliHeading;
-    private boolean wasCockpitPilot;
-    public float currentG = 1;
-    public float stamina = 100;
-    public boolean lostControl;
-    public int endureTick;
-    public int unconsciousnessTick;
-    public Vec3 lastVelocity = Vec3.ZERO;
     public double aimLocationDistance;
     public boolean outOfRangeFinding;
     public CameraMode sightMode = CameraMode.OPTICAL;
@@ -121,12 +90,9 @@ public class LocalVehiclePlayer {
     /** {@link ScreenSensor} written by this view; other owners (wflib drone pilot) keep it otherwise. */
     private boolean sensing;
     public int onVehicleTickCount;
-    public AbstractVehicle lookAtVehicle;
-    public PartUnit<?> lookAtPartUnit;
-    public ConcurrentHashMap<Integer, ServerEntity> serverEntities = new ConcurrentHashMap<>();
-    /** Own guided rounds in flight (HUD "homing"), last tick seen. */
-    public ConcurrentHashMap<MissileEntity, Integer> missiles = new ConcurrentHashMap<>();
-    private static final double OWN_MISSILE_RANGE = 1024.0;
+    public final Overload overload = new Overload();
+    public final CockpitInput cockpit = new CockpitInput();
+    public final ClientInputState input = new ClientInputState();
     static {
         instance = new LocalVehiclePlayer();
     }
@@ -152,110 +118,26 @@ public class LocalVehiclePlayer {
     }
 
     public void tick() {
-        tickLookAt();
+        ClientTracking.get().tick(getPlayer(), onVehicle() && viewType != ViewType.SCOPE ? CAMERA_UPWARD_ANGLE : 0);
         tickOverload();
-        tickRemote();
         tickLerp();
         tickAim();
         checkState();
     }
 
-    private void tickLookAt() {
-        Player player = getPlayer();
-        float rot = 0;
-        if (onVehicle()) {
-            rot = viewType != LocalVehiclePlayer.ViewType.SCOPE ? LocalVehiclePlayer.CAMERA_UPWARD_ANGLE : 0;
-        }
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        float xRot = camera.getXRot() - rot;
-        float yRot = camera.getYRot();
-        Vec3 start = camera.getPosition();
-        Vec3 end = start.add(VectorUtil
-                .rotToVec(xRot, yRot)
-                .normalize()
-                .scale(LocalVehiclePlayer.renderDistance()));
-        Pair<Entity, Vec3> hitResult = VectorUtil.hitObbPosition(player, start, end);
-        if (hitResult != null) {
-            Entity entity = hitResult.getLeft();
-            if (entity instanceof AbstractVehicle vehicle && !vehicle.equals(player.getVehicle())) {
-                lookAtVehicle = vehicle;
-                lookAtPartUnit = VectorUtil.pickPartUnit(lookAtVehicle, start, end);
-            }
-        } else {
-            lookAtVehicle = null;
-            lookAtPartUnit = null;
-        }
-    }
-
     private void tickOverload() {
         if (!VehicleConfig.common().overload()) {
-            stamina = 100;
-            lostControl = false;
-            endureTick = 0;
-            unconsciousnessTick = 0;
-            currentG = 1;
-            lastVelocity = Vec3.ZERO;
-            if (OverloadHandler.isActive()) {
-                OverloadHandler.setActive(false);
-            }
+            overload.reset();
+            OverloadHandler.setActive(false);
             return;
         }
-        if (stamina != 100) {
-            stamina += stamina < 100 ? 1 : -1;
+        boolean flying = vehicle != null && !vehicle.isRemote() && !vehicle.onGround();
+        overload.tick(VehicleConfig.common().overloadCapacityMultiplier(), PhysicsEngine.G * 400,
+                flying ? vehicle.getDeltaMovement() : null,
+                flying ? new Vec3(vehicle.getMainCubeOBB().obb().getAxes()[1]) : Vec3.ZERO);
+        if (flying) {
+            OverloadHandler.setActive(true);
         }
-        if (lostControl) {
-            if (unconsciousnessTick > 0) {
-                unconsciousnessTick -= 1;
-                if (unconsciousnessTick <= 0) {
-                    lostControl = false;
-                }
-            }
-        }
-        AbstractVehicle vehicle = this.vehicle;
-        if (vehicle == null || vehicle.uav || vehicle.onGround()) {
-            endureTick = 0;
-            currentG = 1;
-            lastVelocity = Vec3.ZERO;
-            return;
-        } else {
-            if (!OverloadHandler.isActive()) {
-                OverloadHandler.setActive(true);
-            }
-        }
-        float gravity = PhysicsEngine.G * 400;
-        Vec3 currentVelocity = vehicle.getDeltaMovement();
-        Vec3 deltaV = currentVelocity.subtract(lastVelocity);
-        Vec3 accelerationVec = deltaV.scale(400);
-        Vec3 gravityVec = new Vec3(0, -gravity, 0);
-        Vec3 apparentAcceleration = accelerationVec.subtract(gravityVec);
-        Vec3 upDirection = new Vec3(vehicle.getMainCubeOBB().obb().getAxes()[1]).normalize();
-        double verticalAcceleration = apparentAcceleration.dot(upDirection);
-        currentG = (float) (verticalAcceleration / gravity);
-        if (!lostControl) {
-            if (currentG >= 2 || currentG <= -1) {
-                endureTick += 1;
-            } else if (endureTick > 0) {
-                endureTick -= 1;
-            }
-            float endureG = currentG - 1;
-            float overloadCapacityMultiplier = (float) VehicleConfig.common().overloadCapacityMultiplier();
-            float positiveGLimit = 100 - 100 * overloadCapacityMultiplier;
-            float negativeGLimit = 100 + 60 * overloadCapacityMultiplier;
-            stamina = Mth.clamp(stamina - endureG * 0.8f, positiveGLimit, negativeGLimit);
-            if (stamina <= positiveGLimit || stamina >= negativeGLimit) {
-                lostControl = true;
-                unconsciousnessTick = 60;
-            }
-        }
-        lastVelocity = currentVelocity;
-    }
-
-    private void tickRemote() {
-        serverEntities.values().forEach(serverEntity -> {
-            if (serverEntity.entity instanceof RemoteTickEntity entity) {
-                entity.remoteTick();
-            }
-        });
     }
 
     private void tickLerp() {
@@ -297,7 +179,7 @@ public class LocalVehiclePlayer {
         cameraAimRotXO = cameraAimRotX;
         cameraAimRotYO = cameraAimRotY;
         cameraAimRotZO = cameraAimRotZ;
-        FpvFlight fpv = fpvFlight();
+        DirectAttitude fpv = directAttitude();
         if (fpv != null && viewType != ViewType.SCOPE) {
             try {
                 fpvCamera(fpv, partUnit);
@@ -320,7 +202,7 @@ public class LocalVehiclePlayer {
         } else if (viewType == ViewType.THIRD_PERSON || viewType == ViewType.OPERATOR) {
             try {
                 if (partUnit instanceof WeaponUnit weaponUnit) {
-                    if ((!(InputHandler.freeCamera() || playerLerpSteps > 0) || vehicle instanceof RotaryWingVehicle || vehicle.uav)
+                    if ((!(input.freeCamera || playerLerpSteps > 0) || vehicle instanceof RotaryWingVehicle || vehicle.isRemote())
                             && !weaponUnit.spottedBy(player)) {
                         weaponUnit.aim(freeAimPos());
                     }
@@ -332,7 +214,7 @@ public class LocalVehiclePlayer {
                     Quaternionf vehicleRot = partUnit instanceof WeaponUnit ? vehicle.rotYXZ() : partUnit.rideRotation(1.0F);
                     if (aircraftCockpit()) {
                         // Head fixed in the airframe; free look released => recentres on the nose.
-                        if (!InputHandler.freeCamera() && (cockpitPilot() || !(partUnit instanceof WeaponUnit))) {
+                        if (!input.freeCamera && (cockpitPilot() || !(partUnit instanceof WeaponUnit))) {
                             playerLocalXRot *= HEAD_RECENTRE;
                             playerLocalYRot *= HEAD_RECENTRE;
                         }
@@ -353,10 +235,11 @@ public class LocalVehiclePlayer {
                     vehicleRot.rotateX((float) Math.toRadians(periscope
                             ? Mth.clamp(playerLocalXRot, PERISCOPE_UP, PERISCOPE_DOWN) : playerLocalXRot));
                     Vector3f rot = new Vector3f();
-                    vehicleRot.getEulerAnglesYXZ(rot);
-                    cameraAimRotX = (float) Math.toDegrees(rot.x);
-                    cameraAimRotY = (float) Math.toDegrees(-rot.y);
-                    cameraAimRotZ = (float) Math.toDegrees(rot.z);
+                    if (Attitude.decompose(vehicleRot, cameraAimRotX, cameraAimRotY, cameraAimRotZ, false, rot)) {
+                        cameraAimRotX = rot.x;
+                        cameraAimRotY = rot.y;
+                        cameraAimRotZ = rot.z;
+                    }
                     if (aircraftCockpit()) {
                         player.setXRot(cameraAimRotX);
                         player.setYRot(cameraAimRotY);
@@ -401,7 +284,7 @@ public class LocalVehiclePlayer {
         if (weaponUnit.spottedBy(getPlayer())) {
             return;
         }
-        ClientVehicleAction control = new ClientVehicleAction();
+        ClientStationAction control = new ClientStationAction();
         control.vehicleEntityId = vehicle.getId();
         control.partUnitIndex = weaponUnit.getIndex();
         control.xAimRot = weaponUnit.getXAimRot();
@@ -501,7 +384,7 @@ public class LocalVehiclePlayer {
             AbstractVehicle left = this.vehicle;
             toLeave = false;
             clear();
-            if (left != null && left.uav) {
+            if (left != null && left.isRemote()) {
                 PdaClient.watch(left.getId());
             }
             return;
@@ -537,22 +420,23 @@ public class LocalVehiclePlayer {
         }
     }
 
-    /** Acro model when this player flies an FPV-mode drone; null otherwise. */
+    /** Direct-attitude mode when this player flies one; null otherwise. */
     @Nullable
-    public FpvFlight fpvFlight() {
-        return onVehicle() && vehicle instanceof RotaryWingVehicle rotary && vehicle.controlUnit.getOperator() == getPlayer()
-                ? rotary.fpvAttitude() : null;
+    public DirectAttitude directAttitude() {
+        return onVehicle() && vehicle.operatorChannel.get() == getPlayer() ? vehicle.directAttitude() : null;
     }
 
     /** OPERATOR: lens fixed to the body (+ uptilt). THIRD_PERSON: chase on the body's heading. */
-    private void fpvCamera(FpvFlight fpv, PartUnit<?> partUnit) {
+    private void fpvCamera(DirectAttitude fpv, PartUnit<?> partUnit) {
         Quaternionf body = vehicle.rotYXZ();
         if (viewType == ViewType.OPERATOR) {
-            Vector3f euler = new Quaternionf(body).rotateX((float) Math.toRadians(-fpv.cameraTilt()))
-                    .getEulerAnglesYXZ(new Vector3f());
-            cameraAimRotX = (float) Math.toDegrees(euler.x);
-            cameraAimRotY = cameraAimRotY + Mth.wrapDegrees((float) Math.toDegrees(-euler.y) - cameraAimRotY);
-            cameraAimRotZ = (float) Math.toDegrees(euler.z);
+            Vector3f euler = new Vector3f();
+            if (Attitude.decompose(new Quaternionf(body).rotateX((float) Math.toRadians(-fpv.cameraTilt())),
+                    cameraAimRotX, cameraAimRotY, cameraAimRotZ, false, euler)) {
+                cameraAimRotX = euler.x;
+                cameraAimRotY = euler.y;
+                cameraAimRotZ = euler.z;
+            }
         } else {
             Vector3f forward = body.transform(new Vector3f(0, 0, 1));
             if (forward.x * forward.x + forward.z * forward.z > 0.04f) {
@@ -572,7 +456,7 @@ public class LocalVehiclePlayer {
 
     /** UAV whose OPERATOR view is its camera lens (multirotors); fixed-wing UAVs get a nose cockpit + SCOPE pod. */
     public boolean lensUav() {
-        return vehicle != null && vehicle.uav && !(vehicle instanceof FixedWingVehicle);
+        return vehicle != null && vehicle.isRemote() && !(vehicle instanceof FixedWingVehicle);
     }
 
     /** {@link #lensUav} OPERATOR through a sight: world-stabilised gimbal lens with the scope's zoom, modes, reticle, range. */
@@ -637,51 +521,33 @@ public class LocalVehiclePlayer {
     /** OPERATOR at an own traversing station outside free look: head bound to the barrel, mouse lays the gun as SCOPE. */
     public boolean gunLook() {
         // Aircraft head is playerLocal-led => no player-rot lerp back; snaps.
-        return cockpitLook() && !InputHandler.freeCamera() && (playerLerpSteps == 0 || aircraftCockpit()) && !periscope() && !cockpitPilot()
-                && fpvFlight() == null && vehicle.getOwnOperatorUnit(getPlayer()) instanceof WeaponUnit unit
+        return cockpitLook() && !input.freeCamera && (playerLerpSteps == 0 || aircraftCockpit()) && !periscope() && !cockpitPilot()
+                && directAttitude() == null && vehicle.getOwnOperatorUnit(getPlayer()) instanceof WeaponUnit unit
                 && !unit.indirectFire().isIndirect() && (unit.yRotMax > unit.yRotMin || unit.xRotMax > unit.xRotMin);
     }
 
     /** Aircraft OPERATOR, or {@link #wheelDriver}: head fixed in the hull, mouse turns it only in free look. */
     public boolean aircraftCockpit() {
-        return cockpitLook() && (vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle && !vehicle.uav)
-                && fpvFlight() == null || wheelDriver();
+        return cockpitLook() && (vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle && !vehicle.isRemote())
+                && directAttitude() == null || wheelDriver();
     }
 
     /** Wheeled driver in the cockpit view, no weapon at the seat: mouse X = steering wheel outside free look. */
     public boolean wheelDriver() {
-        return cockpitLook() && vehicle instanceof WheeledVehicle && vehicle.controlUnit.getOperator() == getPlayer()
+        return cockpitLook() && vehicle instanceof WheeledVehicle && vehicle.operatorChannel.get() == getPlayer()
                 && !periscope() && !(vehicle.getOwnOperatorUnit(getPlayer()) instanceof WeaponUnit);
     }
 
-    /** Client tick: keys move {@link #wheel} at the keyed turn rate, released => back to centre; fade follows the lock. */
     public void tickWheel(boolean left, boolean right) {
-        wheelFadeO = wheelFade;
+        boolean seated = vehicle instanceof WheeledVehicle && getPlayer() != null && getPlayer().equals(vehicle.getDriver());
         float lock = 0;
-        if (vehicle instanceof WheeledVehicle wheeled && getPlayer() != null && getPlayer().equals(vehicle.getDriver())) {
+        float step = 0;
+        if (seated) {
+            WheeledVehicle wheeled = (WheeledVehicle) vehicle;
             lock = Math.abs(Mth.lerp(0.5F, wheeled.turnAngleO, wheeled.turnAngle)) / wheeled.maxTurn;
-            if (!wheelDriver()) {
-                wheel = 0;
-                wheelKeyed = false;
-            } else {
-                float step = wheeled.turnStep / wheeled.maxTurn;
-                if (left != right) {
-                    wheel = Mth.clamp(wheel + (right ? step : -step), -1, 1);
-                    wheelKeyed = true;
-                } else if (wheelKeyed) {
-                    wheel = wheel < 0 ? Math.min(wheel + step, 0) : Math.max(wheel - step, 0);
-                    wheelKeyed = wheel != 0;
-                }
-            }
-        } else {
-            wheel = 0;
-            wheelKeyed = false;
+            step = wheeled.turnStep / wheeled.maxTurn;
         }
-        float target = lock > 0.02F ? 1 : 0;
-        wheelFade += (target - wheelFade) * (target > wheelFade ? WHEEL_FADE_IN : WHEEL_FADE_OUT);
-        if (target == 0 && wheelFade < 0.01F) {
-            wheelFade = 0;
-        }
+        cockpit.tickWheel(left, right, seated, seated && wheelDriver(), lock, step);
     }
 
     /** Wheel lock shown, -1..1 (+ right), from the hull's actual steering. */
@@ -692,21 +558,11 @@ public class LocalVehiclePlayer {
 
     /** {@link #aircraftCockpit} as the pilot: mouse = stick (fixed wing) or attitude command (helicopter) outside free look. */
     public boolean cockpitPilot() {
-        return aircraftCockpit() && vehicle.controlUnit.getOperator() == getPlayer();
+        return aircraftCockpit() && vehicle.operatorChannel.get() == getPlayer();
     }
 
-    /** Client tick: seeds the commands from the airframe on taking the cockpit; stick recentres. */
     public void tickCockpitPilot() {
-        boolean pilot = cockpitPilot();
-        if (pilot && !wasCockpitPilot) {
-            stickX = 0;
-            stickY = 0;
-            heliPitch = vehicle.getXRot();
-            heliHeading = vehicle.getYRot();
-        }
-        wasCockpitPilot = pilot;
-        stickX *= STICK_RECENTRE;
-        stickY *= STICK_RECENTRE;
+        cockpit.tickPilot(cockpitPilot(), vehicle.getXRot(), vehicle.getYRot());
     }
 
     public boolean handlePlayerTurn(double pYRot, double pXRot) {
@@ -720,24 +576,20 @@ public class LocalVehiclePlayer {
         if (pYRot > 0.05 || pXRot > 0.05) {
             playerLerpSteps = 0;
         }
-        if (viewType != ViewType.SCOPE && fpvFlight() != null) {
+        if (viewType != ViewType.SCOPE && directAttitude() != null) {
             fpvTurnX += (float) (pXRot * 0.15F);
             fpvTurnY += (float) (pYRot * 0.15F);
             return true;
         }
-        if (wheelDriver() && !InputHandler.freeCamera()) {
-            wheel = Mth.clamp(wheel + (float) pYRot * 0.15F / WHEEL_FULL_LOCK, -1, 1);
-            wheelKeyed = false;
+        if (wheelDriver() && !input.freeCamera) {
+            cockpit.wheelMouse(pYRot);
             return true;
         }
-        if (cockpitPilot() && !InputHandler.freeCamera()) {
+        if (cockpitPilot() && !input.freeCamera) {
             if (vehicle instanceof FixedWingVehicle) {
-                stickX = Mth.clamp(stickX + (float) pYRot * STICK_GAIN, -1, 1);
-                stickY = Mth.clamp(stickY + (float) pXRot * STICK_GAIN, -1, 1);
+                cockpit.stickMouse(pYRot, pXRot);
             } else {
-                heliPitch = Mth.clamp(heliPitch + (float) pXRot * 0.15F, -HELI_PITCH, HELI_PITCH);
-                heliHeading = vehicle.getYRot() + Mth.clamp(Mth.wrapDegrees(heliHeading + (float) pYRot * 0.15F - vehicle.getYRot()),
-                        -HELI_HEADING_LEAD, HELI_HEADING_LEAD);
+                cockpit.heliMouse(pYRot, pXRot, vehicle.getYRot());
             }
             return true;
         }
@@ -910,7 +762,7 @@ public class LocalVehiclePlayer {
 
     /** Render camera; FPV lens per frame from the led attitude, else the ticked aim slerped. */
     public Quaternionf frameCameraRotation(float partialTick) {
-        FpvFlight fpv = fpvFlight();
+        DirectAttitude fpv = directAttitude();
         if (fpv != null && viewType == ViewType.OPERATOR) {
             return vehicle.rotYXZ(partialTick).rotateX((float) Math.toRadians(-fpv.cameraTilt()));
         }
@@ -982,16 +834,16 @@ public class LocalVehiclePlayer {
         AbstractVehicle vehicle = this.vehicle;
         WeaponUnit weaponUnit = vehicle != null ? sightUnit() : null;
         boolean ir = false;
-        float link = vehicle != null && vehicle.uav ? vehicle.link() : 1.0f;
-        if (vehicle != null && vehicle.uav) {
-            DroneCamHud.pilot(link, VehicleKeys.LEAVE_VEHICLE, InputHandler.uavFreeLook());
+        float link = vehicle != null && vehicle.isRemote() ? vehicle.link() : 1.0f;
+        if (vehicle != null && vehicle.isRemote()) {
+            DroneCamHud.pilot(link, VehicleKeys.LEAVE_VEHICLE, input.uavFreeLook);
         }
         if (sighted() && weaponUnit != null
                 && weaponUnit.getOpticalSightType() == WeaponUnitData.OpticalSightType.CRT) {
             ir = sightMode == CameraMode.IR && weaponUnit.fitted(sightMode);
             ScreenSensor.set(weaponUnit.fitted(sightMode) ? sightMode : CameraMode.OPTICAL, link);
             sensing = true;
-        } else if (vehicle != null && vehicle.uav && viewType != ViewType.THIRD_PERSON) {
+        } else if (vehicle != null && vehicle.isRemote() && viewType != ViewType.THIRD_PERSON) {
             ScreenSensor.set(CameraMode.OPTICAL, link);
             sensing = true;
         } else if (sensing) {
@@ -1004,12 +856,7 @@ public class LocalVehiclePlayer {
                 OverloadHandler.setActive(false);
             }
         }
-        serverEntities.values().removeIf(serverEntity -> serverEntity.updateTick + RadarConfig.get().broadcastInterval() * 5 < player.tickCount);
-        for (MissileEntity missile : player.level().getEntitiesOfClass(MissileEntity.class,
-                player.getBoundingBox().inflate(OWN_MISSILE_RANGE), m -> m.getOwner() == player)) {
-            missiles.put(missile, player.tickCount);
-        }
-        missiles.values().removeIf(tickCount -> tickCount + 2 < player.tickCount);
+        ClientTracking.get().prune(player);
     }
 
     public void clear() {
@@ -1017,8 +864,8 @@ public class LocalVehiclePlayer {
         periscopeOn = false;
         periscopeStep = 0;
         vehicle = null;
-        serverEntities.clear();
-        missiles.clear();
+        ClientTracking.get().clear();
+        input.reset();
         if (sensing) {
             ScreenSensor.set(null, 1.0f);
             sensing = false;
@@ -1078,11 +925,6 @@ public class LocalVehiclePlayer {
 
     public void sendMessage(String message) {
         getPlayer().displayClientMessage(Component.translatable(message), true);
-    }
-
-    public static class ServerEntity {
-        public Entity entity;
-        public Integer updateTick;
     }
 
 }

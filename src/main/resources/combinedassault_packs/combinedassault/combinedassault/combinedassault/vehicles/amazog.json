@@ -23,7 +23,7 @@
             "max_speed": 0.45,
             "climb_speed": 0.18,
             "mode": "stabilized",
-            "fpv": {
+            "acro": {
                 "pitch_rate": 6.0,
                 "roll_rate": 7.0,
                 "yaw_rate": 4.0,
@@ -53,9 +53,8 @@
         "energy_capacity": 2.0,
         "energy_consumption_per_tick": 6.6667e-05
     },
-    "uav": true,
     "pickup": true,
-    "autonomy": {
+    "remote": {"autonomy": {
         "tasks": [
             "moveto",
             "loiter",
@@ -65,7 +64,7 @@
         "cruise_speed": 0.4,
         "release_speed": 0.4,
         "cruise_altitude": 20
-    },
+    }},
     "parts": [
         {
             "id": "sighting_system",

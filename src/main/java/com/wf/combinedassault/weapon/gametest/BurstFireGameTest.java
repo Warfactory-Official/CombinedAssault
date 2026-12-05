@@ -95,7 +95,7 @@ public class BurstFireGameTest {
 
     @Nullable
     private static VehicleLoadedWeapon ciws(GameTestHelper helper) {
-        BaseVehicleData data = CommonAssetsManager.vehicleDataManager().getVehicleData(MK15).orElse(null);
+        BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(MK15).orElse(null);
         if (data == null) {
             helper.fail(MK15 + " is not in the roster");
             return null;

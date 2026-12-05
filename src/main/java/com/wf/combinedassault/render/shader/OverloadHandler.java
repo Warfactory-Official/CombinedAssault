@@ -77,7 +77,7 @@ public class OverloadHandler implements ResourceManagerReloadListener {
             postChain.process(event.getPartialTick().getGameTimeDeltaPartialTick(true));
             if (postChain instanceof PostPassesGetter getter) {
                 for (PostPass pass : getter.getPasses()) {
-                    float stamina = LocalVehiclePlayer.instance().stamina;
+                    float stamina = LocalVehiclePlayer.instance().overload.stamina;
                     float overloadCapacityMultiplier = (float) VehicleConfig.common().overloadCapacityMultiplier();
                     float positiveEffectStart = 100 - 30 * overloadCapacityMultiplier;
                     float negativeEffectStart = 100 + 10 * overloadCapacityMultiplier;

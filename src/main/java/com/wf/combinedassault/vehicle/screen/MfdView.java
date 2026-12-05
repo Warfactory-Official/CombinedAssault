@@ -5,6 +5,7 @@ import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.hud.HudSubjects;
 import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.radar.WarningReceiver;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -19,9 +20,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -212,7 +213,7 @@ public final class MfdView implements ScreenView {
             for (var entry : receiver.targets.entrySet()) {
                 Entity source = level == null ? null : level.getEntity(entry.getKey());
                 if (source == null) {
-                    LocalVehiclePlayer.ServerEntity remote = local.serverEntities.get(entry.getKey());
+                    ClientTracking.ServerEntity remote = ClientTracking.get().serverEntities.get(entry.getKey());
                     source = remote == null ? null : remote.entity;
                 }
                 if (source == null) {

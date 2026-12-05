@@ -52,7 +52,7 @@ public class FuelTankItem extends VehicleItem {
                 return false;
             }
             String id = key.toString();
-            return EnergyConfig.get().fuelNameWhiteList()
+            return EnergyConfig.DEFAULT_FUELS
                     .stream()
                     .anyMatch(id::contains);
         }

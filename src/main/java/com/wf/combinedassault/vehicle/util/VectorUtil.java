@@ -6,6 +6,7 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.compat.sable.SableCompat;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -279,7 +280,7 @@ public class VectorUtil {
         }
         VehicleCubeGroup group = hits.groups()[hits.model().nodes().get(hit.node()).group()];
         HitBone bone = inGroup(vehicle, group, hit.point(), hit.normal(), forward);
-        VehicleModelInstance instance = vehicle.getVehicleModelInstance();
+        VehicleModelInstance instance = VehicleRenderState.of(vehicle).hull;
         int index = instance == null || bone.boneName().isEmpty() ? -1 : instance.boneIndex(bone.boneName());
         return new HitBone(bone.boneName(), index, bone.offset(), bone.rotation(), bone.position());
     }

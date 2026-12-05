@@ -13,7 +13,7 @@ import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.event.VehicleFireEvent;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
+import com.wf.combinedassault.vehicle.message.ClientStationAction;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.barrel.GunBarrel;
 import com.wf.combinedassault.weapon.client.BarrelFx;
@@ -45,6 +45,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -52,7 +53,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
-import org.jetbrains.annotations.NotNull;
 
 public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> implements INBTSerializable<CompoundTag> {
     /** Muzzle light peak per mm calibre (120 mm => 720: E ~1 at 27 blocks). */
@@ -641,7 +641,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
 
     @OnlyIn(Dist.CLIENT)
     public static void sendShoot(AbstractVehicle abstractVehicle, int partUnitIndex, int weaponIndex, List<AimContext> aimContexts) {
-        ClientVehicleAction action = new ClientVehicleAction();
+        ClientStationAction action = new ClientStationAction();
         action.vehicleEntityId = abstractVehicle.getId();
         action.partUnitIndex = partUnitIndex;
         action.shoot = true;

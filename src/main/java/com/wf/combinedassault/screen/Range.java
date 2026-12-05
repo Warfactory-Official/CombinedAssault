@@ -1,11 +1,7 @@
 package com.wf.combinedassault.screen;
 
 import com.wf.gemrender.ui.Canvas;
-import com.wf.wflib.ui.api.Binder;
-import com.wf.wflib.ui.api.NumProp;
-import com.wf.wflib.ui.api.UiEval;
-import com.wf.wflib.ui.api.Widget;
-import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.*;
 import com.wf.wflib.ui.api.input.Interactive;
 import com.wf.wflib.ui.api.input.UiInput;
 import com.wf.wflib.ui.api.input.UiSetter;

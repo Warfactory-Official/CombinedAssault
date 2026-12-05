@@ -2,7 +2,6 @@ package com.wf.combinedassault.indirect.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
-import com.wf.combinedassault.indirect.LayingMode;
 import com.wf.combinedassault.indirect.*;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

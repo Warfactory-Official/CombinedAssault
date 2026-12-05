@@ -1,9 +1,6 @@
 package com.wf.combinedassault.vehicle.part.client;
 
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.camo.CamoContent;
-import com.wf.combinedassault.camo.Finishes;
-import com.wf.combinedassault.camo.SprayActions;
 import com.wf.combinedassault.airdefense.client.AirDefenseProbe;
 import com.wf.combinedassault.ballistics.addon.AddonActions;
 import com.wf.combinedassault.ballistics.addon.AddonArmorLayer;
@@ -14,14 +11,17 @@ import com.wf.combinedassault.ballistics.component.*;
 import com.wf.combinedassault.ballistics.component.client.SystemsHud;
 import com.wf.combinedassault.ballistics.component.client.SystemsProbe;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
+import com.wf.combinedassault.camo.CamoContent;
+import com.wf.combinedassault.camo.Finishes;
+import com.wf.combinedassault.camo.SprayActions;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.energy.VehicleBattery;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.control.InputHandler;
 import com.wf.combinedassault.vehicle.interact.Interaction;
 import com.wf.combinedassault.vehicle.interact.InteractionAction;
 import com.wf.combinedassault.vehicle.interact.InteractionActions;
@@ -93,7 +93,7 @@ public final class VehicleNodes {
         // Hit / mount poses are tick poses; shift by the hull's interpolation so nodes ride the drawn model.
         Vec3 drift = vehicle.position(partialTick).subtract(vehicle.position());
         if (player.isPassenger()) {
-            if (player.getVehicle() == vehicle && InputHandler.freeCamera() && vehicle.hits() != null) {
+            if (player.getVehicle() == vehicle && LocalVehiclePlayer.instance().input.freeCamera && vehicle.hits() != null) {
                 interactions(out, vehicle, player, vehicle.hits(), null, drift, partialTick, true);
             }
             return;
@@ -138,7 +138,7 @@ public final class VehicleNodes {
                         .claimed(part == looked));
             }
         }
-        if (!vehicle.uav && vehicle.entries().isEmpty()) {
+        if (!vehicle.isRemote() && vehicle.entries().isEmpty()) {
             for (AbstractVehicle.Seat seat : vehicle.seats) {
                 if (seat.passengerId != -1 || seat.partUnit.isDetached()) {
                     continue;
@@ -399,7 +399,7 @@ public final class VehicleNodes {
             info.title(vehicle.getDisplayName());
             ItemStack held = ctx.player().getMainHandItem();
             // UAV + item it takes: no hull action => use falls through to the strap / missile load.
-            boolean takesHeld = vehicle.uav && (Loadouts.strapIndex(vehicle, held) >= 0
+            boolean takesHeld = vehicle.isRemote() && (Loadouts.strapIndex(vehicle, held) >= 0
                     || MissileHolderUnit.couldLoad(vehicle, held));
             if (vehicle.hasContainer() && !takesHeld) {
                 info.action(ProbeAction.of(AccessActions.STORAGE, 0, Component.translatable(KEY + "storage")));

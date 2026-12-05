@@ -1,0 +1,22 @@
+package com.wf.combinedassault.uav.payload;
+
+import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.pack.part.PartUnitType;
+import com.wf.combinedassault.pack.serialize.GsonUtil;
+
+/** Hardpoint part-unit type; registered in {@code PartUnitTypes} with the rest. */
+public final class PayloadUnitType {
+
+    public static final PartUnitType<PayloadUnit, PayloadUnitData> PAYLOAD =
+            PartUnitType.Builder.<PayloadUnit, PayloadUnitData>of(CombinedAssault.modLocation("payload"))
+                    .setFactory(PayloadUnit::new)
+                    .setDataSerializer(json -> {
+                        var pojo = GsonUtil.GSON.fromJson(json, PayloadUnitPojo.class);
+                        return new PayloadUnitData(pojo);
+                    })
+                    .build();
+
+    private PayloadUnitType() {
+    }
+
+}

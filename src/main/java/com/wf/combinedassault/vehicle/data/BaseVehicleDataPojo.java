@@ -11,15 +11,15 @@ import com.wf.combinedassault.dynamics.pojo.PhysicsInfo;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.pack.part.PartUnitEntry;
 import com.wf.combinedassault.tow.TowInfo;
-import com.wf.combinedassault.vehicle.pojo.AutonomyInfo;
 import com.wf.combinedassault.vehicle.pojo.MountableInfo;
+import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
 import com.wf.combinedassault.weapon.pojo.LoadoutInfo;
 import com.wf.wflib.armor.api.hull.HullProfile;
-import java.util.LinkedHashMap;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -69,8 +69,9 @@ public class BaseVehicleDataPojo {
     @SerializedName("cargo")
     public CargoInfo cargo = CargoInfo.NONE;
 
-    @SerializedName("uav")
-    public boolean uav = false;
+    /** Absent => manned. */
+    @SerializedName("remote")
+    public RemoteInfo remote;
 
     /** Seconds to breach this vehicle's lock; null => server config. */
     @SerializedName("breach_seconds")
@@ -78,9 +79,6 @@ public class BaseVehicleDataPojo {
 
     @SerializedName("pickup")
     public boolean pickup = false;
-
-    @SerializedName("autonomy")
-    public AutonomyInfo autonomy;
 
     @SerializedName("loadouts")
     public List<LoadoutInfo> loadouts = List.of();

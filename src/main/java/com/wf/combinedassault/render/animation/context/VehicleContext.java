@@ -3,6 +3,7 @@ package com.wf.combinedassault.render.animation.context;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
@@ -109,11 +110,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     }
 
     public void setBoneVisible(String boneName, boolean visible) {
-        VehicleModelInstance vehicleModelInstance = entity.getVehicleModelInstance();
+        VehicleModelInstance vehicleModelInstance = VehicleRenderState.of(entity).hull;
         if (vehicleModelInstance != null) {
             vehicleModelInstance.setBoneVisible(boneName, visible);
         }
-        VehicleModelInstance cabinModelInstance = entity.getCabinModelInstance();
+        VehicleModelInstance cabinModelInstance = VehicleRenderState.of(entity).cabin;
         if (cabinModelInstance != null) {
             cabinModelInstance.setBoneVisible(boneName, visible);
         }
@@ -124,11 +125,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     }
 
     public void setBoneIlluminated(String boneName, boolean illuminated) {
-        VehicleModelInstance vehicleModelInstance = entity.getVehicleModelInstance();
+        VehicleModelInstance vehicleModelInstance = VehicleRenderState.of(entity).hull;
         if (vehicleModelInstance != null) {
             vehicleModelInstance.setBoneIlluminated(boneName, illuminated);
         }
-        VehicleModelInstance cabinModelInstance = entity.getCabinModelInstance();
+        VehicleModelInstance cabinModelInstance = VehicleRenderState.of(entity).cabin;
         if (cabinModelInstance != null) {
             cabinModelInstance.setBoneIlluminated(boneName, illuminated);
         }
@@ -219,7 +220,7 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     }
 
     public long lastRenderTime() {
-        return getEntity().lastRenderTime;
+        return VehicleRenderState.of(getEntity()).lastRenderTime;
     }
 
     /** Seconds since the vehicle was last drawn; 0 before its first draw (epoch-sized step => float accumulators lose all precision). */

@@ -6,12 +6,7 @@ import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.ComponentState;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
-import com.wf.combinedassault.indirect.BallisticSolver;
-import com.wf.combinedassault.indirect.FireMission;
-import com.wf.combinedassault.indirect.GunLaying;
-import com.wf.combinedassault.indirect.IndirectFire;
-import com.wf.combinedassault.indirect.IndirectFireSpec;
-import com.wf.combinedassault.indirect.RoundSpec;
+import com.wf.combinedassault.indirect.*;
 import com.wf.combinedassault.indirect.client.FireMissions;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.pack.sync.SyncDataHolder;
@@ -27,10 +22,12 @@ import com.wf.combinedassault.vehicle.crew.WeaponLoading;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.event.VehicleFireEvent;
 import com.wf.combinedassault.vehicle.hands.RiderHand;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
+import com.wf.combinedassault.vehicle.message.ClientStationAction;
+import com.wf.combinedassault.vehicle.message.ClientVehicleCommand;
+import com.wf.combinedassault.vehicle.message.VehicleCommand;
 import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.pojo.WarnType;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
@@ -68,8 +65,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -866,11 +863,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         getCurrentWeapon().ifPresent(weapon -> {
             WeaponBayUnit weaponBayUnit = weaponBayUnits.get(weapon);
             if (weaponBayUnit != null) {
-                ClientVehicleAction action = new ClientVehicleAction();
-                action.vehicleEntityId = vehicle.getId();
-                action.partUnitIndex = weaponBayUnit.getIndex();
-                action.togglePartUnitState = true;
-                PacketDistributor.sendToServer(action);
+                ClientVehicleCommand.send(vehicle, new VehicleCommand.TogglePart(weaponBayUnit.getIndex()));
             }
         });
     }
@@ -953,7 +946,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
 
     private void sendAim() {
         if (vehicle.level().isClientSide()) {
-            ClientVehicleAction control = new ClientVehicleAction();
+            ClientStationAction control = new ClientStationAction();
             control.vehicleEntityId = vehicle.getId();
             control.partUnitIndex = index;
             control.xAimRot = xAimRot;
@@ -1493,11 +1486,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             }
             irTrackAlarm.set(lockedEntity != null
                     && getFireControlSensorType() == WeaponUnitData.FireControlSensorType.IR);
-            ClientVehicleAction action = new ClientVehicleAction();
-            action.vehicleEntityId = vehicle.getId();
-            action.lockEntity = true;
-            action.lockedEntityId = lockedEntity == null ? -1 : lockedEntity.getId();
-            PacketDistributor.sendToServer(action);
+            ClientVehicleCommand.send(vehicle, new VehicleCommand.Lock(lockedEntity == null ? -1 : lockedEntity.getId()));
         }
     }
 

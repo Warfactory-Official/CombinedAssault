@@ -20,11 +20,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 import java.util.function.Supplier;
 
 /**
@@ -134,7 +130,7 @@ public final class Sightlines {
                 boolean sighted = unit.getOpticalSightType() != WeaponUnitData.OpticalSightType.NONE;
                 boolean traverses = (unit.yRotMax > unit.yRotMin && unit.yRotSpeed > 0
                         || unit.xRotMax > unit.xRotMin && unit.xRotSpeed > 0) && !unit.indirectFire().isIndirect();
-                if (!(vehicle.uav && sighted)) {
+                if (!(vehicle.isRemote() && sighted)) {
                     // LocalVehiclePlayer.gunLook: aircraft pilot's head stays in the airframe.
                     boolean gunLook = traverses && !(drives && cockpit());
                     // crt: the feed is the view; head sits in the interior.
@@ -199,7 +195,7 @@ public final class Sightlines {
     }
 
     private boolean cockpit() {
-        return vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle && !vehicle.uav;
+        return vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle && !vehicle.isRemote();
     }
 
     /** Camera along the bore ({@code LocalVehiclePlayer.cameraAimWith}, zeroing aside). */

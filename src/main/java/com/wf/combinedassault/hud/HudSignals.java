@@ -1,13 +1,14 @@
 package com.wf.combinedassault.hud;
 
-import net.minecraft.resources.ResourceLocation;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
-import com.wf.combinedassault.radar.client.RadarExpanded;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.naval.ShipVehicle;
+import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.radar.WarningReceiver;
-import com.wf.combinedassault.uav.fpv.client.FpvKeys;
-import com.wf.combinedassault.uav.fpv.payload.FpvPayloadTypes;
+import com.wf.combinedassault.radar.client.RadarExpanded;
+import com.wf.combinedassault.uav.payload.PayloadTypes;
+import com.wf.combinedassault.uav.payload.client.PayloadKeys;
+import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.VehicleConfig;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
@@ -19,10 +20,9 @@ import com.wf.combinedassault.vehicle.entity.WheeledVehicle;
 import com.wf.combinedassault.vehicle.light.VehicleLight;
 import com.wf.combinedassault.vehicle.pojo.WarnType;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
-import com.wf.combinedassault.weapon.VehicleTool;
-import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.weapon.VehicleLoadedWeapon;
 import com.wf.combinedassault.weapon.VehicleMissile;
+import com.wf.combinedassault.weapon.VehicleTool;
 import com.wf.combinedassault.weapon.client.BarrelHud;
 import com.wf.combinedassault.weapon.part.WeaponBayUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -32,15 +32,16 @@ import com.wf.wflib.radio.api.client.RadioCatalog;
 import com.wf.wflib.ui.api.Signals;
 import com.wf.wflib.ui.api.Subject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import static com.wf.combinedassault.hud.HudSubjects.*;
-
 import java.util.List;
 import java.util.Locale;
+
+import static com.wf.combinedassault.hud.HudSubjects.*;
 
 /** Every value CA's HUD layouts can read. Units: km/h, metres, percent, degrees, seconds. */
 public final class HudSignals {
@@ -102,7 +103,7 @@ public final class HudSignals {
         Signals.bool(VEHICLE, "radio", v -> v.radioVoice() != null);
         Signals.text(VEHICLE, "radio_station", 48, v -> RadioCatalog.name(v.radioStation())
                 .getString().toUpperCase(Locale.ROOT));
-        Signals.text(VEHICLE, "radio_key", 16, v -> HudCache.keyName(FpvKeys.RADIO_STATION));
+        Signals.text(VEHICLE, "radio_key", 16, v -> HudCache.keyName(PayloadKeys.RADIO_STATION));
         Signals.text(VEHICLE, "fuel_label", 24, HudCache::fuelLabel);
         Signals.bool(VEHICLE, "cargo_door", v -> v.cargoDoor() != null);
         Signals.num(VEHICLE, "payload_pct", v -> v.overload() * 100);
@@ -165,11 +166,11 @@ public final class HudSignals {
         Signals.bool(LOCAL, "wheel_driver", l -> l.vehicle instanceof WheeledVehicle && l.getPlayer() != null
                 && l.getPlayer().equals(l.vehicle.getDriver()));
         Signals.num(LOCAL, "wheel", l -> l.wheelShown(partialTick()));
-        Signals.num(LOCAL, "wheel_alpha", l -> Mth.lerp(partialTick(), l.wheelFadeO, l.wheelFade));
-        Signals.num(LOCAL, "g", l -> l.currentG);
-        Signals.bool(LOCAL, "lost_control", l -> l.lostControl);
-        Signals.bool(LOCAL, "overload", l -> l.endureTick > 5 && (l.currentG >= 2 || l.currentG <= -1));
-        Signals.bool(LOCAL, "homing", l -> !l.missiles.isEmpty());
+        Signals.num(LOCAL, "wheel_alpha", l -> Mth.lerp(partialTick(), l.cockpit.wheelFadeO, l.cockpit.wheelFade));
+        Signals.num(LOCAL, "g", l -> l.overload.currentG);
+        Signals.bool(LOCAL, "lost_control", l -> l.overload.lostControl);
+        Signals.bool(LOCAL, "overload", l -> l.overload.endureTick > 5 && (l.overload.currentG >= 2 || l.overload.currentG <= -1));
+        Signals.bool(LOCAL, "homing", l -> !ClientTracking.get().missiles.isEmpty());
         Signals.num(LOCAL, "aim_distance", l -> l.aimLocationDistance);
         Signals.bool(LOCAL, "out_of_range", l -> l.outOfRangeFinding);
         Signals.text(LOCAL, "tip", 64, l -> HudTips.text());
@@ -331,10 +332,10 @@ public final class HudSignals {
         Signals.bool(PAYLOAD, "armed", p -> p.isArmed());
         Signals.bool(PAYLOAD, "live", p -> p.isLive());
         Signals.num(PAYLOAD, "arming", p -> p.armingRemaining() / 20.0);
-        Signals.text(PAYLOAD, "arm_key", 16, p -> HudCache.keyName(FpvKeys.ARM_PAYLOAD));
+        Signals.text(PAYLOAD, "arm_key", 16, p -> HudCache.keyName(PayloadKeys.ARM_PAYLOAD));
         Signals.text(PAYLOAD, "fire_key", 16, p -> HudCache.keyName(VehicleKeys.MAIN_WEAPON_SHOOT));
-        Signals.bool(PAYLOAD, "armable", p -> p.payloadType() != FpvPayloadTypes.SPEAKER);
-        Signals.bool(PAYLOAD, "releasable", p -> p.payloadType() == FpvPayloadTypes.WARHEAD);
+        Signals.bool(PAYLOAD, "armable", p -> p.payloadType() != PayloadTypes.SPEAKER);
+        Signals.bool(PAYLOAD, "releasable", p -> p.payloadType() == PayloadTypes.WARHEAD);
         Signals.text(PAYLOAD, "release_key", 16, p -> HudCache.keyName(VehicleKeys.SECONDARY_WEAPON_SHOOT));
     }
 }

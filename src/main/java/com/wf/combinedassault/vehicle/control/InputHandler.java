@@ -6,28 +6,27 @@ import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.cargo.ParachutePackItem;
 import com.wf.combinedassault.cargo.message.ClientOpenParachute;
+import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.radar.client.RadarExpanded;
-import com.wf.combinedassault.uav.fpv.FpvFlight;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
-import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.vehicle.part.SwitchableUnit;
-import com.wf.combinedassault.weapon.part.WeaponBayUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.GroundVehicle;
 import com.wf.combinedassault.vehicle.lock.VehicleLockMessage;
-import com.wf.combinedassault.vehicle.message.ClientVehicleAction;
-import com.wf.combinedassault.vehicle.message.ClientVehicleChangeSeat;
+import com.wf.combinedassault.vehicle.message.ClientVehicleCommand;
 import com.wf.combinedassault.vehicle.message.ClientVehicleMoveControl;
+import com.wf.combinedassault.vehicle.message.VehicleCommand;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.screen.VehicleScreens;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
-import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.weapon.VehicleLoadedWeapon;
 import com.wf.combinedassault.weapon.client.AmmoSelect;
 import com.wf.combinedassault.weapon.client.StationAds;
 import com.wf.combinedassault.weapon.message.ClientVehicleSwitchWeapon;
+import com.wf.combinedassault.weapon.part.WeaponBayUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.wflib.countermeasure.api.Countermeasures;
@@ -49,22 +48,9 @@ import static com.wf.combinedassault.vehicle.client.VehicleKeys.*;
 @EventBusSubscriber(value = Dist.CLIENT)
 public class InputHandler {
 
-    private static boolean freeCamera;
-    /** UAV: FREE_CAMERA toggles (mouse turns the camera, heading held); other vehicles: held. */
-    private static boolean uavFreeLook;
     private static float playerXRotO;
-    private static float playerYRotO;
     private static float controlXRotO;
     private static float controlYRotO;
-    private static long waitSwitchSeatTime;
-
-    public static boolean freeCamera() {
-        return freeCamera;
-    }
-
-    public static boolean uavFreeLook() {
-        return uavFreeLook;
-    }
 
     @SubscribeEvent
     public static void onKey(InputEvent.Key event) {
@@ -89,9 +75,9 @@ public class InputHandler {
         }
         if (mc.screen != null) {
             // Last input held, as the server would; a gap would stop the prediction.
-            if (player.getVehicle() instanceof AbstractVehicle vehicle && player.equals(vehicle.controlUnit.getOperator())) {
-                ControlUnit held = new ControlUnit(vehicle);
-                held.update(vehicle.controlUnit);
+            if (player.getVehicle() instanceof AbstractVehicle vehicle && player.equals(vehicle.operatorChannel.get())) {
+                ControlUnit held = new ControlUnit();
+                held.copyFrom(vehicle.controlUnit);
                 sendControl(vehicle, held);
             }
             return;
@@ -127,22 +113,22 @@ public class InputHandler {
                 } else if (matchesKey(OPEN_INVENTORY, key, scanCode)) {
                     player.sendOpenInventory();
                 } else if (matchesKey(TOGGLE_ENGINE, key, scanCode)) {
-                    sendToggleEngine(vehicle);
+                    send(vehicle, new VehicleCommand.Engine());
                 } else if (matchesKey(TOGGLE_LANDING_GEAR, key, scanCode)) {
-                    sendToggleLandingGear(vehicle);
+                    send(vehicle, new VehicleCommand.Gear());
                 } else if (vehicle instanceof FixedWingVehicle && matchesKey(TOGGLE_AIRBRAKE, key, scanCode)) {
-                    sendToggleAirbrake(vehicle);
+                    send(vehicle, new VehicleCommand.Airbrake());
                 } else if (matchesKey(TOGGLE_CARGO_DOOR, key, scanCode)) {
                     sendToggleCargoDoor(vehicle);
                 } else if (vehicle instanceof GroundVehicle ground && ground.transmission != null
                         && (matchesKey(SHIFT_UP, key, scanCode) || matchesKey(SHIFT_DOWN, key, scanCode))) {
-                    if (!ground.automatic() && player.equals(vehicle.controlUnit.getOperator())) {
+                    if (!ground.automatic() && player.equals(vehicle.operatorChannel.get())) {
                         if (!ground.selectGear(matchesKey(SHIFT_UP, key, scanCode) ? 1 : -1)) {
                             instance.sendMessage("tips.gear.reverse_moving");
                         }
                     }
                 } else if (matchesKey(FLAPS_DOWN, key, scanCode) || matchesKey(FLAPS_UP, key, scanCode)) {
-                    sendFlapStep(vehicle, matchesKey(FLAPS_DOWN, key, scanCode) ? 1 : -1);
+                    send(vehicle, new VehicleCommand.FlapStep(matchesKey(FLAPS_DOWN, key, scanCode) ? 1 : -1));
                 } else if (matchesKey(FIRE_CONTROL_LOCK, key, scanCode)) {
                     if (weaponUnit != null) {
                         weaponUnit.fireControlLock();
@@ -152,7 +138,7 @@ public class InputHandler {
                         weaponUnit.getCurrentWeapon().ifPresent(AbstractVehicleWeapon::openCoordinateInputScreen);
                     }
                 } else if (vehicle instanceof RotaryWingVehicle && matchesKey(TOGGLE_HOVER_MODE, key, scanCode)) {
-                    sendToggleHoverMode(vehicle);
+                    send(vehicle, new VehicleCommand.Hover());
                 } else if (matchesKey(TOGGLE_RADAR, key, scanCode)) {
                     if (weaponUnit != null) {
                         for (RadarUnit radarUnit : weaponUnit.getRadarUnits()) {
@@ -196,7 +182,7 @@ public class InputHandler {
                     }
                 } else if (matchesKey(TOGGLE_AEROBATIC_SMOKE, key, scanCode)) {
                     if (vehicle instanceof FixedWingVehicle) {
-                        sendToggleAerobaticSmoke(vehicle);
+                        send(vehicle, new VehicleCommand.Smoke(AircraftConfig.smokeR().get(), AircraftConfig.smokeG().get(), AircraftConfig.smokeB().get()));
                     }
                 } else if (matchesKey(SWITCH_AMMO, key, scanCode)) {
                     AmmoSelect.press();
@@ -209,12 +195,12 @@ public class InputHandler {
         } else if (action == GLFW.GLFW_RELEASE) {
             if (instance.onVehicle()) {
                 if (matchesKey(FREE_CAMERA, key, scanCode)) {
-                    if (instance.vehicle.uav) {
-                        uavFreeLook = !uavFreeLook;
+                    if (instance.vehicle.isRemote()) {
+                        input().uavFreeLook = !input().uavFreeLook;
                     }
-                    if (!uavFreeLook) {
+                    if (!input().uavFreeLook) {
                         instance.playerLerpXRot = playerXRotO;
-                        instance.playerLerpYRot = playerYRotO;
+                        instance.playerLerpYRot = input().playerYRotO;
                         instance.playerLerpSteps = 8;
                     }
                 }
@@ -262,10 +248,10 @@ public class InputHandler {
             return;
         }
         LocalVehiclePlayer instance = LocalVehiclePlayer.instance();
-        if (!(player.getVehicle() instanceof AbstractVehicle ridden && ridden.uav)) {
-            uavFreeLook = false;
+        if (!(player.getVehicle() instanceof AbstractVehicle ridden && ridden.isRemote())) {
+            input().uavFreeLook = false;
         }
-        freeCamera = FREE_CAMERA.isDown() || uavFreeLook;
+        input().freeCamera = FREE_CAMERA.isDown() || input().uavFreeLook;
         instance.tickWheel(LEFT.isDown(), RIGHT.isDown());
         if (player.getVehicle() instanceof AbstractVehicle vehicle) {
             // Before vanilla's keybind pass: F5 = SWITCH_VIEW on vehicles.
@@ -273,7 +259,7 @@ public class InputHandler {
                 instance.switchViewType(null);
             }
             if (LEAVE_VEHICLE.isDown()) {
-                sendLeaveVehicle(vehicle);
+                send(vehicle, new VehicleCommand.Leave());
                 return;
             }
             if (CHANGE_SEAT.isDown()) {
@@ -281,27 +267,23 @@ public class InputHandler {
                 for (int seatIndex = 0; seatIndex < 9; seatIndex++) {
                     int key = GLFW.GLFW_KEY_1 + seatIndex;
                     if (InputConstants.isKeyDown(window, key)) {
-                        sendChangeSeat(vehicle, seatIndex);
-                        waitSwitchSeatTime = System.currentTimeMillis();
+                        send(vehicle, new VehicleCommand.ChangeSeat(seatIndex));
+                        input().seatSwitchedAt = System.currentTimeMillis();
                         return;
                     }
                 }
-                if (System.currentTimeMillis() - waitSwitchSeatTime > 500) {
-                    int seatsCount = vehicle.seats.size();
-                    AbstractVehicle.Seat playerSeat = instance.seat;
-                    if (playerSeat != null) {
-                        for (int seatIndex = (playerSeat.seatIndex + 1) % seatsCount; seatIndex < seatsCount; seatIndex++) {
-                            if (vehicle.seats.get(seatIndex).partUnit.getOwner() == null) {
-                                sendChangeSeat(vehicle, seatIndex);
-                                waitSwitchSeatTime = System.currentTimeMillis();
-                                return;
-                            }
-                        }
+                if (System.currentTimeMillis() - input().seatSwitchedAt > SeatCycle.DEBOUNCE_MS && instance.seat != null) {
+                    int target = SeatCycle.next(instance.seat.seatIndex, vehicle.seats.size(),
+                            seat -> vehicle.seats.get(seat).partUnit.getOwner() == null);
+                    if (target >= 0) {
+                        send(vehicle, new VehicleCommand.ChangeSeat(target));
+                        input().seatSwitchedAt = System.currentTimeMillis();
+                        return;
                     }
                 }
             }
             if (!CHANGE_SEAT.isDown()) {
-                waitSwitchSeatTime = System.currentTimeMillis();
+                input().seatSwitchedAt = System.currentTimeMillis();
             }
             RadarExpanded.tick(vehicle);
             while (CYCLE_DISPLAY.consumeClick()) {
@@ -317,18 +299,18 @@ public class InputHandler {
             while (TURN_OUT.consumeClick()) {
                 AbstractVehicle.Seat partner = instance.seat == null ? null : vehicle.turnPartner(instance.seat);
                 if (partner != null && partner.partUnit.getOwner() == null) {
-                    sendChangeSeat(vehicle, partner.seatIndex);
+                    send(vehicle, new VehicleCommand.ChangeSeat(partner.seatIndex));
                 }
             }
-            if (player.equals(vehicle.controlUnit.getOperator())) {
-                if (instance.lostControl) {
-                    ControlUnit controlUnit = new ControlUnit(vehicle);
+            if (player.equals(vehicle.operatorChannel.get())) {
+                if (instance.overload.lostControl) {
+                    ControlUnit controlUnit = new ControlUnit();
                     controlUnit.xRot = 0;
-                    controlUnit.yRot = playerYRotO;
+                    controlUnit.yRot = input().playerYRotO;
                     sendControl(vehicle, controlUnit);
                     return;
                 }
-                ControlUnit controlUnit = new ControlUnit(vehicle);
+                ControlUnit controlUnit = new ControlUnit();
                 controlUnit.forward = FORWARD.isDown();
                 controlUnit.backward = BACKWARD.isDown();
                 controlUnit.left = LEFT.isDown();
@@ -337,9 +319,9 @@ public class InputHandler {
                 controlUnit.down = DOWN.isDown();
                 controlUnit.leftYaw = LEFT_YAW.isDown();
                 controlUnit.rightYaw = RIGHT_YAW.isDown();
-                controlUnit.functionalUp = FUNCTIONAL_UP.isDown() || nozzleSteps > 0;
-                controlUnit.functionalDown = FUNCTIONAL_DOWN.isDown() || nozzleSteps < 0;
-                nozzleSteps -= Integer.signum(nozzleSteps);
+                controlUnit.functionalUp = FUNCTIONAL_UP.isDown() || input().nozzleSteps > 0;
+                controlUnit.functionalDown = FUNCTIONAL_DOWN.isDown() || input().nozzleSteps < 0;
+                input().nozzleSteps -= Integer.signum(input().nozzleSteps);
                 controlUnit.functionalLeft = FUNCTIONAL_LEFT.isDown();
                 controlUnit.functionalRight = FUNCTIONAL_RIGHT.isDown();
                 if (vehicle instanceof GroundVehicle ground) {
@@ -347,33 +329,33 @@ public class InputHandler {
                 }
                 if (instance.wheelDriver()) {
                     controlUnit.wheelSteer = true;
-                    controlUnit.wheel = instance.wheel;
+                    controlUnit.wheel = instance.cockpit.wheel;
                 }
                 instance.tickCockpitPilot();
                 if (instance.cockpitPilot()) {
                     if (vehicle instanceof FixedWingVehicle) {
                         controlUnit.stick = true;
-                        controlUnit.stickX = freeCamera ? 0 : instance.stickX;
-                        controlUnit.stickY = freeCamera ? 0 : instance.stickY;
+                        controlUnit.stickX = input().freeCamera ? 0 : instance.cockpit.stickX;
+                        controlUnit.stickY = input().freeCamera ? 0 : instance.cockpit.stickY;
                     } else {
                         // Keyed pitch / yaw: command follows the airframe, held where the keys release it.
                         if (controlUnit.forward || controlUnit.backward) {
-                            instance.heliPitch = vehicle.getXRot();
+                            instance.cockpit.heliPitch = vehicle.getXRot();
                         }
                         if (controlUnit.leftYaw || controlUnit.rightYaw) {
-                            instance.heliHeading = vehicle.getYRot();
+                            instance.cockpit.heliHeading = vehicle.getYRot();
                         }
-                        controlUnit.xRot = instance.heliPitch;
-                        controlUnit.yRot = instance.heliHeading;
+                        controlUnit.xRot = instance.cockpit.heliPitch;
+                        controlUnit.yRot = instance.cockpit.heliHeading;
                     }
                     // Scope / third person take over steering from the course flown here.
                     controlXRotO = vehicle.getXRot();
                     controlYRotO = vehicle.getYRot();
-                } else if (freeCamera || instance.playerLerpSteps > 0) {
+                } else if (input().freeCamera || instance.playerLerpSteps > 0) {
                     controlUnit.xRot = controlXRotO;
                     controlUnit.yRot = controlYRotO;
                     // Q/E turns hold where they stop, not snap back to the heading free look began on.
-                    controlUnit.yRotKeep = uavFreeLook;
+                    controlUnit.yRotKeep = input().uavFreeLook;
                 } else if (instance.viewType == LocalVehiclePlayer.ViewType.SCOPE && vehicle instanceof RotaryWingVehicle) {
                     controlUnit.xRot = 0;
                     controlUnit.yRotKeep = true;
@@ -392,10 +374,10 @@ public class InputHandler {
                     controlXRotO = controlUnit.xRot;
                     controlYRotO = controlUnit.yRot;
                 }
-                FpvFlight fpv = instance.fpvFlight();
+                DirectAttitude fpv = instance.directAttitude();
                 if (fpv != null && !vehicle.linkLost()) {
                     // Before update(): steps the keys the frames since the last sample were led by.
-                    fpv.clientStep((RotaryWingVehicle) vehicle, instance.fpvTurnX, instance.fpvTurnY);
+                    fpv.clientStep(vehicle, instance.fpvTurnX, instance.fpvTurnY);
                 }
                 instance.fpvTurnX = 0;
                 instance.fpvTurnY = 0;
@@ -405,16 +387,13 @@ public class InputHandler {
                 controlUnit.reportedZRot = vehicle.getZRot();
                 sendControl(vehicle, controlUnit);
             }
-            if (!freeCamera) {
+            if (!input().freeCamera) {
                 playerXRotO = player.getXRot();
-                playerYRotO = player.getYRot();
+                input().playerYRotO = player.getYRot();
             }
             handleShoot(vehicle, player);
         }
     }
-
-    /** Alt + wheel nozzle steps pending, one per input tick: + up, - down. */
-    private static int nozzleSteps;
 
     @SubscribeEvent
     public static void onKey(InputEvent.MouseScrollingEvent event) {
@@ -435,7 +414,7 @@ public class InputHandler {
                 return;
             }
             if (WHEEL_VECTOR.isDown() && vehicle instanceof FixedWingVehicle fixed && fixed.thrustUnit != null) {
-                nozzleSteps += previous ? -1 : 1;
+                input().nozzleSteps += previous ? -1 : 1;
                 event.setCanceled(true);
                 return;
             }
@@ -450,11 +429,11 @@ public class InputHandler {
     /** Ctrl + wheel: up = flaps up / shift up, down = flaps down / shift down. False: nothing to adjust here. */
     private static boolean scrollStep(AbstractVehicle vehicle, LocalPlayer player, boolean down) {
         if (vehicle instanceof FixedWingVehicle) {
-            sendFlapStep(vehicle, down ? 1 : -1);
+            send(vehicle, new VehicleCommand.FlapStep(down ? 1 : -1));
             return true;
         }
         if (vehicle instanceof GroundVehicle ground && ground.transmission != null) {
-            if (!ground.automatic() && player.equals(vehicle.controlUnit.getOperator())
+            if (!ground.automatic() && player.equals(vehicle.operatorChannel.get())
                     && !ground.selectGear(down ? -1 : 1)) {
                 LocalVehiclePlayer.instance().sendMessage("tips.gear.reverse_moving");
             }
@@ -494,128 +473,37 @@ public class InputHandler {
         }
     }
 
-    /** Client tick input seq, monotonic. */
-    private static int nextSeq;
-
     private static void sendControl(AbstractVehicle vehicle, ControlUnit controlUnit) {
         if (vehicle.linkLost()) {
             controlUnit.neutral();
         }
-        controlUnit.seq = nextSeq++;
-        vehicle.controlUnit.update(controlUnit);
+        controlUnit.seq = input().nextSeq++;
+        vehicle.controlUnit.copyFrom(controlUnit);
         vehicle.predictInput(controlUnit);
-        ClientVehicleMoveControl control = new ClientVehicleMoveControl();
-        control.vehicleEntityId = vehicle.getId();
-        control.seq = controlUnit.seq;
-        control.forward = controlUnit.forward;
-        control.backward = controlUnit.backward;
-        control.left = controlUnit.left;
-        control.right = controlUnit.right;
-        control.up = controlUnit.up;
-        control.down = controlUnit.down;
-        control.leftYaw = controlUnit.leftYaw;
-        control.rightYaw = controlUnit.rightYaw;
-        control.functionalUp = controlUnit.functionalUp;
-        control.functionalDown = controlUnit.functionalDown;
-        control.functionalLeft = controlUnit.functionalLeft;
-        control.gearRequest = controlUnit.gearRequest;
-        control.wheelSteer = controlUnit.wheelSteer;
-        control.wheel = controlUnit.wheel;
-        control.functionalRight = controlUnit.functionalRight;
-        control.xRot = controlUnit.xRot;
-        control.xRotKeep = controlUnit.xRotKeep;
-        control.yRot = controlUnit.yRot;
-        control.yRotKeep = controlUnit.yRotKeep;
-        control.stick = controlUnit.stick;
-        control.stickX = controlUnit.stickX;
-        control.stickY = controlUnit.stickY;
-        control.reported = controlUnit.reported;
-        control.reportedXRot = controlUnit.reportedXRot;
-        control.reportedYRot = controlUnit.reportedYRot;
-        control.reportedZRot = controlUnit.reportedZRot;
-        PacketDistributor.sendToServer(control);
-    }
-
-    private static void sendChangeSeat(AbstractVehicle vehicle, int toSeat) {
-        ClientVehicleChangeSeat changeSeat = new ClientVehicleChangeSeat();
-        changeSeat.vehicleEntityId = vehicle.getId();
-        changeSeat.toSeat = toSeat;
-        PacketDistributor.sendToServer(changeSeat);
-    }
-
-    private static void sendLeaveVehicle(AbstractVehicle vehicle) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.leaveVehicle = true;
-        PacketDistributor.sendToServer(action);
-    }
-
-    private static void sendToggleEngine(AbstractVehicle vehicle) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.toggleEngine = true;
-        PacketDistributor.sendToServer(action);
-    }
-
-    private static void sendToggleLandingGear(AbstractVehicle vehicle) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.toggleLandingGear = true;
-        PacketDistributor.sendToServer(action);
+        PacketDistributor.sendToServer(ClientVehicleMoveControl.of(vehicle.getId(), controlUnit));
     }
 
     private static void sendToggleCargoDoor(AbstractVehicle vehicle) {
         SwitchableUnit<?> door = vehicle.cargoDoor();
         if (door != null) {
-            sendTogglePart(vehicle, door.getIndex());
+            send(vehicle, new VehicleCommand.TogglePart(door.getIndex()));
         }
     }
 
     private static void sendToggleHandBays(AbstractVehicle vehicle) {
         for (PartUnit<?> part : vehicle.getPartUnits()) {
             if (part instanceof WeaponBayUnit bay && bay.handWorked()) {
-                sendTogglePart(vehicle, bay.getIndex());
+                send(vehicle, new VehicleCommand.TogglePart(bay.getIndex()));
             }
         }
     }
 
-    private static void sendTogglePart(AbstractVehicle vehicle, int index) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.partUnitIndex = index;
-        action.togglePartUnitState = true;
-        PacketDistributor.sendToServer(action);
+    private static ClientInputState input() {
+        return LocalVehiclePlayer.instance().input;
     }
 
-    private static void sendToggleAirbrake(AbstractVehicle vehicle) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.toggleAirbrake = true;
-        PacketDistributor.sendToServer(action);
-    }
-
-    private static void sendFlapStep(AbstractVehicle vehicle, int step) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.flapStep = step;
-        PacketDistributor.sendToServer(action);
-    }
-
-    private static void sendToggleHoverMode(AbstractVehicle vehicle) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.toggleHoverMode = true;
-        PacketDistributor.sendToServer(action);
-    }
-
-    private static void sendToggleAerobaticSmoke(AbstractVehicle vehicle) {
-        ClientVehicleAction action = new ClientVehicleAction();
-        action.vehicleEntityId = vehicle.getId();
-        action.toggleAerobaticSmoke = true;
-        action.aerobaticSmokeR = AircraftConfig.smokeR().get();
-        action.aerobaticSmokeG = AircraftConfig.smokeG().get();
-        action.aerobaticSmokeB = AircraftConfig.smokeB().get();
-        PacketDistributor.sendToServer(action);
+    private static void send(AbstractVehicle vehicle, VehicleCommand command) {
+        ClientVehicleCommand.send(vehicle, command);
     }
 
 }

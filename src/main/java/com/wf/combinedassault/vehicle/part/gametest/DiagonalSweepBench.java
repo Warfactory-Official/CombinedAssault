@@ -91,7 +91,7 @@ public class DiagonalSweepBench {
                 .thenExecute(() -> {
                     rest[0] = vehicle.getY();
                     vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                    vehicle.controlUnit.setOperator(driver);
+                    vehicle.operatorChannel.set(driver);
                     vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })

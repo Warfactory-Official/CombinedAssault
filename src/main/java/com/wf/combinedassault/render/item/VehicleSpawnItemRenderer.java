@@ -8,6 +8,7 @@ import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,7 +25,6 @@ import net.minecraft.world.item.component.CustomData;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nonnull;
-import net.minecraft.client.gui.Font;
 
 import static com.wf.combinedassault.vehicle.entity.ICustomVehicle.TAG_VEHICLE_ID;
 

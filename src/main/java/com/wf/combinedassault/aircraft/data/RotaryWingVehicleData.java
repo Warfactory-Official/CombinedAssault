@@ -1,10 +1,10 @@
 package com.wf.combinedassault.aircraft.data;
 
 import com.google.gson.JsonObject;
+import com.wf.combinedassault.aircraft.AcroFlight;
 import com.wf.combinedassault.aircraft.AircraftContent;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.dynamics.part.LandingGearUnit;
-import com.wf.combinedassault.uav.fpv.FpvFlight;
 import com.wf.combinedassault.uav.multirotor.MultirotorFlight;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -28,7 +28,7 @@ public class RotaryWingVehicleData extends BaseVehicleData<RotaryWingVehicle> {
     public float zRotSpeedAcceleration = 1;
     public float zRotSpeedMax = 4;
     public float maxAirSpeed = 1f;
-    public JsonObject fpv;
+    public JsonObject acro;
     public JsonObject multirotor;
     public boolean fastRoping;
     public String fastRopingDoorId;
@@ -75,11 +75,16 @@ public class RotaryWingVehicleData extends BaseVehicleData<RotaryWingVehicle> {
         this.zRotSpeedAcceleration = pojo.attributes.zRotSpeedAcceleration;
         this.zRotSpeedMax = pojo.attributes.zRotSpeedMax;
         this.maxAirSpeed = pojo.attributes.maxAirSpeed;
-        this.fpv = pojo.attributes.fpv;
+        this.acro = pojo.attributes.acro;
         this.multirotor = pojo.attributes.multirotor;
         this.fastRoping = pojo.attributes.fastRoping;
         this.fastRopingDoorId = pojo.attributes.fastRopingDoorId;
         this.landingGearPartId = pojo.landingGearPartId;
+    }
+
+    @Override
+    protected TowClass towClass() {
+        return TowClass.AIRCRAFT;
     }
 
     public void inject(RotaryWingVehicle vehicle) {
@@ -93,7 +98,7 @@ public class RotaryWingVehicleData extends BaseVehicleData<RotaryWingVehicle> {
         vehicle.zRotSpeedAcceleration = this.zRotSpeedAcceleration;
         vehicle.zRotSpeedMax = this.zRotSpeedMax;
         vehicle.maxAirSpeed = this.maxAirSpeed;
-        vehicle.fpvFlight = FpvFlight.of(this.fpv);
+        vehicle.fpvFlight = AcroFlight.of(this.acro);
         vehicle.multirotor = MultirotorFlight.of(this.multirotor);
         vehicle.fastRoping = this.fastRoping;
         vehicle.fastRopingDoorId = this.fastRopingDoorId;

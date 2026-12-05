@@ -13,8 +13,6 @@ import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.ui.api.UiHud;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.locale.Language;

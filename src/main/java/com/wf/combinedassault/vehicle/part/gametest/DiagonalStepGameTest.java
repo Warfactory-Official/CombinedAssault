@@ -102,7 +102,7 @@ public class DiagonalStepGameTest {
                     for (Run run : new Run[]{with, without}) {
                         run.rest = run.vehicle.getY();
                         run.vehicle.setEnergy(run.vehicle.energyInfo.energyCapacity);
-                        run.vehicle.controlUnit.setOperator(run.driver);
+                        run.vehicle.operatorChannel.set(run.driver);
                         run.vehicle.toggleEngine(true);
                         run.vehicle.controlUnit.forward = true;
                     }

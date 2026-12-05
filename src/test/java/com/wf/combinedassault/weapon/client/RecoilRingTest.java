@@ -1,5 +1,6 @@
 package com.wf.combinedassault.weapon.client;
 
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
 import org.junit.jupiter.api.Test;
 
@@ -61,8 +62,8 @@ class RecoilRingTest {
         assertEquals(0, sum[1]);
         float a = 0.35F * 28, b = 28 * (float) Math.sqrt(1 - 0.35F * 0.35F);
         double tPeak = Math.atan2(b, a) / b;
-        assertEquals(StationRecoil.jolt(M2), ring.spring(tPeak, RecoilRing.PITCH, 28, 0.35F), 1e-4);
-        assertEquals(0, ring.spring(2, RecoilRing.PITCH, 28, 0.35F), 1e-3);
+        assertEquals(StationRecoil.jolt(M2), spring(ring, tPeak, RecoilRing.PITCH, 28, 0.35F), 1e-4);
+        assertEquals(0, spring(ring, 2, RecoilRing.PITCH, 28, 0.35F), 1e-3);
     }
 
     @Test
@@ -72,5 +73,9 @@ class RecoilRingTest {
         assertEquals(0, StationRecoil.manualPeak(0));
         assertTrue(StationRecoil.jolt(8) < StationRecoil.jolt(M2));
         assertEquals(StationRecoil.JOLT_MAX, StationRecoil.jolt(8.5F * 1700));
+    }
+
+    private static float spring(RecoilRing ring, double now, int channel, float omega, float zeta) {
+        return new RecoilResponse(1, new RecoilResponse.Spring(omega, zeta), Float.MAX_VALUE).at(ring, now, channel);
     }
 }

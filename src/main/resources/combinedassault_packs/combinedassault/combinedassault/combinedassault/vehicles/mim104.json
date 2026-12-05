@@ -2,7 +2,7 @@
     "type": "combinedassault:generic",
     "attributes": {},
     "max_health": 250,
-    "uav": true,
+    "remote": {},
     "view_info": {
         "third_person_distance": 16
     },

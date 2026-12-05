@@ -272,7 +272,7 @@ public class HalfTrackGameTest {
         GameTestSequence seq = helper.startSequence().thenIdle(SETTLE).thenExecute(() -> {
             for (Lane lane : lanes) {
                 lane.vehicle.setEnergy(lane.vehicle.energyInfo.energyCapacity);
-                lane.vehicle.controlUnit.setOperator(lane.driver);
+                lane.vehicle.operatorChannel.set(lane.driver);
                 lane.vehicle.toggleEngine(true);
             }
         });

@@ -178,9 +178,6 @@ public final class VehicleHarness {
             }
             return;
         }
-        if (!VehicleSettings.current().deckHarness()) {
-            return;
-        }
         if (!settled(vehicle)) {
             vehicle.setHarnessDwell(0);
             return;
@@ -483,11 +480,10 @@ public final class VehicleHarness {
 
     private boolean shouldWake(AbstractVehicle vehicle) {
         if (locked) {
-            // Only losing the carrier ends a mount. deckHarness is a performance switch for parked
-            // vehicles, and switching it off must not drop everyone's emplacements on the floor.
+            // Only losing the carrier ends a mount.
             return vehicle.isRemoved() || carrier.isRemoved() || carrier.level() != vehicle.level();
         }
-        if (!VehicleSettings.current().deckHarness() || vehicle.isRemoved() || vehicle.noPhysics
+        if (vehicle.isRemoved() || vehicle.noPhysics
                 || !vehicle.collision) {
             return true;
         }

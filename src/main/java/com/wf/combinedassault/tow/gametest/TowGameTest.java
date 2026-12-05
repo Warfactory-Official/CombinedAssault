@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Shipped M983/MIM-104, not invented points: most coupling bugs are pack JSON (signed kingpin offset, axle offset).
@@ -127,7 +127,7 @@ public class TowGameTest {
             }
             tractor.controlUnit.forward = true;
             solo.controlUnit.reset();
-            solo.controlUnit.setOperator(soloDriver[0]);
+            solo.operatorChannel.set(soloDriver[0]);
             solo.controlUnit.forward = true;
             peak[0] = Math.max(peak[0], tractor.getDeltaMovement().horizontalDistance());
             peak[1] = Math.max(peak[1], solo.getDeltaMovement().horizontalDistance());
@@ -600,7 +600,7 @@ public class TowGameTest {
         for (int tick = 0; tick < ticks; tick++) {
             sequence = sequence.thenExecute(() -> {
                 tractor.controlUnit.reset();
-                tractor.controlUnit.setOperator(driver[0]);
+                tractor.operatorChannel.set(driver[0]);
                 each.accept(tractor);
             }).thenIdle(1);
         }
@@ -616,7 +616,7 @@ public class TowGameTest {
         driver.setInvisible(true);
         level.addFreshEntity(driver);
         vehicle.setEnergy(vehicle.energyInfo.capacityUnits());
-        vehicle.controlUnit.setOperator(driver);
+        vehicle.operatorChannel.set(driver);
         vehicle.toggleEngine(true);
         return driver;
     }

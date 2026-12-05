@@ -101,7 +101,7 @@ public class CrestBench {
                 .thenExecute(() -> {
                     AbstractVehicle vehicle = v[0];
                     vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                    vehicle.controlUnit.setOperator(driver[0]);
+                    vehicle.operatorChannel.set(driver[0]);
                     vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })

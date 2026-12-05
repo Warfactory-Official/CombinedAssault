@@ -1,13 +1,19 @@
 package com.wf.combinedassault.vehicle.pose.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.wf.ahf.geometry.Obb;
 import com.wf.ahf.rig.HumanoidRig;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.ballistics.hit.ModelMounts;
-import com.wf.combinedassault.vehicle.hands.RiderHand;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.hands.RiderHand;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.combinedassault.vehicle.part.data.PartUnitData;
+import com.wf.combinedassault.vehicle.part.data.PartUnitPojo;
 import com.wf.combinedassault.vehicle.pose.SeatPoses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -16,18 +22,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3f;
 
 import java.lang.reflect.Field;
-import java.util.UUID;
-import org.joml.Vector3f;
-import com.wf.combinedassault.vehicle.part.SwitchableUnit;
-import com.wf.ahf.geometry.Obb;
-import com.wf.combinedassault.pack.serialize.GsonUtil;
-import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.vehicle.part.data.PartUnitData;
-import com.wf.combinedassault.vehicle.part.data.PartUnitPojo;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.UUID;
 
 /** Server rig (AHF {@code computeServer}) of a riverine rider: seat pose set per seat, hull pitch carried. */
 @PrefixGameTestTemplate(false)

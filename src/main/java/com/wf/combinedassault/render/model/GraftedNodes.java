@@ -36,7 +36,7 @@ public final class GraftedNodes {
         List<ModelMounts.Link> links = model.mounts().links();
         Posed posed = clips ? posed(vehicle, partialTick) : null;
         out.set(world(links, posed, node));
-        VehicleModelInstance instance = vehicle.getVehicleModelInstance();
+        VehicleModelInstance instance = VehicleRenderState.of(vehicle).hull;
         if (instance == null || !instance.posed()) {
             return out;
         }

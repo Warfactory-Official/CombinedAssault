@@ -10,7 +10,6 @@ import com.wf.wflib.labs.api.LabContext;
 import com.wf.wflib.labs.api.ScenarioStage;
 import com.wf.wflib.labs.api.ScenarioState;
 import com.wf.wflib.round.api.Rounds;
-import java.util.TreeSet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,7 +43,7 @@ public final class VehicleStage implements ScenarioStage {
             }
         });
         ResourceLocation id = ResourceLocation.parse(string(spec, "vehicle", null));
-        BaseVehicleData data = armoured.get(id);
+        BaseVehicleData<?> data = armoured.get(id);
         if (data == null) {
             throw new IllegalArgumentException("unknown vehicle '" + id + "', valid: " + armoured.keySet());
         }

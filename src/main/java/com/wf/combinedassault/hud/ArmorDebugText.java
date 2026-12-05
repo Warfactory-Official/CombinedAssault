@@ -1,9 +1,9 @@
 package com.wf.combinedassault.hud;
 
 import com.wf.combinedassault.ballistics.hit.PlateBinding;
+import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.ballistics.message.HitDetail;
 import com.wf.combinedassault.ballistics.message.ServerHitVehicleEvent;
-import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.render.util.HullRenderer;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;

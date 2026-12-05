@@ -1,6 +1,7 @@
 package com.wf.combinedassault.tow;
 
 import com.google.gson.annotations.SerializedName;
+
 import java.util.Locale;
 
 /**

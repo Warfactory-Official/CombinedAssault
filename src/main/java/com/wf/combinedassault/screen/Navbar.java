@@ -1,11 +1,7 @@
 package com.wf.combinedassault.screen;
 
 import com.wf.gemrender.ui.Canvas;
-import com.wf.wflib.ui.api.Binder;
-import com.wf.wflib.ui.api.NumProp;
-import com.wf.wflib.ui.api.UiEval;
-import com.wf.wflib.ui.api.Widget;
-import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.*;
 import com.wf.wflib.ui.api.input.UiAction;
 
 /** Ore navbar across {@link Ore#W}: 52 light band, 6 inset shade, 3 rule; display title; red X when {@code close}. */

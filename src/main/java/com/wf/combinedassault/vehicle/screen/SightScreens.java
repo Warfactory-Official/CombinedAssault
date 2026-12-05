@@ -1,8 +1,8 @@
 package com.wf.combinedassault.vehicle.screen;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.hud.MathUtil;
 import com.wf.combinedassault.indirect.client.GunComputer;

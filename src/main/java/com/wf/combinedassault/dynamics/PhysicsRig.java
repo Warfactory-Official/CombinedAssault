@@ -61,10 +61,7 @@ public final class PhysicsRig {
     public boolean needsLiveWorld;
 
     // ---------------------------------------------------------------- rotYXZ cache
-    private final Quaternionf rotCache = new Quaternionf();
-    private float rotCacheYaw = Float.NaN;
-    private float rotCachePitch = Float.NaN;
-    private float rotCacheRoll = Float.NaN;
+    private final Attitude.Cache rotCache = new Attitude.Cache();
 
     // ---------------------------------------------------------------- bounds
     private AABB baseBounds;
@@ -100,9 +97,7 @@ public final class PhysicsRig {
         this.posRotUpdates = 0;
         this.impactVelocityDiff = 0;
         this.needsLiveWorld = false;
-        this.rotCacheYaw = Float.NaN;
-        this.rotCachePitch = Float.NaN;
-        this.rotCacheRoll = Float.NaN;
+        this.rotCache.invalidate();
     }
 
     /** Points the rig's world reads at a source and gives it a fresh cursor over it. */
@@ -201,16 +196,7 @@ public final class PhysicsRig {
 
     /** Composed rotation at the rig's pose, matching the entity's rotation exactly. */
     public Quaternionf rotYXZ() {
-        if (yRot != rotCacheYaw || xRot != rotCachePitch || zRot != rotCacheRoll) {
-            rotCache.identity()
-                    .rotateY(org.joml.Math.toRadians(-yRot))
-                    .rotateX(org.joml.Math.toRadians(xRot))
-                    .rotateZ(org.joml.Math.toRadians(zRot));
-            rotCacheYaw = yRot;
-            rotCachePitch = xRot;
-            rotCacheRoll = zRot;
-        }
-        return new Quaternionf(rotCache);
+        return new Quaternionf(rotCache.of(yRot, xRot, zRot));
     }
 
 }

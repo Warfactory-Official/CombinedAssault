@@ -48,6 +48,7 @@ Core/leaf references onto a switchable system it does not require; inert while t
 | `combinedassault-vehicle-server.toml` | vehicle | SERVER |
 | `combinedassault-dynamics.toml` | dynamics | COMMON |
 | `combinedassault-aircraft.toml` | aircraft | COMMON |
+| `combinedassault-uav.toml` | uav | COMMON |
 | `combinedassault-radar.toml` | radar | COMMON |
 | `combinedassault-{camo,energy,props}.toml` | own | COMMON |
 - Immutable snapshot rebuilt on load. Exceptions (live values): `VehicleConfig.crewRequired()` (gametests set it), `AircraftConfig.smokeR/G/B` (modding tool screen writes them).

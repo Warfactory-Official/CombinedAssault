@@ -235,7 +235,7 @@ public final class TowTrials {
         driver.setInvisible(true);
         driver.setNoGravity(true);
         level.addFreshEntity(driver);
-        tractor.controlUnit.setOperator(driver);
+        tractor.operatorChannel.set(driver);
         tractor.addEnergy(tractor.energyInfo.capacityUnits());
         tractor.toggleEngine(true);
     }

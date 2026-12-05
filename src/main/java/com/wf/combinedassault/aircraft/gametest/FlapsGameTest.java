@@ -6,7 +6,6 @@ import com.wf.combinedassault.aircraft.part.FlapUnit;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.wflib.testkit.api.ForcedChunks;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -15,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 /** MQ-9 flaps: stages 0/15/30, lift_gain 0.35, stall_shift 3, max_speed 2.0. */
 @PrefixGameTestTemplate(false)

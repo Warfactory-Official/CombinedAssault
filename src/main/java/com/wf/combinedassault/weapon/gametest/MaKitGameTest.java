@@ -1,5 +1,6 @@
 package com.wf.combinedassault.weapon.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.ballistics.hit.ModelMounts;
@@ -8,28 +9,27 @@ import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.hands.RiderHand;
+import com.wf.combinedassault.weapon.kit.Hardpoints;
 import com.wf.combinedassault.weapon.kit.HardwareKit;
 import com.wf.combinedassault.weapon.kit.HardwareKits;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
-import com.mojang.authlib.GameProfile;
-import com.wf.combinedassault.weapon.kit.Hardpoints;
 import com.wf.wflib.carry.api.Carry;
 import com.wf.wflib.carry.api.Shoulder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
 import java.util.ArrayList;
@@ -87,7 +87,7 @@ public class MaKitGameTest {
     /** Native kit id resolves to the crew kit; offered, fits, native weapon; carried as a carry-only MA item. */
     private static void replaced(GameTestHelper helper, String id, String part, String kitName) {
         ResourceLocation rl = CombinedAssault.modLocation(id);
-        BaseVehicleData data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
+        BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle vehicle = data.construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
         vehicle.setDisplayId(rl);
@@ -117,7 +117,7 @@ public class MaKitGameTest {
     /** Survival: Lahti in the inventory -> carried; fitted from the carry; take-off -> carried again; self-shoulder state kept. */
     private static void carried(GameTestHelper helper) {
         ResourceLocation rl = CombinedAssault.modLocation("at_tripod_sit");
-        BaseVehicleData data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
+        BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle vehicle = data.construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
         vehicle.setDisplayId(rl);
@@ -154,7 +154,7 @@ public class MaKitGameTest {
     /** Offered, fits, its weapon, carried as the MA item; belt kit: belt feed + mouth; both reload hand goals, reload clip. */
     private static void fitted(GameTestHelper helper, String id, String part, String kitName) {
         ResourceLocation rl = CombinedAssault.modLocation(id);
-        BaseVehicleData data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
+        BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle vehicle = data.construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
         vehicle.setDisplayId(rl);

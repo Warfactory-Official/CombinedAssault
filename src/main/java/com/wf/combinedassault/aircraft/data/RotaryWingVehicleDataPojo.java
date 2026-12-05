@@ -44,9 +44,9 @@ public class RotaryWingVehicleDataPojo extends BaseVehicleDataPojo {
         @SerializedName("max_air_speed")
         public float maxAirSpeed;
 
-        /** Direct attitude control; read by com.wf.combinedassault.uav.fpv.FpvFlight. Absent means the stock model. */
-        @SerializedName("fpv")
-        public JsonObject fpv;
+        /** Direct attitude control; read by com.wf.combinedassault.aircraft.AcroFlight. Absent means the stock model. */
+        @SerializedName("acro")
+        public JsonObject acro;
 
         /** Read by com.wf.combinedassault.uav.multirotor.MultirotorFlight; replaces the rotor force law. */
         @SerializedName("multirotor")

@@ -3,6 +3,7 @@ package com.wf.combinedassault.render.entity.vehicle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.combinedassault.render.gem.GemRenderPreview;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.entity.VehiclePart;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import net.minecraft.client.renderer.LightTexture;
@@ -25,7 +26,7 @@ public class VehiclePartRender extends EntityRenderer<VehiclePart> {
     @Override
     public void render(VehiclePart part, float pEntityYaw, float pPartialTick, PoseStack pPoseStack, MultiBufferSource bufferSource, int pPackedLight) {
         VehicleRender.renderHitbox(part, pPoseStack, bufferSource);
-        VehicleModelInstance instance = part.getVehicleModelInstance();
+        VehicleModelInstance instance = VehicleRenderState.of(part).hull;
         PartUnit<?> partUnit = part.getPartUnit();
         if (instance == null || partUnit == null || partUnit.getRenderBoneName() == null) {
             return;

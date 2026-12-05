@@ -5,8 +5,8 @@ import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.lock.VehicleLock;
 import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
+import com.wf.combinedassault.vehicle.lock.VehicleLock;
 import com.wf.combinedassault.weapon.part.WeaponBayUnit;
 import com.wf.wflib.probe.api.ProbeActions;
 import net.minecraft.core.component.DataComponents;
@@ -34,7 +34,7 @@ public final class AccessActions {
         ProbeActions.registerEntity(TOGGLE, (player, entity, arg) -> entity instanceof AbstractVehicle vehicle
                 && VehicleLock.check(vehicle, player) && sees(player, vehicle, arg) && toggle(player, vehicle, arg));
         ProbeActions.registerEntity(BOARD, (player, entity, arg) -> entity instanceof AbstractVehicle vehicle
-                && !vehicle.uav && !vehicle.isDestroyed() && !player.isPassenger() && !player.isShiftKeyDown()
+                && !vehicle.isRemote() && !vehicle.isDestroyed() && !player.isPassenger() && !player.isShiftKeyDown()
                 && VehicleLock.check(vehicle, player) && vehicle.board(player, arg));
         ProbeActions.registerEntity(STORAGE, (player, entity, arg) -> {
             if (!(entity instanceof AbstractVehicle vehicle) || !vehicle.hasContainer() || player.isPassenger()) {

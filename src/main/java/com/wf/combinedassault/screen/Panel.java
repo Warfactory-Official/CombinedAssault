@@ -1,11 +1,7 @@
 package com.wf.combinedassault.screen;
 
 import com.wf.gemrender.ui.Canvas;
-import com.wf.wflib.ui.api.Binder;
-import com.wf.wflib.ui.api.NumProp;
-import com.wf.wflib.ui.api.UiEval;
-import com.wf.wflib.ui.api.Widget;
-import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.*;
 
 /**
  * Ore card: 3 edge (top = {@code accent}), 2 bevel, 51 header (display 13 px title, {@code badge} right) + 3 rule, body

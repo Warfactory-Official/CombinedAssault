@@ -6,7 +6,8 @@ import com.wf.combinedassault.dynamics.part.data.SuspensionUnitPojo;
 import com.wf.combinedassault.dynamics.part.data.TrackUnitPojo;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class DrivenWheelFlagsTest {
     private static final Gson GSON = new Gson();

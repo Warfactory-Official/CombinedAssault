@@ -66,7 +66,7 @@ public class BombRoundsGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 40)
     public static void aGbuGlidesAtItsAimPoint(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BaseVehicleData heli = CommonAssetsManager.vehicleDataManager()
+        BaseVehicleData<?> heli = CommonAssetsManager.vehicleDataManager()
                 .getVehicleData(CombinedAssault.modLocation("ah64d")).orElse(null);
         if (heli == null) {
             helper.fail("ah64d missing");
