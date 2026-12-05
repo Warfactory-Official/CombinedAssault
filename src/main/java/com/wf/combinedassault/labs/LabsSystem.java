@@ -71,7 +71,7 @@ public final class LabsSystem implements CombinedAssaultSystem {
 
         @Override
         public Set<String> configFiles() {
-            return Set.of("combinedassault-vehicle.toml", "combinedassault-vehicle-server.toml", "combinedassault-dynamics.toml");
+            return Set.of("combinedassault/vehicle.toml", "combinedassault/vehicle-server.toml", "combinedassault/dynamics.toml");
         }
 
         @Override

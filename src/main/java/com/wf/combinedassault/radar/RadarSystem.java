@@ -25,7 +25,7 @@ public final class RadarSystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         BuiltinPartUnits.add(RadarPartTypes.RADAR);
         RadarContent.ENTITIES.register(modBus);
-        container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "combinedassault-radar.toml");
+        container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "combinedassault/radar.toml");
         modBus.addListener(ModConfigEvent.Loading.class, RadarConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, RadarConfig::onLoad);
         RadarConfig.loadExternal();

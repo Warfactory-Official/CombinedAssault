@@ -31,6 +31,11 @@ public final class NavalSystem implements CombinedAssaultSystem {
     }
 
     @Override
+    public boolean mandatory() {
+        return true;
+    }
+
+    @Override
     public Set<String> requires() {
         return Set.of("wflib:physics");
     }

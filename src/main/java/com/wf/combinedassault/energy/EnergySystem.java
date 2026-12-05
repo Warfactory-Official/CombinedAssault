@@ -41,7 +41,7 @@ public final class EnergySystem implements CombinedAssaultSystem {
         SprayPayloads.register(EnergyFluids.FUEL_SOURCE.getId(),
                 SprayPayload.INERT);
         VehicleTabs.addMisc(EnergyContent.FUEL_TANK);
-        container.registerConfig(ModConfig.Type.COMMON, EnergyConfig.SPEC, "combinedassault-energy.toml");
+        container.registerConfig(ModConfig.Type.COMMON, EnergyConfig.SPEC, "combinedassault/energy.toml");
         modBus.addListener(ModConfigEvent.Loading.class, EnergyConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, EnergyConfig::onLoad);
         modBus.addListener(RegisterCapabilitiesEvent.class, EnergySystem::registerCapabilities);

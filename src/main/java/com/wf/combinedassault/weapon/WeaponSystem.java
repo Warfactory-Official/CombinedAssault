@@ -51,8 +51,8 @@ public final class WeaponSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.testsNeeding(modBus, Set.of("aircraft", "uav"), LoadoutGameTest.class, PylonGameTest.class, RadioGameTest.class, CountermeasureGameTest.class);
-        GameTestSetup.testsNeeding(modBus, Set.of("aircraft"), BombRoundsGameTest.class, MissileRoundsGameTest.class);
+        GameTestSetup.testsNeeding(modBus, Set.of("uav"), LoadoutGameTest.class, PylonGameTest.class, RadioGameTest.class, CountermeasureGameTest.class);
+        GameTestSetup.tests(modBus, BombRoundsGameTest.class, MissileRoundsGameTest.class);
         WeaponContent.ITEMS.register(modBus);
         WeaponContent.DATA_COMPONENTS.register(modBus);
         VehicleTabs.addMisc(WeaponContent.AMMO_CREATIVE);

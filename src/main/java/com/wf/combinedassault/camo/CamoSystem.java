@@ -30,7 +30,7 @@ public final class CamoSystem implements CombinedAssaultSystem {
         VehicleTabs.addMisc(CamoContent.CAMO_KIT);
         VehicleTabs.addMisc(CamoContent.SPRAY_CAN);
         SprayActions.register();
-        container.registerConfig(ModConfig.Type.COMMON, CamoConfig.SPEC, "combinedassault-camo.toml");
+        container.registerConfig(ModConfig.Type.COMMON, CamoConfig.SPEC, "combinedassault/camo.toml");
         modBus.addListener(ModConfigEvent.Loading.class, CamoConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, CamoConfig::onLoad);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {

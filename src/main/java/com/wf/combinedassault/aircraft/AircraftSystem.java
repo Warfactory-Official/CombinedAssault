@@ -31,6 +31,11 @@ public final class AircraftSystem implements CombinedAssaultSystem {
     }
 
     @Override
+    public boolean mandatory() {
+        return true;
+    }
+
+    @Override
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.testsNeeding(modBus, Set.of("uav"), FlapsGameTest.class, WingLossGameTest.class);
         GameTestSetup.tests(modBus, AircraftPartsGameTest.class, CrashGameTest.class, LevelTrimGameTest.class,
@@ -41,7 +46,7 @@ public final class AircraftSystem implements CombinedAssaultSystem {
         BuiltinPartUnits.add(AircraftPartTypes.CONTROL_SURFACE);
         BuiltinPartUnits.add(AircraftPartTypes.AIRBRAKE);
         AircraftContent.ENTITIES.register(modBus);
-        container.registerConfig(ModConfig.Type.COMMON, AircraftConfig.SPEC, "combinedassault-aircraft.toml");
+        container.registerConfig(ModConfig.Type.COMMON, AircraftConfig.SPEC, "combinedassault/aircraft.toml");
         modBus.addListener(ModConfigEvent.Loading.class, AircraftConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, AircraftConfig::onLoad);
         VehicleDataTypes.register("rotary_wing_vehicle", json -> {

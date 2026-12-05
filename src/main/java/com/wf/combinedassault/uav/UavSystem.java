@@ -36,7 +36,7 @@ public final class UavSystem implements CombinedAssaultSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("aircraft", "wflib:drone");
+        return Set.of("wflib:drone");
     }
 
     @Override
@@ -45,7 +45,7 @@ public final class UavSystem implements CombinedAssaultSystem {
         BuiltinPartUnits.add(PayloadUnitType.PAYLOAD);
         PayloadTypes.registerTypes();
         RemoteRoles.register(UavRole::new);
-        container.registerConfig(ModConfig.Type.COMMON, UavConfig.SPEC, "combinedassault-uav.toml");
+        container.registerConfig(ModConfig.Type.COMMON, UavConfig.SPEC, "combinedassault/uav.toml");
         modBus.addListener(ModConfigEvent.Loading.class, UavConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, UavConfig::onLoad);
         UavCamera.register();

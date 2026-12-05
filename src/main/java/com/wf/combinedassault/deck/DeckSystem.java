@@ -20,13 +20,18 @@ public final class DeckSystem implements CombinedAssaultSystem {
     }
 
     @Override
+    public boolean mandatory() {
+        return true;
+    }
+
+    @Override
     public Set<String> requires() {
         return Set.of("wflib:physics");
     }
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.testsNeeding(modBus, Set.of("naval"), DeckParentingGameTest.class);
+        GameTestSetup.tests(modBus, DeckParentingGameTest.class);
         GameTestSetup.tests(modBus, FlatcarCarryGameTest.class, NonVehicleCarrierGameTest.class);
         GameTestSetup.testsNeeding(modBus, Set.of("energy"), VehicleMountGameTest.class);
         RailCompat.init();

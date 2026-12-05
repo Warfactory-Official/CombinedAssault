@@ -33,7 +33,7 @@ public final class PropsSystem implements CombinedAssaultSystem {
         VehicleTabs.addMisc(PropsContent.FIGURE_BOX);
         VehicleTabs.addMisc(PropsContent.MACHINE_MAX_BLOCK_ITEM);
         VehicleTabs.addMisc(PropsContent.DECORATION_ITEM);
-        container.registerConfig(ModConfig.Type.COMMON, PropsConfig.SPEC, "combinedassault-props.toml");
+        container.registerConfig(ModConfig.Type.COMMON, PropsConfig.SPEC, "combinedassault/props.toml");
         modBus.addListener(ModConfigEvent.Loading.class, PropsConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, PropsConfig::onLoad);
         PropsConfig.loadBlacklist();

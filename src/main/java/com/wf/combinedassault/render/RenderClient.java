@@ -66,9 +66,7 @@ final class RenderClient {
         event.enqueueWork(GemRenderSetup::init);
         event.enqueueWork(() -> VehicleContent.vehicleTypes().forEach(type -> EntityRenderers.register(type, VehicleRender::new)));
         event.enqueueWork(() -> EntityRenderers.register(VehicleContent.VEHICLE_PART.get(), VehiclePartRender::new));
-        if (WFSystems.enabled(CombinedAssault.MOD_ID + ":aircraft")) {
-            event.enqueueWork(() -> EntityRenderers.register(AircraftContent.ROTOR_DEBRIS.get(), RotorDebrisRender::new));
-        }
+        event.enqueueWork(() -> EntityRenderers.register(AircraftContent.ROTOR_DEBRIS.get(), RotorDebrisRender::new));
         if (WFSystems.enabled(CombinedAssault.MOD_ID + ":radar")) {
             event.enqueueWork(() -> EntityRenderers.register(RadarContent.RADAR_MARKER.get(), RadarMarkerRenderer::new));
         }

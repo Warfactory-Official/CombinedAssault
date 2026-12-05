@@ -3,7 +3,7 @@
 NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib (all wflib access via `api`, `WflibApiBoundaryTest`), AHF, GemRender (client), Sable/Create/IR/GTCEu/UltimateWeight optional.
 
 ## Systems
-`combinedassault-systems.toml` (STARTUP); `ArchitectureDocTest` == `CombinedAssault.SYSTEMS`. Package root == system id (`mixin.<sys>` for mixins); `CombinedAssault` ctor = `SYSTEMS` + `packs()` host.
+`combinedassault/systems.toml` (STARTUP); `ArchitectureDocTest` == `CombinedAssault.SYSTEMS`. Package root == system id (`mixin.<sys>` for mixins); `CombinedAssault` ctor = `SYSTEMS` + `packs()` host.
 <!-- systems:begin -->
 | system | kind | requires |
 |---|---|---|
@@ -14,15 +14,15 @@ NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib (all wflib access via `api`,
 | render | mandatory | wflib:armor, wflib:physics |
 | hud | mandatory | wflib:armor, wflib:magazine |
 | indirect | switchable | - |
-| uav | switchable | aircraft, wflib:drone |
+| uav | switchable | wflib:drone |
 | weapon | mandatory | wflib:barrel, wflib:countermeasure, wflib:drone, wflib:laser, wflib:magazine, wflib:packs, wflib:probe, wflib:sight |
 | ballistics | mandatory | wflib:armor, wflib:physics, wflib:probe |
 | radar | switchable | - |
 | airdefense | switchable | radar, wflib:probe |
-| tow | switchable | wflib:physics |
-| naval | switchable | wflib:physics |
-| aircraft | switchable | - |
-| deck | switchable | wflib:physics |
+| tow | mandatory | wflib:physics |
+| naval | mandatory | wflib:physics |
+| aircraft | mandatory | - |
+| deck | mandatory | wflib:physics |
 | dynamics | mandatory | wflib:physics |
 | vehicle | mandatory | wflib:armor, wflib:drone, wflib:laser, wflib:nvg, wflib:physics, wflib:probe |
 | pack | mandatory | wflib:barrel, wflib:magazine, wflib:packs |
@@ -44,12 +44,12 @@ Core/leaf references onto a switchable system it does not require; inert while t
 ## Config
 | file | owner | type |
 |---|---|---|
-| `combinedassault-vehicle.toml` | vehicle | COMMON |
-| `combinedassault-vehicle-server.toml` | vehicle | SERVER |
-| `combinedassault-dynamics.toml` | dynamics | COMMON |
-| `combinedassault-aircraft.toml` | aircraft | COMMON |
-| `combinedassault-uav.toml` | uav | COMMON |
-| `combinedassault-radar.toml` | radar | COMMON |
+| `combinedassault/vehicle.toml` | vehicle | COMMON |
+| `combinedassault/vehicle-server.toml` | vehicle | SERVER |
+| `combinedassault/dynamics.toml` | dynamics | COMMON |
+| `combinedassault/aircraft.toml` | aircraft | COMMON |
+| `combinedassault/uav.toml` | uav | COMMON |
+| `combinedassault/radar.toml` | radar | COMMON |
 | `combinedassault-{camo,energy,props}.toml` | own | COMMON |
 - Immutable snapshot rebuilt on load. Exceptions (live values): `VehicleConfig.crewRequired()` (gametests set it), `AircraftConfig.smokeR/G/B` (modding tool screen writes them).
 
@@ -62,6 +62,6 @@ Core/leaf references onto a switchable system it does not require; inert while t
 `vehicle.api.VehicleCatalogue` {`ids`, `isKnown`, `name`, `footprint`, `summon`, `DEF_PATCHES`}; `vehicle.api.client.VehicleSlots` {`texture`, `renderQuad`}. Everything else internal.
 
 ## Testing
-- Gametests: `./gradlew runGameTestServer` (`-PwithRail` + IR for flatcar); leaf off => set `<sys> = false` in `run/gametest/config/combinedassault-systems.toml`.
+- Gametests: `./gradlew runGameTestServer` (`-PwithRail` + IR for flatcar); leaf off => set `<sys> = false` in `run/gametest/config/combinedassault/systems.toml`.
 - Headless client: mc-harness `scenarios/ca_systems_off.mjs <repo> <sys,sys|all|none>`.
 - `/combinedassault naval spawn <id> <pos>` spawns any vehicle (path shared with `naval`; harness scripts use it).

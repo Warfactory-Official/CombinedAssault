@@ -51,16 +51,16 @@ public final class VehicleSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.testsNeeding(modBus, Set.of("naval"), SeatPoseGameTest.class);
-        GameTestSetup.testsNeeding(modBus, Set.of("aircraft", "uav"), PickupGameTest.class);
-        GameTestSetup.testsNeeding(modBus, Set.of("aircraft"), WreckGameTest.class);
-        GameTestSetup.testsNeeding(modBus, Set.of("aircraft", "cargo"), AccessGameTest.class);
+        GameTestSetup.tests(modBus, SeatPoseGameTest.class);
+        GameTestSetup.testsNeeding(modBus, Set.of("uav"), PickupGameTest.class);
+        GameTestSetup.tests(modBus, WreckGameTest.class);
+        GameTestSetup.testsNeeding(modBus, Set.of("cargo"), AccessGameTest.class);
         VehicleContent.ITEMS.register(modBus);
         VehicleContent.ENTITIES.register(modBus);
         VehicleContent.RECIPE_SERIALIZERS.register(modBus);
         VehicleSoundEvents.register(modBus);
-        container.registerConfig(ModConfig.Type.COMMON, VehicleConfig.COMMON_SPEC, "combinedassault-vehicle.toml");
-        container.registerConfig(ModConfig.Type.SERVER, VehicleConfig.SERVER_SPEC, "combinedassault-vehicle-server.toml");
+        container.registerConfig(ModConfig.Type.COMMON, VehicleConfig.COMMON_SPEC, "combinedassault/vehicle.toml");
+        container.registerConfig(ModConfig.Type.SERVER, VehicleConfig.SERVER_SPEC, "combinedassault/vehicle-server.toml");
         modBus.addListener(ModConfigEvent.Loading.class, VehicleConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, VehicleConfig::onLoad);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {

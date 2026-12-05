@@ -36,17 +36,15 @@ class SystemBoundaryTest {
     private static final Map<String, Set<String>> GUARDED = Map.ofEntries(
             Map.entry("aircraft", Set.of("energy", "uav")),
             Map.entry("ballistics", Set.of("camo", "radar")),
-            Map.entry("cargo", Set.of("aircraft", "deck", "tow")),
-            Map.entry("dynamics", Set.of("aircraft", "tow")),
-            Map.entry("hud", Set.of("aircraft", "cargo", "energy", "indirect", "naval", "radar", "tow", "uav")),
+            Map.entry("hud", Set.of("cargo", "energy", "indirect", "radar", "uav")),
             Map.entry("naval", Set.of("energy")),
-            Map.entry("pack", Set.of("aircraft", "radar")),
-            Map.entry("radar", Set.of("camo", "naval")),
-            Map.entry("render", Set.of("aircraft", "camo", "cargo", "indirect", "naval", "props", "radar", "tow")),
+            Map.entry("pack", Set.of("radar")),
+            Map.entry("radar", Set.of("camo")),
+            Map.entry("render", Set.of("camo", "cargo", "indirect", "props", "radar")),
             Map.entry("tow", Set.of("cargo", "energy")),
             Map.entry("uav", Set.of("energy")),
-            Map.entry("vehicle", Set.of("aircraft", "airdefense", "camo", "cargo", "deck", "energy", "indirect", "naval", "props", "radar", "tow")),
-            Map.entry("weapon", Set.of("aircraft", "airdefense", "energy", "indirect", "radar", "uav"))
+            Map.entry("vehicle", Set.of("airdefense", "camo", "cargo", "energy", "indirect", "props", "radar")),
+            Map.entry("weapon", Set.of("airdefense", "energy", "indirect", "radar", "uav"))
     );
 
     static {
