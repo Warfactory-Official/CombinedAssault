@@ -34,6 +34,8 @@ public final class VehicleFrame {
 
     /**
      * Once per (tick, partialTick, view): a second call in the same frame must not advance the animation again.
+     * Callers: render thread ({@link VehicleRender}) + Flywheel frame workers ({@code VehicleGemVisual}), concurrent
+     * => locked per vehicle; unlocked => both compose, one swaps in the other's empty work array (GemRender AIOOBE).
      * @return the model instance drawn this frame, null without a display or model
      */
     @Nullable
@@ -44,18 +46,20 @@ public final class VehicleFrame {
         }
         boolean cabinView = VehicleRender.isCabinView(vehicle, display);
         VehicleRenderState state = VehicleRenderState.of(vehicle);
-        VehicleModelInstance modelInstance = cabinView ? state.cabin : state.hull;
-        if (modelInstance == null || state.prepared(vehicle.tickCount, partialTick, cabinView)) {
+        synchronized (state) {
+            VehicleModelInstance modelInstance = cabinView ? state.cabin : state.hull;
+            if (modelInstance == null || state.prepared(vehicle.tickCount, partialTick, cabinView)) {
+                return modelInstance;
+            }
+            modelInstance.driveParts(vehicle, partialTick);
+            applyDetachedPart(vehicle, modelInstance);
+            applyViewHide(vehicle, modelInstance);
+            applyAnimationPose(vehicle, partialTick, modelInstance, cabinView);
+            RoundStations.apply(vehicle, modelInstance);
+            modelInstance.publish();
+            state.lastRenderTime = System.currentTimeMillis();
             return modelInstance;
         }
-        modelInstance.driveParts(vehicle, partialTick);
-        applyDetachedPart(vehicle, modelInstance);
-        applyViewHide(vehicle, modelInstance);
-        applyAnimationPose(vehicle, partialTick, modelInstance, cabinView);
-        RoundStations.apply(vehicle, modelInstance);
-        modelInstance.publish();
-        state.lastRenderTime = System.currentTimeMillis();
-        return modelInstance;
     }
 
     /** Hides the bones of parts that have fallen off, and of rotors and wings whose pool is spent ({@link RotorStrike}, {@link WingLoss}). */

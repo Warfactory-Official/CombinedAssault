@@ -4,7 +4,7 @@
     "shoot_interval": 75,
     "max_capacity": 200,
     "reload": {"time": 168, "ammo": "wflib:cartridge_5_56x45"},
-    "barrel": {"perShot": 1.26, "tau": 163, "type": "ma_lmgs:m249", "spareKg": 1.5, "swap": {"self": 5.2, "coop": 2.1}},
+    "barrel": {"perShot": 0.96, "tau": 157, "type": "ma_lmgs:m249", "swap": {"self": 5.2, "coop": 2.1}, "spareKg": 1.5, "spread": {"from": 150, "to": 600, "value": 0.352}, "wear": {"spread": 0.302}},
     "sounds": {
         "fire": {"event": "ma_stalker:fire/m249", "range": 96},
         "reload": {"event": "combinedassault:gun_reload", "range": 24}
