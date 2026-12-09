@@ -7,6 +7,9 @@ import com.wf.combinedassault.vehicle.screen.SightScreens;
 import com.wf.combinedassault.vehicle.screen.VehicleScreens;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.texture.Paint;
+import com.wf.gemrender.texture.VariantUv;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.wflib.ui.api.UiLayouts;
 import com.wf.wflib.ui.api.WorldScreens;
@@ -67,8 +70,9 @@ public final class GemScreens {
             }
         }
         if (any) {
-            DirectRenderer.submitSlots(gltf, snapshot.palette(), snapshot.morphBlock(), POSE, light,
-                    OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, state);
+            DirectRenderer.submitPalette(gltf, snapshot.palette(), snapshot.morphBlock(), POSE, light,
+                    OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, state, DrawLook.SLOTS_ONLY,
+                    Paint.NONE, 0, null);
         }
     }
 }

@@ -4,9 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.render.particle.BulletHoleOption;
-import com.wf.combinedassault.render.particle.DustSmokeOption;
 import com.wf.combinedassault.render.particle.SmokeCloudOption;
-import com.wf.combinedassault.render.particle.TrackDustOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -22,20 +20,8 @@ public class RenderParticles {
 
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES = DeferredRegister.create(Registries.PARTICLE_TYPE, CombinedAssault.MOD_ID);
 
-    public static final DeferredHolder<ParticleType<?>, ParticleType<DustSmokeOption>> DUST_SMOKE = PARTICLE_TYPES.register("dust_smoke",
-            () -> createOptions(DustSmokeOption.CODEC, DustSmokeOption.STREAM_CODEC)
-    );
-
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DUST_STONE = PARTICLE_TYPES.register("dust_stone",
-            () -> new SimpleParticleType(false)
-    );
-
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRACK = PARTICLE_TYPES.register("track",
             () -> new SimpleParticleType(false)
-    );
-
-    public static final DeferredHolder<ParticleType<?>, ParticleType<TrackDustOption>> TRACK_DUST = PARTICLE_TYPES.register("track_dust",
-            () -> createOptions(TrackDustOption.CODEC, TrackDustOption.STREAM_CODEC)
     );
 
     public static final DeferredHolder<ParticleType<?>, ParticleType<BulletHoleOption>> BULLET_HOLE = PARTICLE_TYPES.register("bullet_hole",

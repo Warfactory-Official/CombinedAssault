@@ -7,15 +7,15 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
-import it.unimi.dsi.fastutil.floats.FloatArrayList;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
+import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.StaticMesh;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.gltf.GemRenderGltfModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
@@ -34,7 +34,7 @@ import org.joml.Vector3f;
 import java.util.*;
 
 /**
- * Layer flattened to vertex arrays, batched by (bone, sheet) pair; same bone+sheet merges into one array.
+ * Layer baked to one {@link StaticMesh} per (bone, sheet) pair; resident on the GPU until {@link #release}.
  * Rebuilt only on paint, not per frame.
  * Baked in bone-local space: bone's global transform applied at draw time, so a rotating turret invalidates nothing.
  * Bone = structure group, not display group. Collision skeleton (server-posed) and display skeleton
@@ -52,42 +52,39 @@ public final class CamoMesh {
     /** Block models are baked with a fixed seed: camo must not shimmer between rebuilds. */
     private static final long MODEL_SEED = 42L;
 
-    static final RenderType CUTOUT_SHEET = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
-    static final RenderType TRANSLUCENT_SHEET = RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
+    /** Block atlas sheet. */
+    static final TextureSlots SLOTS = TextureSlots.all(TextureAtlas.LOCATION_BLOCKS);
+    private static final String SLOT = "blocks";
 
     private static final Direction[] FACES_AND_GENERAL = new Direction[]{
             Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null
     };
 
     /**
-     * One draw: everything on {@code attachment} that renders with {@code renderType}.
+     * One draw: everything on {@code attachment} on one sheet.
      *
      * @param attachment index into the mesh's own attachment list, or -1 for the vehicle's root frame
      */
-    public record Group(int attachment, RenderType renderType,
-                        float[] pos, float[] uv, float[] normal, int[] color) {
-
-        public int vertexCount() {
-            return color.length;
-        }
+    public record Group(int attachment, GemRenderGltfModel model) {
     }
 
     private final List<Group> groups;
     private final List<VehicleCubeGroup> attachments;
-    private final int vertexCount;
 
     private CamoMesh(List<Group> groups, List<VehicleCubeGroup> attachments) {
         this.groups = groups;
         this.attachments = attachments;
-        int total = 0;
-        for (Group group : groups) {
-            total += group.vertexCount();
-        }
-        this.vertexCount = total;
     }
 
     public List<Group> groups() {
         return groups;
+    }
+
+    /** Frees the GPU meshes. Render thread. */
+    public void release() {
+        for (Group group : groups) {
+            DirectRenderer.release(group.model());
+        }
     }
 
     /** The structure group a draw group hangs off, or null for the vehicle's own frame. */
@@ -97,10 +94,6 @@ public final class CamoMesh {
 
     public boolean isEmpty() {
         return groups.isEmpty();
-    }
-
-    public int vertexCount() {
-        return vertexCount;
     }
 
     /** Resolve a layer into draw groups. Render thread only; it reads the block model bakery. */
@@ -219,7 +212,7 @@ public final class CamoMesh {
         random.setSeed(MODEL_SEED);
         TextureAtlasSprite sprite = model.getParticleIcon(ModelData.EMPTY);
         // Plate = one square of the block's texture; belongs on the block's own sheet.
-        RenderType sheet = CUTOUT_SHEET;
+        StaticMesh.Alpha sheet = StaticMesh.Alpha.CUTOUT;
         for (RenderType chunkType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
             sheet = sheetFor(chunkType);
             break;
@@ -230,94 +223,30 @@ public final class CamoMesh {
     }
 
     /**
-     * Chunk format has no overlay element; route to entity sheets (one format, one atlas).
      * No-cull deliberately: a rotated block scrap's winding-based "rear face" isn't the camera-facing one.
      * Solid and cutout share one sheet; alpha-testing opaque costs nothing here.
      */
-    private static RenderType sheetFor(RenderType chunkType) {
+    private static StaticMesh.Alpha sheetFor(RenderType chunkType) {
         if (chunkType == RenderType.translucent() || chunkType == RenderType.tripwire()) {
-            return TRANSLUCENT_SHEET;
+            return StaticMesh.Alpha.BLENDED;
         }
-        return CUTOUT_SHEET;
+        return StaticMesh.Alpha.CUTOUT;
     }
 
-    private static Builder builderFor(Map<Long, Builder> builders, int attachment, RenderType renderType) {
-        long key = ((long) (attachment + 1) << 32) | sheetKey(renderType);
-        return builders.computeIfAbsent(key, ignored -> new Builder(attachment, renderType));
-    }
-
-    private static int sheetKey(RenderType renderType) {
-        return renderType == TRANSLUCENT_SHEET ? 1 : 0;
-    }
-
-    /** Slower than the buffered path; kept for Iris's shadow pass, where a raw buffer draw would use the wrong shader. */
-    public void emit(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, float partialTick) {
-        for (Group group : groups) {
-            VertexConsumer consumer = bufferSource.getBuffer(group.renderType());
-            poseStack.pushPose();
-            try {
-                VehicleCubeGroup attachment = attachment(group.attachment());
-                if (attachment != null) {
-                    applyAttachment(poseStack, attachment, partialTick);
-                }
-                PoseStack.Pose pose = poseStack.last();
-                float[] positions = group.pos();
-                float[] uvs = group.uv();
-                float[] normals = group.normal();
-                int[] colors = group.color();
-                for (int v = 0, p = 0, t = 0; v < colors.length; v++, p += 3, t += 2) {
-                    consumer.addVertex(pose, positions[p], positions[p + 1], positions[p + 2])
-                            .setColor(colors[v])
-                            .setUv(uvs[t], uvs[t + 1])
-                            .setOverlay(OverlayTexture.NO_OVERLAY)
-                            .setLight(packedLight)
-                            .setNormal(pose, normals[p], normals[p + 1], normals[p + 2]);
-                }
-            } finally {
-                poseStack.popPose();
-            }
-        }
-    }
-
-    /**
-     * Light written here, not held in the group: it's the vehicle's attribute, not the camo's.
-     * Light change re-uploads; doesn't rebake.
-     *
-     * @return null if the group has no vertices; the caller owns the result
-     */
-    public static MeshData buildMesh(Group group, ByteBufferBuilder scratch, int packedLight) {
-        int count = group.vertexCount();
-        if (count == 0) {
-            return null;
-        }
-        BufferBuilder builder = new BufferBuilder(scratch, group.renderType().mode(), group.renderType().format());
-        float[] positions = group.pos();
-        float[] uvs = group.uv();
-        float[] normals = group.normal();
-        int[] colors = group.color();
-        for (int v = 0, p = 0, t = 0; v < count; v++, p += 3, t += 2) {
-            builder.addVertex(positions[p], positions[p + 1], positions[p + 2])
-                    .setColor(colors[v])
-                    .setUv(uvs[t], uvs[t + 1])
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(normals[p], normals[p + 1], normals[p + 2]);
-        }
-        return builder.build();
+    private static Builder builderFor(Map<Long, Builder> builders, int attachment, StaticMesh.Alpha sheet) {
+        long key = ((long) (attachment + 1) << 32) | sheet.ordinal();
+        return builders.computeIfAbsent(key, ignored -> new Builder(attachment, sheet));
     }
 
     private static final class Builder {
 
         private final int attachment;
-        private final RenderType renderType;
-        private final FloatArrayList pos = new FloatArrayList();
-        private final FloatArrayList uv = new FloatArrayList();
-        private final FloatArrayList normal = new FloatArrayList();
-        private final IntArrayList color = new IntArrayList();
+        private final StaticMesh.Builder mesh = StaticMesh.builder("camo");
+        private boolean empty = true;
 
-        private Builder(int attachment, RenderType renderType) {
+        private Builder(int attachment, StaticMesh.Alpha sheet) {
             this.attachment = attachment;
-            this.renderType = renderType;
+            mesh.section(SLOT, sheet, true);
         }
 
         void quad(BakedQuad quad, Matrix4f transform, Matrix3f normalMatrix, int tint) {
@@ -327,15 +256,18 @@ public final class CamoMesh {
                     quad.getDirection().getStepY(), quad.getDirection().getStepZ());
             normalMatrix.transform(faceNormal).normalize();
             Vector3f scratch = new Vector3f();
+            int first = -1;
             for (int v = 0; v < 4; v++) {
                 int base = v * stride;
                 scratch.set(Float.intBitsToFloat(data[base]),
                         Float.intBitsToFloat(data[base + 1]),
                         Float.intBitsToFloat(data[base + 2]));
                 transform.transformPosition(scratch);
-                vertex(scratch, Float.intBitsToFloat(data[base + 4]), Float.intBitsToFloat(data[base + 5]),
-                        faceNormal, modulate(data[base + 3], tint));
+                int index = vertex(scratch, Float.intBitsToFloat(data[base + 4]),
+                        Float.intBitsToFloat(data[base + 5]), faceNormal, modulate(data[base + 3], tint));
+                first = v == 0 ? index : first;
             }
+            mesh.quad(first, first + 1, first + 2, first + 3);
         }
 
         void plate(TextureAtlasSprite sprite, Matrix4f transform, Matrix3f normalMatrix, int tint) {
@@ -358,23 +290,20 @@ public final class CamoMesh {
             float[] us = flip ? new float[]{u1, u1, u0, u0} : new float[]{u0, u0, u1, u1};
             float[] vs = {v1, v0, v0, v1};
             Vector3f scratch = new Vector3f();
+            int first = -1;
             for (int i = 0; i < 4; i++) {
                 scratch.set(xs[i], ys[i], 0);
                 transform.transformPosition(scratch);
-                vertex(scratch, us[i], vs[i], normal, argb);
+                int index = vertex(scratch, us[i], vs[i], normal, argb);
+                first = i == 0 ? index : first;
             }
+            mesh.quad(first, first + 1, first + 2, first + 3);
         }
 
-        private void vertex(Vector3f position, float u, float v, Vector3f normalVector, int argb) {
-            pos.add(position.x);
-            pos.add(position.y);
-            pos.add(position.z);
-            uv.add(u);
-            uv.add(v);
-            normal.add(normalVector.x);
-            normal.add(normalVector.y);
-            normal.add(normalVector.z);
-            color.add(argb);
+        private int vertex(Vector3f position, float u, float v, Vector3f normalVector, int argb) {
+            empty = false;
+            return mesh.vertex(position.x, position.y, position.z, u, v, normalVector.x, normalVector.y,
+                    normalVector.z, argb);
         }
 
         /** The BLOCK format stores colour as four little-endian bytes, so the low byte is red. */
@@ -392,11 +321,7 @@ public final class CamoMesh {
         }
 
         Group build() {
-            if (color.isEmpty()) {
-                return null;
-            }
-            return new Group(attachment, renderType,
-                    pos.toFloatArray(), uv.toFloatArray(), normal.toFloatArray(), color.toIntArray());
+            return empty ? null : new Group(attachment, mesh.build());
         }
     }
 }

@@ -115,12 +115,43 @@ enum HitFxKind {
             .fadeIn(0.08F)
             .spin(0.4F)
             .build(), "smoke", false),
+    /** Sand / snow kicked up by tracks; gravity bucket per kind (style is per kind, not per particle). */
+    SAND_0(2048, GemRenderParticleTypes.BILLBOARD, () -> sand(0), HitFxKind.DUST_TEXTURE, false),
+    SAND_1(2048, GemRenderParticleTypes.BILLBOARD, () -> sand(1), HitFxKind.DUST_TEXTURE, false),
+    SAND_2(2048, GemRenderParticleTypes.BILLBOARD, () -> sand(2), HitFxKind.DUST_TEXTURE, false),
+    /** Ground crumbs under wheels: block-coloured, no fade. */
+    GROUND_CHIP(1024, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
+            .drag(ParticleStyle.dragFromPerTickFactor(0.98F))
+            .gravity(16)
+            .size(0.1F, 0)
+            .bouncesOnContact(0.25F, 0.4F)
+            .alpha(1, 0)
+            .build(), "chip", false),
+    /** Vanilla flame sprite: friction 0.96 per tick, no gravity, shrinks. */
+    FLAME(512, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
+            .drag(ParticleStyle.dragFromPerTickFactor(0.96F))
+            .size(1, -0.5F)
+            .alpha(1, 0)
+            .glow(1)
+            .build(), "minecraft:textures/particle/flame.png", true),
+    /** Vanilla lava sprite: gravity 0.75 (0.04 blocks/tick^2 each), shrinks. */
+    LAVA(512, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
+            .gravity(12)
+            .size(1, -0.7F)
+            .alpha(1, 0)
+            .glow(1)
+            .build(), "minecraft:textures/particle/lava.png", true),
     CASING_PISTOL(64, Casing.PISTOL, 0.00495F),
     CASING_RIFLE(256, Casing.RIFLE, 0.00478F),
     CASING_LARGE(256, Casing.LARGE, 0.0102F),
     CASING_SHOTSHELL(32, Casing.SHOTSHELL, 0.0111F),
     CASING_CANNON(64, Casing.CANNON, 0.056F);
 
+    /** Vanilla gravity of a track dust particle: uniform in [-0.12, 0]; bucket centres. */
+    static final float[] DUST_GRAVITY = {-0.02F, -0.06F, -0.10F};
+    static final String DUST_TEXTURE = "minecraft:textures/particle/generic_7.png";
+    /** Vanilla per-tick drag of a track dust particle. */
+    static final float DUST_DRAG = 0.85F;
     /** Case tumble rad/s; life s. */
     static final float CASING_SPIN = 30;
     static final float CASING_LIFE = 8;
@@ -158,6 +189,14 @@ enum HitFxKind {
         this.radius = radius;
     }
 
+    private static ParticleStyle sand(int bucket) {
+        return ParticleStyle.builder()
+                .drag(ParticleStyle.dragFromPerTickFactor(DUST_DRAG))
+                .gravity(16 * DUST_GRAVITY[bucket])
+                .size(1, -0.75F)
+                .build();
+    }
+
     boolean rigid() {
         return radius > 0;
     }
@@ -190,6 +229,8 @@ enum HitFxKind {
             return m == null ? null : ParticleModels.rigid(m);
         }
         return glow ? ParticleModels.glowing(texture) : this == FOAM ? ParticleModels.decal(texture)
-                : this == CHIP || this == BUBBLE ? ParticleModels.cutout(texture) : ParticleModels.absorbance(texture);
+                : this == CHIP || this == BUBBLE || this == GROUND_CHIP ? ParticleModels.cutout(texture)
+                : this == SAND_0 || this == SAND_1 || this == SAND_2 ? ParticleModels.translucent(texture)
+                : ParticleModels.absorbance(texture);
     }
 }

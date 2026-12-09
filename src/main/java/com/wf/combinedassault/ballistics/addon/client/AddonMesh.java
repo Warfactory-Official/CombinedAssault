@@ -1,25 +1,24 @@
 package com.wf.combinedassault.ballistics.addon.client;
 
-import com.mojang.blaze3d.vertex.*;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.addon.AddonFit;
 import com.wf.combinedassault.ballistics.addon.AddonKind;
 import com.wf.combinedassault.ballistics.addon.AddonMount;
 import com.wf.combinedassault.ballistics.addon.AddonMountState;
-import it.unimi.dsi.fastutil.floats.FloatArrayList;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import com.wf.gemrender.direct.StaticMesh;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.gltf.GemRenderGltfModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
-/** One installed panel's geometry, panel frame, built from its state. CPU copy kept for the Iris replay. */
+/** One installed panel's geometry, panel frame, built from its state as a {@link StaticMesh}. */
 public final class AddonMesh {
 
     public static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "textures/entity/addon_armor.png");
-    public static final RenderType RENDER_TYPE = RenderType.entitySolid(TEXTURE);
+    static final TextureSlots SLOTS = TextureSlots.all(TEXTURE);
+    private static final String SLOT = "addon";
 
     private static final int TRAY = 0xFF3B3F2C;
     private static final int LIGHT_BRICK = 0xFF7F7F55;
@@ -38,26 +37,23 @@ public final class AddonMesh {
     private static final float STUB = 0.18f;
     private static final float UV_PER_BLOCK = 2.0f;
 
-    private final FloatArrayList pos = new FloatArrayList();
-    private final FloatArrayList uv = new FloatArrayList();
-    private final FloatArrayList normal = new FloatArrayList();
-    private final IntArrayList color = new IntArrayList();
+    private final StaticMesh.Builder mesh = StaticMesh.builder("addon_armor");
+    private boolean empty = true;
 
     private AddonMesh() {
+        mesh.section(SLOT, StaticMesh.Alpha.OPAQUE, false);
     }
 
-    public int vertexCount() {
-        return color.size();
-    }
-
-    public static AddonMesh bake(AddonMount mount, AddonMountState state) {
-        AddonMesh mesh = new AddonMesh();
+    /** Null => nothing to draw. */
+    @Nullable
+    public static GemRenderGltfModel bake(AddonMount mount, AddonMountState state) {
+        AddonMesh baked = new AddonMesh();
         if (state.fit.kind == AddonKind.ERA) {
-            mesh.era(mount, state);
+            baked.era(mount, state);
         } else if (state.fit.kind == AddonKind.SLAT) {
-            mesh.slat(mount, state);
+            baked.slat(mount, state);
         }
-        return mesh;
+        return baked.empty ? null : baked.mesh.build();
     }
 
     private void era(AddonMount mount, AddonMountState state) {
@@ -152,52 +148,14 @@ public final class AddonMesh {
 
     /** Counter-clockwise seen from outside. Texture repeats (no clamp mcmeta). */
     private void quad(int argb, float nx, float ny, float nz, float... v) {
+        int first = -1;
         for (int i = 0; i < 12; i += 3) {
-            pos.add(v[i]);
-            pos.add(v[i + 1]);
-            pos.add(v[i + 2]);
             float a = nx != 0 ? v[i + 2] : v[i];
             float b = ny != 0 ? v[i + 2] : v[i + 1];
-            uv.add(a * UV_PER_BLOCK);
-            uv.add(b * UV_PER_BLOCK);
-            normal.add(nx);
-            normal.add(ny);
-            normal.add(nz);
-            color.add(argb);
+            int index = mesh.vertex(v[i], v[i + 1], v[i + 2], a * UV_PER_BLOCK, b * UV_PER_BLOCK, nx, ny, nz, argb);
+            first = i == 0 ? index : first;
         }
-    }
-
-    @Nullable
-    public MeshData build(ByteBufferBuilder scratch, int packedLight) {
-        if (vertexCount() == 0) {
-            return null;
-        }
-        BufferBuilder builder = new BufferBuilder(scratch, RENDER_TYPE.mode(), RENDER_TYPE.format());
-        emitInto(builder, null, packedLight);
-        return builder.build();
-    }
-
-    /** Replay path: into a buffer source through {@code pose}. */
-    public void emit(PoseStack.Pose pose, VertexConsumer consumer, int packedLight) {
-        emitInto(consumer, pose, packedLight);
-    }
-
-    private void emitInto(VertexConsumer consumer, @Nullable PoseStack.Pose pose, int packedLight) {
-        for (int v = 0, p = 0, t = 0; v < color.size(); v++, p += 3, t += 2) {
-            if (pose == null) {
-                consumer.addVertex(pos.getFloat(p), pos.getFloat(p + 1), pos.getFloat(p + 2));
-            } else {
-                consumer.addVertex(pose, pos.getFloat(p), pos.getFloat(p + 1), pos.getFloat(p + 2));
-            }
-            consumer.setColor(color.getInt(v))
-                    .setUv(uv.getFloat(t), uv.getFloat(t + 1))
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight);
-            if (pose == null) {
-                consumer.setNormal(normal.getFloat(p), normal.getFloat(p + 1), normal.getFloat(p + 2));
-            } else {
-                consumer.setNormal(pose, normal.getFloat(p), normal.getFloat(p + 1), normal.getFloat(p + 2));
-            }
-        }
+        mesh.quad(first, first + 1, first + 2, first + 3);
+        empty = false;
     }
 }
