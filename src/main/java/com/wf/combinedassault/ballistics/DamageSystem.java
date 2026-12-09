@@ -170,7 +170,8 @@ public class DamageSystem {
             if (ballistic != null && !ballistic.walk().glassHits().isEmpty()) {
                 chipGlass(vehicle, ballistic.walk(), incoming);
             } else {
-                wearArmor(vehicle, hitPos, ballistic == null ? null : ballistic.faceNormal().toVector3f(), incoming, kind);
+                wearArmor(vehicle, hitPos, ballistic == null ? null : ballistic.faceNormal().toVector3f(),
+                        ballistic == null ? incoming : incoming * wearShare(ballistic), kind);
             }
         }
         // Core-line falloff applies to hull only; struck system takes the hit whole.
@@ -283,6 +284,12 @@ public class DamageSystem {
         for (WalkResult.GlassHit hit : walk.glassHits()) {
             vehicle.plateWear().hit(hit.plate(), hit.node(), hit.rest(), damage, hit.nominal());
         }
+    }
+
+    /** {@code min(1, pen / effective)^2}: crater grows faster than depth. 5.56 vs 80 mm ~25000 rounds to the floor, was ~100. */
+    static float wearShare(HullResult r) {
+        float k = Math.min(1.0f, r.ratio());
+        return k * k;
     }
 
     /** Wears the armour region at {@code at}; no profile / unarmoured face => nothing. */

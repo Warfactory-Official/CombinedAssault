@@ -250,6 +250,25 @@ public class SmallArmsArmorGameTest {
                 .thenIdle(6).thenExecute(() -> expect(helper, v.get(), "overmatch", "penetration")));
     }
 
+    /** 20 x 5.56 into M1A2 `hull_side` 60 mm: wear x (pen / effective)^2 => worst cell < 1% (unscaled: ~26%). */
+    @GameTest(template = TEMPLATE, batch = PLATE_BATCH, timeoutTicks = 300)
+    public static void rifleFireBarelyWearsTankSide(GameTestHelper helper) {
+        onLane(helper, 12, M1A2, (seq, v) -> {
+            seq.thenExecute(() -> fresh(v.get()));
+            for (int i = 0; i < 20; i++) {
+                seq.thenExecute(() -> firePlate(helper, v.get(), R556, "hull_side")).thenIdle(2);
+            }
+            return seq.thenExecute(() -> {
+                expect(helper, v.get(), "absorbed");
+                float worst = 0;
+                for (HullWear.Face f : HullWear.Face.VALUES) {
+                    worst = Math.max(worst, 1 - v.get().hullWear().integrity(f));
+                }
+                helper.assertTrue(worst > 0 && worst < 0.01f, "5.56 x 20 wore the M1A2 side " + worst);
+            });
+        });
+    }
+
     record Shot(long key, Vec3 point, Vec3 normal, String desc) {
     }
 

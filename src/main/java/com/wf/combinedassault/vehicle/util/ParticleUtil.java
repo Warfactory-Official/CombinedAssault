@@ -5,12 +5,12 @@ import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.render.RenderParticles;
 import com.wf.combinedassault.render.particle.SmokeCloudOption;
-import com.wf.combinedassault.render.particle.TrackDustOption;
+import com.wf.combinedassault.render.fx.DustFx;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.geom.api.OBB;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.BlockTags;
@@ -150,6 +150,7 @@ public final class ParticleUtil {
             float randomX = 2 * (random.nextFloat() - 0.5f);
             float randomY = 2 * (random.nextFloat() - 0.5f);
             float randomZ = 2 * (random.nextFloat() - 0.5f);
+            ClientLevel client = (ClientLevel) level;
             if (state.is(BlockTags.SAND) || state.is(BlockTags.SNOW)) {
                 var sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper()
                         .getBlockModel(state).getParticleIcon();
@@ -159,15 +160,13 @@ public final class ParticleUtil {
                 int color = (pixel & 255) << 16 | (pixel & 0xFF00) | (pixel >> 16 & 255);
                 float scale = 1 + 7 * speed + random.nextFloat() * 2;
                 float gravity = random.nextFloat() * -0.12f;
-                level.addAlwaysVisibleParticle(new TrackDustOption(color, scale, gravity), true,
-                        position.x - movement.x * 1.5 + speed * randomX,
+                DustFx.sand(client, position.x - movement.x * 1.5 + speed * randomX,
                         position.y + 0.2 - movement.y * 1.5 + speed * randomY,
                         position.z - movement.z * 1.5 + speed * randomZ,
-                        movement.x, movement.y, movement.z);
+                        movement.x, movement.y, movement.z, color, scale, gravity);
             } else {
-                level.addAlwaysVisibleParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true,
-                        position.x + 0.2f * randomX, position.y + 0.1 + 0.2f * randomY,
-                        position.z + 0.2f * randomZ, 0, 0, 0);
+                DustFx.crumb(client, position.x + 0.2f * randomX, position.y + 0.1 + 0.2f * randomY,
+                        position.z + 0.2f * randomZ, groundPos, state);
             }
         }
     }

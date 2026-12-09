@@ -19,7 +19,6 @@ import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
 import com.wf.wflib.armor.api.hull.HullOutcome;
 import com.wf.wflib.damage.api.ThreatKind;
-import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -76,7 +75,7 @@ public final class HitFx {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(HitFxWorld::onTick);
+        HitFxWorld.init();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> CasingFx.onTick());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> {
             spent = 0;
@@ -84,10 +83,6 @@ public final class HitFx {
                 systems();
             }
         });
-    }
-
-    public static void onReload(EndClientResourceReloadEvent e) {
-        HitFxWorld.onReload(e);
     }
 
     public static void impact(ServerHitEffect hit) {

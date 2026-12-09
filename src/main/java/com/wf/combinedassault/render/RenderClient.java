@@ -13,6 +13,7 @@ import com.wf.combinedassault.render.entity.vehicle.VehiclePartRender;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.fx.HitFx;
 import com.wf.combinedassault.render.fx.JetExhaustFx;
+import com.wf.combinedassault.render.fx.TrackFx;
 import com.wf.combinedassault.render.fx.WakeFx;
 import com.wf.combinedassault.render.gem.GemRenderSetup;
 import com.wf.combinedassault.render.handler.RenderLivingHandler;
@@ -23,7 +24,6 @@ import com.wf.combinedassault.render.util.CollisionMeshRenderer;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.wflib.core.api.WFSystems;
-import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.neoforged.bus.api.IEventBus;
@@ -46,7 +46,6 @@ final class RenderClient {
             ClientAssetsManager.INSTANCE.registerListeners(event::registerReloadListener);
             GemRenderSetup.registerListeners(event::registerReloadListener);
         });
-        modBus.addListener(EndClientResourceReloadEvent.class, HitFx::onReload);
         modBus.register(ModShaders.class);
         NeoForge.EVENT_BUS.register(RenderLivingHandler.class);
         NeoForge.EVENT_BUS.register(OverloadHandler.class);
@@ -60,6 +59,7 @@ final class RenderClient {
     @SuppressWarnings("removal")
     private static void onClientSetup(FMLClientSetupEvent event) {
         HitFx.register();
+        TrackFx.init();
         WakeFx.register();
         JetExhaustFx.register();
         // Must precede renderer registration: reload racing ahead of this => built-in loader for the session.
@@ -76,10 +76,7 @@ final class RenderClient {
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(RenderParticles.DUST_SMOKE.get(), DustSmokeParticle::provider);
-        event.registerSpriteSet(RenderParticles.DUST_STONE.get(), DustStoneParticle::provider);
-        event.registerSpriteSet(RenderParticles.TRACK.get(), TrackParticle.Factory::new);
-        event.registerSpriteSet(RenderParticles.TRACK_DUST.get(), TrackDustParticle.Provider::new);
+        event.registerSpecial(RenderParticles.TRACK.get(), new TrackFx.Provider());
         event.registerSpriteSet(RenderParticles.CHANGING_CLOUD.get(), SmokeCloudParticle::provider);
         event.registerSpriteSet(RenderParticles.FIXED_CLOUD.get(), SmokeCloudParticle::provider);
         event.registerSpecial(RenderParticles.BULLET_HOLE.get(), new BulletHoleParticle.Provider());

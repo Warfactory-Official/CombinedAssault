@@ -9,6 +9,8 @@ import com.wf.combinedassault.vehicle.part.data.PartMount;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
@@ -40,8 +42,8 @@ public final class GemRenderPreview {
             return false;
         }
         Paint paint = VehiclePaints.forVehicle(vehicle, gltf);
-        DirectRenderer.submit(gltf, snapshot.palette(), snapshot.morphBlock(), new Matrix4f(pose), light,
-                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE,
+        DirectRenderer.submitPalette(gltf, snapshot.palette(), snapshot.morphBlock(), new Matrix4f(pose), light,
+                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY,
                 paint, gltf.paintReference(), RestPalettes.of(gltf));
         drawMounts(vehicle, gltf, snapshot, pose, light, DirectPass.LEVEL, paint);
         return true;
@@ -57,8 +59,8 @@ public final class GemRenderPreview {
         if (gltf == null || snapshot == null) {
             return false;
         }
-        DirectRenderer.submit(gltf, snapshot.palette(), snapshot.morphBlock(), new Matrix4f(pose), light,
-                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE,
+        DirectRenderer.submitPalette(gltf, snapshot.palette(), snapshot.morphBlock(), new Matrix4f(pose), light,
+                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY,
                 VehiclePaints.forDisplay(display, gltf), gltf.paintReference(), RestPalettes.of(gltf));
         return true;
     }
@@ -80,8 +82,8 @@ public final class GemRenderPreview {
                 .rotate(vehicle.rotYXZ(1.0f))
                 .translate((float) -centre.x, (float) -centre.y, (float) -centre.z);
         Paint paint = VehiclePaints.forVehicle(vehicle, gltf);
-        DirectRenderer.submit(gltf, snapshot.palette(), snapshot.morphBlock(), pose, light,
-                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.GUI, VariantUv.NONE,
+        DirectRenderer.submitPalette(gltf, snapshot.palette(), snapshot.morphBlock(), pose, light,
+                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.GUI, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY,
                 paint, gltf.paintReference(), RestPalettes.of(gltf));
         drawMounts(vehicle, gltf, snapshot, pose, light, DirectPass.GUI, paint);
         DirectRenderer.flushGui();
@@ -102,8 +104,8 @@ public final class GemRenderPreview {
                 }
                 Matrix4f[] rest = RestPalettes.of(model);
                 Paint own = model.paintable() ? paint : Paint.NONE;
-                DirectRenderer.submit(model, rest, null, new Matrix4f(pose).mul(snapshot.palette()[slot]), light,
-                        OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, pass, VariantUv.NONE, own, model.paintReference(), rest);
+                DirectRenderer.submitPalette(model, rest, null, new Matrix4f(pose).mul(snapshot.palette()[slot]), light,
+                        OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, pass, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, own, model.paintReference(), rest);
             }
         }
     }
