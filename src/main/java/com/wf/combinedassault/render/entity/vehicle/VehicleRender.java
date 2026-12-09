@@ -15,6 +15,7 @@ import com.wf.combinedassault.render.animation.VehicleAnimationInstance;
 import com.wf.combinedassault.render.animation.context.EntityContext;
 import com.wf.combinedassault.render.fx.GlassChips;
 import com.wf.combinedassault.render.gem.GemScreens;
+import com.wf.combinedassault.render.gem.VehicleShards;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.render.part.RoundStations;
@@ -106,6 +107,10 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         pPoseStack.pushPose();
         try {
             super.render(vehicle, pEntityYaw, pPartialTick, pPoseStack, bufferSource, pPackedLight);
+            VehicleShards.render(vehicle, modelInstance, pPoseStack, modelLight, pPartialTick);
+            if (VehicleShards.hides(vehicle)) {
+                return;
+            }
             applyVehicleRotation(vehicle, pPartialTick, pPoseStack);
             for (PartUnit<?> partUnit : vehicle.getPartUnits()) {
                 if (partUnit.isDetached()) {

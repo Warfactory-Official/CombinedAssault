@@ -225,6 +225,11 @@ public class FixedWingVehicle extends AbstractVehicle
     }
 
     @Override
+    protected boolean shredsWhenDestroyed() {
+        return true;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level().isClientSide()) {

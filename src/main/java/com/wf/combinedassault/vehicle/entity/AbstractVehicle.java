@@ -1078,6 +1078,9 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     @Override
     public void tick() {
+        if (collision && shredded()) {
+            collision = false;
+        }
         PhysicsTrace trace = physicsTrace;
         if (trace != null) {
             trace.beginTick(this);
@@ -3394,6 +3397,20 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public boolean isDestroyed() {
         return entityData.get(DESTROYED);
+    }
+
+    /** Destroyed and replaced by a client shard cloud ({@code VehicleShards}): no hitbox of any kind. */
+    public final boolean shredded() {
+        return isDestroyed() && shredsWhenDestroyed();
+    }
+
+    protected boolean shredsWhenDestroyed() {
+        return false;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !shredded() && super.isPickable();
     }
 
     public void setDestroyed() {

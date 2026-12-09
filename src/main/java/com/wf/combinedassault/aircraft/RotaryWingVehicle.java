@@ -188,6 +188,11 @@ public class RotaryWingVehicle extends AbstractVehicle
     }
 
     @Override
+    protected boolean shredsWhenDestroyed() {
+        return true;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (!level().isClientSide()) {

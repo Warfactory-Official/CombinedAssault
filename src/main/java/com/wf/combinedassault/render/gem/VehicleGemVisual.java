@@ -182,7 +182,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         }
 
         GemRenderModelInstance.Snapshot snapshot = gem.snapshot();
-        if (snapshot == null) {
+        if (snapshot == null || VehicleShards.hides(entity)) {
             hide();
             return;
         }
