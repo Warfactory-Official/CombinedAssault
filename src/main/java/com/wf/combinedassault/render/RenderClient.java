@@ -40,6 +40,7 @@ final class RenderClient {
     }
 
     static void start(IEventBus modBus) {
+        VeilBoolUniforms.install();
         modBus.addListener(FMLClientSetupEvent.class, RenderClient::onClientSetup);
         modBus.addListener(RegisterParticleProvidersEvent.class, RenderClient::registerParticles);
         modBus.addListener(RegisterClientReloadListenersEvent.class, event -> {
