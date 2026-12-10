@@ -2,8 +2,10 @@
   "use": ["combinedassault:hud"],
   "root": {"type": "stack", "children": [
     {"type": "when", "if": "!local.scope", "then": {"type": "stack", "children": [
-      {"type": "combinedassault:aim_reticle", "color": "$white"},
-      {"type": "combinedassault:impact_markers", "color": "$white"},
+      {"type": "when", "if": "local.reticle", "then": {"type": "stack", "children": [
+        {"type": "combinedassault:aim_reticle", "color": "$white"},
+        {"type": "combinedassault:impact_markers", "color": "$white"}
+      ]}},
       {"type": "combinedassault:lock_markers"}
     ]}},
     {"type": "combinedassault:hud/weapon_card"},

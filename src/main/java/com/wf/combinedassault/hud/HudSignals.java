@@ -155,6 +155,8 @@ public final class HudSignals {
 
     private static void local() {
         Signals.bool(LOCAL, "third_person", l -> l.viewType == LocalVehiclePlayer.ViewType.THIRD_PERSON);
+        Signals.bool(LOCAL, "reticle", l -> l.viewType != LocalVehiclePlayer.ViewType.THIRD_PERSON
+                || HudConfig.THIRD_PERSON_RETICLE.get());
         Signals.bool(LOCAL, "operator", l -> l.viewType == LocalVehiclePlayer.ViewType.OPERATOR);
         Signals.bool(LOCAL, "scope", LocalVehiclePlayer::sighted);
         Signals.bool(LOCAL, "radar_full", l -> l.vehicle != null && RadarExpanded.shown(l.vehicle));

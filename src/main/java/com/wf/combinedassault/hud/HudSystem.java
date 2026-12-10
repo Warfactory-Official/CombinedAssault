@@ -3,6 +3,7 @@ package com.wf.combinedassault.hud;
 import com.wf.combinedassault.CombinedAssaultSystem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -28,6 +29,7 @@ public final class HudSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, HudConfig.SPEC, "combinedassault/client.toml");
     }
 
     @Override
