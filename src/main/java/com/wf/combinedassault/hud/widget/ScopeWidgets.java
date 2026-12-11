@@ -45,7 +45,7 @@ public final class ScopeWidgets {
     }
 
     /**
-     * Sight at the projected impact point: CRT reticle (bars, square, range, zoom, STAB, focus lock),
+     * Sight at the projected barrel impact point: CRT reticle (bars, square, range, zoom, STAB, focus lock),
      * else a 1 px dot unless the station looks through an optical scope; reload rings either way.
      */
     public record ScopeSight(String color) implements WidgetDef {
@@ -68,8 +68,8 @@ public final class ScopeWidgets {
                     }
                     float px;
                     float py;
-                    if (local.lensSight() || local.spotting()) {
-                        // Lens = gimbal, spotter = sight line: boresight is the screen centre; the station may have no turn groups.
+                    if (local.spotting() || local.lensSight() && unit.getXTurnGroup() == null) {
+                        // Spotter / turret-less lens: boresight = screen centre. Turreted lens: barrel lags the gimbal => impact point.
                         px = ev.width / 2;
                         py = ev.height / 2;
                     } else if (ScreenProjection.project(unit.weaponHitPos, at)

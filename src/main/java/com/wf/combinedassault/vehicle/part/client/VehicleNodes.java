@@ -410,7 +410,7 @@ public final class VehicleNodes {
                 info.action(vehicle.isVehicle() || vehicle.isPassenger()
                         ? pickUp.unavailable(Component.translatable(KEY + "pick_up.occupied")) : pickUp);
             }
-            if (vehicle.hasBatterySlot()) {
+            if (vehicle.hasBatterySlot() && !vehicle.ownScreen()) {
                 battery(info, ctx.player(), vehicle);
             }
             lock(info, ctx.player(), vehicle);

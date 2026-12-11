@@ -6,6 +6,7 @@ import com.wf.combinedassault.naval.ShipPlacement;
 import com.wf.combinedassault.naval.data.ShipVehicleData;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.render.item.VehicleSpawnItemRenderer;
+import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
@@ -31,8 +32,11 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static com.wf.combinedassault.vehicle.entity.ICustomVehicle.TAG_VEHICLE_ID;
 
@@ -42,6 +46,17 @@ public class VehicleSpawnItem extends Item {
 
     public VehicleSpawnItem(Properties pProperties) {
         super(pProperties);
+    }
+
+    private static final Map<ResourceLocation, Supplier<? extends VehicleSpawnItem>> OWN = new ConcurrentHashMap<>();
+
+    /** Vehicle {@code vehicleId} spawns from {@code item} (own model / renderer) instead of the shared item. */
+    public static void register(ResourceLocation vehicleId, Supplier<? extends VehicleSpawnItem> item) {
+        OWN.put(vehicleId, item);
+    }
+
+    public static ItemStack of(ResourceLocation vehicleId) {
+        return OWN.getOrDefault(vehicleId, VehicleContent.VEHICLE_SPAWN_ITEM).get().createInstance(vehicleId);
     }
 
     public ItemStack createInstance(ResourceLocation vehicleId) {

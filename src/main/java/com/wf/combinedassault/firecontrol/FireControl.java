@@ -70,7 +70,8 @@ public final class FireControl {
     private static final double KEEP_RANGE = 1.1;
 
     private final WeaponUnit unit;
-    private final FireControlSpec spec;
+    private final FireControlSpec base;
+    private FireControlSpec spec;
     private Mode mode;
     /** Enabled class ids (save / probe); {@link #engaged} = their resolved tests. */
     private final List<ResourceLocation> classes;
@@ -88,6 +89,7 @@ public final class FireControl {
 
     public FireControl(WeaponUnit unit, FireControlSpec spec) {
         this.unit = unit;
+        this.base = spec;
         this.spec = spec;
         this.mode = spec.placed();
         this.classes = new ArrayList<>(spec.classes());
@@ -100,6 +102,17 @@ public final class FireControl {
 
     public FireControlSpec spec() {
         return spec;
+    }
+
+    /** Runtime range / draw over the pack spec (upgrades); not saved => re-apply on load. */
+    public void tune(double range, float energyPerTick) {
+        spec = new FireControlSpec(range, base.minRange(), base.scanInterval(), base.aimTolerance(), energyPerTick,
+                base.thermal(), base.indirect(), base.arc(), base.classes(), base.direct(), base.placed());
+    }
+
+    /** Pack spec, untuned. */
+    public FireControlSpec base() {
+        return base;
     }
 
     /** Spec of the running mode. */

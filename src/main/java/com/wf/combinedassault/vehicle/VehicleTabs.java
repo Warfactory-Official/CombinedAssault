@@ -3,6 +3,7 @@ package com.wf.combinedassault.vehicle;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.pack.client.ClientAssetsManager;
+import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
 import com.wf.combinedassault.props.PropsContent;
 import com.wf.combinedassault.weapon.kit.HardwareKits;
 import com.wf.wflib.core.api.WFSystems;
@@ -63,7 +64,7 @@ public class VehicleTabs {
                         .title(title)
                         .icon(() -> CommonAssetsManager.vehicleDataManager().getVehicleData().keySet().stream()
                                 .filter(id -> pack.equals(CommonAssetsManager.packOf(id))).findFirst()
-                                .map(id -> VehicleContent.VEHICLE_SPAWN_ITEM.get().createInstance(id))
+                                .map(id -> VehicleSpawnItem.of(id))
                                 .orElseGet(VehicleTabs::icon))
                         .displayItems((displayParams, output) ->
                                 CommonAssetsManager.vehicleDataManager().getVehicleData().values().stream()
@@ -73,7 +74,7 @@ public class VehicleTabs {
                                                         .getVehicleDisplay(vehicleData.getVehicleId())
                                                         .map(baseDisplay -> baseDisplay.getTabIndex() + (vehicleData.isExperimental() ? 1_000_000 : 0))
                                                         .orElse(0)))
-                                        .forEach(vehicleData -> output.accept(VehicleContent.VEHICLE_SPAWN_ITEM.get().createInstance(vehicleData.getVehicleId()))))
+                                        .forEach(vehicleData -> output.accept(VehicleSpawnItem.of(vehicleData.getVehicleId()))))
                         .build());
     }
 

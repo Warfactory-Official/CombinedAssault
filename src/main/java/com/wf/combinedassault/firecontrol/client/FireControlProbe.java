@@ -53,29 +53,32 @@ public final class FireControlProbe {
             String target = station.getString("Target");
             info.entry(Component.translatable(KEY + "target"),
                     target.isEmpty() ? Component.translatable(KEY + "none") : Component.literal(target));
-            int next = (modes.indexOf(mode.name()) + 1) % modes.size();
+            boolean screen = vehicle.ownScreen();
+            int next = screen ? (mode == FireControl.Mode.OFF ? live(modes) : modes.indexOf(FireControl.Mode.OFF.name()))
+                    : (modes.indexOf(mode.name()) + 1) % modes.size();
             offer(info, may, refused, ProbeAction.of(FireControlActions.MODE, FireControlActions.arg(index, next),
                     Component.translatable(KEY + "set_mode",
                             Component.translatable(KEY + "mode." + lower(modes.get(next))))));
+            if (!screen) {
+                Set<String> on = new HashSet<>();
+                station.getList("Classes", Tag.TAG_STRING).forEach(t -> on.add(t.getAsString()));
+                List<TargetClasses.TargetClass> classes = TargetClasses.CLASSES.values();
+                for (int i = 0; i < classes.size(); i++) {
+                    ResourceLocation id = classes.get(i).id();
+                    boolean enabled = on.contains(id.toString());
+                    Component name = Component.translatable(KEY + "class." + id.getNamespace() + "." + id.getPath());
+                    offer(info, may, refused, ProbeAction.of(FireControlActions.CLASS, FireControlActions.arg(index, i),
+                            Component.translatable(KEY + (enabled ? "class_off" : "class_on"), name)));
+                }
 
-            Set<String> on = new HashSet<>();
-            station.getList("Classes", Tag.TAG_STRING).forEach(t -> on.add(t.getAsString()));
-            List<TargetClasses.TargetClass> classes = TargetClasses.CLASSES.values();
-            for (int i = 0; i < classes.size(); i++) {
-                ResourceLocation id = classes.get(i).id();
-                boolean enabled = on.contains(id.toString());
-                Component name = Component.translatable(KEY + "class." + id.getNamespace() + "." + id.getPath());
-                offer(info, may, refused, ProbeAction.of(FireControlActions.CLASS, FireControlActions.arg(index, i),
-                        Component.translatable(KEY + (enabled ? "class_off" : "class_on"), name)));
-            }
-
-            ListTag names = station.getList("Whitelist", Tag.TAG_STRING);
-            offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_ADD, FireControlActions.arg(index, 0),
-                    Component.translatable(KEY + "whitelist_add")).withInput(Component.translatable(KEY + "whitelist_prompt"),
-                    FireControl.MAX_NAME, players()));
-            for (int i = 0; i < names.size(); i++) {
-                offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_REMOVE,
-                        FireControlActions.arg(index, i), Component.translatable(KEY + "remove", names.getString(i))));
+                ListTag names = station.getList("Whitelist", Tag.TAG_STRING);
+                offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_ADD, FireControlActions.arg(index, 0),
+                        Component.translatable(KEY + "whitelist_add")).withInput(Component.translatable(KEY + "whitelist_prompt"),
+                        FireControl.MAX_NAME, players()));
+                for (int i = 0; i < names.size(); i++) {
+                    offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_REMOVE,
+                            FireControlActions.arg(index, i), Component.translatable(KEY + "remove", names.getString(i))));
+                }
             }
 
             boolean blacklist = station.getBoolean("Blacklist");
@@ -105,6 +108,15 @@ public final class FireControlProbe {
                 }
             }
         }
+    }
+
+    private static int live(List<String> modes) {
+        for (int i = 0; i < modes.size(); i++) {
+            if (!modes.get(i).equals(FireControl.Mode.OFF.name())) {
+                return i;
+            }
+        }
+        throw new IllegalStateException("no live mode: " + modes);
     }
 
     private static List<String> players() {

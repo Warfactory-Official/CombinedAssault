@@ -12,7 +12,11 @@ import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.VehicleTool;
 import com.wf.combinedassault.weapon.VehicleWeaponAgent;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.ammo.api.AmmoVariant;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Optional;
@@ -217,6 +221,17 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().getPartUnit(id).map(part -> part instanceof WeaponUnit unit
                 && weaponIndex >= 0 && weaponIndex < unit.getIndexedWeapons().size()
                 ? unit.getIndexedWeapons().get(weaponIndex) : null).orElse(null);
+    }
+
+    /** Loaded round: ammo variant id, else item id; "" when empty. */
+    public String getWeaponRound(String id, int weaponIndex) {
+        AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);
+        ItemStack round = weapon == null ? ItemStack.EMPTY : weapon.getLoadedRound();
+        if (round.isEmpty()) {
+            return "";
+        }
+        AmmoVariant variant = AmmoItems.variantOf(round);
+        return (variant != null ? variant.id() : BuiltInRegistries.ITEM.getKey(round.getItem())).toString();
     }
 
     /** [0,1] of the weapon's {@code spin_up}; 1 without one. */

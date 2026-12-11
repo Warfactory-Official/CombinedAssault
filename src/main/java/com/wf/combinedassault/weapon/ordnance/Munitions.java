@@ -12,6 +12,7 @@ import com.wf.wflib.missile.api.MissileItem;
 import com.wf.wflib.missile.api.MissilePreset;
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.round.api.*;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -20,11 +21,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Every vehicle round is a WFLib item: cartridge / shell / rocket / bomb => kinetic preset, missile or guided bomb
  * => missile preset, dispenser load => countermeasure. Gun = launcher (ammo, cooldown, recoil, laying, spread).
  */
 public final class Munitions {
+
+    /** Fires a round variant as its own projectile in place of a WFLib round. {@code velocity}: spread + vehicle motion applied. */
+    @FunctionalInterface
+    public interface Launcher {
+        void fire(ServerLevel level, AbstractVehicle vehicle, WeaponUnit unit, Vec3 from, Vec3 velocity, ItemStack round,
+                  Entity shooter);
+    }
+
+    private static final Map<ResourceLocation, Launcher> LAUNCHERS = new ConcurrentHashMap<>();
+
+    public static void registerLauncher(ResourceLocation variant, Launcher launcher) {
+        LAUNCHERS.put(variant, launcher);
+    }
 
     private Munitions() {
     }
@@ -96,6 +113,15 @@ public final class Munitions {
             return false;
         }
         RandomSource random = level.getRandom();
+        AmmoVariant variant = AmmoItems.variantOf(round);
+        Launcher launcher = variant == null ? null : LAUNCHERS.get(variant.id());
+        if (launcher != null) {
+            double s = 0.0172275 * (inaccuracy + preset.dispersion());
+            Vec3 dir = heading.add(random.triangle(0.0, s), random.triangle(0.0, s), random.triangle(0.0, s));
+            launcher.fire(level, vehicle, unit, aim.from,
+                    dir.scale(preset.muzzleSpeed() * velocity).add(vehicle.getDeltaMovement()), round, shooter);
+            return true;
+        }
         boolean rocket = preset.motorAccel() > 0.0f;
         // Rocket: RocketEntity adds the preset's own dispersion.
         double s = 0.0172275 * (inaccuracy + (rocket ? 0.0f : preset.dispersion()));

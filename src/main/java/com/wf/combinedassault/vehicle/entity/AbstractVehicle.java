@@ -3208,6 +3208,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return energyInfo.batterySlot;
     }
 
+    /** Battery, target classes, whitelist, live modes on own screen ({@link #openCustomInventoryScreen}) => probe omits them; mode row = on/off. */
+    public boolean ownScreen() {
+        return false;
+    }
+
     public ItemStack batteryItem() {
         return batteryItem;
     }

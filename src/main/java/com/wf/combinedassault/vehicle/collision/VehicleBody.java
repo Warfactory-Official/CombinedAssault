@@ -4,6 +4,7 @@ import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.dynamics.PhysicsRig;
 import com.wf.combinedassault.dynamics.PhysicsTrace;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
+import com.wf.wflib.geom.api.Capsule;
 import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.physics.api.*;
 import net.minecraft.util.Mth;
@@ -94,7 +95,9 @@ public final class VehicleBody {
     private final Quaternionf turnSpin = new Quaternionf();
     private OBB turnTrial = turnTrialHull;
 
-    private final OBB.SatFrame supportFrame = new OBB.SatFrame();
+    private final Capsule supportBody = new Capsule();
+    private final Capsule.Box supportPiece = new Capsule.Box();
+    private final double[] supportPush = new double[4];
     private final Vector3f supportMtv = new Vector3f();
 
     public VehicleBody(Owner owner) {
@@ -409,8 +412,8 @@ public final class VehicleBody {
     // ---------------------------------------------------------------- support
 
     /**
-     * Penetration depth of an entity box into one piece, 0 when apart. The push-out is left in
-     * {@link #supportMtv}.
+     * Penetration depth of an entity into one piece, 0 when apart. Entity = upright {@link Capsule} in its box
+     * (radius half width). The push-out is left in {@link #supportMtv}.
      */
     public float supportDepth(OBB piece, AABB entity) {
         double offX = (entity.minX + entity.maxX) * 0.5 - piece.centerX();
@@ -423,9 +426,14 @@ public final class VehicleBody {
         if (offX * offX + offY * offY + offZ * offZ > reach * reach) {
             return 0;
         }
-        return OBB.mtv(supportFrame.set(piece.rotation()),
-                piece.centerX(), piece.centerY(), piece.centerZ(), piece.extents(),
-                entity.minX, entity.minY, entity.minZ, entity.maxX, entity.maxY, entity.maxZ, supportMtv);
+        supportBody.set(entity.minX + halfX, entity.minY + halfY, entity.minZ + halfZ,
+                halfX, halfY, Capsule.crown(halfX, halfY));
+        if (!supportBody.overlaps(supportPiece.set(piece))) {
+            return 0;
+        }
+        double depth = supportBody.push(supportPiece, true, 0, supportPush);
+        supportMtv.set((float) supportPush[0], (float) supportPush[1], (float) supportPush[2]);
+        return (float) depth;
     }
 
     public Vector3f supportMtv() {

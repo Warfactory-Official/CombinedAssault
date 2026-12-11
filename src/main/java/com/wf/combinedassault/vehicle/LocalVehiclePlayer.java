@@ -204,10 +204,10 @@ public class LocalVehiclePlayer {
                 if (partUnit instanceof WeaponUnit weaponUnit) {
                     if ((!(input.freeCamera || playerLerpSteps > 0) || vehicle instanceof RotaryWingVehicle || vehicle.isRemote())
                             && !weaponUnit.spottedBy(player)) {
-                        weaponUnit.aim(freeAimPos());
+                        weaponUnit.aim(viewAimPos());
                     }
                     if (lensSight()) {
-                        rangeFinding(freeAimPos());
+                        rangeFinding(viewAimPos());
                     }
                 }
                 if (cockpitLook()) {
@@ -877,9 +877,9 @@ public class LocalVehiclePlayer {
         return cameraAimHit(CAMERA_UPWARD_ANGLE);
     }
 
-    /** Where the view points the gun: barrel line in SCOPE / {@link #gunLook}, else the free aim. */
+    /** Where the view points the gun: barrel line in SCOPE / {@link #gunLook}, boresight in {@link #lensSight}, else the free aim. */
     public Vec3 viewAimPos() {
-        return viewType == ViewType.SCOPE || gunLook() ? scopeAimPos() : freeAimPos();
+        return viewType == ViewType.SCOPE || gunLook() || lensSight() ? scopeAimPos() : freeAimPos();
     }
 
     public Vec3 scopeAimPos() {

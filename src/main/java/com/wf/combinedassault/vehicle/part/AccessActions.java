@@ -3,7 +3,6 @@ package com.wf.combinedassault.vehicle.part;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.tow.TowLinks;
-import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
 import com.wf.combinedassault.vehicle.lock.VehicleLock;
@@ -62,7 +61,7 @@ public final class AccessActions {
         vehicle.addAdditionalSaveData(state);
         state.remove("Drone");
         state.putBoolean("Engine", false);
-        ItemStack stack = VehicleContent.VEHICLE_SPAWN_ITEM.get().createInstance(vehicle.getVehicleId());
+        ItemStack stack = VehicleSpawnItem.of(vehicle.getVehicleId());
         CompoundTag tag = stack.get(DataComponents.CUSTOM_DATA).copyTag();
         tag.put(VehicleSpawnItem.TAG_STATE, state);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
