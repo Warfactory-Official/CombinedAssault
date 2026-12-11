@@ -2,6 +2,7 @@ package com.wf.combinedassault.weapon.part.data;
 
 import com.google.gson.annotations.SerializedName;
 import com.wf.combinedassault.airdefense.AirDefenseSpec;
+import com.wf.combinedassault.firecontrol.FireControlSpec;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.indirect.IndirectFireSpec;
@@ -67,6 +68,8 @@ public class WeaponUnitData extends RotatableUnitData {
     private IndirectFireSpec indirectFire;
     @Nullable
     private AirDefenseSpec airDefense;
+    @Nullable
+    private FireControlSpec fireControl;
     private VehicleCubeGroup xTurnGroup;
 
     public WeaponUnitData(String id) {
@@ -123,6 +126,7 @@ public class WeaponUnitData extends RotatableUnitData {
                 pojo.indirectFire.launchElevation);
         this.airDefense = pojo.airDefense == null ? null
                 : AirDefenseSpec.of(pojo.airDefense);
+        this.fireControl = pojo.fireControl == null ? null : FireControlSpec.of(pojo.fireControl);
     }
 
     /** glTF sockets for keys the json left out; null = keep. */
@@ -249,6 +253,11 @@ public class WeaponUnitData extends RotatableUnitData {
     @Nullable
     public AirDefenseSpec getAirDefense() {
         return airDefense;
+    }
+
+    @Nullable
+    public FireControlSpec getFireControl() {
+        return fireControl;
     }
 
     public FireControlSensorType getFireControlSensorType() {

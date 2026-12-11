@@ -40,6 +40,10 @@ public class BaseVehicleWeaponData {
     @SerializedName("shoot_interval")
     private long shootInterval = 100;
 
+    /** ms of held trigger before the first round; decays while released. */
+    @SerializedName("spin_up")
+    private long spinUp = 0;
+
     @SerializedName("max_capacity")
     private int maxCapacity = 64;
 
@@ -265,6 +269,10 @@ public class BaseVehicleWeaponData {
 
     public long getShootInterval() {
         return shootInterval;
+    }
+
+    public int spinUpTicks() {
+        return (int) (spinUp / 50);
     }
 
     public int getMaxCapacity() {

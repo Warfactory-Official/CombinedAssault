@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> {
 
@@ -209,6 +210,37 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
             }
         }
         return 0;
+    }
+
+    @Nullable
+    private AbstractVehicleWeapon<?> weapon(String id, int weaponIndex) {
+        return getEntity().getPartUnit(id).map(part -> part instanceof WeaponUnit unit
+                && weaponIndex >= 0 && weaponIndex < unit.getIndexedWeapons().size()
+                ? unit.getIndexedWeapons().get(weaponIndex) : null).orElse(null);
+    }
+
+    /** [0,1] of the weapon's {@code spin_up}; 1 without one. */
+    public float getWeaponSpin(String id, int weaponIndex) {
+        AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);
+        return weapon == null ? 0 : weapon.spin();
+    }
+
+    /** +inf before the first firing. */
+    public float getWeaponShotSeconds(String id, int weaponIndex) {
+        AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);
+        return weapon == null ? Float.POSITIVE_INFINITY : weapon.secondsSinceShot(partialTick);
+    }
+
+    /** Firings so far (parity alternates barrels). */
+    public int getWeaponShots(String id, int weaponIndex) {
+        AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);
+        return weapon == null ? 0 : weapon.shotCount();
+    }
+
+    /** [0,1] through the current reload; 0 when not reloading. */
+    public float getWeaponReload(String id, int weaponIndex) {
+        AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);
+        return weapon == null ? 0 : weapon.reloadProgress(partialTick);
     }
 
     public double getContainerFillRate() {

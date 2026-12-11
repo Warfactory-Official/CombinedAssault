@@ -92,6 +92,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `center_offset` | Vec3 | `[0,0,0]` | the point the hull rotates about, and the origin of the deck frame; glTF `pivot` socket |
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
+| `modules` | `{kind, count}[]` | `[]` | kinded module slots (`VehicleModules`): hull probe installs a carried item that `VehicleModules.FITS` accepts for the kind, removes to inventory; saved on the vehicle; effects = other mods reading `modules().installed(kind)` |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
@@ -658,6 +659,7 @@ that type adds — there is no nested `data` object.
 | `fire_control_sensor_type` | enum | `none` | `none`, `ir`, `rf`, `eo`, `loc`, `ccip`. `loc`: no shot until coordinates are entered (`N`) |
 | `indirect_fire` | object | absent | absent => direct fire only. `{}` enables laying ([§9](#9-indirect-fire)); `map` (`false`): operator orders fire missions on the map; `launch_elevation` (`45`): degrees up a self-guided round leaves at |
 | `air_defense` | object | absent | interceptor launcher: hull node settings, automatic interception, `R` lock pick ([§18](#18-air-defence)) |
+| `fire_control` | object | absent | unmanned acquisition + fire, any weapon ([§18.1](#181-fire-control)) |
 | `optical_sight_type` | enum | `none` | `none`, `operator`, `optical_scope`, `crt`. `crt` scope => WFLib `wf_cam_optical` chain; a UAV gets it in every non-third-person view |
 | `with_stabilizer` | bool | `false` | |
 | `with_focus_locker` | bool | `false` | |
@@ -752,7 +754,8 @@ Rounds have no recipes in CA or WFLib; crafting = pack (GregTech).
 | `combinedassault:aerial_bomb` | |
 | `combinedassault:missile` | [5.4](#54-missile) |
 | `combinedassault:decoy_flare` | flare key |
-| `combinedassault:laser` | `power` (rated wflib laser damage/tick, `1`), `range` (`96`), `energy_per_tick` (vehicle energy, `0.0005`); no ammo/reload; one beam tick per shot, first entity on the aim line |
+| `combinedassault:laser` | `power` (rated wflib laser damage/tick, `1`), `range` (`96`), `energy_per_tick` (vehicle energy, `0.0005`), `ammo` (item id taken from storage per beam tick; absent = none), `hit` (`VehicleLaser.HITS` id: replaces wflib `LaserDamage` burn + beam; absent = LaserDamage); no ammo/reload; one beam tick per shot, first entity on the aim line |
+| `combinedassault:spray_jet` | `spray_pod` tank fired as wflib `SprayJetEntity` streams toward the aim point; `max_capacity`, `mb_per_shot` as `spray_pod`; physics + hits = fluid's `SprayPayload.jet` |
 | `combinedassault:tool` | `dig` (collider `dig.id`, required), `mode` (`hold` fire key held; `toggle` press starts, next press stops), `energy_per_tick` (`0`); no ammo / reload / round; mines while working, engine on only ([§6.5](#65-colliders)); card shows ACTIVE / STOWED, no ammo or round row, no muzzle effects; selecting another weapon stops it. Part: `weapon` with no aim frames (fixed), `operator_on_weapon_unit: false` |
 
 ### 5.2 Fields every weapon has
@@ -763,6 +766,7 @@ Rounds have no recipes in CA or WFLib; crafting = pack (GregTech).
 | `inaccuracy` | float | `0.5` | triangle spread `0.0172275 x (inaccuracy + preset dispersion)` per axis |
 | `recoil` | float | `0` | sprung hull pitch / roll kick; unsprung (emplacement, trailer) => none |
 | `shoot_interval` | long | `100` | milliseconds; `< 50` => `50 / shoot_interval` rounds per shot (fractional carry), launched `k / n` into the tick (shots arrive <= 1/tick) |
+| `spin_up` | long | `0` | ms of held trigger (fire control: engaged) before rounds leave; spins down 1 tick/tick released |
 | `max_capacity` | int | `64` | rounds ready |
 | `reload.time` | int | — | ticks |
 | `reload.ammo` | ingredient | *required* (except `holder_only`) | item, `#tag`, or a list of either; list order = creative default first |
@@ -1774,6 +1778,28 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
   - Unowned => private net: the shared unaffiliated net reads unaffiliated missiles as friendly.
 - Interceptor leaves along its canister (WFLib `intercept` ascent keeps a launch velocity).
 - `remote` vehicles = `InterceptTarget` class `DRONE` (side = claim, else operator faction). Gap: manned aircraft/vehicles are not => never engaged.
+
+### 18.1 Fire control
+
+| field | default | |
+| --- | --- | --- |
+| `mode` | `OFF` | placed mode: `OFF` / `AUTO` |
+| `range` / `min_range` | `32` / `3` | blocks; held target dropped past 1.1 x `range` |
+| `scan_interval` | `10` | ticks between searches while targetless |
+| `energy_per_tick` | `0` | vehicle energy drawn per tick while not OFF; short => idle |
+| `aim_tolerance` | `5` | degrees off the solution that still fires |
+| `thermal` | `true` | sees invisible |
+| `indirect` | `false` | no sight line: target column open to sky (`MOTION_BLOCKING` <= target top); laid by `indirect_fire` on `arc` |
+| `arc` | `high` | `low` / `high`, indirect only |
+| `classes` | hostile, air | initial target classes |
+| `direct` | absent | indirect station: second profile (same keys) for mode `AUTO_DIRECT`; its `indirect` / `classes` / `direct` ignored |
+
+- Runs while station empty, part intact, powered (`need_power`). Reload / pod swap proceed unmanned while mode != OFF.
+- Modes `OFF` / `AUTO` / `AUTO_DIRECT` (`direct` profile) / `QUEUE` (needs `indirect_fire`: fires listed points, oldest first).
+- AUTO: nearest acceptable in sight, kept until dead / refused / out of sight. Lead = target motion relative to the mount x flight time of `leadSpec` (3 passes); laser / homing missile => no lead, missile gets the target as lock.
+- Classes (`TargetClasses.CLASSES`, probe toggles): `players`, `passive` (animals, ambient, water, NPCs, golems), `hostile` (`Enemy`, dragon parts), `air` (engageable `InterceptTarget` MISSILE/DRONE), `vehicles`; other mods register more.
+- Always refused: creative / spectator players, own hull + riders, same recon side, whitelisted names (player / custom name, 64 x 25 chars), mob filter (entity type ids, 1024; blacklist / whitelist mode, not players), `FireControl.VETOES`.
+- Probe text rows: whitelist name, mob type, queue point `x y z`.
 
 ---
 

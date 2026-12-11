@@ -42,6 +42,11 @@
                 "y_rot_speed": 6,
                 "need_power": false
             },
+            "fire_control": {
+                "range": 96,
+                "aim_tolerance": 2,
+                "classes": ["combinedassault:air"]
+            },
             "weapons": [
                 "combinedassault:m61a1"
             ]

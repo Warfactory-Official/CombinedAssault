@@ -1,5 +1,10 @@
 package com.wf.combinedassault.weapon;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.core.api.WFRegistry;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.data.VehicleLaserWeaponData;
@@ -20,8 +25,26 @@ import java.util.List;
 /** Beam, one tick per shot: first entity on the aim line burns (wflib {@link LaserDamage}); no ammo, vehicle energy. */
 public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> {
 
+    /** One beam tick's effect: damage + look. */
+    @FunctionalInterface
+    public interface Hit {
+        /** @param target null => beam ends at {@code end} (block or range) */
+        void hit(VehicleLaser laser, ServerLevel level, Vec3 from, Vec3 end, @Nullable Entity target,
+                 @Nullable Entity shooter);
+    }
+
+    /** Weapon {@code hit} ids. */
+    public static final WFRegistry<Hit> HITS = WFRegistry.create("combinedassault:laser_hit");
+
+    @Nullable
+    private Hit hit;
+    @Nullable
+    private final Item ammo;
+
     public VehicleLaser(AbstractVehicle vehicle, WeaponUnit unit, int index, VehicleLaserWeaponData data, String serializeId) {
         super(vehicle, unit, index, data, serializeId);
+        this.hit = data.hit == null ? null : HITS.require(ResourceLocation.parse(data.hit));
+        this.ammo = data.ammo == null ? null : BuiltInRegistries.ITEM.get(ResourceLocation.parse(data.ammo));
     }
 
     @Override
@@ -29,9 +52,19 @@ public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> 
         return true;
     }
 
-    /** Enough energy for one beam tick. */
+    /** Enough energy (and {@code ammo}) for one beam tick. */
     public boolean ready() {
-        return vehicle.getEnergy() >= getData().energyPerTick;
+        return vehicle.getEnergy() >= getData().energyPerTick && (ammo == null || ammoStack() != null);
+    }
+
+    @Nullable
+    private ItemStack ammoStack() {
+        for (ItemStack stack : vehicle.getItemStacks()) {
+            if (stack.is(ammo)) {
+                return stack;
+            }
+        }
+        return null;
     }
 
     private boolean drawPower() {
@@ -39,6 +72,9 @@ public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> 
             return false;
         }
         vehicle.setEnergy(vehicle.getEnergy() - getData().energyPerTick);
+        if (ammo != null) {
+            ammoStack().shrink(1);
+        }
         return true;
     }
 
@@ -62,7 +98,10 @@ public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> 
         }
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, null, from, end,
                 new AABB(from, end).inflate(1.0), this::burnable, 0.0f);
-        if (hit != null) {
+        if (this.hit != null) {
+            this.hit.hit(this, level, from, hit == null ? end : hit.getLocation(), hit == null ? null : hit.getEntity(),
+                    shooter);
+        } else if (hit != null) {
             LaserDamage.burn(level, from, hit.getEntity(), getData().power, shooter);
         } else {
             LaserDamage.draw(level, from, end);
@@ -83,7 +122,11 @@ public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> 
             return false;
         }
         drawPower();
-        LaserDamage.burn(level, from, target, getData().power, shooter);
+        if (this.hit != null) {
+            this.hit.hit(this, level, from, to, target, shooter);
+        } else {
+            LaserDamage.burn(level, from, target, getData().power, shooter);
+        }
         return true;
     }
 

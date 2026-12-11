@@ -35,6 +35,10 @@ public class VehicleWeaponTypes {
                 "spray_pod", json -> GsonUtil.GSON.fromJson(json, VehicleSprayPodWeaponData.class), VehicleSprayPod::new
         );
 
+        register(
+                "spray_jet", json -> GsonUtil.GSON.fromJson(json, VehicleSprayPodWeaponData.class), VehicleSprayJet::new
+        );
+
         for (ResourceLocation type : List.of(CANNON, ROCKET, GRENADE, AERIAL_BOMB, DECOY_FLARE)) {
             VehicleWeaponTypes.<VehicleLoadedWeapon, BaseVehicleWeaponData>register(
                     type.getPath(), json -> GsonUtil.GSON.fromJson(json, BaseVehicleWeaponData.class),

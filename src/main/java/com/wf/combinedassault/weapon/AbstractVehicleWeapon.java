@@ -1,5 +1,6 @@
 package com.wf.combinedassault.weapon;
 
+import com.wf.combinedassault.indirect.RoundSpec;
 import com.wf.combinedassault.indirect.IndirectFire;
 import com.wf.combinedassault.indirect.LayingMode;
 import com.wf.combinedassault.pack.sync.PartUnitSyncData;
@@ -20,7 +21,6 @@ import com.wf.combinedassault.weapon.client.BarrelFx;
 import com.wf.combinedassault.weapon.client.CoordinateInputScreen;
 import com.wf.combinedassault.weapon.data.BaseVehicleWeaponData;
 import com.wf.combinedassault.weapon.ordnance.Munitions;
-import com.wf.combinedassault.weapon.part.AutoWeaponUnit;
 import com.wf.combinedassault.weapon.part.WeaponBayUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
@@ -103,6 +103,9 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
     protected SyncDataHolder<Integer> remainAmmoHolder;
     protected SyncDataHolder<Integer> reloadTimeHolder;
     protected Vec3 targetLocation;
+    /** Ticks of held trigger, capped at {@code spin_up}. */
+    private int spin;
+    private int triggerTick = Integer.MIN_VALUE;
     private List<String> roundBones = List.of();
     @Nullable
     private final GunBarrel barrel;
@@ -136,6 +139,9 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
                 () -> magazineCapacity, magazineCapacity);
         syncData.define(SyncDataSerializers.INT, span -> this.reloadSpan = span, () -> reloadSpan, reloadSpan);
         syncData.define(SyncDataSerializers.INT, this::setShots, () -> shots, shots);
+        if (data.spinUpTicks() > 0) {
+            syncData.define(SyncDataSerializers.INT, value -> this.spin = value, () -> spin, spin);
+        }
         if (barrel != null) {
             barrel.defineSyncData(syncData);
         }
@@ -201,6 +207,9 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
     protected boolean shootLoaded(List<AimContext> aimContexts) {
         boolean cookOff = barrel != null && barrel.cookingOff();
         if (!weaponUnit.supported()) {
+            return false;
+        }
+        if (!cookOff && !spunUp()) {
             return false;
         }
         if (!cookOff && (isCoolingDown() || isReloading()) || barrel != null && !barrel.canFire()) {
@@ -710,8 +719,31 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
     }
 
     public boolean canReload() {
-        return hasStorageAmmo() && !isReloading() && (weaponUnit.getOwner() != null || weaponUnit instanceof AutoWeaponUnit)
+        return hasStorageAmmo() && !isReloading() && (weaponUnit.getOwner() != null || weaponUnit.unmanned())
                 && CrewRules.canLoad(weaponUnit);
+    }
+
+    /** Server: trigger held this tick; true once spun up. */
+    public boolean spunUp() {
+        triggerTick = vehicle.tickCount;
+        return spin >= data.spinUpTicks();
+    }
+
+    /** Lead/laying model of the next round; null => aimed straight at the target. */
+    @Nullable
+    public RoundSpec leadSpec() {
+        return Munitions.spec(solutionRound());
+    }
+
+    /** Server firings so far; changes once per successful shot. */
+    public int shotCount() {
+        return shots;
+    }
+
+    /** [0,1] of {@code spin_up}; 1 without one. */
+    public float spin() {
+        int ticks = data.spinUpTicks();
+        return ticks == 0 ? 1 : Math.min(1, (float) spin / ticks);
     }
 
     public void startReload() {
@@ -785,6 +817,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         if (vehicle.tickCount % STOCK_INTERVAL == 0) {
             stock = countStock();
         }
+        tickSpin();
         if (barrel != null) {
             barrel.tick();
         }
@@ -795,6 +828,16 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
                 startReload();
             }
         }
+    }
+
+    /** Held within one shot interval => spin up, else down; 1/tick both ways. */
+    private void tickSpin() {
+        int ticks = data.spinUpTicks();
+        if (ticks == 0) {
+            return;
+        }
+        boolean held = vehicle.tickCount - triggerTick <= Math.max(1, getShootInterval() / 50);
+        spin = Mth.clamp(spin + (held ? 1 : -1), 0, ticks);
     }
 
     public boolean withSeeker() {

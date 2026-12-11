@@ -1,5 +1,7 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import com.wf.combinedassault.vehicle.module.VehicleModules;
+
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
@@ -461,6 +463,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     protected boolean driverXYRotControl = false;
     /** Probe pick up -> spawn item carrying {@link com.wf.combinedassault.vehicle.item.VehicleSpawnItem#TAG_STATE}. */
     public boolean pickup = false;
+    private final VehicleModules modules = new VehicleModules();
     /** Def {@code breach_seconds}; null => server config. */
     @Nullable
     public Integer breachSeconds;
@@ -598,6 +601,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         compound.putString(ICustomVehicle.TAG_VEHICLE_ID, this.getVehicleId().toString());
         compound.putString(ICustomVehicle.TAG_VEHICLE_DISPLAY_ID, this.getDisplayId().toString());
         compound.put("PartUnits", serializePartUnitsData());
+        modules.save(compound, registryAccess());
         compound.put("DecorationUnits", serializeDecorationUnitsData());
         if (hullComponents != null) {
             hullComponents.save(compound);
@@ -674,6 +678,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (compound.contains("Fuel", Tag.TAG_STRING)) {
             entityData.set(FUEL, compound.getString("Fuel"));
         }
+        modules.load(compound, registryAccess());
         batteryItem = compound.contains("BatteryItem")
                 ? ItemStack.parse(registryAccess(), compound.getCompound("BatteryItem")).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
@@ -994,6 +999,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.suspensionUnits.addAll(rebuilt.suspensions());
         this.seats.addAll(rebuilt.seats());
         this.pickup = vehicleData.canPickUp();
+        this.modules.layout(vehicleData.modules());
         this.breachSeconds = vehicleData.breachSeconds();
         this.loadouts = vehicleData.getLoadouts();
         this.canWade = vehicleData.canWade();
@@ -2234,6 +2240,10 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     /** Remote operator out of reach: inputs are dropped. */
+    public VehicleModules modules() {
+        return modules;
+    }
+
     public boolean linkLost() {
         return remoteRole.linkLost();
     }

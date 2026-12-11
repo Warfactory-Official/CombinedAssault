@@ -83,6 +83,7 @@ public final class VehicleSystem implements CombinedAssaultSystem {
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("crew"), 0, CrewCommand::get);
         NeoForge.EVENT_BUS.register(VehicleEvents.class);
         AccessActions.register();
+        com.wf.combinedassault.vehicle.module.ModuleActions.register();
         InteractionActions.register();
         SeatPoses.register();
         SableCompat.init(modBus);

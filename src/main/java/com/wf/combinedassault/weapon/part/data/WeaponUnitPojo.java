@@ -104,6 +104,10 @@ public class WeaponUnitPojo extends RotatableUnitPojo {
     @SerializedName("air_defense")
     public AirDefensePojo airDefense = null;
 
+    /** Absent => no unmanned engagement. */
+    @SerializedName("fire_control")
+    public FireControlPojo fireControl = null;
+
     @SerializedName("weapons")
     public List<WeaponInfo> weapons = List.of();
 

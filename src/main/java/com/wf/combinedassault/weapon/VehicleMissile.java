@@ -10,7 +10,6 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.client.ClientDelay;
 import com.wf.combinedassault.weapon.data.VehicleMissileWeaponData;
 import com.wf.combinedassault.weapon.ordnance.Munitions;
-import com.wf.combinedassault.weapon.part.AutoWeaponUnit;
 import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
@@ -251,7 +250,7 @@ public class VehicleMissile extends AbstractVehicleWeapon<VehicleMissileWeaponDa
     }
 
     private boolean crewed() {
-        return (getWeaponUnit().getOwner() != null || getWeaponUnit() instanceof AutoWeaponUnit)
+        return (getWeaponUnit().getOwner() != null || getWeaponUnit().unmanned())
                 && CrewRules.canLoad(getWeaponUnit());
     }
 

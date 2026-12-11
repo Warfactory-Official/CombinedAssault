@@ -2,6 +2,7 @@ package com.wf.combinedassault.weapon.part;
 
 import com.mojang.math.Axis;
 import com.wf.combinedassault.airdefense.AirDefense;
+import com.wf.combinedassault.firecontrol.FireControl;
 import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.ComponentState;
 import com.wf.combinedassault.ballistics.hit.ModelData;
@@ -152,6 +153,8 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     private RoundSpec zeroSpec;
     @Nullable
     private final AirDefense airDefense;
+    @Nullable
+    private final FireControl fireControl;
     /** Hardpoint-free station data; {@link #data} = its variant for the fitted kit. */
     private final WeaponUnitData base;
     /** Index into the hardpoint's kits; -1 = none fitted. */
@@ -179,6 +182,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         bindStation();
         this.getSyncData().define(SyncDataSerializers.INT, this::applyKit, () -> kit, -1);
         this.airDefense = data.getAirDefense() == null ? null : new AirDefense(this, data.getAirDefense());
+        this.fireControl = data.getFireControl() == null ? null : new FireControl(this, data.getFireControl());
         this.currentWeaponIndexHolder = this.getSyncData().define(
                 SyncDataSerializers.INT,
                 this::setCurrentWeaponIndex,
@@ -495,6 +499,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             }
             if (airDefense != null) {
                 airDefense.tick();
+            }
+            if (fireControl != null) {
+                fireControl.tick();
             }
             if (lockedEntity != null) {
                 SimTargets.keep(lockedEntity);
@@ -892,6 +899,18 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     @Nullable
     public AirDefense airDefense() {
         return airDefense;
+    }
+
+    /** Null: no pack {@code fire_control}. */
+    @Nullable
+    public FireControl fireControl() {
+        return fireControl;
+    }
+
+    /** Runs with nobody aboard: reloads and pod swaps proceed. */
+    public boolean unmanned() {
+        return this instanceof AutoWeaponUnit || fireControl != null && fireControl.active()
+                || airDefense != null && airDefense.mode() == AirDefense.Mode.AUTO;
     }
 
     /** Null: direct fire only. */
@@ -1655,6 +1674,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         if (airDefense != null) {
             tag.put("AirDefense", airDefense.save());
         }
+        if (fireControl != null) {
+            tag.put("FireControl", fireControl.save());
+        }
         return tag;
     }
 
@@ -1681,6 +1703,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         });
         if (airDefense != null && nbt.contains("AirDefense", Tag.TAG_COMPOUND)) {
             airDefense.load(nbt.getCompound("AirDefense"));
+        }
+        if (fireControl != null && nbt.contains("FireControl", Tag.TAG_COMPOUND)) {
+            fireControl.load(nbt.getCompound("FireControl"));
         }
     }
 

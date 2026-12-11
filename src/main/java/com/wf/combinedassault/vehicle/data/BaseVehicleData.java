@@ -26,6 +26,7 @@ import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
 import com.wf.combinedassault.weapon.pojo.LoadoutInfo;
+import com.wf.combinedassault.vehicle.module.VehicleModules;
 import com.wf.wflib.armor.api.hull.HullProfile;
 import com.wf.wflib.physics.api.ConvexHull;
 import com.wf.wflib.physics.api.HullTag;
@@ -65,6 +66,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected HullProfile armor;
     protected List<AddonMount> addonMounts = List.of();
     protected boolean pickup;
+    protected List<VehicleModules.Slot> modules = List.of();
     protected Integer breachSeconds;
     @Nullable
     protected RemoteInfo remote;
@@ -154,6 +156,8 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.cargo = pojo.cargo == null ? CargoInfo.NONE : pojo.cargo;
         this.armor = pojo.armor;
         this.pickup = pojo.pickup;
+        this.modules = pojo.modules.stream()
+                .map(m -> new VehicleModules.Slot(ResourceLocation.parse(m.kind), m.count)).toList();
         this.breachSeconds = pojo.breachSeconds;
         this.remote = pojo.remote;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
@@ -604,6 +608,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     }
 
     /** @return def {@code breach_seconds}, or null => server config. */
+    public List<VehicleModules.Slot> modules() {
+        return modules;
+    }
+
     public Integer breachSeconds() {
         return breachSeconds;
     }
