@@ -696,11 +696,5 @@
   "fire_control.combinedassault.queue": "Queued points",
   "fire_control.combinedassault.queue_add": "Add target point...",
   "fire_control.combinedassault.queue_prompt": "x y z",
-  "fire_control.combinedassault.queue_clear": "Clear queued points",
-  "modules.combinedassault.slot": "%s module %s",
-  "modules.combinedassault.empty": "Empty",
-  "modules.combinedassault.install": "Install %s module",
-  "modules.combinedassault.install_item": "Install %s",
-  "modules.combinedassault.none_carried": "no fitting module carried",
-  "modules.combinedassault.remove": "Remove %s"
+  "fire_control.combinedassault.queue_clear": "Clear queued points"
 }

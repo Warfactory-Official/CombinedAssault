@@ -80,17 +80,6 @@ public class BaseVehicleDataPojo {
     @SerializedName("pickup")
     public boolean pickup = false;
 
-    /** Kinded module slots ({@code VehicleModules}). */
-    @SerializedName("modules")
-    public List<ModuleSlotInfo> modules = List.of();
-
-    public static class ModuleSlotInfo {
-        @SerializedName("kind")
-        public String kind;
-        @SerializedName("count")
-        public int count = 1;
-    }
-
     @SerializedName("loadouts")
     public List<LoadoutInfo> loadouts = List.of();
 

@@ -92,7 +92,6 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `center_offset` | Vec3 | `[0,0,0]` | the point the hull rotates about, and the origin of the deck frame; glTF `pivot` socket |
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
-| `modules` | `{kind, count}[]` | `[]` | kinded module slots (`VehicleModules`): hull probe installs a carried item that `VehicleModules.FITS` accepts for the kind, removes to inventory; saved on the vehicle; effects = other mods reading `modules().installed(kind)` |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |

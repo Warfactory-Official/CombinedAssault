@@ -418,7 +418,6 @@ public final class VehicleNodes {
             SystemsProbe.grid(info, cells);
             AirDefenseProbe.append(info, ctx, vehicle);
             FireControlProbe.append(info, ctx, vehicle);
-            com.wf.combinedassault.vehicle.module.client.ModuleProbe.append(info, ctx, vehicle);
             for (VehicleSystems.Cell cell : unplaced) {
                 SystemsProbe.repair(info, ctx, cell);
             }
