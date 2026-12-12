@@ -13,12 +13,7 @@
   "physics_info": {
     "mass": 12000,
     "friction": 4880,
-    "can_destroy_block": false,
-    "center": [
-      0.0,
-      0.548,
-      0.0
-    ]
+    "can_destroy_block": false
   },
   "max_health": 800,
   "view_info": {

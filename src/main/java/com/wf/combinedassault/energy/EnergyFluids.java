@@ -49,8 +49,8 @@ public class EnergyFluids {
                             consumer.accept(new IClientFluidTypeExtensions() {
 
                                 private static final ResourceLocation
-                                        STILL = CombinedAssault.resourceLocation("block/water_still"),
-                                        FLOW = CombinedAssault.resourceLocation("block/water_flow");
+                                        STILL = ResourceLocation.withDefaultNamespace("block/water_still"),
+                                        FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
 
                                 @Override
                                 public ResourceLocation getStillTexture() { return STILL; }
