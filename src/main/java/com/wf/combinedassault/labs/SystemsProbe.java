@@ -14,7 +14,7 @@ final class SystemsProbe {
 
     static final ComponentKind[] KINDS = {ComponentKind.HULL, ComponentKind.ENGINE, ComponentKind.TRACK, ComponentKind.WHEEL,
             ComponentKind.TURRET, ComponentKind.BARREL, ComponentKind.FUEL, ComponentKind.AMMO, ComponentKind.OPTICS,
-            ComponentKind.ROTOR, ComponentKind.TAIL_ROTOR, ComponentKind.WING};
+            ComponentKind.ROTOR, ComponentKind.TAIL_ROTOR, ComponentKind.WING, ComponentKind.SENSOR, ComponentKind.ELECTRICAL};
 
     private SystemsProbe() {
     }

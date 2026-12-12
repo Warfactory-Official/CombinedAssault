@@ -1,5 +1,6 @@
 package com.wf.combinedassault.firecontrol;
 
+import com.wf.combinedassault.ballistics.component.StationSupport;
 import com.wf.combinedassault.indirect.BallisticSolver;
 import com.wf.combinedassault.indirect.FireArc;
 import com.wf.combinedassault.indirect.FireSolution;
@@ -133,7 +134,7 @@ public final class FireControl {
         }
         engaging = false;
         if (mode == Mode.OFF || unit.getOwner() != null || vehicle.isDestroyed() || unit.isDestroyed()
-                || unit.needPower && !vehicle.hasPower()) {
+                || unit.needPower && !vehicle.hasPower() || StationSupport.sensor(unit) <= 0 || !StationSupport.powered(unit)) {
             target = null;
             return;
         }
@@ -290,7 +291,8 @@ public final class FireControl {
         Vec3 dir = s == null ? aim.subtract(muzzle).normalize()
                 : VectorUtil.rotToVec((float) -s.elevationDegrees(), (float) s.azimuthDegrees()).normalize();
         unit.aimAlong(dir, aim.distanceTo(muzzle));
-        return Math.toDegrees(VectorUtil.angleBetween(unit.worldVec(), dir)) <= profile().aimTolerance();
+        return Math.toDegrees(VectorUtil.angleBetween(unit.worldVec(), dir))
+                <= profile().aimTolerance() + StationSupport.MAX_AIM_ERROR * (1 - StationSupport.sensor(unit));
     }
 
     private boolean layIndirect(AbstractVehicleWeapon<?> weapon, Vec3 point) {
@@ -304,7 +306,7 @@ public final class FireControl {
         IndirectFire.lay(unit);
         var rot = unit.worldRot();
         double tolerance = IndirectFire.selfGuided(unit) ? 1.0 : profile().aimTolerance();
-        return laying.error(-rot.x, rot.y) <= tolerance;
+        return laying.error(-rot.x, rot.y) <= tolerance + StationSupport.MAX_AIM_ERROR * (1 - StationSupport.sensor(unit));
     }
 
     private boolean fire(AbstractVehicleWeapon<?> weapon, Vec3 aim, @Nullable Entity locked) {

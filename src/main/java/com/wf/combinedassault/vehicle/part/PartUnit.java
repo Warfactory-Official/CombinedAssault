@@ -522,6 +522,12 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
         return dismountOffset;
     }
 
+    /** Part listing this one in {@code sub_part_unit_ids}, or null. */
+    @Nullable
+    public PartUnit<?> getParentPartUnit() {
+        return parentPartUnit;
+    }
+
     public void setParentPartUnit(PartUnit<?> parentPartUnit) {
         this.parentPartUnit = parentPartUnit;
     }

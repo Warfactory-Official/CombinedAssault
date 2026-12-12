@@ -5,6 +5,7 @@ import com.wf.combinedassault.airdefense.AirDefense;
 import com.wf.combinedassault.firecontrol.FireControl;
 import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.ComponentState;
+import com.wf.combinedassault.ballistics.component.StationSupport;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.indirect.*;
@@ -525,8 +526,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 && VectorUtil.angleBetween(worldAimVec, worldVec) < Math.PI / 36) {
             Vec2 aimLocalRot = worldVecToLocalRot(worldAimVec);
             Vec2 currentLocalRot = worldVecToLocalRot(worldVec);
-            float targetXRot = Mth.approachDegrees(currentLocalRot.x, aimLocalRot.x, xRotSpeed);
-            float targetYRot = Mth.approachDegrees(currentLocalRot.y, aimLocalRot.y, yRotSpeed);
+            Vec2 error = aimError();
+            float targetXRot = Mth.approachDegrees(currentLocalRot.x, aimLocalRot.x + error.x, xRotSpeed);
+            float targetYRot = Mth.approachDegrees(currentLocalRot.y, aimLocalRot.y + error.y, yRotSpeed);
             targetXRot = Mth.clamp(targetXRot, xRotMin - xSelfRot, xRotMax - xSelfRot);
             targetYRot = clampYaw(targetYRot, yRotMin - ySelfRot, yRotMax - ySelfRot);
             setXAimRot(targetXRot);
@@ -544,6 +546,16 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             updateRot();
         }
         worldVec = worldVec();
+    }
+
+    @Override
+    protected float traverse() {
+        return StationSupport.powered(this) ? super.traverse() : 0;
+    }
+
+    @Override
+    protected Vec2 aimError() {
+        return StationSupport.aimError(this, StationSupport.sensor(this));
     }
 
     @Override
@@ -834,7 +846,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
 
     public void shoot(int weaponIndex, List<AimContext> aimContexts, @Nullable LivingEntity operator) {
         if (currentWeaponId() == null || ComponentDamage.state(this) == ComponentState.BROKEN
-                || operator != null && vehicle.linkLost()) {
+                || operator != null && vehicle.linkLost() || !StationSupport.fed(this) || !StationSupport.powered(this)) {
             // Wrecked well before the part is annihilated, which is when the stock gate fires.
             return;
         }

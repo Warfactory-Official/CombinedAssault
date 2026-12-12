@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle;
 
+import com.wf.combinedassault.ballistics.component.StationSupport;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
@@ -841,7 +842,8 @@ public class LocalVehiclePlayer {
         if (sighted() && weaponUnit != null
                 && weaponUnit.getOpticalSightType() == WeaponUnitData.OpticalSightType.CRT) {
             ir = sightMode == CameraMode.IR && weaponUnit.fitted(sightMode);
-            ScreenSensor.set(weaponUnit.fitted(sightMode) ? sightMode : CameraMode.OPTICAL, link);
+            ScreenSensor.set(weaponUnit.fitted(sightMode) ? sightMode : CameraMode.OPTICAL,
+                    Math.min(link, StationSupport.sensor(weaponUnit)));
             sensing = true;
         } else if (vehicle != null && vehicle.isRemote() && viewType != ViewType.THIRD_PERSON) {
             ScreenSensor.set(CameraMode.OPTICAL, link);

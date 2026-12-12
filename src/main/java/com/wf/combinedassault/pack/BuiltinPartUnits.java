@@ -7,6 +7,7 @@ public class BuiltinPartUnits {
 
     public static void registerTypes() {
         add(PartUnitTypes.GENERIC);
+        add(PartUnitTypes.SENSOR);
         add(PartUnitTypes.SWITCHABLE);
         add(PartUnitTypes.ROTATABLE);
         add(PartUnitTypes.DOOR);

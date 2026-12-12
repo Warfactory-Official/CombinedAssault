@@ -24,6 +24,10 @@ public enum ComponentKind {
     FUEL("fuel", "FUEL", 160, 5),
     AMMO("ammo", "AMMO", 160, 5),
     OPTICS("optics", "OPT", 120, 4),
+    /** Radar, camera, receiver, fire computer: BROKEN => station blind ({@link StationSupport}). */
+    SENSOR("sensor", "SENS", 120, 4),
+    /** Exposed power gear: BROKEN => station unpowered ({@link StationSupport}). */
+    ELECTRICAL("electrical", "ELEC", 160, 5),
     /** Main rotor(s): lift and attitude authority. */
     ROTOR("rotor", "ROTR", 240, 8),
     /** Anti-torque: yaw authority; lost => torque yaws the airframe. */
@@ -85,7 +89,8 @@ public enum ComponentKind {
             case ENGINE -> 40.0f;
             case AMMO -> 6.0f;
             case FUEL -> 3.0f;
-            case OPTICS -> 1.0f;
+            case OPTICS, SENSOR -> 1.0f;
+            case ELECTRICAL -> 2.0f;
             default -> 0.0f;
         };
     }

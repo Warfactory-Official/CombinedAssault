@@ -46,6 +46,8 @@ public final class HullRenderer {
         COLOURS.put(ComponentKind.FUEL, new float[]{1.00F, 0.90F, 0.20F});
         COLOURS.put(ComponentKind.AMMO, new float[]{1.00F, 0.25F, 0.80F});
         COLOURS.put(ComponentKind.OPTICS, new float[]{0.50F, 1.00F, 0.60F});
+        COLOURS.put(ComponentKind.SENSOR, new float[]{0.95F, 1.00F, 0.40F});
+        COLOURS.put(ComponentKind.ELECTRICAL, new float[]{0.40F, 0.95F, 1.00F});
         COLOURS.put(ComponentKind.CREW, new float[]{1.00F, 0.78F, 0.78F});
         COLOURS.put(ComponentKind.ROTOR, new float[]{0.70F, 0.50F, 1.00F});
         COLOURS.put(ComponentKind.TAIL_ROTOR, new float[]{0.90F, 0.55F, 1.00F});

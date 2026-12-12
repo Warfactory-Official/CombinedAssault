@@ -248,7 +248,15 @@ public class InputHandler {
             return;
         }
         LocalVehiclePlayer instance = LocalVehiclePlayer.instance();
-        if (!(player.getVehicle() instanceof AbstractVehicle ridden && ridden.isRemote())) {
+        if (remoteOperating(player)) {
+            // Before vanilla's keybind pass; CA binds on these keys are separate mappings.
+            for (KeyMapping hotbar : mc.options.keyHotbarSlots) {
+                while (hotbar.consumeClick()) {
+                }
+            }
+            while (mc.options.keySwapOffhand.consumeClick()) {
+            }
+        } else {
             input().uavFreeLook = false;
         }
         input().freeCamera = FREE_CAMERA.isDown() || input().uavFreeLook;
@@ -422,8 +430,26 @@ public class InputHandler {
                 PacketDistributor.sendToServer(new ClientVehicleSwitchWeapon(vehicle.getId(), ClientVehicleSwitchWeapon.WeaponSwitchType.PRIMARY, previous));
                 // Cancel: vanilla scroll would otherwise cycle the hotbar slot too.
                 event.setCanceled(true);
+                return;
             }
         }
+        if (remoteOperating(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Remote operator's body stays put: attack / use / pick would act with its held item. */
+    @SubscribeEvent
+    public static void onInteract(InputEvent.InteractionKeyMappingTriggered event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && remoteOperating(player)) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean remoteOperating(LocalPlayer player) {
+        return player.getVehicle() instanceof AbstractVehicle ridden && ridden.isRemote();
     }
 
     /** Ctrl + wheel: up = flaps up / shift up, down = flaps down / shift down. False: nothing to adjust here. */

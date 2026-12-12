@@ -41,7 +41,8 @@ public final class VehicleSystems {
     /** Cell display order (HUD grid, probe rows). */
     private static final ComponentKind[] ORDER = {
             ComponentKind.HULL, ComponentKind.ENGINE, ComponentKind.BARREL, ComponentKind.TRACK, ComponentKind.WHEEL,
-            ComponentKind.TURRET, ComponentKind.OPTICS, ComponentKind.FUEL, ComponentKind.AMMO, ComponentKind.ROTOR,
+            ComponentKind.TURRET, ComponentKind.OPTICS, ComponentKind.SENSOR, ComponentKind.ELECTRICAL, ComponentKind.FUEL,
+            ComponentKind.AMMO, ComponentKind.ROTOR,
             ComponentKind.TAIL_ROTOR, ComponentKind.WING};
 
     public interface Member {
@@ -164,9 +165,10 @@ public final class VehicleSystems {
         return null;
     }
 
+    /** Cells of carried parts only ({@code sub_part_unit_ids}) never hold the vehicle alive. */
     public static boolean allFailed(AbstractVehicle vehicle) {
         for (Cell cell : cells(vehicle)) {
-            if (!cell.failed()) {
+            if (!cell.failed() && !carried(cell)) {
                 return false;
             }
         }
@@ -329,6 +331,15 @@ public final class VehicleSystems {
             return hits == null ? List.of() : hits.model().nodes().stream()
                     .filter(n -> id.equals(n.systemId())).map(n -> n.mesh().name()).toList();
         }
+    }
+
+    private static boolean carried(Cell cell) {
+        for (Member member : cell.members) {
+            if (!(member instanceof PartMember(PartUnit<?> part)) || part.getParentPartUnit() == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private record PartMember(PartUnit<?> part) implements Member {

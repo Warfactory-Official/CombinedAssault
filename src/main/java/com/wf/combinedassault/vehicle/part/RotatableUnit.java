@@ -141,16 +141,16 @@ public class RotatableUnit<T extends RotatableUnitData> extends PartUnit<T> {
         xRotO = xRot;
         yRotO = yRot;
         if ((!needPower || vehicle.hasPower()) && !isDestroyed()) {
-            // A damaged ring still turns, just not as fast, and a broken one not at all.
-            float traverse = ComponentDamage.effectiveness(this);
-            xRot = Mth.approachDegrees(xRot, xAimRot, xRotSpeed * traverse);
+            float traverse = traverse();
+            Vec2 error = aimError();
+            xRot = Mth.approachDegrees(xRot, xAimRot + error.x, xRotSpeed * traverse);
             xRot = Mth.wrapDegrees(xRot);
             xRot = Mth.clamp(xRot, xRotMin - xSelfRot, xRotMax - xSelfRot);
             float dXRot = xRot - xRotO;
             if (Math.abs(dXRot) > 180) {
                 xRotO += Math.signum(dXRot) * 360;
             }
-            yRot = Mth.approachDegrees(yRot, yAimRot, yRotSpeed * traverse);
+            yRot = Mth.approachDegrees(yRot, yAimRot + error.y, yRotSpeed * traverse);
             yRot = Mth.wrapDegrees(yRot);
             yRot = clampYaw(yRot, yRotMin - ySelfRot, yRotMax - ySelfRot);
             float dYRot = yRot - yRotO;
@@ -158,6 +158,16 @@ public class RotatableUnit<T extends RotatableUnitData> extends PartUnit<T> {
                 yRotO += Math.signum(dYRot) * 360;
             }
         }
+    }
+
+    /** Slew rate x: a damaged ring turns slower, a broken one not at all. */
+    protected float traverse() {
+        return ComponentDamage.effectiveness(this);
+    }
+
+    /** deg (x, y) the drive settles off the laid aim. */
+    protected Vec2 aimError() {
+        return Vec2.ZERO;
     }
 
     public void updateRot() {

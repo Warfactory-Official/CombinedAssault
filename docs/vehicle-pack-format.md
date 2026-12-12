@@ -587,6 +587,7 @@ that type adds — there is no nested `data` object.
 | `combinedassault:weapon` | a crewed weapon station |
 | `combinedassault:auto_weapon` | an automatic one |
 | `combinedassault:radar` | adds the radar block |
+| `combinedassault:sensor` | generic part, defaults `component` `sensor`, `is_seat` / `detachable` false: camera, receiver, fire computer ([§6.6](#66-hit-geometry) `sensor`) |
 | `combinedassault:thrust` | a steerable thrust source; takes `rot_info`. Pitch -90 = thrust up; pilot steps it 5° per functional up/down |
 | `combinedassault:variable_sweep` | wing whose yaw follows airspeed; `rot_info` speed; its bone's hull/hits turn with it |
 | `combinedassault:linked_hinge` | bone swung open while another switchable part is on (ramp with its doors); `rot_info` speed |
@@ -626,7 +627,7 @@ that type adds — there is no nested `data` object.
 | `display_id` | id | — | |
 | `display_offset` | Vec3 | — | |
 | `mounts` | object[] | `[]` | `{"model": glTF id, "node": vehicle glTF node}` each: separate models carried by the part (e.g. shield on the yaw node + gun on the pitch node). Grafted under `node`: drawn (own instance, vehicle paint), hit ([§6.6](#66-hit-geometry)), sockets read ([§6.7](#67-sockets)). Unknown/duplicate `node` => load error. Kit mounts: added by `hardpoint` ([§21](#21-hardware-kits)), never authored. Mount clips appended to the vehicle's ([§6.4](#64-part-clips) naming), driving the mount instance |
-| `sub_part_unit_ids` | string[] | `[]` | parts carried by this one |
+| `sub_part_unit_ids` | string[] | `[]` | parts carried by this one. Carried `sensor` / `ammo` / `electrical` parts gate only their carrier; carried-by-nothing ones gate every station |
 
 ### 4.3 `rot_info` — `rotatable`, `weapon`, `auto_weapon`, `thrust`
 
@@ -987,7 +988,9 @@ Node frame => its part: a node under a part's `part`/`pitch` frame is that part'
 | `rotor` | ROTR | 12 | thrust, translational lift, attitude authority; BROKEN => no lift, stops spinning |
 | `wing` | WING | 12 | wing, tail, control surface; pool per `side` (`left wing` / `right wing`). Sided pool 0 => its drawn nodes shed as debris (topmost per pool, subtree with it), that side 0 lift, roll toward it 7°/tick per b/t; live wing cutting a block collision box at >= 0.4 b/t => pool 0. Unsided pool: lift only on airframes with no sided ones |
 | `engine` | ENG | 12 | BROKEN => engine will not run |
-| `fuel` / `ammo` / `optics` | FUEL / AMMO / OPT | 8 / 8 / 6 | `fuel`: leak, worst pool: x = 1 - ratio / 0.85, loss/tick = `energy_capacity` x x^2 / 800 (empty in 40 s at 0; 0 at ratio >= 0.85; fuel type only); drips at the pool node |
+| `sensor` | SENS | 6 | parts only. Station: BROKEN => no fire control; health ratio r => laid aim wanders <= `3 x (1 - r)` deg (fire control tolerance widened alike). Remote link <= worst sensor r (picture degrades with it; BROKEN => link lost) |
+| `electrical` | ELEC | 8 | parts only. BROKEN => station holds (no traverse, fire, fire control); remote link 0 |
+| `fuel` / `ammo` / `optics` | FUEL / AMMO / OPT | 8 / 8 / 6 | `ammo` part BROKEN => station refuses fire. `fuel`: leak, worst pool: x = 1 - ratio / 0.85, loss/tick = `energy_capacity` x x^2 / 800 (empty in 40 s at 0; 0 at ratio >= 0.85; fuel type only); drips at the pool node |
 | `propeller` | PROP | 10 | ship speed (mean per kind, x engine mean) |
 | `rudder` | RUD | 10 | ship turn authority only |
 | `compartment` | COMP | 12 | loss => flood ([§13.1](#131-attributes)); side from `left` / `right` in pool id |
@@ -1035,10 +1038,10 @@ Damaged systems (every 3 ticks, 160 blocks), at a live hit node of that system (
 - Cell = every part, hit-model pool and default pool of one kind (+ side). State = worst member.
 - Defaults, only when nothing of that kind is declared: `engine` (every type but `generic`), `left track` + `right track` (tracked, or any `track` part), `wheels` (wheeled). No geometry: hit in the main collider's low third => running gear on that side; above => 25% to the engine.
 - Hull damage past 0 overflows evenly onto every member still above 0.
-- **Destroyed iff every cell is BROKEN** (< 15%). Hull at 0 alone != dead.
+- **Destroyed iff every cell is BROKEN** (< 15%). Hull at 0 alone != dead. Cells of carried parts only (`sub_part_unit_ids`) never hold it alive.
 - `track`, `wheel`, `engine` feed mobility; a broken `turret`/`barrel` part stops traversing/firing.
 - Repair: node per damaged cell at its member nearest the player; no geometry (hull, implied pools) => hull node row. Use key / G, alt+scroll. One step = one band up (BROKEN -> DAMAGED -> WORN -> full), timed; moving, being hurt, the vehicle moving or being hit stops it.
-- Tool: any carried item in `#combinedassault:<code>_tool` (codes: `hull engine track wheel turret gun fuel ammo optics rotor tail_rotor wing`); costs durability per step. Every `_tool` tag includes `#combinedassault:all_tool` (= `repair_tool`).
+- Tool: any carried item in `#combinedassault:<code>_tool` (codes: `hull engine track wheel turret gun fuel ammo optics sensor electrical rotor tail_rotor wing`); costs durability per step. Every `_tool` tag includes `#combinedassault:all_tool` (= `repair_tool`).
 - Parts: a step from BROKEN also takes one `#combinedassault:<code>_parts`, **only if that tag has members**; shipped empty.
 - Damage tiles: `<image>_damaged.png` / `<image>_wrecked.png` beside a model image => its nodes wear them at DAMAGED / BROKEN, per system. `tools/damage_textures.py` derives both from the base colour.
 - AO: material `occlusionTexture` (first UV map, `<image>_ao.png`) multiplied into the base colour at load => under paint and damage tiles too. Texels shared by several faces carry one shade.

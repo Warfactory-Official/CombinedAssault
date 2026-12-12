@@ -1,5 +1,6 @@
 package com.wf.combinedassault.uav;
 
+import com.wf.combinedassault.ballistics.component.StationSupport;
 import com.wf.combinedassault.uav.autonomy.VehicleDrone;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
@@ -83,12 +84,12 @@ public final class UavRole implements RemoteRole {
 
     /** Remote pilot's link from their parked body to the camera seat. */
     private void tickLink() {
-        float link = 1f;
+        float link = StationSupport.link(vehicle);
         Entity driver = vehicle.getDriver();
         if (driver != null && vehicle.seats.size() > info.cameraSeat) {
             UavCamera camera = new UavCamera(vehicle, this);
-            link = Datalink.quality((ServerLevel) vehicle.level(), camera.spec(), Datalink.operatorAt(driver), vehicle,
-                    camera.eye());
+            link = Math.min(link, Datalink.quality((ServerLevel) vehicle.level(), camera.spec(),
+                    Datalink.operatorAt(driver), vehicle, camera.eye()));
         }
         float before = vehicle.link();
         if (Math.abs(link - before) >= LINK_QUANTUM || link == 1f && before != 1f) {

@@ -25,6 +25,12 @@ public class PartUnitTypes {
                     })
                     .build();
 
+    public static final PartUnitType<PartUnit<PartUnitData>, PartUnitData> SENSOR =
+            PartUnitType.Builder.of(CombinedAssault.modLocation("sensor"))
+                    .setFactory(PartUnit::new)
+                    .setDataSerializer((json) -> new PartUnitData(GsonUtil.GSON.fromJson(json, SensorUnitPojo.class)))
+                    .build();
+
     public static final PartUnitType<SwitchableUnit<PartUnitData>, PartUnitData> SWITCHABLE =
             PartUnitType.Builder.<SwitchableUnit<PartUnitData>, PartUnitData>of(CombinedAssault.modLocation("switchable"))
                     .setFactory(SwitchableUnit::new)
