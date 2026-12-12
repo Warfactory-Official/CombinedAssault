@@ -755,7 +755,7 @@ Rounds have no recipes in CA or WFLib; crafting = pack (GregTech).
 | `combinedassault:missile` | [5.4](#54-missile) |
 | `combinedassault:decoy_flare` | flare key |
 | `combinedassault:laser` | `power` (rated wflib laser damage/tick, `1`), `range` (`96`), `energy_per_tick` (vehicle energy, `0.0005`), `ammo` (item id taken from storage per beam tick; absent = none), `hit` (`VehicleLaser.HITS` id: replaces wflib `LaserDamage` burn + beam; absent = LaserDamage); no ammo/reload; one beam tick per shot, first entity on the aim line |
-| `combinedassault:spray_jet` | `spray_pod` tank fired as wflib `SprayJetEntity` streams toward the aim point; `max_capacity`, `mb_per_shot` as `spray_pod`; physics + hits = fluid's `SprayPayload.jet` |
+| `combinedassault:spray_jet` | `spray_pod` tank fired as wflib spray parcels (`Sprays.jet`, one per aim context per shot) toward the aim point; `max_capacity`, `mb_per_shot` as `spray_pod`; physics + hits = fluid's `SprayPayload.jet` |
 | `combinedassault:tool` | `dig` (collider `dig.id`, required), `mode` (`hold` fire key held; `toggle` press starts, next press stops), `energy_per_tick` (`0`); no ammo / reload / round; mines while working, engine on only ([§6.5](#65-colliders)); card shows ACTIVE / STOWED, no ammo or round row, no muzzle effects; selecting another weapon stops it. Part: `weapon` with no aim frames (fixed), `operator_on_weapon_unit: false` |
 
 ### 5.2 Fields every weapon has

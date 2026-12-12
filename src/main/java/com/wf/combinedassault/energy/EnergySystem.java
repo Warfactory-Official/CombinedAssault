@@ -39,7 +39,7 @@ public final class EnergySystem implements CombinedAssaultSystem {
         EnergyContent.DATA_COMPONENTS.register(modBus);
         EnergyFluids.register(modBus);
         SprayPayloads.register(EnergyFluids.FUEL_SOURCE.getId(),
-                SprayPayload.INERT);
+                SprayPayload.INERT.asFlammable());
         VehicleTabs.addMisc(EnergyContent.FUEL_TANK);
         container.registerConfig(ModConfig.Type.COMMON, EnergyConfig.SPEC, "combinedassault/energy.toml");
         modBus.addListener(ModConfigEvent.Loading.class, EnergyConfig::onLoad);

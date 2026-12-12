@@ -6,7 +6,9 @@ import com.wf.combinedassault.weapon.data.VehicleSprayPodWeaponData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.mist.api.spray.SprayJet;
-import com.wf.wflib.mist.api.spray.SprayJetEntity;
+import com.wf.wflib.mist.api.spray.SprayJets;
+import com.wf.wflib.mist.api.spray.SprayStream;
+import com.wf.wflib.mist.api.spray.Sprays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,7 +20,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 import java.util.List;
 
-/** {@link VehicleSprayPod} tank, one {@link SprayJetEntity} per aim context per shot toward the aim point. */
+/** {@link VehicleSprayPod} tank, one parcel ({@link Sprays#jet}) per aim context per shot toward the aim point. */
 public class VehicleSprayJet extends VehicleSprayPod {
 
     public VehicleSprayJet(AbstractVehicle vehicle, WeaponUnit unit, int index, VehicleSprayPodWeaponData data,
@@ -34,9 +36,10 @@ public class VehicleSprayJet extends VehicleSprayPod {
             return false;
         }
         Entity owner = weaponUnit.getRootParentWeaponUnit().getOwner();
+        SprayStream stream = new SprayStream(owner != null ? owner : vehicle, getIndex(), null, false, null);
         for (AimContext aim : aimContexts) {
             Vec3 direction = aim.position == null ? weaponUnit.worldVec() : aim.position.subtract(aim.from);
-            SprayJetEntity.fire(level, fluid, aim.from, direction, owner != null ? owner : vehicle);
+            Sprays.jet(level, stream, fluid, aim.from, direction, 0F, 1);
         }
         drain(getData().mbPerShot, FluidAction.EXECUTE);
         markShot();
@@ -50,7 +53,7 @@ public class VehicleSprayJet extends VehicleSprayPod {
         if (fluid == Fluids.EMPTY) {
             return null;
         }
-        SprayJet jet = SprayJetEntity.jetOf(fluid);
+        SprayJet jet = SprayJets.of(fluid);
         return new RoundSpec(jet.speed(), 1.0 - jet.airDrag(), jet.gravity(), jet.maxAge());
     }
 }
