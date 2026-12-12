@@ -244,6 +244,17 @@ public final class HullComponents {
         }
     }
 
+    /** This class's part of a vehicle save; null => none stored. */
+    @Nullable
+    public static CompoundTag stored(CompoundTag compound) {
+        if (!compound.contains(HEALTH_KEY)) {
+            return null;
+        }
+        CompoundTag own = new CompoundTag();
+        own.put(HEALTH_KEY, compound.getCompound(HEALTH_KEY).copy());
+        return own;
+    }
+
     /** A saved id this vehicle no longer has is dropped; one it lacks stays full. */
     public void load(@Nullable CompoundTag compound) {
         if (compound == null || !compound.contains(HEALTH_KEY)) {

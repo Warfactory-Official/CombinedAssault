@@ -655,7 +655,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         super.readAdditionalSaveData(compound);
         // Held rather than applied: the systems are built from collision pieces, and on a load those
         // may not exist yet. Applied the first time anything asks what condition they are in.
-        hullComponentSave = compound.copy();
+        // Whole tag held => re-save merges stale Pos / Energy / items / parts over live state.
+        hullComponentSave = HullComponents.stored(compound);
         hullComponents = null;
         hullWear.load(compound);
         plateWear.load(compound);
