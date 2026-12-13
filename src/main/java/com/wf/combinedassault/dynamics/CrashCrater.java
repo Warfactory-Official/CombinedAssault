@@ -159,7 +159,7 @@ public final class CrashCrater {
         }
         int count = cells.size();
         ServerCrashImpact packet = new ServerCrashImpact(at.x, at.y, at.z, into.x, into.y, into.z, count);
-        double range = ViewRange.blocks();
+        double range = ViewRange.fx();
         for (ServerPlayer player : level.getPlayers(p -> p.distanceToSqr(at) < range * range)) {
             PacketDistributor.sendToPlayer(player, packet);
         }
