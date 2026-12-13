@@ -194,7 +194,8 @@ dependencies {
     // WFLib: required. Its Flywheel/GemRender deps are side = "CLIENT"; installClientMods supplies them to
     // client runs, a server run needs neither.
     implementation "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
-    // wfweight: no API use; on dev runs so wflib compat.wfweight bridges load.
+    // wfweight: compile against api (WeightQueries); runtime in dev so wflib compat.wfweight bridges load.
+    compileOnly "com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT"
     if (!project.hasProperty('maJar')) {
         localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
     }

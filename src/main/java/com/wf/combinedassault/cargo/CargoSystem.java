@@ -43,7 +43,6 @@ public final class CargoSystem implements CombinedAssaultSystem {
             registrar.playToServer(ClientOpenParachute.TYPE, ClientOpenParachute.STREAM_CODEC, ClientOpenParachute::handle);
         });
         NeoForge.EVENT_BUS.register(ParachutePackItem.class);
-        UltimateWeightCompat.init();
         ItemMass.init();
     }
 
