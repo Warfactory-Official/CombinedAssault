@@ -81,11 +81,13 @@ public abstract class CameraMixin {
         move(-getMaxZoom((float) vehicle.thirdPersonDistance(getXRot())), 0, 0);
     }
 
+    /** Remote operator: lens away from the parked body => body drawn in every view. */
     @Inject(method = "isDetached", at = @At("HEAD"), cancellable = true)
     public void isDetached(CallbackInfoReturnable<Boolean> cir) {
         if (entity != null
-                && entity.getVehicle() instanceof AbstractVehicle
-                && LocalVehiclePlayer.instance().viewType == LocalVehiclePlayer.ViewType.THIRD_PERSON) {
+                && entity.getVehicle() instanceof AbstractVehicle vehicle
+                && (LocalVehiclePlayer.instance().viewType == LocalVehiclePlayer.ViewType.THIRD_PERSON
+                || vehicle.getDetachedBodyAnchor(entity) != null)) {
             cir.setReturnValue(true);
         }
     }
