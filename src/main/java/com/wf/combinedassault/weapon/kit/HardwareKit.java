@@ -13,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Gun kit, {@code combinedassault/<ns>/hardware/<path>.json}: carried as the {@code hardware} item (or {@code item}),
@@ -39,7 +40,7 @@ public record HardwareKit(ResourceLocation id, ResourceLocation model, JsonArray
     public static HardwareKit parse(ResourceLocation id, JsonObject json) {
         Item item = null;
         if (json.has("item")) {
-            ResourceLocation itemId = ResourceLocation.parse(GsonHelper.getAsString(json, "item"));
+            ResourceLocation itemId = Ids.parse(GsonHelper.getAsString(json, "item"));
             if (!BuiltInRegistries.ITEM.containsKey(itemId)) {
                 return null;
             }
@@ -58,10 +59,10 @@ public record HardwareKit(ResourceLocation id, ResourceLocation model, JsonArray
         }
         JsonObject station = GsonHelper.getAsJsonObject(json, "station", new JsonObject());
         HardwareKits.checkStation(station, "station");
-        return new HardwareKit(id, ResourceLocation.parse(GsonHelper.getAsString(json, "model")), weapons,
+        return new HardwareKit(id, Ids.parse(GsonHelper.getAsString(json, "model")), weapons,
                 Set.copyOf(fits), GsonHelper.getAsInt(json, "install_ticks", 100), station,
-                json.has("shoulder_gun") ? ResourceLocation.parse(GsonHelper.getAsString(json, "shoulder_gun")) : null,
-                item, json.has("replaces") ? ResourceLocation.parse(GsonHelper.getAsString(json, "replaces")) : null,
+                json.has("shoulder_gun") ? Ids.parse(GsonHelper.getAsString(json, "shoulder_gun")) : null,
+                item, json.has("replaces") ? Ids.parse(GsonHelper.getAsString(json, "replaces")) : null,
                 json.has("belt") ? belt(GsonHelper.getAsJsonObject(json, "belt")) : null);
     }
 
@@ -70,7 +71,7 @@ public record HardwareKit(ResourceLocation id, ResourceLocation model, JsonArray
         if (!(pitch > 0)) {
             throw new IllegalArgumentException("belt pitch " + pitch);
         }
-        return new Belt(ResourceLocation.parse(GsonHelper.getAsString(json, "link")), pitch);
+        return new Belt(Ids.parse(GsonHelper.getAsString(json, "link")), pitch);
     }
 
     public String nameKey() {

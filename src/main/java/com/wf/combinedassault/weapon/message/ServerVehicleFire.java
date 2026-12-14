@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -16,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public record ServerVehicleFire (
         int vehicleEntityId,
@@ -25,7 +25,7 @@ public record ServerVehicleFire (
 ) implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerVehicleFire> STREAM_CODEC = StreamCodec.of((buf, msg) -> encode(msg, buf), ServerVehicleFire::decode);
-    public static final CustomPacketPayload.Type<ServerVehicleFire> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_fire"));
+    public static final CustomPacketPayload.Type<ServerVehicleFire> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "vehicle_fire"));
 
     public static void encode(ServerVehicleFire msg, FriendlyByteBuf buf) {
         buf.writeInt(msg.vehicleEntityId);

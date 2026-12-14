@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class PartUnit<T extends PartUnitData> implements INBTSerializable<CompoundTag> {
 
@@ -582,11 +583,11 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
 
     @Override
     public void deserializeNBT(@NotNull HolderLookup.Provider provider, @NotNull CompoundTag nbt) {
-        if (nbt.contains("Detached", Tag.TAG_ANY_NUMERIC)) {
-            this.detached = nbt.getBoolean("Detached");
+        if (Nbt.contains(nbt, "Detached", Tag.TAG_ANY_NUMERIC)) {
+            this.detached = Nbt.getBoolean(nbt, "Detached");
         }
-        if (nbt.contains("Health", Tag.TAG_ANY_NUMERIC)) {
-            this.health = nbt.getFloat("Health");
+        if (Nbt.contains(nbt, "Health", Tag.TAG_ANY_NUMERIC)) {
+            this.health = Nbt.getFloat(nbt, "Health");
         }
     }
 

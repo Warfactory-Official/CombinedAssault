@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Station's pack {@code fire_control}. */
 public record FireControlSpec(double range, double minRange, int scanInterval, float aimTolerance, float energyPerTick,
@@ -22,7 +23,7 @@ public record FireControlSpec(double range, double minRange, int scanInterval, f
     private static FireControlSpec of(FireControlPojo pojo, boolean indirect) {
         return new FireControlSpec(pojo.range, pojo.minRange, Math.max(1, pojo.scanInterval), pojo.aimTolerance,
                 pojo.energyPerTick, pojo.thermal, indirect, FireArc.valueOf(pojo.arc.toUpperCase(Locale.ROOT)),
-                pojo.classes.stream().map(ResourceLocation::parse).toList(),
+                pojo.classes.stream().map(Ids::parse).toList(),
                 indirect && pojo.direct != null ? of(pojo.direct, false) : null,
                 FireControl.Mode.valueOf(pojo.mode.toUpperCase(Locale.ROOT)));
     }

@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Hull node rows: owner, settings and state of each {@code air_defense} station; all from server data. */
 public final class AirDefenseProbe {
@@ -24,31 +25,31 @@ public final class AirDefenseProbe {
 
     /** {@code ctx.data()} = server data of {@code vehicle}. */
     public static void append(ProbeInfo info, ProbeContext ctx, AbstractVehicle vehicle) {
-        CompoundTag data = ctx.data().getCompound(AirDefenseActions.DATA);
+        CompoundTag data = Nbt.getCompound(ctx.data(), AirDefenseActions.DATA);
         if (data.isEmpty()) {
             return;
         }
-        String side = data.getString("Side");
+        String side = Nbt.getString(data, "Side");
         info.entry(Component.translatable(KEY + "owner"),
                 side.isEmpty() ? Component.translatable(KEY + "unowned") : Component.literal(side));
-        boolean may = data.getBoolean("May");
+        boolean may = Nbt.getBoolean(data, "May");
         Component refused = Component.translatable(KEY + "not_yours");
         for (PartUnit<?> part : vehicle.getPartUnits()) {
             if (!(part instanceof WeaponUnit unit) || unit.airDefense() == null) {
                 continue;
             }
-            CompoundTag station = data.getCompound(Integer.toString(unit.getIndex()));
-            AirDefense.Mode mode = AirDefense.Mode.valueOf(station.getString("Mode"));
-            AirDefense.Source source = AirDefense.Source.valueOf(station.getString("Source"));
-            int salvo = station.getInt("Salvo");
+            CompoundTag station = Nbt.getCompound(data, Integer.toString(unit.getIndex()));
+            AirDefense.Mode mode = AirDefense.Mode.valueOf(Nbt.getString(station, "Mode"));
+            AirDefense.Source source = AirDefense.Source.valueOf(Nbt.getString(station, "Source"));
+            int salvo = Nbt.getInt(station, "Salvo");
             info.entry(PartNames.name(unit), name("mode", mode));
             info.entry(Component.translatable(KEY + "status"), mode == AirDefense.Mode.AUTO
-                    ? Component.translatable(KEY + "state." + station.getString("State").toLowerCase(Locale.ROOT))
+                    ? Component.translatable(KEY + "state." + Nbt.getString(station, "State").toLowerCase(Locale.ROOT))
                     : Component.translatable(KEY + "state.manual"));
-            boolean beam = station.getBoolean("Beam");
+            boolean beam = Nbt.getBoolean(station, "Beam");
             if (!beam) {
                 info.entry(Component.translatable(KEY + "interceptors"), Component.literal(
-                        Integer.toString(station.getInt("Interceptors"))));
+                        Integer.toString(Nbt.getInt(station, "Interceptors"))));
             }
             int index = unit.getIndex();
             AirDefense.Mode nextMode = AirDefense.Mode.values()[(mode.ordinal() + 1) % AirDefense.Mode.values().length];
@@ -67,12 +68,12 @@ public final class AirDefenseProbe {
                         Component.translatable(KEY + "set_salvo", nextSalvo, salvo)));
             }
         }
-        if (data.getBoolean("Claimed")) {
+        if (Nbt.getBoolean(data, "Claimed")) {
             offer(info, may, refused, ProbeAction.of(AirDefenseActions.CLAIM, 0,
                     Component.translatable(KEY + "release")));
         } else {
             ProbeAction claim = ProbeAction.of(AirDefenseActions.CLAIM, 1, Component.translatable(KEY + "claim"));
-            offer(info, may, refused, data.getBoolean("HasSide") ? claim
+            offer(info, may, refused, Nbt.getBoolean(data, "HasSide") ? claim
                     : claim.unavailable(Component.translatable(KEY + "no_side")));
         }
     }

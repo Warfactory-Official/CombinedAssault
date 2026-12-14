@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Full throttle over seeded 0..2-block value-noise terrain; one {@code [rough]} row per (vehicle, seed, steer):
@@ -108,7 +109,7 @@ public class RoughBench {
         String name = String.format(Locale.ROOT, "%s_%d_%s", vehicleId, seed, weave ? "weave" : "straight");
         PhysicsSettings.override(PhysicsSettings.current().withAsync(System.getProperty("combinedassault.bench.filter", "").contains("async")));
         ServerLevel level = helper.getLevel();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, vehicleId);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, vehicleId);
         Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         if (data.isEmpty()) {
             CombinedAssault.LOGGER.info("[rough] {} absent", name);

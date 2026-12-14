@@ -18,6 +18,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Bert's Vehicle Pack (`-PoptionalPacks=bvp`); absent => vacuous. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -25,7 +26,7 @@ import java.util.List;
 public class BvpPackGameTest {
 
     private static AbstractVehicle spawn(GameTestHelper helper, String id) {
-        ResourceLocation rl = ResourceLocation.parse(id);
+        ResourceLocation rl = Ids.parse(id);
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle v = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow()
                 .construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);

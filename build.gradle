@@ -12,14 +12,34 @@ base {
     archivesName = "${mod_id}-${minecraft_version}"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+def repoRoot = rootProject.projectDir
+def variantList = variants.split(',').collect { it.trim() }.findAll { !it.isEmpty() }
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+sourceSets.main.java {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/java") }
+}
+sourceSets.test.java {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/test/java") }
+}
+sourceSets.test.resources {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/test/resources") }
+}
+sourceSets.main.resources {
+    srcDir rootProject.file('src/generated/resources')
+    variantList.each { srcDir rootProject.file("src/variant/${it}/resources") }
+}
 
 neoForge {
     version = neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
 
     mods {
         "${mod_id}" {
@@ -35,7 +55,7 @@ neoForge {
     runs {
         client {
             client()
-            gameDirectory = project.file('run/client_1')
+            gameDirectory = rootProject.file('run/client_1')
             // Test content requested under this property; client != server => join refuses registries.
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             // JBR-only, and every JBR on this machine is 25.x while the toolchain is 21. A stock JDK
@@ -52,14 +72,14 @@ neoForge {
 
         client2 {
             client()
-            gameDirectory = project.file('run/client_2')
+            gameDirectory = rootProject.file('run/client_2')
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             programArguments.addAll("--username", "Ranpoes")
         }
 
         server {
             server()
-            gameDirectory = project.file('run/server')
+            gameDirectory = rootProject.file('run/server')
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
 
@@ -68,7 +88,7 @@ neoForge {
         // already running there and rewrites its server.properties underneath it.
         towServer {
             server()
-            gameDirectory = project.file('run/tow-server')
+            gameDirectory = rootProject.file('run/tow-server')
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             // Headless. A dedicated server with no argument opens Minecraft's own Swing console,
             // which takes the focus off whatever the person at the keyboard was doing.
@@ -80,7 +100,7 @@ neoForge {
         // screenshot.
         gameTestServer {
             type = "gameTestServer"
-            gameDirectory = project.file('run/gametest')
+            gameDirectory = rootProject.file('run/gametest')
             // -Pbench[=substring] => ClimbBench/PhysicsBench only, cases filtered
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('bench') ? 'combinedassaultbench' : mod_id
             systemProperty 'combinedassault.bench.filter', project.findProperty('bench') ?: ''
@@ -104,7 +124,7 @@ neoForge {
 repositories {
     mavenCentral()
     flatDir {
-        dir 'libs'
+        dir rootProject.file('libs')
     }
     // A local WFLib / GemRender / AHF (`publishToMavenLocal` in its checkout) wins over the published snapshot of the same version.
     mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.wfweight' } }
@@ -155,7 +175,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
     testImplementation('com.tngtech.archunit:archunit-junit5:1.3.0') { exclude group: 'org.slf4j' }
-    testImplementation("com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)") { transitive = false }
+    testImplementation("com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)") { transitive = false }
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // JS support
     jarJar(implementation('org.ywzj:rhino:1.8.1')) {
@@ -176,48 +196,48 @@ dependencies {
         }
     }
     // spark
-    implementation "curse.maven:spark-361579:6225208"
+    implementation "curse.maven:spark-361579:${spark_file}"
     // performance
     // Sodium 0.8 outer jar = early service + nested mod: on the run classpath the nested mod is dropped => run mods/ only.
-    clientRunMods "maven.modrinth:sodium:mc1.21.1-0.8.12-beta.2-neoforge"
-    implementation "maven.modrinth:iris:1.8.14-beta.1+1.21.1-neoforge"
-    compileOnly "curse.maven:accelerated-rendering-1314021:8448200"
+    clientRunMods "maven.modrinth:sodium:${sodium_version}"
+    implementation "maven.modrinth:iris:${iris_version}"
+    compileOnly "curse.maven:accelerated-rendering-1314021:${accelerated_rendering_file}"
     // JEI
-    implementation "curse.maven:jei-238222:7420587"
+    implementation "curse.maven:jei-238222:${jei_file}"
     // worldedit
-    implementation "curse.maven:worldedit-225608:5830452"
+    implementation "curse.maven:worldedit-225608:${worldedit_file}"
     // create
-    implementation "curse.maven:create-328085:7963363"
-    implementation "maven.modrinth:sable:2.0.6+mc1.21.1"
+    implementation "curse.maven:create-328085:${create_file}"
+    implementation "maven.modrinth:sable:${sable_version}"
     compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-${project.minecraft_version}:${project.sable_companion_version}")
-    implementation "maven.modrinth:create-aeronautics:1.3.2+mc1.21.1"
+    implementation "maven.modrinth:create-aeronautics:${create_aeronautics_version}"
     // WFLib: required. Its Flywheel/GemRender deps are side = "CLIENT"; installClientMods supplies them to
     // client runs, a server run needs neither.
-    implementation "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
+    implementation "com.wf.wflib:wflib-${loader}-${minecraft_version}:${wflib_version}-SNAPSHOT"
     // wfweight: compile against api (WeightQueries); runtime in dev so wflib compat.wfweight bridges load.
-    compileOnly "com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT"
+    compileOnly "com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT"
     if (!project.hasProperty('maJar')) {
-        localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
+        localRuntime "com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
     }
     // AHF: seat pose sets (rig = drawn pose) + vehicle-tilt stance.
-    implementation "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    implementation "com.wf.ahf:ahf-${minecraft_version}-${loader}:${ahf_version}-SNAPSHOT"
 
     // GemRender (+ Flywheel): required on the client, absent on a server run => compileOnly; runtime via installClientMods.
-    compileOnly "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
-    gemRenderRuntimeJar "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
-    compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6"
+    compileOnly "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
+    gemRenderRuntimeJar "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
+    compileOnly "dev.engine-room.flywheel:flywheel-${loader}-${minecraft_version}:${flywheel_version}"
 
     // -PmaJar=<MineAssault checkout>/build/libs/<jar> => MA + GemRender (MA: required both sides) on the run classpath
     // (MaKitGameTest runs), wfweight = checkout libs/ (MA [1.0.0,) refuses 1.0.0-SNAPSHOT). Server / GT runs only: a
     // client run would get GemRender twice.
     if (project.hasProperty('maJar')) {
-        File maJar = file(project.findProperty('maJar'))
+        File maJar = rootProject.file(project.findProperty('maJar'))
         def wfweight = new File(maJar.parentFile.parentFile.parentFile, 'libs').listFiles()?.findAll { it.name.startsWith('wfweight-') }
         if (!maJar.isFile() || wfweight?.size() != 1) {
             throw new GradleException("-PmaJar: no jar ${maJar} or not one libs/wfweight-*.jar beside its checkout")
         }
         localRuntime files(maJar, wfweight[0])
-        localRuntime "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
+        localRuntime "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
     }
 
     // Immersive Railroading, so a vehicle can be strapped to a flatcar. compileOnly only:
@@ -241,7 +261,7 @@ dependencies {
 // anomaly X-Ray assets) jar-in-jar. Nested WFLib => its systems default off, requirements turn on only what this mod
 // needs (WFSystems). A WFLib jar in mods/ at a higher version wins and runs full. Published with the jar (`standalone` classifier).
 configurations { wflibSlim { transitive = false } }
-dependencies { wflibSlim "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT:slim" }
+dependencies { wflibSlim "com.wf.wflib:wflib-${loader}-${minecraft_version}:${wflib_version}-SNAPSHOT:slim" }
 def standaloneMeta = layout.buildDirectory.file('generated/standalone/metadata.json')
 def standaloneMetaTask = tasks.register('standaloneMetadata') {
     def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
@@ -254,7 +274,7 @@ def standaloneMetaTask = tasks.register('standaloneMetadata') {
         def entry = zip.getEntry('META-INF/jarjar/metadata.json')
         def meta = entry == null ? [jars: []] : zip.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
         zip.close()
-        meta.jars << [identifier: [group: 'com.wf.wflib', artifact: 'wflib'],
+        meta.jars << [identifier: [group: 'com.wf.wflib', artifact: "wflib-${loader}-${minecraft_version}".toString()],
                       version: [range: "[${wflib_version}-SNAPSHOT,2)".toString(), artifactVersion: "${wflib_version}-SNAPSHOT".toString()],
                       path: "META-INF/jarjar/${configurations.wflibSlim.singleFile.name}".toString(), isObfuscated: false]
         standaloneMeta.get().asFile.parentFile.mkdirs()
@@ -275,7 +295,7 @@ def standaloneJar = tasks.register('standaloneJar', Jar) {
 // GemRender + clientRunMods -> client run mods/, not run classpath: client only, server run must not see them.
 // Also staged in build/clientRunMods for mc-harness.
 def gemRenderJar = configurations.gemRenderRuntimeJar.singleFile
-def clientRunDirs = [file('run/client_1'), file('run/client_2'), file('build/clientRunMods')]
+def clientRunDirs = [rootProject.file('run/client_1'), rootProject.file('run/client_2'), rootProject.file('build/clientRunMods')]
 def installClientMods = tasks.register('installClientMods') {
     group = 'combinedassault'
     description = 'Puts GemRender and clientRunMods in every client run directory.'
@@ -316,7 +336,7 @@ def optionalPacks() {
     if (!project.hasProperty('optionalPacks')) return ''
     String v = project.findProperty('optionalPacks')
     if (v && v != 'true') return v
-    return (project.file('optional_packs').listFiles()?.findAll { it.isDirectory() }*.name ?: []).sort().join(',')
+    return (rootProject.file('optional_packs').listFiles()?.findAll { it.isDirectory() }*.name ?: []).sort().join(',')
 }
 
 // Windows: Python is `python` (no python3), npm is npm.cmd (a bare `npm` does not start).
@@ -327,22 +347,22 @@ def npmCmd = onWindows ? 'npm.cmd' : 'npm'
 // Bench packs (tools/internal/bench_pack.py) only under -Pbench: the suite must see the shipped packs alone.
 tasks.named('runGameTestServer').configure {
     doFirst {
-        File bench = project.file('run/gametest/combinedassault/packs/bench')
+        File bench = rootProject.file('run/gametest/combinedassault/packs/bench')
         project.delete(bench)
-        File packs = project.file('run/gametest/combinedassault/packs')
-        project.file('optional_packs').listFiles()?.each { project.delete(new File(packs, it.name)) }
+        File packs = rootProject.file('run/gametest/combinedassault/packs')
+        rootProject.file('optional_packs').listFiles()?.each { project.delete(new File(packs, it.name)) }
         optionalPacks().tokenize(',').each { id ->
-            project.copy { from "optional_packs/${id}"; into new File(packs, id) }
+            project.copy { from rootProject.file("optional_packs/${id}"); into new File(packs, id) }
         }
         if (project.hasProperty('bench')) {
             def bench_pack = new ProcessBuilder(pythonCmd, 'tools/internal/bench_pack.py', bench.path)
-                    .directory(project.projectDir).inheritIO().start()
+                    .directory(repoRoot).inheritIO().start()
             if (bench_pack.waitFor() != 0) throw new GradleException('bench_pack.py failed')
         }
     }
 }
 
-def glbpackDir = file('tools/glbpack')
+def glbpackDir = rootProject.file('tools/glbpack')
 def compressedGlbDir = layout.buildDirectory.dir('generated/compressedGlbs')
 def installGlbpack = tasks.register('installGlbpack', Exec) {
     workingDir glbpackDir
@@ -354,36 +374,36 @@ def compressGlbs = tasks.register('compressGlbs', Exec) {
     description = 'Meshopt-compresses src/main/resources glbs (gltfpack) for the jar.'
     dependsOn installGlbpack
     onlyIf { compress_glb.toBoolean() }
-    inputs.files(fileTree(glbpackDir) { include '*.mjs', 'package-lock.json' })
-    inputs.files(fileTree('src/main/resources') { include '**/*.glb' }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.fileTree(glbpackDir) { include '*.mjs', 'package-lock.json' })
+    inputs.files(rootProject.fileTree('src/main/resources') { include '**/*.glb' }).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(compressedGlbDir)
     doFirst { delete compressedGlbDir }
     workingDir glbpackDir
-    commandLine 'node', 'optimize.mjs', compressedGlbDir.get().asFile.absolutePath, file('src/main/resources').absolutePath + '='
+    commandLine 'node', 'optimize.mjs', compressedGlbDir.get().asFile.absolutePath, rootProject.file('src/main/resources').absolutePath + '='
 }
 
 // compress_png: jar PNGs -> lossless WebP bytes under the same .png path (tools/texpack.py, Python + Pillow; GemRender >= 0.1.25 decodes).
 def compressedPngDir = layout.buildDirectory.dir('generated/compressedPngs')
 def compressPngs = tasks.register('compressPngs', Exec) {
-    inputs.dir('src/main/resources')
-    inputs.file('tools/texpack.py')
+    inputs.dir(rootProject.file('src/main/resources'))
+    inputs.file(rootProject.file('tools/texpack.py'))
     outputs.dir(compressedPngDir)
-    commandLine pythonCmd, '-I', file('tools/texpack.py').absolutePath,
-            file('src/main/resources').absolutePath, compressedPngDir.get().asFile.absolutePath
+    commandLine pythonCmd, '-I', rootProject.file('tools/texpack.py').absolutePath,
+            rootProject.file('src/main/resources').absolutePath, compressedPngDir.get().asFile.absolutePath
 }
 
 // compress_ogg: tools/oggpack.py (ffmpeg): libvorbis q5 re-encode, kept iff smaller (jar only).
 def compressedOggDir = layout.buildDirectory.dir('generated/compressedOggs')
 def compressOggs = tasks.register('compressOggs', Exec) {
-    inputs.dir('src/main/resources')
-    inputs.file('tools/oggpack.py')
+    inputs.dir(rootProject.file('src/main/resources'))
+    inputs.file(rootProject.file('tools/oggpack.py'))
     outputs.dir(compressedOggDir)
-    commandLine pythonCmd, '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
+    commandLine pythonCmd, '-I', rootProject.file('tools/oggpack.py').absolutePath, rootProject.file('src/main/resources').absolutePath,
             compressedOggDir.get().asFile.absolutePath
 }
 
 tasks.named('jar', Jar).configure {
-    from('LICENSE.txt', 'LICENSE-CC-BY-NC-4.0.txt', 'ASSETS.md')
+    from(rootProject.files('LICENSE.txt', 'LICENSE-CC-BY-NC-4.0.txt', 'ASSETS.md'))
     if (compress_glb.toBoolean()) {
         dependsOn compressGlbs
         from(compressedGlbDir)
@@ -409,7 +429,7 @@ tasks.named('jar', Jar).configure {
                 'Specification-Title'     : mod_id,
                 'Specification-Vendor'    : mod_authors,
                 'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
+                'Implementation-Title'    : rootProject.name,
                 'Implementation-Version'  : project.version,
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
@@ -471,14 +491,18 @@ test {
         dependsOn compressGlbs
         systemProperty 'combinedassault.compressedGlbs', compressedGlbDir.get().asFile.absolutePath
     }
-    systemProperty 'combinedassault.rawGlbs', file('src/main/resources').absolutePath
-    systemProperty 'combinedassault.architectureDoc', file('docs/internal/ARCHITECTURE.md').absolutePath
+    systemProperty 'combinedassault.repoRoot', repoRoot.absolutePath
+    systemProperty 'combinedassault.boundaryReportDir', layout.buildDirectory.dir('platform-boundary').get().asFile.path
+    systemProperty 'combinedassault.rawGlbs', rootProject.file('src/main/resources').absolutePath
+    systemProperty 'combinedassault.architectureDoc', rootProject.file('docs/internal/ARCHITECTURE.md').absolutePath
     maxHeapSize = '3g'
 }
 
 idea {
     module {
         // Worlds/logs ~24 GB => IDE heap exhaustion while indexing.
-        excludeDirs += projectDir.listFiles().findAll { it.directory && it.name.startsWith('run') }
+        excludeDirs += repoRoot.listFiles().findAll { it.directory && it.name.startsWith('run') }
     }
 }
+
+apply from: "${repoRoot}/gradle/platform-boundary.gradle"

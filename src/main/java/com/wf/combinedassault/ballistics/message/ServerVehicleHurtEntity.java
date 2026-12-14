@@ -5,13 +5,13 @@ import com.wf.combinedassault.hud.HitFeedback;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ServerVehicleHurtEntity implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerVehicleHurtEntity> STREAM_CODEC = StreamCodec.of((buf, msg) -> encode(msg, buf), ServerVehicleHurtEntity::decode);
-    public static final CustomPacketPayload.Type<ServerVehicleHurtEntity> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_hurt_entity"));
+    public static final CustomPacketPayload.Type<ServerVehicleHurtEntity> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "vehicle_hurt_entity"));
     public int vehicleEntityId;
     public int entityId;
     public boolean hitVehicle;

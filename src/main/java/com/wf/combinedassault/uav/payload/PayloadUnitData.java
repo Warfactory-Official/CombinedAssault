@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Resolves payload type here, not per-instance: a pack typo logs once at data load, not once per drone. */
 public class PayloadUnitData extends PartUnitData {
@@ -21,7 +22,7 @@ public class PayloadUnitData extends PartUnitData {
         this.attachOffset = pojo.attachOffset == null ? Vec3.ZERO : pojo.attachOffset;
         this.payloadConfig = pojo.payload == null ? new JsonObject() : pojo.payload;
         String type = GsonHelper.getAsString(payloadConfig, "type", "");
-        ResourceLocation typeId = type.isEmpty() ? null : ResourceLocation.tryParse(type);
+        ResourceLocation typeId = type.isEmpty() ? null : Ids.tryParse(type);
         PayloadType resolved = PayloadTypes.get(typeId);
         if (typeId != null && resolved == null) {
             CombinedAssault.LOGGER.warn("Unknown FPV payload type {} on hardpoint {}", typeId, pojo.id);

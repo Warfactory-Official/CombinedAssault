@@ -43,6 +43,8 @@ import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiPredicate;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A station's {@code fire_control}: unmanned acquisition + lead + fire, settings by probe; idle while operated. */
 public final class FireControl {
@@ -443,19 +445,19 @@ public final class FireControl {
     }
 
     public void load(CompoundTag tag) {
-        mode = Mode.valueOf(tag.getString("Mode"));
+        mode = Mode.valueOf(Nbt.getString(tag, "Mode"));
         classes.clear();
-        tag.getList("Classes", Tag.TAG_STRING).forEach(t -> classes.add(ResourceLocation.parse(t.getAsString())));
+        Nbt.getList(tag, "Classes", Tag.TAG_STRING).forEach(t -> classes.add(Ids.parse(Nbt.getAsString(t))));
         engaged = TargetClasses.resolve(classes);
         whitelist.clear();
-        tag.getList("Whitelist", Tag.TAG_STRING).forEach(t -> whitelist.add(t.getAsString()));
+        Nbt.getList(tag, "Whitelist", Tag.TAG_STRING).forEach(t -> whitelist.add(Nbt.getAsString(t)));
         filter.clear();
-        tag.getList("Filter", Tag.TAG_STRING).forEach(t -> filter.add(ResourceLocation.parse(t.getAsString())));
-        blacklist = tag.getBoolean("Blacklist");
+        Nbt.getList(tag, "Filter", Tag.TAG_STRING).forEach(t -> filter.add(Ids.parse(Nbt.getAsString(t))));
+        blacklist = Nbt.getBoolean(tag, "Blacklist");
         queue.clear();
-        tag.getList("Queue", Tag.TAG_COMPOUND).forEach(t -> {
+        Nbt.getList(tag, "Queue", Tag.TAG_COMPOUND).forEach(t -> {
             CompoundTag p = (CompoundTag) t;
-            queue.add(new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")));
+            queue.add(new Vec3(Nbt.getDouble(p, "X"), Nbt.getDouble(p, "Y"), Nbt.getDouble(p, "Z")));
         });
     }
 }

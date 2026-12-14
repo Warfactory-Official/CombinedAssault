@@ -15,6 +15,7 @@ out
 
 # gradle
 build
+/versions/*/build/
 .gradle
 
 # other
@@ -32,3 +33,4 @@ forge*changelog.txt
 webeditor/node_modules/
 webeditor/dist/
 tools/glbpack/node_modules/
+/versions/*/run/

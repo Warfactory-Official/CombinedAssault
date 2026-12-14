@@ -36,6 +36,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A surface ship or a submarine: a hull held up by the water rather than by contacts.
@@ -165,9 +166,9 @@ public class ShipVehicle extends AbstractVehicle
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        model.throttle = compound.getDouble("Throttle");
-        model.rudder = compound.getDouble("Rudder");
-        model.depthSetting = compound.getDouble("DepthSetting");
+        model.throttle = Nbt.getDouble(compound, "Throttle");
+        model.rudder = Nbt.getDouble(compound, "Rudder");
+        model.depthSetting = Nbt.getDouble(compound, "DepthSetting");
     }
 
     @Override

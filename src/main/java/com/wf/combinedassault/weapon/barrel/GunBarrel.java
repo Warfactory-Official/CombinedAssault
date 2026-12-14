@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * One weapon's barrel: heat, jam + clear, barrel change (spare <-> barrel, barrel off without a spare, spare onto an
@@ -355,12 +356,12 @@ public final class GunBarrel {
     }
 
     public void load(CompoundTag tag) {
-        state = tag.contains("Barrel")
+        state = Nbt.contains(tag, "Barrel")
                 ? BarrelState.CODEC.parse(NbtOps.INSTANCE, tag.get("Barrel")).result().orElse(BarrelState.NEW)
                 : BarrelState.NEW;
-        jammed = tag.getBoolean("Jammed");
-        fitted = !tag.contains("Fitted") || tag.getBoolean("Fitted");
-        variant = tag.contains("Variant") ? Optional.of(tag.getString("Variant")) : Optional.empty();
+        jammed = Nbt.getBoolean(tag, "Jammed");
+        fitted = !Nbt.contains(tag, "Fitted") || Nbt.getBoolean(tag, "Fitted");
+        variant = Nbt.contains(tag, "Variant") ? Optional.of(Nbt.getString(tag, "Variant")) : Optional.empty();
         clearing = clearSpan = 0;
         stopSwap();
     }

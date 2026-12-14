@@ -9,6 +9,7 @@ import net.minecraft.util.GsonHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Loaded {@link HardwareKit}s (both sides, same packs) and the vehicle def pass expanding each part {@code hardpoint}:
@@ -143,7 +144,7 @@ public final class HardwareKits {
                 if (!entry.isJsonObject()) {
                     weapon.addProperty("id", entry.getAsString());
                 }
-                ResourceLocation weaponId = ResourceLocation.parse(GsonHelper.getAsString(weapon, "id"));
+                ResourceLocation weaponId = Ids.parse(GsonHelper.getAsString(weapon, "id"));
                 if (!seen.add(weaponId)) {
                     throw new IllegalArgumentException("kit " + kit.id() + " repeats weapon " + weaponId);
                 }
@@ -211,14 +212,14 @@ public final class HardwareKits {
             }
             List<ResourceLocation> ids = new ArrayList<>(kits.stream().map(HardwareKit::id).toList());
             ResourceLocation fitted = json.has("fitted") && !json.get("fitted").isJsonNull()
-                    ? resolve(ResourceLocation.parse(json.get("fitted").getAsString())) : null;
+                    ? resolve(Ids.parse(json.get("fitted").getAsString())) : null;
             if (fitted != null && !ids.contains(fitted)) {
                 throw new IllegalArgumentException("fitted " + fitted + " is no accepted kit " + ids);
             }
             Map<ResourceLocation, JsonObject> overrides = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> e : GsonHelper.getAsJsonObject(json, "overrides", new JsonObject())
                     .entrySet()) {
-                ResourceLocation named = ResourceLocation.parse(e.getKey());
+                ResourceLocation named = Ids.parse(e.getKey());
                 if (absent.contains(named)) {
                     continue;
                 }

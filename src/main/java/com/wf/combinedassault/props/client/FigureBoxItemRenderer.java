@@ -40,6 +40,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 
 import javax.annotation.Nonnull;
 import java.util.concurrent.TimeUnit;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class FigureBoxItemRenderer extends BlockEntityWithoutLevelRenderer {
 
@@ -52,8 +53,8 @@ public class FigureBoxItemRenderer extends BlockEntityWithoutLevelRenderer {
                 @Override
                 public Entity load(ItemStack stack) {
                     CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-                    String entityId = tag.getString("entityId");
-                    CompoundTag entityData = tag.getCompound("entityData");
+                    String entityId = Nbt.getString(tag, "entityId");
+                    CompoundTag entityData = Nbt.getCompound(tag, "entityData");
                     EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(CombinedAssault.resourceLocation(entityId));
                     if (type != null) {
                         Entity entity = type.create(Minecraft.getInstance().level);
@@ -98,7 +99,7 @@ public class FigureBoxItemRenderer extends BlockEntityWithoutLevelRenderer {
                 }
                 blockDispatcher.renderSingleBlock(state, poseStack, pBuffer, pPackedLight, pPackedOverlay, ModelData.EMPTY, null);
                 CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-                if (tag.contains("entityId") && tag.contains("entityData")) {
+                if (Nbt.contains(tag, "entityId") && Nbt.contains(tag, "entityData")) {
                     try {
                         Entity entity = entityCache.getUnchecked(itemStack);
                         if (entity == null) {

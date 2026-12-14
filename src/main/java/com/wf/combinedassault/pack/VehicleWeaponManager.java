@@ -11,6 +11,7 @@ import net.minecraft.util.GsonHelper;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 public class VehicleWeaponManager implements IVehicleWeaponManager {
 
@@ -40,7 +41,7 @@ public class VehicleWeaponManager implements IVehicleWeaponManager {
                 if (!rawType.contains(":")) {
                     rawType = CombinedAssault.MOD_ID + ":" + rawType;
                 }
-                var typeId = ResourceLocation.tryParse(rawType);
+                var typeId = Ids.tryParse(rawType);
                 var weaponType = typeId == null ? null : registry.get(typeId);
                 if (weaponType == null) {
                     problems.add("weapon " + weaponId + ": unknown type " + rawType);

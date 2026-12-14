@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Every camera of every loaded vehicle ({@code -PoptionalPacks} adds optional packs; {@code -PoptionalOnly} filters
@@ -176,7 +177,7 @@ public class SightlineGameTest {
                 throw new UncheckedIOException(e);
             }
             for (String key : KNOWN.keySet()) {
-                ResourceLocation id = ResourceLocation.parse(key.substring(0, key.indexOf(' ')));
+                ResourceLocation id = Ids.parse(key.substring(0, key.indexOf(' ')));
                 if (ids.contains(id) && !seen.contains(key)) {
                     problems.add(key + " no such camera: drop it from KNOWN");
                 }

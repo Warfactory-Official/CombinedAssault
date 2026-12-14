@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * `-PoptionalPacks -PoptionalOnly=<ids>`: the ids {@link OptionalPackGameTest} selects all exist (count logged), and every
@@ -88,7 +89,7 @@ public class OptionalAircraftGameTest {
             helper.succeed();
             return;
         }
-        ResourceLocation id = ResourceLocation.parse("flans_ww2:spitfire");
+        ResourceLocation id = Ids.parse("flans_ww2:spitfire");
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle v = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                 .construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
@@ -129,7 +130,7 @@ public class OptionalAircraftGameTest {
             helper.succeed();
             return;
         }
-        ResourceLocation id = ResourceLocation.parse("flans_modern:a10");
+        ResourceLocation id = Ids.parse("flans_modern:a10");
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle v = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                 .construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
@@ -185,7 +186,7 @@ public class OptionalAircraftGameTest {
                 }
             }
         }
-        ResourceLocation id = ResourceLocation.parse("flans_modern:a10");
+        ResourceLocation id = Ids.parse("flans_modern:a10");
         FixedWingVehicle[] twins = new FixedWingVehicle[2];
         List<String> report = new ArrayList<>();
         helper.startSequence()
@@ -280,7 +281,7 @@ public class OptionalAircraftGameTest {
                 .thenExecute(() -> {
                     for (int i = 0; i < ids.size(); i++) {
                         BlockPos c = base.offset(48 * i, 0, 0);
-                        ResourceLocation id = ResourceLocation.parse("flans_ww2:" + ids.get(i));
+                        ResourceLocation id = Ids.parse("flans_ww2:" + ids.get(i));
                         planes[i] = (FixedWingVehicle) CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                                 .construct(level, new Vec3(c.getX() + 0.5, c.getY() + 3, c.getZ() + 0.5), 0, 0);
                         planes[i].setDisplayId(id);

@@ -7,9 +7,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Vehicle's whole camo layer; same form as the spawn packet and the save file.
@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ServerCamoSync(int vehicleId, CompoundTag layer) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ServerCamoSync> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "server_camo_sync"));
+            new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "server_camo_sync"));
     public static final StreamCodec<FriendlyByteBuf, ServerCamoSync> STREAM_CODEC = StreamCodec.of(
             (buf, message) -> {
                 buf.writeVarInt(message.vehicleId());

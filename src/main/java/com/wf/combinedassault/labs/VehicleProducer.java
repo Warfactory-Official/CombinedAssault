@@ -15,6 +15,7 @@ import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.stream.DoubleStream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Every vehicle x sweep launcher x range x bearing x aim point; launchers with equal (round, muzzle velocity, damage
@@ -82,7 +83,7 @@ public final class VehicleProducer implements LabProducer {
         Map<Key, LabLauncher> reps = new LinkedHashMap<>();
         Map<String, Key> keyOf = new HashMap<>();
         for (LabLauncher l : ctx.launchers()) {
-            KineticPreset preset = KineticPresets.get(ResourceLocation.parse(l.roundId()));
+            KineticPreset preset = KineticPresets.get(Ids.parse(l.roundId()));
             if (!all && preset.armorPenetrationMm() <= 0) {
                 continue;
             }
@@ -99,7 +100,7 @@ public final class VehicleProducer implements LabProducer {
         Groups g = groups(ctx);
         List<Launch> out = new ArrayList<>();
         for (LabLauncher l : g.reps().values()) {
-            KineticPreset preset = KineticPresets.get(ResourceLocation.parse(l.roundId()));
+            KineticPreset preset = KineticPresets.get(Ids.parse(l.roundId()));
             Flight flight = new Flight(preset, l.muzzleVelocity());
             List<Arrival> byRange = new ArrayList<>();
             for (double range : ranges) {

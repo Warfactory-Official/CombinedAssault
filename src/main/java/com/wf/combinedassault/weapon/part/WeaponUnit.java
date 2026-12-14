@@ -80,6 +80,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
 
@@ -1697,27 +1699,27 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
           super.deserializeNBT(provider, nbt);
           worldVec = worldVec();
           worldAimVec = worldVec;
-          if (isHardpoint() && nbt.contains("Kit", Tag.TAG_STRING)) {
-              String saved = nbt.getString("Kit");
-              applyKit(saved.isEmpty() ? -1 : hardpoint().indexOf(ResourceLocation.tryParse(saved)));
-              kitStack = kit >= 0 && nbt.contains("KitItem") ? ItemStack.parseOptional(provider, nbt.getCompound("KitItem"))
+          if (isHardpoint() && Nbt.contains(nbt, "Kit", Tag.TAG_STRING)) {
+              String saved = Nbt.getString(nbt, "Kit");
+              applyKit(saved.isEmpty() ? -1 : hardpoint().indexOf(Ids.tryParse(saved)));
+              kitStack = kit >= 0 && Nbt.contains(nbt, "KitItem") ? ItemStack.parseOptional(provider, Nbt.getCompound(nbt, "KitItem"))
                       : ItemStack.EMPTY;
           }
-          this.initWeapon(nbt.getInt("CurrentWeaponIndex"));
-        CompoundTag weaponTag = nbt.getCompound("WeaponTag");
+          this.initWeapon(Nbt.getInt(nbt, "CurrentWeaponIndex"));
+        CompoundTag weaponTag = Nbt.getCompound(nbt, "WeaponTag");
         this.indexedWeapons.forEach(weapon -> {
-            if (weaponTag.contains(weapon.getSerializeId(), Tag.TAG_COMPOUND)) {
+            if (Nbt.contains(weaponTag, weapon.getSerializeId(), Tag.TAG_COMPOUND)) {
                 String serializeId = weapon.getSerializeId();
                 if (serializeId != null) {
-                    weapon.deserializeNBT(provider, weaponTag.getCompound(serializeId));
+                    weapon.deserializeNBT(provider, Nbt.getCompound(weaponTag, serializeId));
                 }
             }
         });
-        if (airDefense != null && nbt.contains("AirDefense", Tag.TAG_COMPOUND)) {
-            airDefense.load(nbt.getCompound("AirDefense"));
+        if (airDefense != null && Nbt.contains(nbt, "AirDefense", Tag.TAG_COMPOUND)) {
+            airDefense.load(Nbt.getCompound(nbt, "AirDefense"));
         }
-        if (fireControl != null && nbt.contains("FireControl", Tag.TAG_COMPOUND)) {
-            fireControl.load(nbt.getCompound("FireControl"));
+        if (fireControl != null && Nbt.contains(nbt, "FireControl", Tag.TAG_COMPOUND)) {
+            fireControl.load(Nbt.getCompound(nbt, "FireControl"));
         }
     }
 

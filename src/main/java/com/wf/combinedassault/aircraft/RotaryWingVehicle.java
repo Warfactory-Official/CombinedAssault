@@ -50,6 +50,7 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class RotaryWingVehicle extends AbstractVehicle
         implements IAnimationEntity<RotaryWingVehicle, RotaryWingVehicleContext> {
@@ -162,8 +163,8 @@ public class RotaryWingVehicle extends AbstractVehicle
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.contains("CollectivePitch")) {
-            setCollectivePitch(Mth.clamp(compound.getFloat("CollectivePitch"), 0, 100));
+        if (Nbt.contains(compound, "CollectivePitch")) {
+            setCollectivePitch(Mth.clamp(Nbt.getFloat(compound, "CollectivePitch"), 0, 100));
         }
         if (multirotor != null) {
             multirotor.load(compound);

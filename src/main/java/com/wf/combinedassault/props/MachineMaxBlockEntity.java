@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.platform.nbt.Nbt;
 
 
 public class MachineMaxBlockEntity extends BlockEntity {
@@ -113,13 +114,13 @@ public class MachineMaxBlockEntity extends BlockEntity {
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        craftingVehicleId = tag.contains("craftingVehicleId")
-                ? CombinedAssault.resourceLocation(tag.getString("craftingVehicleId"))
+        craftingVehicleId = Nbt.contains(tag, "craftingVehicleId")
+                ? CombinedAssault.resourceLocation(Nbt.getString(tag, "craftingVehicleId"))
                 : null;
-        crafting = tag.getBoolean("crafting");
-        hasProduct = tag.getBoolean("hasProduct");
-        progress = tag.getFloat("progress");
-        step = tag.getFloat("step");
+        crafting = Nbt.getBoolean(tag, "crafting");
+        hasProduct = Nbt.getBoolean(tag, "hasProduct");
+        progress = Nbt.getFloat(tag, "progress");
+        step = Nbt.getFloat(tag, "step");
     }
 
     @Override

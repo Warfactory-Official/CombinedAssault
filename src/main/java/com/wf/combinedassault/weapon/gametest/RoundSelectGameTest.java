@@ -18,6 +18,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One gun per calibre: the pick loads, a different breech round goes back with its variant, stock counts kinds. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -25,9 +26,9 @@ import java.util.List;
 public class RoundSelectGameTest {
 
     private static final ResourceLocation T90 = CombinedAssault.modLocation("t90");
-    private static final ResourceLocation APFSDS = ResourceLocation.parse("wflib:125mm/apfsds");
-    private static final ResourceLocation HEAT = ResourceLocation.parse("wflib:125mm/heat");
-    private static final ResourceLocation WRONG_CALIBRE = ResourceLocation.parse("wflib:120mm/apfsds");
+    private static final ResourceLocation APFSDS = Ids.parse("wflib:125mm/apfsds");
+    private static final ResourceLocation HEAT = Ids.parse("wflib:125mm/heat");
+    private static final ResourceLocation WRONG_CALIBRE = Ids.parse("wflib:120mm/apfsds");
 
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aPickedRoundSwapsTheBreechAndTheStoresGetTheirShellBack(GameTestHelper helper) {

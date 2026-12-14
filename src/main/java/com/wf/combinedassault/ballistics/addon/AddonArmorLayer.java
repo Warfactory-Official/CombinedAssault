@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One vehicle's ERA and slat: the pack's mount points and what is on each. */
 public final class AddonArmorLayer {
@@ -163,17 +164,17 @@ public final class AddonArmorLayer {
 
     public void load(CompoundTag tag) {
         spentArrays.clear();
-        CompoundTag arrays = tag.getCompound("Arrays");
-        for (String plate : arrays.getAllKeys()) {
-            long spent = arrays.getLong(plate);
+        CompoundTag arrays = Nbt.getCompound(tag, "Arrays");
+        for (String plate : Nbt.keys(arrays)) {
+            long spent = Nbt.getLong(arrays, plate);
             if (spent != 0) {
                 spentArrays.put(plate, spent);
             }
         }
         Map<String, CompoundTag> byId = new HashMap<>();
-        for (Tag entry : tag.getList("Mounts", Tag.TAG_COMPOUND)) {
+        for (Tag entry : Nbt.getList(tag, "Mounts", Tag.TAG_COMPOUND)) {
             CompoundTag mountTag = (CompoundTag) entry;
-            byId.put(mountTag.getString("Id"), mountTag);
+            byId.put(Nbt.getString(mountTag, "Id"), mountTag);
         }
         for (int i = 0; i < states.length; i++) {
             CompoundTag mountTag = byId.get(mounts.get(i).info.id);

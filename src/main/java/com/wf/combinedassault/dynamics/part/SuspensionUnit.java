@@ -30,6 +30,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
 
@@ -673,11 +674,11 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
         super.deserializeNBT(provider, tag);
-        if (tag.contains("Compression", Tag.TAG_ANY_NUMERIC)) {
-            compression = remoteCompression = clampCompression(tag.getFloat("Compression"));
+        if (Nbt.contains(tag, "Compression", Tag.TAG_ANY_NUMERIC)) {
+            compression = remoteCompression = clampCompression(Nbt.getFloat(tag, "Compression"));
         }
         contactCompression = compression;
-        grounded = tag.getBoolean("Grounded");
+        grounded = Nbt.getBoolean(tag, "Grounded");
         updateTransform();
         if (structureGroup != null) {
             structureGroup.offsetO = structureGroup.offset;

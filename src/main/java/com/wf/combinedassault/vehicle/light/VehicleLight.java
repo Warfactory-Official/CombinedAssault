@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Role {@code light} node: GemRender spot along the node's +Z, cookie up = +Y; follows the node's posed frame.
@@ -95,7 +96,7 @@ public record VehicleLight(int node, String name, Kind kind, int color, float ra
         return new VehicleLight(node, name, kind, color, num(meta, "range", kind.range, name),
                 num(meta, "intensity", kind.intensity, name), inner, outer,
                 !meta.has("shadow") || meta.get("shadow").getAsBoolean(),
-                cookie == null ? null : ResourceLocation.parse(cookie.getAsString()));
+                cookie == null ? null : Ids.parse(cookie.getAsString()));
     }
 
     private static float num(JsonObject meta, String key, float fallback, String name) {

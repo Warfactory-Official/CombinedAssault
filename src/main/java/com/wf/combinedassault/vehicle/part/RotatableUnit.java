@@ -27,6 +27,7 @@ import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class RotatableUnit<T extends RotatableUnitData> extends PartUnit<T> {
 
@@ -282,10 +283,10 @@ public class RotatableUnit<T extends RotatableUnitData> extends PartUnit<T> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        this.xRot = nbt.getFloat("xRot");
+        this.xRot = Nbt.getFloat(nbt, "xRot");
         this.xRotO = this.xRot;
         this.xAimRot = this.xRot;
-        this.yRot = nbt.getFloat("yRot");
+        this.yRot = Nbt.getFloat(nbt, "yRot");
         this.yRotO = this.yRot;
         this.yAimRot = this.yRot;
     }

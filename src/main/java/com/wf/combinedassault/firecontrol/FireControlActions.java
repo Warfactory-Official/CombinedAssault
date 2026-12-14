@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.BiPredicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Probe settings of {@code fire_control} stations; {@code arg} = part index << {@link #SHIFT} | value. */
 public final class FireControlActions {
@@ -67,7 +68,7 @@ public final class FireControlActions {
         ProbeActions.registerEntity(WHITELIST_REMOVE, (p, e, arg) -> set(p, e, arg,
                 (fc, v) -> v < fc.whitelist().size() && fc.whitelist().remove((int) v) != null));
         ProbeActions.registerEntity(FILTER_ADD, (ProbeActions.EntityText) (p, e, arg, text) -> set(p, e, arg, (fc, v) -> {
-            ResourceLocation id = ResourceLocation.tryParse(text.strip());
+            ResourceLocation id = Ids.tryParse(text.strip());
             return id != null && fc.filter(id);
         }));
         ProbeActions.registerEntity(FILTER_REMOVE, (p, e, arg) -> set(p, e, arg,

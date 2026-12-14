@@ -20,7 +20,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +38,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Fit is datapack-only: round's size tag vs holder's accept list; cross-mod the moment a pack tags the round.
@@ -417,18 +418,18 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
     @Override
     public void deserializeNBT(@NotNull HolderLookup.Provider provider, @NotNull CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        if (nbt.contains("Pod", Tag.TAG_STRING)) {
-            String id = nbt.getString("Pod");
-            pod = id.isEmpty() ? null : BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)) instanceof PodItem p ? p : null;
+        if (Nbt.contains(nbt, "Pod", Tag.TAG_STRING)) {
+            String id = Nbt.getString(nbt, "Pod");
+            pod = id.isEmpty() ? null : BuiltInRegistries.ITEM.get(Ids.parse(id)) instanceof PodItem p ? p : null;
         }
-        if (!nbt.contains("Rounds", Tag.TAG_LIST)) {
+        if (!Nbt.contains(nbt, "Rounds", Tag.TAG_LIST)) {
             return;
         }
         Arrays.fill(slots, ItemStack.EMPTY);
-        ListTag list = nbt.getList("Rounds", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(nbt, "Rounds", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            int slot = entry.getByte("Slot");
+            CompoundTag entry = Nbt.getCompound(list, i);
+            int slot = Nbt.getByte(entry, "Slot");
             // A round whose mod is gone parses to empty: an empty rack, not an unloadable vehicle.
             if (slot < slots.length) {
                 ItemStack.parse(provider, entry).ifPresent(stack -> slots[slot] = stack);

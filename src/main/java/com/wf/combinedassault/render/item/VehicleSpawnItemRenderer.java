@@ -25,6 +25,7 @@ import net.minecraft.world.item.component.CustomData;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nonnull;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static com.wf.combinedassault.vehicle.entity.ICustomVehicle.TAG_VEHICLE_ID;
 
@@ -38,7 +39,7 @@ public class VehicleSpawnItemRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(@Nonnull ItemStack itemStack, @Nonnull ItemDisplayContext transformType, @Nonnull PoseStack poseStack, @Nonnull MultiBufferSource pBuffer, int pPackedLight, int pPackedOverlay) {
         if (itemStack.getItem() instanceof VehicleSpawnItem) {
             CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            ResourceLocation vehicleId = CombinedAssault.resourceLocation(tag.getString(TAG_VEHICLE_ID));
+            ResourceLocation vehicleId = CombinedAssault.resourceLocation(Nbt.getString(tag, TAG_VEHICLE_ID));
             var display = ClientAssetsManager.INSTANCE.getVehicleDisplay(vehicleId).orElse(null);
             poseStack.pushPose();
             {

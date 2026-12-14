@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Hull node rows of each {@code fire_control} station; all from server data. */
 public final class FireControlProbe {
@@ -32,25 +33,25 @@ public final class FireControlProbe {
     }
 
     public static void append(ProbeInfo info, ProbeContext ctx, AbstractVehicle vehicle) {
-        CompoundTag data = ctx.data().getCompound(FireControlActions.DATA);
+        CompoundTag data = Nbt.getCompound(ctx.data(), FireControlActions.DATA);
         if (data.isEmpty()) {
             return;
         }
-        boolean may = data.getBoolean("May");
+        boolean may = Nbt.getBoolean(data, "May");
         Component refused = Component.translatable("air_defense.combinedassault.not_yours");
         for (PartUnit<?> part : vehicle.getPartUnits()) {
             if (!(part instanceof WeaponUnit unit) || unit.fireControl() == null) {
                 continue;
             }
-            CompoundTag station = data.getCompound(Integer.toString(unit.getIndex()));
+            CompoundTag station = Nbt.getCompound(data, Integer.toString(unit.getIndex()));
             if (station.isEmpty()) {
                 continue;
             }
             int index = unit.getIndex();
-            FireControl.Mode mode = FireControl.Mode.valueOf(station.getString("Mode"));
-            List<String> modes = station.getList("Modes", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
+            FireControl.Mode mode = FireControl.Mode.valueOf(Nbt.getString(station, "Mode"));
+            List<String> modes = Nbt.getList(station, "Modes", Tag.TAG_STRING).stream().map(Nbt::getAsString).toList();
             info.entry(PartNames.name(unit), Component.translatable(KEY + "mode." + lower(mode.name())));
-            String target = station.getString("Target");
+            String target = Nbt.getString(station, "Target");
             info.entry(Component.translatable(KEY + "target"),
                     target.isEmpty() ? Component.translatable(KEY + "none") : Component.literal(target));
             boolean screen = vehicle.ownScreen();
@@ -61,7 +62,7 @@ public final class FireControlProbe {
                             Component.translatable(KEY + "mode." + lower(modes.get(next))))));
             if (!screen) {
                 Set<String> on = new HashSet<>();
-                station.getList("Classes", Tag.TAG_STRING).forEach(t -> on.add(t.getAsString()));
+                Nbt.getList(station, "Classes", Tag.TAG_STRING).forEach(t -> on.add(Nbt.getAsString(t)));
                 List<TargetClasses.TargetClass> classes = TargetClasses.CLASSES.values();
                 for (int i = 0; i < classes.size(); i++) {
                     ResourceLocation id = classes.get(i).id();
@@ -71,18 +72,18 @@ public final class FireControlProbe {
                             Component.translatable(KEY + (enabled ? "class_off" : "class_on"), name)));
                 }
 
-                ListTag names = station.getList("Whitelist", Tag.TAG_STRING);
+                ListTag names = Nbt.getList(station, "Whitelist", Tag.TAG_STRING);
                 offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_ADD, FireControlActions.arg(index, 0),
                         Component.translatable(KEY + "whitelist_add")).withInput(Component.translatable(KEY + "whitelist_prompt"),
                         FireControl.MAX_NAME, players()));
                 for (int i = 0; i < names.size(); i++) {
                     offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_REMOVE,
-                            FireControlActions.arg(index, i), Component.translatable(KEY + "remove", names.getString(i))));
+                            FireControlActions.arg(index, i), Component.translatable(KEY + "remove", Nbt.getString(names, i))));
                 }
             }
 
-            boolean blacklist = station.getBoolean("Blacklist");
-            ListTag filter = station.getList("Filter", Tag.TAG_STRING);
+            boolean blacklist = Nbt.getBoolean(station, "Blacklist");
+            ListTag filter = Nbt.getList(station, "Filter", Tag.TAG_STRING);
             info.entry(Component.translatable(KEY + "filter"), Component.translatable(KEY + (blacklist ? "filter.blacklist"
                     : "filter.whitelist"), filter.size()));
             offer(info, may, refused, ProbeAction.of(FireControlActions.BLACKLIST,
@@ -93,11 +94,11 @@ public final class FireControlProbe {
                     96, BuiltInRegistries.ENTITY_TYPE.keySet().stream().map(ResourceLocation::toString).sorted().toList()));
             for (int i = 0; i < filter.size(); i++) {
                 offer(info, may, refused, ProbeAction.of(FireControlActions.FILTER_REMOVE,
-                        FireControlActions.arg(index, i), Component.translatable(KEY + "remove", filter.getString(i))));
+                        FireControlActions.arg(index, i), Component.translatable(KEY + "remove", Nbt.getString(filter, i))));
             }
 
             if (modes.contains(FireControl.Mode.QUEUE.name())) {
-                int queued = station.getList("Queue", Tag.TAG_COMPOUND).size();
+                int queued = Nbt.getList(station, "Queue", Tag.TAG_COMPOUND).size();
                 info.entry(Component.translatable(KEY + "queue"), Component.literal(Integer.toString(queued)));
                 offer(info, may, refused, ProbeAction.of(FireControlActions.QUEUE_ADD, FireControlActions.arg(index, 0),
                         Component.translatable(KEY + "queue_add")).withInput(Component.translatable(KEY + "queue_prompt"),

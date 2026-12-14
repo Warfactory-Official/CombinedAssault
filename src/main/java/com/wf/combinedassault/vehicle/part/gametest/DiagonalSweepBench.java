@@ -18,6 +18,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * 1-block ledge whose edge runs at world angle {@code alpha} (block staircase of any tooth ratio), approached with the
@@ -74,7 +75,7 @@ public class DiagonalSweepBench {
             }
         }
         build(level, start, px, pz, nx, nz, true);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         AbstractVehicle vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                 .construct(level, new Vec3(start.getX() + 0.5, start.getY() + 1.5, start.getZ() + 0.5), 0, (float) yaw);
         vehicle.setDisplayId(id);

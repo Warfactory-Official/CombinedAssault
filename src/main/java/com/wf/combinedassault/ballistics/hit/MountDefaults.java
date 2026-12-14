@@ -21,6 +21,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Socket-role nodes ({@link NodeRole.Kind#SOCKET}; interface = target, {@code combinedassault.index}) -> vehicle def
@@ -616,27 +617,27 @@ public final class MountDefaults {
                 if (keys.has("kit_ejects")) {
                     Map<ResourceLocation, List<Eject>> byKit = new LinkedHashMap<>();
                     keys.getAsJsonObject("kit_ejects").entrySet().forEach(e -> byKit.put(
-                            ResourceLocation.parse(e.getKey()), List.of(GsonUtil.GSON.fromJson(e.getValue(), Eject[].class))));
+                            Ids.parse(e.getKey()), List.of(GsonUtil.GSON.fromJson(e.getValue(), Eject[].class))));
                     weapon.applyKitEjects(byKit);
                 }
                 if (keys.has("kit_bolts")) {
                     Map<ResourceLocation, List<Bolt>> byKit = new LinkedHashMap<>();
                     keys.getAsJsonObject("kit_bolts").entrySet().forEach(e -> byKit.put(
-                            ResourceLocation.parse(e.getKey()), List.of(GsonUtil.GSON.fromJson(e.getValue(), Bolt[].class))));
+                            Ids.parse(e.getKey()), List.of(GsonUtil.GSON.fromJson(e.getValue(), Bolt[].class))));
                     weapon.applyKitBolts(byKit);
                 }
                 if (keys.has("sight_lens") || keys.has("kit_lenses")) {
                     Map<ResourceLocation, String> byKit = new LinkedHashMap<>();
                     if (keys.has("kit_lenses")) {
                         keys.getAsJsonObject("kit_lenses").entrySet().forEach(e -> byKit.put(
-                                ResourceLocation.parse(e.getKey()), e.getValue().getAsString()));
+                                Ids.parse(e.getKey()), e.getValue().getAsString()));
                     }
                     weapon.applyLenses(keys.has("sight_lens") ? keys.get("sight_lens").getAsString() : null, byKit);
                 }
                 if (keys.has("kit_sights")) {
                     Map<ResourceLocation, Vec3> byKit = new LinkedHashMap<>();
                     keys.getAsJsonObject("kit_sights").entrySet().forEach(e -> byKit.put(
-                            ResourceLocation.parse(e.getKey()), GsonUtil.GSON.fromJson(e.getValue(), Vec3.class)));
+                            Ids.parse(e.getKey()), GsonUtil.GSON.fromJson(e.getValue(), Vec3.class)));
                     weapon.applyKitSights(byKit);
                 }
             }

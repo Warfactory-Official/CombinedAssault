@@ -32,6 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Math;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public abstract class ContainerCraft extends Entity implements ContainerEntity, HasCustomInventoryScreen {
 
@@ -72,11 +73,11 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         ContainerHelper.loadAllItems(compound, this.getItemStacks(), this.registryAccess());
         onContentsChanged();
-        if (compound.contains("MaxHealth", 99)) {
-            this.setMaxHealth(compound.getFloat("MaxHealth"));
+        if (Nbt.contains(compound, "MaxHealth", 99)) {
+            this.setMaxHealth(Nbt.getFloat(compound, "MaxHealth"));
         }
-        if (compound.contains("Health", 99)) {
-            this.setHealth(compound.getFloat("Health"));
+        if (Nbt.contains(compound, "Health", 99)) {
+            this.setHealth(Nbt.getFloat(compound, "Health"));
         }
     }
 

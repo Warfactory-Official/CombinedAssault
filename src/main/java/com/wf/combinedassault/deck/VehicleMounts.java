@@ -28,6 +28,8 @@ import org.joml.Vector3f;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Placing vehicles on the mount points other vehicles declare, and keeping them there across a save.
@@ -186,7 +188,7 @@ public final class VehicleMounts {
             return false;
         }
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        ResourceLocation vehicleId = ResourceLocation.tryParse(tag.getString(ICustomVehicle.TAG_VEHICLE_ID));
+        ResourceLocation vehicleId = Ids.tryParse(Nbt.getString(tag, ICustomVehicle.TAG_VEHICLE_ID));
         if (vehicleId == null) {
             return false;
         }
@@ -236,7 +238,7 @@ public final class VehicleMounts {
         if (pending == null) {
             return;
         }
-        compound.putUUID(TAG_CARRIER, pending.carrier);
+        Nbt.putUUID(compound, TAG_CARRIER, pending.carrier);
         compound.putBoolean(TAG_PARKED, pending.parked);
         compound.putLong(TAG_CHUNK, pending.chunk);
         compound.putString(TAG_POINT, pending.point.id);
@@ -254,23 +256,23 @@ public final class VehicleMounts {
 
     /** Reads a recorded mount back as a pending link; the carrier is resolved on a later tick. */
     public static void load(AbstractVehicle vehicle, CompoundTag compound) {
-        if (!compound.hasUUID(TAG_CARRIER) || !compound.contains(TAG_POINT, Tag.TAG_STRING)) {
+        if (!Nbt.hasUUID(compound, TAG_CARRIER) || !Nbt.contains(compound, TAG_POINT, Tag.TAG_STRING)) {
             return;
         }
         MountPointInfo point = new MountPointInfo();
-        point.id = compound.getString(TAG_POINT);
-        ListTag offset = compound.getList(TAG_OFFSET, Tag.TAG_DOUBLE);
+        point.id = Nbt.getString(compound, TAG_POINT);
+        ListTag offset = Nbt.getList(compound, TAG_OFFSET, Tag.TAG_DOUBLE);
         if (offset.size() == 3) {
-            point.offset = new Vec3(offset.getDouble(0), offset.getDouble(1), offset.getDouble(2));
+            point.offset = new Vec3(Nbt.getDouble(offset, 0), Nbt.getDouble(offset, 1), Nbt.getDouble(offset, 2));
         }
-        ListTag pose = compound.getList(TAG_POSE, Tag.TAG_FLOAT);
+        ListTag pose = Nbt.getList(compound, TAG_POSE, Tag.TAG_FLOAT);
         if (pose.size() == 3) {
-            point.yaw = pose.getFloat(0);
-            point.pitch = pose.getFloat(1);
-            point.roll = pose.getFloat(2);
+            point.yaw = Nbt.getFloat(pose, 0);
+            point.pitch = Nbt.getFloat(pose, 1);
+            point.roll = Nbt.getFloat(pose, 2);
         }
-        vehicle.setPendingMount(new Pending(compound.getUUID(TAG_CARRIER), point, compound.getBoolean(TAG_PARKED),
-                compound.contains(TAG_CHUNK, Tag.TAG_LONG) ? compound.getLong(TAG_CHUNK) : UNKNOWN_CHUNK));
+        vehicle.setPendingMount(new Pending(Nbt.getUUID(compound, TAG_CARRIER), point, Nbt.getBoolean(compound, TAG_PARKED),
+                Nbt.contains(compound, TAG_CHUNK, Tag.TAG_LONG) ? Nbt.getLong(compound, TAG_CHUNK) : UNKNOWN_CHUNK));
     }
 
     /** No chunk recorded => timeout always runs. */

@@ -11,12 +11,12 @@ import com.wf.wflib.round.api.RocketEntity;
 import com.wf.wflib.round.api.Rounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Rocket weapons fly as WFLib rockets; the APS takes rockets and entity-less rounds. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -65,7 +65,7 @@ public class RocketRoundsGameTest {
     public static void theApsTakesARocketAndARound(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         KineticPreset rocketPreset = Munitions.kinetic(BombRoundsGameTest.own("rocket_hydra_70"));
-        KineticPreset shell = KineticPresets.get(ResourceLocation.fromNamespaceAndPath("wflib", "heat"));
+        KineticPreset shell = KineticPresets.get(Ids.of("wflib", "heat"));
         if (rocketPreset == null || shell == null) {
             helper.fail("combinedassault:rocket_hydra_70 / wflib:heat missing");
             return;

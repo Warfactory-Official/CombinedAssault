@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One vehicle plate through {@link VehicleShots#shoot}, the lab's strike path. Deterministic: pPass is 0 or 1.
@@ -42,7 +43,7 @@ public final class VehicleStage implements ScenarioStage {
                 armoured.put(id, data);
             }
         });
-        ResourceLocation id = ResourceLocation.parse(string(spec, "vehicle", null));
+        ResourceLocation id = Ids.parse(string(spec, "vehicle", null));
         BaseVehicleData<?> data = armoured.get(id);
         if (data == null) {
             throw new IllegalArgumentException("unknown vehicle '" + id + "', valid: " + armoured.keySet());

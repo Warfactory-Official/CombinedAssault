@@ -4,7 +4,6 @@ import com.wf.combinedassault.ballistics.hit.GltfReader;
 import com.wf.combinedassault.ballistics.hit.HitModel;
 import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.ballistics.hit.ModelDataManager;
-import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -12,6 +11,7 @@ import org.joml.Vector3f;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What GemRender draws of one vehicle type, indexed like its {@link HitModel} nodes: opaque triangles in each node's
@@ -27,7 +27,7 @@ public record SightMesh(List<String> names, int[] parents, @Nullable float[][] t
                         float[][] sphere, Matrix4f[] world, List<String> kitOf, List<String> frames) {
 
     public static SightMesh of(ModelData model, HitModel hits) throws IOException {
-        ModelDataManager.Grafted grafted = ModelDataManager.grafted(ResourceLocation.parse(model.source()), model.grafts());
+        ModelDataManager.Grafted grafted = ModelDataManager.grafted(Ids.parse(model.source()), model.grafts());
         GltfReader.Model gltf = grafted.gltf();
         List<GltfReader.Node> nodes = gltf.nodes();
         if (nodes.size() != hits.nodes().size()) {

@@ -5,11 +5,11 @@ import com.wf.combinedassault.dynamics.part.TrackUnit;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /** A vehicle system: what a hit breaks, a repair fixes. */
 public enum ComponentKind {
@@ -62,7 +62,7 @@ public enum ComponentKind {
     }
 
     private static TagKey<Item> tag(String path) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, path));
+        return TagKey.create(Registries.ITEM, Ids.of(CombinedAssault.MOD_ID, path));
     }
 
     /** Has a HUD cell, a repair, and counts toward "all systems failed". */

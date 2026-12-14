@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Mk 15 {@code fire_control}: unmanned acquisition + fire on a class, filters refuse, settings round-trip. */
 @PrefixGameTestTemplate(false)
@@ -25,7 +26,7 @@ public class FireControlGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MK15 = CombinedAssault.modLocation("mk15");
-    private static final ResourceLocation AP = ResourceLocation.fromNamespaceAndPath("wflib", "20x102/ap");
+    private static final ResourceLocation AP = Ids.of("wflib", "20x102/ap");
     /** Pitch > 2 x mk15 range: no station sees another lane's target. */
     private static final int LANE_Z = -6200, LANE_PITCH = -256, FLOOR_X = 3, FLOOR_Z = 24;
     /** Zombie stands this far down the lane. */
@@ -92,7 +93,7 @@ public class FireControlGameTest {
         onLane(helper, 1, (seq, v) -> seq.thenExecute(() -> {
             arm(v.get(), fc -> {
                 fc.whitelist("Friend");
-                fc.filter(ResourceLocation.withDefaultNamespace("husk"));
+                fc.filter(Ids.withDefaultNamespace("husk"));
                 fc.setBlacklist(true);
             });
             z[0] = zombie(helper, v.get());
@@ -104,7 +105,7 @@ public class FireControlGameTest {
             // type filter: unnamed zombie, zombie type blacklisted
             z[0].setCustomName(null);
             fc.filter().clear();
-            fc.filter(ResourceLocation.withDefaultNamespace("zombie"));
+            fc.filter(Ids.withDefaultNamespace("zombie"));
             boolean typeRefused = !fc.accepts(z[0]);
             // whitelist mode: only listed types engaged
             fc.setBlacklist(false);
@@ -128,7 +129,7 @@ public class FireControlGameTest {
             fc.setMode(FireControl.Mode.AUTO);
             fc.toggle(TargetClasses.PLAYERS);
             fc.whitelist("Alice");
-            fc.filter(ResourceLocation.withDefaultNamespace("creeper"));
+            fc.filter(Ids.withDefaultNamespace("creeper"));
             fc.setBlacklist(false);
             FireControl copy = new FireControl(station(v.get()), fc.spec());
             copy.load(fc.save());

@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Own vehicle rockets, bombs and missiles ({@code combinedassault:} presets, WFLib items) + WFLib catalogue requests:
@@ -149,9 +150,9 @@ public final class Ordnance {
         } else if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
             String s = e.getAsString();
             if (s.startsWith("#wflib:")) {
-                WFLibContent.requestTag(source, ResourceLocation.parse(s.substring(1)));
+                WFLibContent.requestTag(source, Ids.parse(s.substring(1)));
             } else if (s.startsWith("wflib:")) {
-                WFLibContent.requestItem(source, ResourceLocation.parse(s));
+                WFLibContent.requestItem(source, Ids.parse(s));
             }
         }
     }

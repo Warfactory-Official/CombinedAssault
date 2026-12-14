@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Action type registry: {@code type} id -> factory. Register before vehicle data loads (mod construction). */
 public final class InteractionTypes {
@@ -87,7 +88,7 @@ public final class InteractionTypes {
                 if (!action.has("type")) {
                     throw new IllegalArgumentException("interaction " + id + ": action without type");
                 }
-                ResourceLocation type = ResourceLocation.parse(action.remove("type").getAsString());
+                ResourceLocation type = Ids.parse(action.remove("type").getAsString());
                 Factory factory = TYPES.get(type);
                 if (factory == null) {
                     throw new IllegalArgumentException("interaction " + id + ": unknown action type " + type

@@ -41,6 +41,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Countermeasures end to end: {@link ApsGrenadeEntity} against drone ordnance and a top-attack missile, flares and
@@ -53,7 +54,7 @@ public class CountermeasureGameTest {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MAVIC = CombinedAssault.modLocation("mavic");
     private static final ResourceLocation JAVELIN = MissilePresets.rl("fgm_148");
-    private static final ResourceLocation WFLIB_HEAT = ResourceLocation.fromNamespaceAndPath("wflib", "heat");
+    private static final ResourceLocation WFLIB_HEAT = Ids.of("wflib", "heat");
     private static final double APS_REACH = 8.0;
 
     private static ApsGrenadeEntity aps(ServerLevel level, Vec3 at) {
@@ -236,7 +237,7 @@ public class CountermeasureGameTest {
         ServerLevel level = helper.getLevel();
         AbstractVehicle drone = mavic(helper, new Vec3(1.5, 2.0, 1.5));
         helper.runAfterDelay(2, () -> {
-            PayloadUnit hardpoint = KamikazeKit.strap(drone, ResourceLocation.fromNamespaceAndPath("wflib", "81mm/he"));
+            PayloadUnit hardpoint = KamikazeKit.strap(drone, Ids.of("wflib", "81mm/he"));
             hardpoint.setOn(true);
             helper.runAfterDelay(hardpoint.armingTicks() + 2, () -> {
                 int before = Rounds.count(level);
@@ -708,7 +709,7 @@ public class CountermeasureGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE)
     public static void theCatalogueItemsAreRegistered(GameTestHelper helper) {
         for (String id : new String[]{"flare_cartridge", "smoke_grenade", "aps_grenade"}) {
-            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath("wflib", id);
+            ResourceLocation rl = Ids.of("wflib", id);
             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(rl), id + " not registered");
         }
         helper.succeed();
@@ -725,7 +726,7 @@ public class CountermeasureGameTest {
             var index = CommonAssetsManager.vehicleWeaponManager()
                     .getIndex(CombinedAssault.modLocation(w[0]));
             helper.assertTrue(index.isPresent() && index.get().data().getReload() != null, w[0] + " weapon missing");
-            ItemStack ammo = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", w[1])));
+            ItemStack ammo = new ItemStack(BuiltInRegistries.ITEM.get(Ids.of("wflib", w[1])));
             helper.assertTrue(index.get().data().getReload().isAmmo(ammo), w[0] + " does not load wflib:" + w[1]);
             helper.assertTrue(Munitions.kinetic(ammo) == null, w[1] + " resolved as a kinetic round");
         }

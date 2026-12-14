@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Settled pose per ground vehicle, one {@code [geom]} row: hull box vs floor, authored COM, wheel track.
@@ -64,7 +65,7 @@ public class GeometryBench {
     /** Parked hull, yaw and spin every 10 ticks: a still vehicle must not turn. */
     private static void spin(GameTestHelper helper, String name, int lane) {
         ServerLevel level = helper.getLevel();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         BlockPos start = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 0, 0);
         floor(level, start, true);
         AbstractVehicle vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
@@ -86,7 +87,7 @@ public class GeometryBench {
 
     private static void run(GameTestHelper helper, String name, int lane) {
         ServerLevel level = helper.getLevel();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         if (data.isEmpty()) {
             CombinedAssault.LOGGER.info("[geom] {} absent", name);

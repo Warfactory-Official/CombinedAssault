@@ -5,13 +5,13 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ServerVehicleSeatsChange implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerVehicleSeatsChange> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ServerVehicleSeatsChange::decode);
-    public static final CustomPacketPayload.Type<ServerVehicleSeatsChange> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_seats_change"));
+    public static final CustomPacketPayload.Type<ServerVehicleSeatsChange> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "vehicle_seats_change"));
     public int vehicleEntityId;
     public int[] passengerIdsBySeat;
 

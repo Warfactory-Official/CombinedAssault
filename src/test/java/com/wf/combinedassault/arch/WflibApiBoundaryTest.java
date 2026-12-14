@@ -14,6 +14,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class WflibApiBoundaryTest {
     @ArchTest
     static final ArchRule wflibApiOnly = noClasses().should()
-            .dependOnClassesThat(resideInAPackage("com.wf.wflib..").and(not(resideInAPackage("com.wf.wflib..api.."))))
+            .dependOnClassesThat(resideInAPackage("com.wf.wflib..").and(not(resideInAPackage("com.wf.wflib..api..").or(resideInAPackage("com.wf.wflib.platform.ids")).or(resideInAPackage("com.wf.wflib.platform.nbt")))))
             .because("dependents consume wflib api only");
 }

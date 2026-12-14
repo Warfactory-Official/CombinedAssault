@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.*;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Camo pieces for one vehicle + bone/block-state intern tables: a piece is a pair of shorts, not
@@ -195,24 +196,24 @@ public final class CamoLayer {
         clear();
         // Whatever load produces is by definition what the sender already has; never a reason to send anything back.
         dirty = false;
-        if (tag == null || !tag.contains("Pieces", Tag.TAG_BYTE_ARRAY)) {
+        if (tag == null || !Nbt.contains(tag, "Pieces", Tag.TAG_BYTE_ARRAY)) {
             return;
         }
-        ListTag boneTag = tag.getList("Bones", Tag.TAG_STRING);
+        ListTag boneTag = Nbt.getList(tag, "Bones", Tag.TAG_STRING);
         for (int i = 0; i < boneTag.size(); i++) {
-            internBone(boneTag.getString(i));
+            internBone(Nbt.getString(boneTag, i));
         }
         HolderLookup.RegistryLookup<Block> blocks = provider.lookupOrThrow(Registries.BLOCK);
-        ListTag paletteTag = tag.getList("Palette", Tag.TAG_STRING);
+        ListTag paletteTag = Nbt.getList(tag, "Palette", Tag.TAG_STRING);
         for (int i = 0; i < paletteTag.size(); i++) {
-            palette.add(parseState(blocks, paletteTag.getString(i)));
+            palette.add(parseState(blocks, Nbt.getString(paletteTag, i)));
         }
         // putIfAbsent after the full list is built: two entries that round-trip onto one state
         // must keep both slots, or every piece indexing the later one resolves to the wrong material.
         for (int i = 0; i < palette.size(); i++) {
             paletteIds.putIfAbsent(palette.get(i), i);
         }
-        unpack(tag.getByteArray("Pieces"));
+        unpack(Nbt.getByteArray(tag, "Pieces"));
         version++;
         dirty = false;
     }

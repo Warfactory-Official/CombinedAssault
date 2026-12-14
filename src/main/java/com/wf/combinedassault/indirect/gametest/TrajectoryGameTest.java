@@ -11,12 +11,12 @@ import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Everything else in this package assumes the closed form matches the round's actual flight. Checked
@@ -81,7 +81,7 @@ public class TrajectoryGameTest {
     /** WFLib 81 mm (linear drag only) against the closed form. Stepped by hand: deterministic either way. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void closedFormMatchesTheRound(GameTestHelper helper) {
-        ItemStack mortar = AmmoItems.stack(ResourceLocation.fromNamespaceAndPath("wflib", "81mm/he"), 1);
+        ItemStack mortar = AmmoItems.stack(Ids.of("wflib", "81mm/he"), 1);
         KineticPreset preset = Munitions.kinetic(mortar);
         RoundSpec spec = Munitions.spec(mortar);
         ServerLevel level = helper.getLevel();
@@ -136,7 +136,7 @@ public class TrajectoryGameTest {
     /** WFLib 12.7x99 (quadratic drag) against the stepped form, then a solution laid on it lands on target. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void steppedFormMatchesACartridge(GameTestHelper helper) {
-        ItemStack cartridge = AmmoItems.stack(ResourceLocation.fromNamespaceAndPath("wflib", "12.7x99/ball"), 1);
+        ItemStack cartridge = AmmoItems.stack(Ids.of("wflib", "12.7x99/ball"), 1);
         KineticPreset preset = Munitions.kinetic(cartridge);
         RoundSpec spec = Munitions.spec(cartridge);
         if (preset == null || spec == null || spec.quadraticDrag() <= 0) {

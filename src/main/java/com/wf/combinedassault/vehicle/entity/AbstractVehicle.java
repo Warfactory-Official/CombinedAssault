@@ -172,6 +172,8 @@ import org.joml.*;
 import org.joml.Math;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public abstract class AbstractVehicle extends ContainerCraft
         implements RemoteTickEntity, OBBEntity, ICustomVehicle, IEntityWithComplexSpawn, DetachedBodyHost,
@@ -628,12 +630,12 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         compound.putInt("Loadout", loadoutIndex());
         if (side != null) {
-            compound.putUUID("Side", side);
+            Nbt.putUUID(compound, "Side", side);
         }
         if (VehicleLock.of(this) != VehicleLock.OPEN) {
             compound.putByte("Lock", entityData.get(LOCK_MODE));
-            entityData.get(LOCK_OWNER).ifPresent(id -> compound.putUUID("LockOwner", id));
-            entityData.get(LOCK_FACTION).ifPresent(id -> compound.putUUID("LockFaction", id));
+            entityData.get(LOCK_OWNER).ifPresent(id -> Nbt.putUUID(compound, "LockOwner", id));
+            entityData.get(LOCK_FACTION).ifPresent(id -> Nbt.putUUID(compound, "LockFaction", id));
         }
         CompoundTag anchors = entityData.get(DETACHED_ANCHORS);
         if (!anchors.isEmpty()) {
@@ -645,8 +647,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         // ContainerCraft reads the hold, and the list it reads into was sized before this vehicle knew
         // what it declared. Size it first, or a save holding a stack past the default size loses it.
-        if (compound.contains(ICustomVehicle.TAG_VEHICLE_ID, Tag.TAG_STRING)) {
-            ResourceLocation savedVehicleId = ResourceLocation.tryParse(compound.getString(ICustomVehicle.TAG_VEHICLE_ID));
+        if (Nbt.contains(compound, ICustomVehicle.TAG_VEHICLE_ID, Tag.TAG_STRING)) {
+            ResourceLocation savedVehicleId = Ids.tryParse(Nbt.getString(compound, ICustomVehicle.TAG_VEHICLE_ID));
             if (savedVehicleId != null) {
                 CommonAssetsManager.vehicleDataManager().getVehicleData(savedVehicleId)
                         .ifPresent(data -> setContainerSize(data.getStorage().resolvedSlots()));
@@ -660,81 +662,81 @@ public abstract class AbstractVehicle extends ContainerCraft
         hullComponents = null;
         hullWear.load(compound);
         plateWear.load(compound);
-        if (compound.contains("Engine")) {
+        if (Nbt.contains(compound, "Engine")) {
             // Raw: toggleEngine's system gate would build the pools before their pieces exist.
-            entityData.set(ENGINE_ON, compound.getBoolean("Engine"));
+            entityData.set(ENGINE_ON, Nbt.getBoolean(compound, "Engine"));
         }
-        entityData.set(LIGHTS, compound.getByte("Lights"));
-        String radio = compound.getString("Radio");
+        entityData.set(LIGHTS, Nbt.getByte(compound, "Lights"));
+        String radio = Nbt.getString(compound, "Radio");
         entityData.set(RADIO, RadioCarrier.validStation(radio) ? radio : "");
-        if (compound.contains("Energy")) {
-            setEnergy(compound.getFloat("Energy"));
+        if (Nbt.contains(compound, "Energy")) {
+            setEnergy(Nbt.getFloat(compound, "Energy"));
         }
         // A save from before tanks knew what was in them arrives with no fluid at all; setEnergy
         // above has already given it the vehicle's own default, which is what it burned back then.
-        if (compound.contains("Fuel", Tag.TAG_STRING)) {
-            entityData.set(FUEL, compound.getString("Fuel"));
+        if (Nbt.contains(compound, "Fuel", Tag.TAG_STRING)) {
+            entityData.set(FUEL, Nbt.getString(compound, "Fuel"));
         }
-        batteryItem = compound.contains("BatteryItem")
-                ? ItemStack.parse(registryAccess(), compound.getCompound("BatteryItem")).orElse(ItemStack.EMPTY)
+        batteryItem = Nbt.contains(compound, "BatteryItem")
+                ? ItemStack.parse(registryAccess(), Nbt.getCompound(compound, "BatteryItem")).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
-        if (compound.contains("Power")) {
-            setPower(compound.getFloat("Power"));
+        if (Nbt.contains(compound, "Power")) {
+            setPower(Nbt.getFloat(compound, "Power"));
         }
-        if (compound.contains("Loadout")) {
-            setLoadout(compound.getInt("Loadout"));
+        if (Nbt.contains(compound, "Loadout")) {
+            setLoadout(Nbt.getInt(compound, "Loadout"));
         }
-        if (compound.contains("Remote")) {
+        if (Nbt.contains(compound, "Remote")) {
             if (remoteRole.operated()) {
-                remoteRole.load(compound.getCompound("Remote"));
+                remoteRole.load(Nbt.getCompound(compound, "Remote"));
             } else {
-                remoteTag = compound.getCompound("Remote");
+                remoteTag = Nbt.getCompound(compound, "Remote");
             }
         }
-        side = compound.hasUUID("Side") ? compound.getUUID("Side") : null;
-        entityData.set(LOCK_MODE, compound.getByte("Lock"));
-        entityData.set(LOCK_OWNER, compound.hasUUID("LockOwner") ? Optional.of(compound.getUUID("LockOwner"))
+        side = Nbt.hasUUID(compound, "Side") ? Nbt.getUUID(compound, "Side") : null;
+        entityData.set(LOCK_MODE, Nbt.getByte(compound, "Lock"));
+        entityData.set(LOCK_OWNER, Nbt.hasUUID(compound, "LockOwner") ? Optional.of(Nbt.getUUID(compound, "LockOwner"))
                 : Optional.empty());
-        entityData.set(LOCK_FACTION, compound.hasUUID("LockFaction") ? Optional.of(compound.getUUID("LockFaction"))
+        entityData.set(LOCK_FACTION, Nbt.hasUUID(compound, "LockFaction") ? Optional.of(Nbt.getUUID(compound, "LockFaction"))
                 : Optional.empty());
-        if (compound.contains("Destroyed", Tag.TAG_ANY_NUMERIC)) {
-            entityData.set(DESTROYED, compound.getBoolean("Destroyed"));
+        if (Nbt.contains(compound, "Destroyed", Tag.TAG_ANY_NUMERIC)) {
+            entityData.set(DESTROYED, Nbt.getBoolean(compound, "Destroyed"));
         }
-        if (compound.contains("DestroyedTick", Tag.TAG_ANY_NUMERIC)) {
-            destroyedTick = compound.getInt("DestroyedTick");
+        if (Nbt.contains(compound, "DestroyedTick", Tag.TAG_ANY_NUMERIC)) {
+            destroyedTick = Nbt.getInt(compound, "DestroyedTick");
         }
-        if (compound.contains(ICustomVehicle.TAG_VEHICLE_ID, Tag.TAG_STRING)) {
-            ResourceLocation vehicleId = ResourceLocation.tryParse(compound.getString(ICustomVehicle.TAG_VEHICLE_ID));
+        if (Nbt.contains(compound, ICustomVehicle.TAG_VEHICLE_ID, Tag.TAG_STRING)) {
+            ResourceLocation vehicleId = Ids.tryParse(Nbt.getString(compound, ICustomVehicle.TAG_VEHICLE_ID));
             if (vehicleId != null) {
                 this.vehicleId = vehicleId;
             }
         }
-        if (compound.contains(ICustomVehicle.TAG_VEHICLE_DISPLAY_ID, Tag.TAG_STRING)) {
-            ResourceLocation displayId = ResourceLocation.tryParse(compound.getString(ICustomVehicle.TAG_VEHICLE_DISPLAY_ID));
+        if (Nbt.contains(compound, ICustomVehicle.TAG_VEHICLE_DISPLAY_ID, Tag.TAG_STRING)) {
+            ResourceLocation displayId = Ids.tryParse(Nbt.getString(compound, ICustomVehicle.TAG_VEHICLE_DISPLAY_ID));
             if (displayId != null) {
                 this.displayId = displayId;
             }
         }
         this.initData();
-        if (compound.contains("PartUnits", Tag.TAG_COMPOUND)) {
-            deserializePartUnitsData(compound.getCompound("PartUnits"));
+        if (Nbt.contains(compound, "PartUnits", Tag.TAG_COMPOUND)) {
+            deserializePartUnitsData(Nbt.getCompound(compound, "PartUnits"));
         }
-        if (compound.contains("DecorationUnits", Tag.TAG_COMPOUND)) {
-            deserializeDecorationUnitsData(compound.getCompound("DecorationUnits"));
+        if (Nbt.contains(compound, "DecorationUnits", Tag.TAG_COMPOUND)) {
+            deserializeDecorationUnitsData(Nbt.getCompound(compound, "DecorationUnits"));
         }
-        camoLayer.load(registryAccess(), compound.getCompound("Camo"));
-        addonArmor.load(compound.getCompound("AddonArmor"));
+        camoLayer.load(registryAccess(), Nbt.getCompound(compound, "Camo"));
+        addonArmor.load(Nbt.getCompound(compound, "AddonArmor"));
         VehicleMounts.load(this, compound);
         TowLinks.load(this, compound);
-        ListTag hold = compound.getList(CargoHold.TAG, Tag.TAG_COMPOUND);
+        ListTag hold = Nbt.getList(compound, CargoHold.TAG, Tag.TAG_COMPOUND);
         if (cargoHold != null) {
             cargoHold.load(hold);
         } else {
             cargoOrphan = hold.isEmpty() ? null : hold;
         }
         parachute.load(compound);
-        if (compound.contains(DETACHED_ANCHORS_TAG, Tag.TAG_COMPOUND)) {
-            entityData.set(DETACHED_ANCHORS, compound.getCompound(DETACHED_ANCHORS_TAG).copy());
+        if (Nbt.contains(compound, DETACHED_ANCHORS_TAG, Tag.TAG_COMPOUND)) {
+            entityData.set(DETACHED_ANCHORS, Nbt.getCompound(compound, DETACHED_ANCHORS_TAG).copy());
         }
     }
 
@@ -785,16 +787,16 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     public void readData(CompoundTag data) {
-        if (data.contains("driverId")) {
-            operatorChannel.setId(data.getInt("driverId"));
+        if (Nbt.contains(data, "driverId")) {
+            operatorChannel.setId(Nbt.getInt(data, "driverId"));
         }
-        if (data.contains("teamName")) {
-            remoteTeam = level().getScoreboard().getPlayerTeam(data.getString("teamName"));
+        if (Nbt.contains(data, "teamName")) {
+            remoteTeam = level().getScoreboard().getPlayerTeam(Nbt.getString(data, "teamName"));
         } else {
             remoteTeam = null;
         }
-        if (data.contains("Destroyed")) {
-            entityData.set(DESTROYED, data.getBoolean("Destroyed"));
+        if (Nbt.contains(data, "Destroyed")) {
+            entityData.set(DESTROYED, Nbt.getBoolean(data, "Destroyed"));
         }
     }
 
@@ -815,8 +817,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     private void deserializePartUnitsData(CompoundTag partUnitsTag) {
         if (partUnitsTag != null) {
             partUnits.forEach(partUnit -> {
-                if (partUnitsTag.contains(partUnit.getId(), Tag.TAG_COMPOUND)) {
-                    CompoundTag partTag = partUnitsTag.getCompound(partUnit.getId());
+                if (Nbt.contains(partUnitsTag, partUnit.getId(), Tag.TAG_COMPOUND)) {
+                    CompoundTag partTag = Nbt.getCompound(partUnitsTag, partUnit.getId());
                     partUnit.deserializeNBT(registryAccess(), partTag);
                 }
             });
@@ -839,12 +841,12 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (decorationUnitsTag == null) {
             return;
         }
-        for (String id : decorationUnitsTag.getAllKeys()) {
-            if (decorationUnitsTag.contains(id, Tag.TAG_COMPOUND)) {
+        for (String id : Nbt.keys(decorationUnitsTag)) {
+            if (Nbt.contains(decorationUnitsTag, id, Tag.TAG_COMPOUND)) {
                 PartUnitPojo partUnitPojo = new PartUnitPojo();
                 partUnitPojo.id = id;
                 DecorationUnit decorationUnit = new DecorationUnit(id.hashCode(), this, new PartUnitData(partUnitPojo));
-                CompoundTag partTag = decorationUnitsTag.getCompound(id);
+                CompoundTag partTag = Nbt.getCompound(decorationUnitsTag, id);
                 decorationUnit.deserializeNBT(registryAccess(), partTag);
                 decorationUnits.put(id, decorationUnit);
             }

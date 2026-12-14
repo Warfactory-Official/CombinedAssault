@@ -35,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /** MIM-104: large rounds in four canisters; unmanned interception through the WFLib battery; manual lock; probe; station load. */
 @PrefixGameTestTemplate(false)
@@ -55,7 +56,7 @@ public class AirDefenseGameTest {
     private static final int DEADLINE = 250;
 
     private static Item item(String path) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", path));
+        return BuiltInRegistries.ITEM.get(Ids.of("wflib", path));
     }
 
     private static void onLane(GameTestHelper helper, int lane, TestLanes.Body body) {

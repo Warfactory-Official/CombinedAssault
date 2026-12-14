@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Entry for parity tests: the lab's shot on a live vehicle, and the producer's own row. */
 public final class VehicleLab {
@@ -41,7 +42,7 @@ public final class VehicleLab {
     public static Shot aim(ServerLevel level, ResourceLocation id, AbstractVehicle live, String round, double azimuth,
                            double elevation, double range) {
         VehicleRig rig = VehicleRig.of(id, live, false);
-        KineticPreset preset = KineticPresets.get(ResourceLocation.parse(round));
+        KineticPreset preset = KineticPresets.get(Ids.parse(round));
         Vec3 arrival = new Flight(preset, preset.muzzleSpeed() * 20.0).arrival(range);
         VehicleShots.Ray ray = VehicleShots.ray(rig, rig.aims.get(0).point(), azimuth, elevation);
         return new Shot(ray.start(), ray.dir(), arrival.length(), rig, ray, preset.id());

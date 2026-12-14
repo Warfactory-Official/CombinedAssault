@@ -1,11 +1,11 @@
 package com.wf.combinedassault.weapon.pojo;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Missile size class: what can carry it.
@@ -32,7 +32,7 @@ public enum MissileSize {
     private final TagKey<Item> tag;
 
     MissileSize(String path) {
-        this.tag = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("wflib", "missile/" + path));
+        this.tag = TagKey.create(Registries.ITEM, Ids.of("wflib", "missile/" + path));
     }
 
     public TagKey<Item> tag() {

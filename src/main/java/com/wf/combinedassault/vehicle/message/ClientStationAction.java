@@ -7,7 +7,6 @@ import com.wf.combinedassault.weapon.pojo.AimContext;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -18,11 +17,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ClientStationAction implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ClientStationAction> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ClientStationAction::decode);
-    public static final CustomPacketPayload.Type<ClientStationAction> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "station_action"));
+    public static final CustomPacketPayload.Type<ClientStationAction> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "station_action"));
     public int vehicleEntityId;
     public int partUnitIndex;
     public boolean shoot;

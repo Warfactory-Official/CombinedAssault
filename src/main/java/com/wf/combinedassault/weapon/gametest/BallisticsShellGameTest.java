@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** WFLib rounds loaded into a vehicle gun, laid for and fired, end to end. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -40,10 +41,10 @@ public class BallisticsShellGameTest {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation TANK = CombinedAssault.modLocation("m1a2");
     private static final ResourceLocation MORTAR = CombinedAssault.modLocation("m252a1");
-    private static final ResourceLocation APFSDS = ResourceLocation.fromNamespaceAndPath("wflib", "120mm/apfsds");
+    private static final ResourceLocation APFSDS = Ids.of("wflib", "120mm/apfsds");
     /** Faster and longer-fused than the mortar's own 81 mm: a solution built from it is unmistakable. */
     private static final ResourceLocation ROCKET_ASSISTED_ITEM =
-            ResourceLocation.fromNamespaceAndPath("wflib", "shell_rap");
+            Ids.of("wflib", "shell_rap");
 
     @GameTest(template = TEMPLATE, timeoutTicks = 300)
     public static void aTankGunLoadsItsCartridge(GameTestHelper helper) {

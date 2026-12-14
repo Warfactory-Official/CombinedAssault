@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Humvee M2 (quick-change, closed bolt) and Mk 19 (fixed, open bolt) barrels. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -49,8 +50,8 @@ public class BarrelGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation HUMVEE = CombinedAssault.modLocation("humvee");
-    private static final ResourceLocation BMG = ResourceLocation.parse("wflib:12.7x99/ball");
-    private static final ResourceLocation M430 = ResourceLocation.parse("wflib:40x53/he");
+    private static final ResourceLocation BMG = Ids.parse("wflib:12.7x99/ball");
+    private static final ResourceLocation M430 = Ids.parse("wflib:40x53/he");
     private static final ResourceLocation M2_TYPE = CombinedAssault.modLocation("m2");
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)

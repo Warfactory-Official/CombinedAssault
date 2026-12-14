@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Shipped M983/MIM-104, not invented points: most coupling bugs are pack JSON (signed kingpin offset, axle offset).
@@ -482,7 +483,7 @@ public class TowGameTest {
         }
         CompoundTag saved = new CompoundTag();
         train.trailer.addAdditionalSaveData(saved);
-        if (!saved.hasUUID("TowTractor")) {
+        if (!Nbt.hasUUID(saved, "TowTractor")) {
             helper.fail("a coupled trailer should write down what is towing it");
             return;
         }
@@ -524,7 +525,7 @@ public class TowGameTest {
         }
         CompoundTag trailerSave = new CompoundTag();
         train.trailer.addAdditionalSaveData(trailerSave);
-        if (!trailerSave.hasUUID("TowTractor")) {
+        if (!Nbt.hasUUID(trailerSave, "TowTractor")) {
             helper.fail("a trailer saved after its tractor unloaded lost its coupling");
             return;
         }

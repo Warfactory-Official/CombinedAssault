@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 import javax.annotation.Nonnull;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class PlainTextureItemRenderer extends BlockEntityWithoutLevelRenderer {
 
@@ -29,7 +30,7 @@ public class PlainTextureItemRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(@Nonnull ItemStack itemStack, @Nonnull ItemDisplayContext transformType, @Nonnull PoseStack poseStack, @Nonnull MultiBufferSource pBuffer, int pPackedLight, int pPackedOverlay) {
         if (itemStack.getItem() instanceof PlainTextureItem) {
             CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            ResourceLocation textureLocation = CombinedAssault.resourceLocation(tag.getString("textureLocation"));
+            ResourceLocation textureLocation = CombinedAssault.resourceLocation(Nbt.getString(tag, "textureLocation"));
             poseStack.pushPose();
             {
                 poseStack.translate(0.5, 0.5, 0.5);

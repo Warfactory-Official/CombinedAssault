@@ -31,6 +31,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class DecorationUnit extends PartUnit<PartUnitData> {
 
@@ -83,17 +84,17 @@ public class DecorationUnit extends PartUnit<PartUnitData> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        if (nbt.contains("decorationDisplayId")) {
-            displayId = CombinedAssault.resourceLocation(nbt.getString("decorationDisplayId"));
+        if (Nbt.contains(nbt, "decorationDisplayId")) {
+            displayId = CombinedAssault.resourceLocation(Nbt.getString(nbt, "decorationDisplayId"));
         }
-        if (nbt.contains("baseBoneName")) {
-            baseBoneName = nbt.getString("baseBoneName");
+        if (Nbt.contains(nbt, "baseBoneName")) {
+            baseBoneName = Nbt.getString(nbt, "baseBoneName");
         }
-        offsetFromBone = new Vec3(nbt.getFloat("x"), nbt.getFloat("y"), nbt.getFloat("z"));
-        scale = nbt.getFloat("scale");
-        selfXRot = nbt.getFloat("selfXRot");
-        selfYRot = nbt.getFloat("selfYRot");
-        selfZRot = nbt.getFloat("selfZRot");
+        offsetFromBone = new Vec3(Nbt.getFloat(nbt, "x"), Nbt.getFloat(nbt, "y"), Nbt.getFloat(nbt, "z"));
+        scale = Nbt.getFloat(nbt, "scale");
+        selfXRot = Nbt.getFloat(nbt, "selfXRot");
+        selfYRot = Nbt.getFloat(nbt, "selfYRot");
+        selfZRot = Nbt.getFloat(nbt, "selfZRot");
     }
 
     @Override

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Couples vehicles + persists across reload. Towed vehicle holds the link (names its tractor) => train is a chain, walkable front-to-back by {@link TowSolver}. */
 public final class TowLinks {
@@ -378,7 +379,7 @@ public final class TowLinks {
     public static void save(AbstractVehicle vehicle, CompoundTag tag) {
         TowLink link = vehicle.towLink();
         if (link != null) {
-            tag.putUUID(TAG_TRACTOR, link.tractor().getUUID());
+            Nbt.putUUID(tag, TAG_TRACTOR, link.tractor().getUUID());
             tag.putString(TAG_HITCH, link.hitchId());
             tag.putString(TAG_MODE, link.mode().lowerName());
             tag.putDouble(TAG_CABLE, link.cable());
@@ -387,7 +388,7 @@ public final class TowLinks {
         }
         Pending pending = vehicle.pendingTow();
         if (pending != null) {
-            tag.putUUID(TAG_TRACTOR, pending.tractor);
+            Nbt.putUUID(tag, TAG_TRACTOR, pending.tractor);
             tag.putString(TAG_HITCH, pending.hitch);
             tag.putString(TAG_MODE, pending.mode.lowerName());
             tag.putDouble(TAG_CABLE, pending.cable);
@@ -396,13 +397,13 @@ public final class TowLinks {
     }
 
     public static void load(AbstractVehicle vehicle, CompoundTag tag) {
-        if (!tag.hasUUID(TAG_TRACTOR)) {
+        if (!Nbt.hasUUID(tag, TAG_TRACTOR)) {
             return;
         }
-        TowMode mode = TowMode.CABLE.lowerName().equals(tag.getString(TAG_MODE))
+        TowMode mode = TowMode.CABLE.lowerName().equals(Nbt.getString(tag, TAG_MODE))
                 ? TowMode.CABLE : TowMode.HITCH;
-        vehicle.setPendingTow(new Pending(tag.getUUID(TAG_TRACTOR), tag.getString(TAG_HITCH), mode,
-                tag.getDouble(TAG_CABLE), tag.contains(TAG_CHUNK, Tag.TAG_LONG) ? tag.getLong(TAG_CHUNK) : UNKNOWN_CHUNK));
+        vehicle.setPendingTow(new Pending(Nbt.getUUID(tag, TAG_TRACTOR), Nbt.getString(tag, TAG_HITCH), mode,
+                Nbt.getDouble(tag, TAG_CABLE), Nbt.contains(tag, TAG_CHUNK, Tag.TAG_LONG) ? Nbt.getLong(tag, TAG_CHUNK) : UNKNOWN_CHUNK));
     }
 
     /** Retries finding a saved-pending tractor; halves of a train can load in either order. Gives up after {@link #RELINK_TIMEOUT} rather than hunt forever for one destroyed while unloaded. */

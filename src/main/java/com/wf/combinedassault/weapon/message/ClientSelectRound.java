@@ -10,17 +10,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Round kind a weapon loads (stores) or fires next (rack); empty = rack's any. */
 public record ClientSelectRound(int vehicleEntityId, int partUnitIndex, int weaponIndex, ItemStack round)
         implements CustomPacketPayload {
 
     public static final Type<ClientSelectRound> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "select_round"));
+            new Type<>(Ids.of(CombinedAssault.MOD_ID, "select_round"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientSelectRound> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ClientSelectRound::vehicleEntityId,
             ByteBufCodecs.VAR_INT, ClientSelectRound::partUnitIndex,

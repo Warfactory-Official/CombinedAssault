@@ -26,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Operated from the parked body of whoever flew it last, over a datalink; flies its own program when it has one. */
 public final class UavRole implements RemoteRole {
@@ -171,7 +172,7 @@ public final class UavRole implements RemoteRole {
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         if (operator != null) {
-            tag.putUUID("Operator", operator);
+            Nbt.putUUID(tag, "Operator", operator);
         }
         if (drone != null) {
             tag.put("Drone", drone.save());
@@ -181,9 +182,9 @@ public final class UavRole implements RemoteRole {
 
     @Override
     public void load(CompoundTag tag) {
-        operator = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
-        if (drone != null && tag.contains("Drone")) {
-            drone.load(tag.getCompound("Drone"));
+        operator = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
+        if (drone != null && Nbt.contains(tag, "Drone")) {
+            drone.load(Nbt.getCompound(tag, "Drone"));
         }
     }
 }

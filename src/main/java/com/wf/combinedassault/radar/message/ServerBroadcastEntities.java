@@ -24,11 +24,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ServerBroadcastEntities implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerBroadcastEntities> STREAM_CODEC = StreamCodec.of((buf, msg) -> encode(msg, buf), ServerBroadcastEntities::decode);
-    public static final CustomPacketPayload.Type<ServerBroadcastEntities> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "broadcast_entities"));
+    public static final CustomPacketPayload.Type<ServerBroadcastEntities> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "broadcast_entities"));
     public List<BroadcastEntity> entities;
 
     public record BroadcastEntity(int entityId, ResourceLocation entityType, Vec3 entityPosition, Vec3 entityVelocity, CompoundTag data) {}

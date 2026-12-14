@@ -8,17 +8,17 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public record ClientVehicleSelectPartWeapon(int vehicleEntityId, int partUnitIndex, int weaponIndex) implements CustomPacketPayload {
 
     private static final double MAX_INTERACTION_DISTANCE_SQ = 256.0;
 
-    public static final CustomPacketPayload.Type<ClientVehicleSelectPartWeapon> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_select_part_weapon"));
+    public static final CustomPacketPayload.Type<ClientVehicleSelectPartWeapon> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "vehicle_select_part_weapon"));
     public static final StreamCodec<FriendlyByteBuf, ClientVehicleSelectPartWeapon> STREAM_CODEC = StreamCodec.of(
             (buf, msg) -> encode(msg, buf),
             ClientVehicleSelectPartWeapon::decode

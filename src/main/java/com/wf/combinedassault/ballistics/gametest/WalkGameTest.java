@@ -31,6 +31,7 @@ import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Layer walk end to end: air gaps, a round that leaves the hull, a {@code post_pen} round that goes off behind the
@@ -44,10 +45,10 @@ public class WalkGameTest {
     private static final String BATCH = "armorwalk";
     private static final ResourceLocation HUMVEE = CombinedAssault.modLocation("humvee");
     private static final ResourceLocation M1A2 = CombinedAssault.modLocation("m1a2");
-    private static final ResourceLocation PG7V = ResourceLocation.parse("wflib:rpg7/heat");
-    private static final ResourceLocation PG7VR = ResourceLocation.parse("wflib:rpg7/tandem");
-    private static final ResourceLocation R556 = ResourceLocation.parse("wflib:5.56x45/ball");
-    private static final ResourceLocation R50_AP = ResourceLocation.parse("wflib:12.7x99/ap");
+    private static final ResourceLocation PG7V = Ids.parse("wflib:rpg7/heat");
+    private static final ResourceLocation PG7VR = Ids.parse("wflib:rpg7/tandem");
+    private static final ResourceLocation R556 = Ids.parse("wflib:5.56x45/ball");
+    private static final ResourceLocation R50_AP = Ids.parse("wflib:12.7x99/ap");
 
     /** Lane indices past {@code SmallArmsArmorGameTest}'s own. */
     private static final int LANE = 20;
@@ -177,7 +178,7 @@ public class WalkGameTest {
                     for (HullProfile profile : new HullProfile[]{coarse, plated}) {
                         v.get().armorProfile = profile;
                         for (String round : new String[]{"wflib:5.56x45/ball", "wflib:12.7x99/ap"}) {
-                            KineticPreset preset = KineticPresets.get(ResourceLocation.parse(round));
+                            KineticPreset preset = KineticPresets.get(Ids.parse(round));
                             VehicleLab.Shot shot = VehicleLab.aim(level, HUMVEE, v.get(), round, 90, 0, 100);
                             Vec3 velocity = shot.dir().scale(shot.speed());
                             Threat threat = Rounds.threat(preset, velocity);

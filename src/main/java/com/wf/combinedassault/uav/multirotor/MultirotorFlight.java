@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Multirotor flight on wflib {@link Multirotor}: thrust only along the tilted disc, drag from the airframe, real
@@ -256,6 +257,6 @@ public final class MultirotorFlight {
     }
 
     public void load(CompoundTag tag) {
-        this.fpv = tag.contains("MultirotorFpv") ? tag.getBoolean("MultirotorFpv") : this.defaultFpv;
+        this.fpv = Nbt.contains(tag, "MultirotorFpv") ? Nbt.getBoolean(tag, "MultirotorFpv") : this.defaultFpv;
     }
 }

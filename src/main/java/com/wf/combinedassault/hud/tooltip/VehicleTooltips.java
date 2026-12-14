@@ -23,6 +23,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Spawn item: stats; Shift: weapon stations and hardpoints. Hardware item: fits, weapons, ammo / magazines. */
 @OnlyIn(Dist.CLIENT)
@@ -88,7 +89,7 @@ public final class VehicleTooltips {
         stat(out, "fits", String.join(", ", kit.fits().stream().sorted().toList()));
         stat(out, "mount_time", String.format(Locale.ROOT, "%.1f s", kit.installTicks() / 20f));
         for (var entry : kit.weapons()) {
-            ResourceLocation id = ResourceLocation.parse(entry.isJsonObject()
+            ResourceLocation id = Ids.parse(entry.isJsonObject()
                     ? entry.getAsJsonObject().get("id").getAsString() : entry.getAsString());
             BaseVehicleWeaponData weapon = weapon(id);
             if (weapon == null) {

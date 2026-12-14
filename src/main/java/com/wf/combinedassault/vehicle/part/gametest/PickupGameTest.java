@@ -27,6 +27,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** `pickup` vehicles: probe pick up -> spawn item with save state -> placed back with it; others refused. */
 @PrefixGameTestTemplate(false)
@@ -62,8 +63,7 @@ public class PickupGameTest {
             boolean taken = AccessActions.pickUp(player, drone);
             ItemStack item = player.getInventory().items.stream()
                     .filter(s -> s.getItem() instanceof VehicleSpawnItem).findFirst().orElse(ItemStack.EMPTY);
-            boolean state = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
-                    .contains(VehicleSpawnItem.TAG_STATE);
+            boolean state = Nbt.contains(item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), VehicleSpawnItem.TAG_STATE);
             Vec3 at = helper.absoluteVec(new Vec3(3.5, 2, 3.5));
             boolean placed = VehicleSpawnItem.place(helper.getLevel(),
                     CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow(), at, 0, item);

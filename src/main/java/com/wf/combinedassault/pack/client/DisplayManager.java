@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 @OnlyIn(Dist.CLIENT)
 public class DisplayManager extends SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>> {
@@ -71,7 +72,7 @@ public class DisplayManager extends SimplePreparableReloadListener<Map<ResourceL
                     for (var variant : display.getAsJsonObject("variants").entrySet()) {
                         JsonObject copy = base.deepCopy();
                         variant.getValue().getAsJsonObject().entrySet().forEach(e -> copy.add(e.getKey(), e.getValue()));
-                        out.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), variant.getKey()), copy);
+                        out.put(Ids.of(id.getNamespace(), variant.getKey()), copy);
                     }
                 }
             });
@@ -106,7 +107,7 @@ public class DisplayManager extends SimplePreparableReloadListener<Map<ResourceL
             try {
                 var obj = GsonHelper.convertToJsonObject(displayIdAndDataJson.getValue(), "vehicle display");
                 String type = GsonHelper.getAsString(obj, "type", "combinedassault:generic");
-                ResourceLocation typeId = ResourceLocation.tryParse(type);
+                ResourceLocation typeId = Ids.tryParse(type);
                 if (typeId == null) {
                     CombinedAssault.LOGGER.warn(marker, "Failed to load vehicle display: {}, invalid type id {}", displayIdAndDataJson.getKey(), type);
                     continue;

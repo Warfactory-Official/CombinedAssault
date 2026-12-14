@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -23,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Dumb bombs are resting WFLib rounds; a guided bomb glides at its aim point as a WFLib missile. */
 @PrefixGameTestTemplate(false)
@@ -31,7 +31,7 @@ public class BombRoundsGameTest {
     private static final String TEMPLATE = "empty";
 
     static ItemStack wflib(String item) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", item)));
+        return new ItemStack(BuiltInRegistries.ITEM.get(Ids.of("wflib", item)));
     }
 
     static ItemStack own(String item) {

@@ -23,6 +23,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Hold contents -> mass (built in, no Ultimate Weight here) -> load: drive, inertia, fuel, overload. */
 @PrefixGameTestTemplate(false)
@@ -74,7 +75,7 @@ public class CargoLoadGameTest {
     public static void massesWeighTheHold(GameTestHelper helper) {
         AbstractVehicle truck = spawn(helper, "humvee", 1);
         CartridgeItem mortar = (CartridgeItem) BuiltInRegistries.ITEM.get(
-                ResourceLocation.fromNamespaceAndPath("wflib", "cartridge_81mm"));
+                Ids.of("wflib", "cartridge_81mm"));
         ItemStack[] stacks = {new ItemStack(Items.IRON_BLOCK, 64), new ItemStack(Items.STONE, 64),
                 new ItemStack(Items.OAK_PLANKS, 64), new ItemStack(Items.IRON_INGOT, 9), new ItemStack(mortar, 4)};
         double[] builtIn = {64 * 7.87, 64 * 2.6, 64 * 0.6, 9 * 0.114 * 7.87, 4 * mortar.calibre().massKg()};

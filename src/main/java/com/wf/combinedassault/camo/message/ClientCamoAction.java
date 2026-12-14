@@ -12,7 +12,6 @@ import com.wf.combinedassault.vehicle.util.VectorUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -25,6 +24,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Client sends rays only; server traces them against hull collision cubes and derives bone/offset/normal.
@@ -34,7 +34,7 @@ import java.util.Map;
 public class ClientCamoAction implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ClientCamoAction> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "client_camo_action"));
+            new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "client_camo_action"));
     public static final StreamCodec<FriendlyByteBuf, ClientCamoAction> STREAM_CODEC =
             StreamCodec.of(ClientCamoAction::encode, ClientCamoAction::decode);
 

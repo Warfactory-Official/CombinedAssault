@@ -38,6 +38,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.List;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class FigureBoxItem extends VehicleItem {
 
@@ -71,18 +72,18 @@ public class FigureBoxItem extends VehicleItem {
     }
 
     public static void loadDisplayData(CompoundTag itemTag, FigureBoxBlockEntity figureBox) {
-        if (!itemTag.contains(DISPLAY_DATA, Tag.TAG_COMPOUND)) {
+        if (!Nbt.contains(itemTag, DISPLAY_DATA, Tag.TAG_COMPOUND)) {
             return;
         }
-        CompoundTag displayData = itemTag.getCompound(DISPLAY_DATA);
-        figureBox.open = displayData.getBoolean(OPEN);
-        figureBox.scale = displayData.getFloat(SCALE);
-        figureBox.xShift = displayData.getFloat(X_SHIFT);
-        figureBox.yShift = displayData.getFloat(Y_SHIFT);
-        figureBox.zShift = displayData.getFloat(Z_SHIFT);
-        figureBox.xRot = displayData.getFloat(X_ROT);
-        figureBox.yRot = displayData.getFloat(Y_ROT);
-        figureBox.zRot = displayData.getFloat(Z_ROT);
+        CompoundTag displayData = Nbt.getCompound(itemTag, DISPLAY_DATA);
+        figureBox.open = Nbt.getBoolean(displayData, OPEN);
+        figureBox.scale = Nbt.getFloat(displayData, SCALE);
+        figureBox.xShift = Nbt.getFloat(displayData, X_SHIFT);
+        figureBox.yShift = Nbt.getFloat(displayData, Y_SHIFT);
+        figureBox.zShift = Nbt.getFloat(displayData, Z_SHIFT);
+        figureBox.xRot = Nbt.getFloat(displayData, X_ROT);
+        figureBox.yRot = Nbt.getFloat(displayData, Y_ROT);
+        figureBox.zRot = Nbt.getFloat(displayData, Z_ROT);
     }
 
     @Override
@@ -106,7 +107,7 @@ public class FigureBoxItem extends VehicleItem {
 
     public static InteractionResult capture(ItemStack itemStack, Player player, Entity target) {
         CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (tag.contains(ENTITY_DATA)) {
+        if (Nbt.contains(tag, ENTITY_DATA)) {
             player.displayClientMessage(Component.translatable("tips.figure_box_has_entity"), true);
             return InteractionResult.FAIL;
         }
@@ -159,7 +160,7 @@ public class FigureBoxItem extends VehicleItem {
         }
         BlockPos hitPos = ((BlockHitResult) hitResult).getBlockPos();
         CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (!tag.contains(ENTITY_DATA)) {
+        if (!Nbt.contains(tag, ENTITY_DATA)) {
             if (level.getBlockEntity(hitPos) instanceof MachineMaxBlockEntity machineMaxBlockEntity) {
                 if (machineMaxBlockEntity.hasProduct()) {
                     AbstractVehicle vehicle = machineMaxBlockEntity.takeProduct();
@@ -181,8 +182,8 @@ public class FigureBoxItem extends VehicleItem {
             }
             return new InteractionResultHolder<>(capture(itemStack, player, items.get(0)), itemStack);
         }
-        String entityType = tag.getString(ENTITY_TYPE);
-        CompoundTag entityData = tag.getCompound(ENTITY_DATA);
+        String entityType = Nbt.getString(tag, ENTITY_TYPE);
+        CompoundTag entityData = Nbt.getCompound(tag, ENTITY_DATA);
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(CombinedAssault.resourceLocation(entityType));
         if (type != null) {
             Entity entity = type.create(level);
@@ -226,8 +227,8 @@ public class FigureBoxItem extends VehicleItem {
 
     @Override
     public void appendHoverText(ItemStack itemStack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
-        if (itemStack.has(DataComponents.CUSTOM_DATA) && itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().contains(ENTITY_TYPE)) {
-            tooltip.add(Component.translatable("tips.figure_box_with_entity").append(itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(ENTITY_TYPE)));
+        if (itemStack.has(DataComponents.CUSTOM_DATA) && Nbt.contains(itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), ENTITY_TYPE)) {
+            tooltip.add(Component.translatable("tips.figure_box_with_entity").append(Nbt.getString(itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), ENTITY_TYPE)));
         }
     }
 

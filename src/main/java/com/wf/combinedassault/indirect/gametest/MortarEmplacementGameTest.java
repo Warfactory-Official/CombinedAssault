@@ -23,6 +23,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * M252A1 pack/gunnery seams: content fails silently (renamed bone, moved pivot, flipped elevation limit
@@ -174,7 +175,7 @@ public class MortarEmplacementGameTest {
             return;
         }
         if (!gun.isAmmoForWeapon(AmmoItems.stack(
-                ResourceLocation.fromNamespaceAndPath("wflib", "81mm/he"), 1))) {
+                Ids.of("wflib", "81mm/he"), 1))) {
             helper.fail("the mortar will not take WFLib 81 mm rounds");
             return;
         }

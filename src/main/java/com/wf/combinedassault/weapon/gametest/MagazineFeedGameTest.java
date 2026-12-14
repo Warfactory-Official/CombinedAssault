@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Humvee M2: {@code magazines} + {@code loose}. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -36,9 +37,9 @@ import java.util.UUID;
 public class MagazineFeedGameTest {
 
     private static final ResourceLocation HUMVEE = CombinedAssault.modLocation("humvee");
-    private static final ResourceLocation BALL = ResourceLocation.parse("wflib:12.7x99/ball");
-    private static final ResourceLocation TRACER = ResourceLocation.parse("wflib:12.7x99/tracer");
-    private static final ResourceLocation AP = ResourceLocation.parse("wflib:12.7x99/ap");
+    private static final ResourceLocation BALL = Ids.parse("wflib:12.7x99/ball");
+    private static final ResourceLocation TRACER = Ids.parse("wflib:12.7x99/tracer");
+    private static final ResourceLocation AP = Ids.parse("wflib:12.7x99/ap");
 
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aCanFeedsTopFirstGoesBackEmptyAndALoosePickUnloadsIt(GameTestHelper helper) {

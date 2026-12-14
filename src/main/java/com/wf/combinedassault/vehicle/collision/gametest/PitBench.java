@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Mixed vehicles thrown into a walled pit, one per {@link #STAGGER} ticks; {@code [pit]} rows every {@link #ROW}
@@ -310,7 +311,7 @@ public class PitBench {
     }
 
     private static AbstractVehicle spawn(GameTestHelper helper, String name, Vec3 at, float yaw) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         helper.assertTrue(data.isPresent(), id + " is not in the roster");
         AbstractVehicle vehicle = data.get().construct(helper.getLevel(), at, 0, yaw);

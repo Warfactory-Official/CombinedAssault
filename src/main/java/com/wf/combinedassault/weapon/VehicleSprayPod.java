@@ -12,7 +12,6 @@ import com.wf.wflib.mist.api.spray.Sprays;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.Fluid;
@@ -22,6 +21,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One tank, any fluid with a {@code SprayPayload}; {@code remainAmmo} = mB. Emits at the muzzle; direction ignored (curtain falls, gas puffs). */
 public class VehicleSprayPod extends AbstractVehicleWeapon<VehicleSprayPodWeaponData> implements IFluidHandler {
@@ -43,7 +44,7 @@ public class VehicleSprayPod extends AbstractVehicleWeapon<VehicleSprayPodWeapon
     }
 
     public Fluid fluid() {
-        return BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluidId));
+        return BuiltInRegistries.FLUID.get(Ids.parse(fluidId));
     }
 
     @Override
@@ -81,8 +82,8 @@ public class VehicleSprayPod extends AbstractVehicleWeapon<VehicleSprayPodWeapon
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        if (nbt.contains("Fluid")) {
-            this.fluidId = nbt.getString("Fluid");
+        if (Nbt.contains(nbt, "Fluid")) {
+            this.fluidId = Nbt.getString(nbt, "Fluid");
         }
     }
 

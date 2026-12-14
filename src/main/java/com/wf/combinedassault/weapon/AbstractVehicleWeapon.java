@@ -53,6 +53,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> implements INBTSerializable<CompoundTag> {
     /** Muzzle light peak per mm calibre (120 mm => 720: E ~1 at 27 blocks). */
@@ -885,14 +886,14 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
 
     @Override
     public void deserializeNBT(@NotNull HolderLookup.Provider provider, @NotNull CompoundTag nbt) {
-        this.remainAmmo = nbt.getInt("RemainAmmo");
-        this.loadedRound = nbt.contains("LoadedRound")
+        this.remainAmmo = Nbt.getInt(nbt, "RemainAmmo");
+        this.loadedRound = Nbt.contains(nbt, "LoadedRound")
                 ? ItemStack.parse(provider, nbt.get("LoadedRound")).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
-        this.selectedRound = nbt.contains("SelectedRound")
+        this.selectedRound = Nbt.contains(nbt, "SelectedRound")
                 ? ItemStack.parse(provider, nbt.get("SelectedRound")).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
-        this.magazine = nbt.contains("Magazine")
+        this.magazine = Nbt.contains(nbt, "Magazine")
                 ? ItemStack.parse(provider, nbt.get("Magazine")).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
         this.magazineCapacity = magazine.isEmpty() ? 0

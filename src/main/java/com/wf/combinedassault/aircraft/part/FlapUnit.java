@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Trailing-edge flaps: notched deflection = part xRot. */
 public class FlapUnit extends RotatableUnit<FlapUnitData> {
@@ -78,6 +79,6 @@ public class FlapUnit extends RotatableUnit<FlapUnitData> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        setStage(nbt.getInt("stage"));
+        setStage(Nbt.getInt(nbt, "stage"));
     }
 }

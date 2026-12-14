@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** MineAssault gun kits ({@code tools/internal/stage_ma_kits.py}); generated only with MA loaded ({@code -PmaJar}). */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -102,7 +103,7 @@ public class MaKitGameTest {
                     kitId + " replaces " + kit.replaces());
             unit.fitKit(-1);
             unit.fitKit(index);
-            ResourceLocation weapon = ResourceLocation.parse(kit.weapons().get(0).getAsString());
+            ResourceLocation weapon = Ids.parse(kit.weapons().get(0).getAsString());
             helper.assertTrue(kitId.equals(unit.kit()) && weapon.equals(unit.currentWeaponId()),
                     "fitted " + unit.kit() + ", gun " + unit.currentWeaponId());
             ItemStack item = kit.stack();
@@ -124,7 +125,7 @@ public class MaKitGameTest {
         helper.assertTrue(helper.getLevel().addFreshEntity(vehicle), "tripod not added");
         FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "lahti_carrier"));
         player.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
-        Item lahti = BuiltInRegistries.ITEM.get(ResourceLocation.parse("ma_ww2:lahti_l39"));
+        Item lahti = BuiltInRegistries.ITEM.get(Ids.parse("ma_ww2:lahti_l39"));
         try {
             player.getInventory().add(new ItemStack(lahti));
             NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(player));

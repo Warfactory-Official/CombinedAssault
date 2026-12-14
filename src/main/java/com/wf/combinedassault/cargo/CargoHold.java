@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Vehicles stowed in a carrier's hold: entity NBT inside the carrier while stowed (saved, unloaded, moved and
@@ -386,7 +387,7 @@ public final class CargoHold {
     private AbstractVehicle spawn(Stowed s, Vec3 at, Quaternionf rotation, Vec3 velocity, boolean airdrop) {
         Optional<Entity> made = EntityType.create(s.entity.copy(), carrier.level());
         if (made.isEmpty() || !(made.get() instanceof AbstractVehicle vehicle)) {
-            CombinedAssault.LOGGER.error("{}: stowed {} cannot be rebuilt; kept in the hold", carrier.getUUID(), s.entity.getString("id"));
+            CombinedAssault.LOGGER.error("{}: stowed {} cannot be rebuilt; kept in the hold", carrier.getUUID(), Nbt.getString(s.entity, "id"));
             return null;
         }
         float[] euler = DeckFrame.toEulerYXZ(rotation, new Matrix3f(), new float[3]);
@@ -435,10 +436,10 @@ public final class CargoHold {
             entry.putString("model", s.model);
             entry.putBoolean("chute", s.chute);
             if (s.uuid != null) {
-                entry.putUUID("uuid", s.uuid);
+                Nbt.putUUID(entry, "uuid", s.uuid);
             }
             if (s.parent != null) {
-                entry.putUUID("parent", s.parent);
+                Nbt.putUUID(entry, "parent", s.parent);
             }
             list.add(entry);
         }
@@ -448,14 +449,14 @@ public final class CargoHold {
     public void load(ListTag list) {
         stowed.clear();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            ListTag q = entry.getList("q", Tag.TAG_FLOAT);
-            stowed.add(new Stowed(entry.getCompound("e"), vec(entry.getList("p", Tag.TAG_FLOAT)),
-                    new Quaternionf(q.getFloat(0), q.getFloat(1), q.getFloat(2), q.getFloat(3)),
-                    vec(entry.getList("lo", Tag.TAG_FLOAT)), vec(entry.getList("hi", Tag.TAG_FLOAT)),
-                    entry.getFloat("mass"), entry.getString("model"), entry.getBoolean("chute"),
-                    entry.hasUUID("uuid") ? entry.getUUID("uuid") : null,
-                    entry.hasUUID("parent") ? entry.getUUID("parent") : null));
+            CompoundTag entry = Nbt.getCompound(list, i);
+            ListTag q = Nbt.getList(entry, "q", Tag.TAG_FLOAT);
+            stowed.add(new Stowed(Nbt.getCompound(entry, "e"), vec(Nbt.getList(entry, "p", Tag.TAG_FLOAT)),
+                    new Quaternionf(Nbt.getFloat(q, 0), Nbt.getFloat(q, 1), Nbt.getFloat(q, 2), Nbt.getFloat(q, 3)),
+                    vec(Nbt.getList(entry, "lo", Tag.TAG_FLOAT)), vec(Nbt.getList(entry, "hi", Tag.TAG_FLOAT)),
+                    Nbt.getFloat(entry, "mass"), Nbt.getString(entry, "model"), Nbt.getBoolean(entry, "chute"),
+                    Nbt.hasUUID(entry, "uuid") ? Nbt.getUUID(entry, "uuid") : null,
+                    Nbt.hasUUID(entry, "parent") ? Nbt.getUUID(entry, "parent") : null));
         }
         changed();
     }
@@ -469,7 +470,7 @@ public final class CargoHold {
     }
 
     private static Vec3 vec(ListTag list) {
-        return new Vec3(list.getFloat(0), list.getFloat(1), list.getFloat(2));
+        return new Vec3(Nbt.getFloat(list, 0), Nbt.getFloat(list, 1), Nbt.getFloat(list, 2));
     }
 
 }

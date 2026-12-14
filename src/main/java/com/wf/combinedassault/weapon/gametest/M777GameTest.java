@@ -23,6 +23,7 @@ import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** M777: recoil clip on the fire shot, crew gate: gunner + loader to load, second loader reloads faster. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -30,7 +31,7 @@ import java.util.List;
 public class M777GameTest {
 
     private static final ResourceLocation M777 = CombinedAssault.modLocation("m777");
-    private static final ResourceLocation HE = ResourceLocation.fromNamespaceAndPath("wflib", "155mm/he");
+    private static final ResourceLocation HE = Ids.of("wflib", "155mm/he");
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theBarrelKicksBackOnTheShot(GameTestHelper helper) {

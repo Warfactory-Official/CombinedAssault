@@ -7,15 +7,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /** A vehicle's whole ERA/slat layer, save-file form; sent the tick after any change. */
 public record ServerAddonArmorSync(int vehicleId, CompoundTag layer) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ServerAddonArmorSync> TYPE = new CustomPacketPayload.Type<>(
-            ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "server_addon_armor_sync"));
+            Ids.of(CombinedAssault.MOD_ID, "server_addon_armor_sync"));
     public static final StreamCodec<FriendlyByteBuf, ServerAddonArmorSync> STREAM_CODEC = StreamCodec.of(
             (buf, message) -> {
                 buf.writeVarInt(message.vehicleId());

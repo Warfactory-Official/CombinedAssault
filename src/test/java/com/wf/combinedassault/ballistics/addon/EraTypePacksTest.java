@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,7 +50,7 @@ class EraTypePacksTest {
         assertThrows(IllegalArgumentException.class, () -> EraTypePacks.parse("ns:x", json("{\"thickness\":0}")));
         List<String> problems = new ArrayList<>();
         Map<ResourceLocation, JsonObject> defs = new LinkedHashMap<>();
-        defs.put(ResourceLocation.fromNamespaceAndPath("ns", "bad"), json("{\"sympathetic\":2}"));
+        defs.put(Ids.of("ns", "bad"), json("{\"sympathetic\":2}"));
         EraTypePacks.load(defs, problems);
         assertTrue(problems.stream().anyMatch(p -> p.contains("ns:bad")), problems.toString());
         assertTrue(problems.stream().anyMatch(p -> p.contains(EraTypePacks.LIGHT)), "the item types must exist");
@@ -59,7 +60,7 @@ class EraTypePacksTest {
     void theShippedTypesLoadAndKeepThePreviousConstants() throws IOException {
         Map<ResourceLocation, JsonObject> defs = new LinkedHashMap<>();
         for (String name : new String[] {"era_light", "era_heavy", "kontakt_5", "relikt"}) {
-            defs.put(ResourceLocation.fromNamespaceAndPath("combinedassault", name), shipped(name));
+            defs.put(Ids.of("combinedassault", name), shipped(name));
         }
         List<String> problems = new ArrayList<>();
         EraTypePacks.load(defs, problems);

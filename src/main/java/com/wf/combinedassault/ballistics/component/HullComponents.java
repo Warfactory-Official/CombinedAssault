@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Health pools of systems that are not parts, declared via {@link HitModel.Node#systemId()} or defaulted when
@@ -222,8 +223,8 @@ public final class HullComponents {
 
     public void fromSync(CompoundTag tag) {
         for (int i = 0; i < health.length; i++) {
-            if (tag.contains(ids.get(i))) {
-                health[i] = Mth.clamp(tag.getFloat(ids.get(i)), 0, maxHealth[i]);
+            if (Nbt.contains(tag, ids.get(i))) {
+                health[i] = Mth.clamp(Nbt.getFloat(tag, ids.get(i)), 0, maxHealth[i]);
             }
         }
     }
@@ -247,23 +248,23 @@ public final class HullComponents {
     /** This class's part of a vehicle save; null => none stored. */
     @Nullable
     public static CompoundTag stored(CompoundTag compound) {
-        if (!compound.contains(HEALTH_KEY)) {
+        if (!Nbt.contains(compound, HEALTH_KEY)) {
             return null;
         }
         CompoundTag own = new CompoundTag();
-        own.put(HEALTH_KEY, compound.getCompound(HEALTH_KEY).copy());
+        own.put(HEALTH_KEY, Nbt.getCompound(compound, HEALTH_KEY).copy());
         return own;
     }
 
     /** A saved id this vehicle no longer has is dropped; one it lacks stays full. */
     public void load(@Nullable CompoundTag compound) {
-        if (compound == null || !compound.contains(HEALTH_KEY)) {
+        if (compound == null || !Nbt.contains(compound, HEALTH_KEY)) {
             return;
         }
-        CompoundTag stored = compound.getCompound(HEALTH_KEY);
+        CompoundTag stored = Nbt.getCompound(compound, HEALTH_KEY);
         for (int i = 0; i < health.length; i++) {
-            health[i] = stored.contains(ids.get(i))
-                    ? Mth.clamp(stored.getFloat(ids.get(i)), 0, maxHealth[i])
+            health[i] = Nbt.contains(stored, ids.get(i))
+                    ? Mth.clamp(Nbt.getFloat(stored, ids.get(i)), 0, maxHealth[i])
                     : maxHealth[i];
         }
         dirty = true;

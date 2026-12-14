@@ -8,13 +8,14 @@ import net.minecraft.util.GsonHelper;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 public class WeaponInfoSerializer implements JsonDeserializer<WeaponInfo> {
 
     public WeaponInfo deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext ctx) throws JsonParseException {
         if (GsonHelper.isStringValue(json)) {
             String str = json.getAsString();
-            ResourceLocation id = ResourceLocation.tryParse(str);
+            ResourceLocation id = Ids.tryParse(str);
             if (id == null) {
                 throw new JsonParseException("Invalid weapon info string: " + str);
             }
@@ -28,11 +29,11 @@ public class WeaponInfoSerializer implements JsonDeserializer<WeaponInfo> {
             boolean secondary = GsonHelper.getAsBoolean(obj, "secondary", false);
             boolean fullSalvo = GsonHelper.getAsBoolean(obj, "full_salvo", false);
             String saveId = GsonHelper.getAsString(obj, "save_id", partUnitId);
-            WeaponInfo info = new WeaponInfo(id == null ? null : ResourceLocation.tryParse(id), partUnitId,
+            WeaponInfo info = new WeaponInfo(id == null ? null : Ids.tryParse(id), partUnitId,
                     weaponBayUnitId, secondary, fullSalvo, saveId);
             info.salvo = GsonHelper.getAsString(obj, "salvo", null);
             if (obj.has("kit")) {
-                info.kit = ResourceLocation.parse(obj.get("kit").getAsString());
+                info.kit = Ids.parse(obj.get("kit").getAsString());
             }
             if (obj.has("round_bones")) {
                 List<String> bones = new ArrayList<>();

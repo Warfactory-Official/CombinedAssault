@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Install, replace, remove, repair: the server half, for the probe and for a right-click with a kit. */
 public final class AddonActions {
@@ -38,7 +39,7 @@ public final class AddonActions {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, path);
+        return Ids.of(CombinedAssault.MOD_ID, path);
     }
 
     /** {@code arg = mount | fit << 8}. */

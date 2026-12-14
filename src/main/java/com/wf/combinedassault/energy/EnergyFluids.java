@@ -24,6 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 public class EnergyFluids {
 
@@ -49,8 +50,8 @@ public class EnergyFluids {
                             consumer.accept(new IClientFluidTypeExtensions() {
 
                                 private static final ResourceLocation
-                                        STILL = ResourceLocation.withDefaultNamespace("block/water_still"),
-                                        FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
+                                        STILL = Ids.withDefaultNamespace("block/water_still"),
+                                        FLOW = Ids.withDefaultNamespace("block/water_flow");
 
                                 @Override
                                 public ResourceLocation getStillTexture() { return STILL; }

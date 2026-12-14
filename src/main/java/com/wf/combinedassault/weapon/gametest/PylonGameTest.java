@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The MQ-9's six stations: racked and launched from their own rails. WFLib-dependent tests pass untested
@@ -44,9 +45,9 @@ public class PylonGameTest {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MQ9 = CombinedAssault.modLocation("mq9");
     /** A WFLib round in combinedassault:missile/medium: seeded into stations through the save format, refused by tryLoad. */
-    private static final ResourceLocation MEDIUM_ROUND = ResourceLocation.fromNamespaceAndPath("wflib", "missile_cruise");
+    private static final ResourceLocation MEDIUM_ROUND = Ids.of("wflib", "missile_cruise");
     private static final ResourceLocation MISSILE_ENTITY_NAMESPACE_PROBE =
-            ResourceLocation.fromNamespaceAndPath("wflib", "missile");
+            Ids.of("wflib", "missile");
     /** Clear of the arena grid and the other lanes (+x 600.., +z ship templates). */
     private static final int FLIGHT_LANE_X = -900;
     private static final int FLIGHT_LENGTH_CHUNKS = 14;

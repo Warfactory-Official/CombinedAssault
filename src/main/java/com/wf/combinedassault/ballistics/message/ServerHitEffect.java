@@ -8,10 +8,10 @@ import com.wf.wflib.damage.api.ThreatKind;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One round strike on a vehicle, for its surface effects; every tracking player, hit indicator config regardless.
@@ -50,7 +50,7 @@ public record ServerHitEffect(int vehicleId, Vec3 at, Vec3 direction, Vec3 norma
                         SurfaceMaterial.byId(buf.readByte()), KINDS[buf.readByte()], buf.readFloat(), buf.readFloat());
             });
     public static final CustomPacketPayload.Type<ServerHitEffect> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "hit_effect"));
+            new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "hit_effect"));
 
     public static void handle(ServerHitEffect message, IPayloadContext ctx) {
         ctx.enqueueWork(() -> HitFx.impact(message));

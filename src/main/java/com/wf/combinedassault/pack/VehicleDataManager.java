@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import com.wf.wflib.platform.ids.Ids;
 
 public class VehicleDataManager implements IVehicleDataManager {
 
@@ -63,7 +64,7 @@ public class VehicleDataManager implements IVehicleDataManager {
     @Nullable
     private static BaseVehicleData parse(ResourceLocation vehicleId, JsonObject obj, ModelData model) {
         String type = GsonHelper.getAsString(obj, "type", CombinedAssault.MOD_ID + ":generic");
-        ResourceLocation typeId = ResourceLocation.tryParse(type);
+        ResourceLocation typeId = Ids.tryParse(type);
         var dataType = typeId == null ? null : PackTypes.VEHICLE_DATA.get(typeId);
         if (dataType == null) {
             throw new IllegalArgumentException("unknown type " + type);

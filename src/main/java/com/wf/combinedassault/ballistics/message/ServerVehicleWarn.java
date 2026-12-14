@@ -6,13 +6,13 @@ import com.wf.combinedassault.vehicle.pojo.WarnType;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ServerVehicleWarn implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerVehicleWarn> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ServerVehicleWarn::decode);
-    public static final CustomPacketPayload.Type<ServerVehicleWarn> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_warn"));
+    public static final CustomPacketPayload.Type<ServerVehicleWarn> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "vehicle_warn"));
     public int fromEntityId;
     public int toEntityId;
     public WarnType warnType;

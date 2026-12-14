@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A station's {@code air_defense}: probe settings, and the WFLib battery that runs them while nobody operates it. */
 public final class AirDefense implements InterceptBattery.Mount {
@@ -242,8 +243,8 @@ public final class AirDefense implements InterceptBattery.Mount {
     }
 
     public void load(CompoundTag tag) {
-        this.mode = Mode.valueOf(tag.getString("Mode"));
-        this.source = Source.valueOf(tag.getString("Source"));
-        this.setSalvo(tag.getInt("Salvo"));
+        this.mode = Mode.valueOf(Nbt.getString(tag, "Mode"));
+        this.source = Source.valueOf(Nbt.getString(tag, "Source"));
+        this.setSalvo(Nbt.getInt(tag, "Salvo"));
     }
 }

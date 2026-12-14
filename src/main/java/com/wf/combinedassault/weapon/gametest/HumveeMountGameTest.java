@@ -40,6 +40,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Humvee roof_mount: hull + shield mount; gun = hardware kit (Mk 19 / M2) on the {@code pintle} hardpoint. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -47,8 +48,8 @@ import java.util.Optional;
 public class HumveeMountGameTest {
 
     private static final String TEMPLATE = "empty";
-    private static final ResourceLocation M430 = ResourceLocation.fromNamespaceAndPath("wflib", "40x53/he");
-    private static final ResourceLocation BMG = ResourceLocation.fromNamespaceAndPath("wflib", "12.7x99/ball");
+    private static final ResourceLocation M430 = Ids.of("wflib", "40x53/he");
+    private static final ResourceLocation BMG = Ids.of("wflib", "12.7x99/ball");
     private static final String MK19_HUMVEE = "mk19";
     private static final String M2_HUMVEE = "m2";
     private static final String KORD_HUMVEE = "kord";
@@ -56,7 +57,7 @@ public class HumveeMountGameTest {
     private static final ResourceLocation MK19 = CombinedAssault.modLocation("mk19");
     private static final ResourceLocation M2 = CombinedAssault.modLocation("gun_12.7mm");
     private static final ResourceLocation KORD = CombinedAssault.modLocation("kord");
-    private static final ResourceLocation B32 = ResourceLocation.fromNamespaceAndPath("wflib", "12.7x108/ball");
+    private static final ResourceLocation B32 = Ids.of("wflib", "12.7x108/ball");
     private static final String TOW_HUMVEE = "tow";
     private static final ResourceLocation TOW = CombinedAssault.modLocation("tow");
     private static final ResourceLocation TOW_ROUND = CombinedAssault.modLocation("missile_tow");

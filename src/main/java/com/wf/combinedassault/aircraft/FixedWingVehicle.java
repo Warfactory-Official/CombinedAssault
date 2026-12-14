@@ -52,6 +52,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class FixedWingVehicle extends AbstractVehicle
         implements IAnimationEntity<FixedWingVehicle, FixedWingVehicleContext> {
@@ -156,8 +157,8 @@ public class FixedWingVehicle extends AbstractVehicle
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.contains("ThrottleLevel")) {
-            setThrottleLevel(Mth.clamp(compound.getFloat("ThrottleLevel"), 0, 100));
+        if (Nbt.contains(compound, "ThrottleLevel")) {
+            setThrottleLevel(Mth.clamp(Nbt.getFloat(compound, "ThrottleLevel"), 0, 100));
         }
         if (landingGear != null) {
             LandingGearUnit.setAll(this, isLandingGearUp());

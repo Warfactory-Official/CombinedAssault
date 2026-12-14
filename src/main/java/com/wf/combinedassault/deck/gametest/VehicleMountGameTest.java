@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Mount (emplacement) != park: park releases on engine start, controls taken, or hit; mount must survive all three.
@@ -300,7 +301,7 @@ public class VehicleMountGameTest {
         }
         CompoundTag saved = new CompoundTag();
         mounted.addAdditionalSaveData(saved);
-        if (!saved.hasUUID("MountCarrier")) {
+        if (!Nbt.hasUUID(saved, "MountCarrier")) {
             helper.fail("a mounted vehicle must write down which carrier it is on");
             return;
         }
@@ -358,7 +359,7 @@ public class VehicleMountGameTest {
         }
         CompoundTag mountedSave = new CompoundTag();
         mounted.addAdditionalSaveData(mountedSave);
-        if (!mountedSave.hasUUID("MountCarrier")) {
+        if (!Nbt.hasUUID(mountedSave, "MountCarrier")) {
             helper.fail("a mount saved after its carrier unloaded lost its carrier");
             return;
         }

@@ -3,7 +3,6 @@ package com.wf.combinedassault.weapon;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFRegistry;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
@@ -21,6 +20,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Beam, one tick per shot: first entity on the aim line burns (wflib {@link LaserDamage}); no ammo, vehicle energy. */
 public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> {
@@ -43,8 +43,8 @@ public class VehicleLaser extends AbstractVehicleWeapon<VehicleLaserWeaponData> 
 
     public VehicleLaser(AbstractVehicle vehicle, WeaponUnit unit, int index, VehicleLaserWeaponData data, String serializeId) {
         super(vehicle, unit, index, data, serializeId);
-        this.hit = data.hit == null ? null : HITS.require(ResourceLocation.parse(data.hit));
-        this.ammo = data.ammo == null ? null : BuiltInRegistries.ITEM.get(ResourceLocation.parse(data.ammo));
+        this.hit = data.hit == null ? null : HITS.require(Ids.parse(data.hit));
+        this.ammo = data.ammo == null ? null : BuiltInRegistries.ITEM.get(Ids.parse(data.ammo));
     }
 
     @Override

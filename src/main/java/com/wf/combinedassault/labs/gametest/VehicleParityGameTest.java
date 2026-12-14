@@ -26,6 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Live rounds into a settled vehicle equal what the lab computes for the same ray, threat and damage: verdict, hull
@@ -78,7 +79,7 @@ public class VehicleParityGameTest {
             NeoForge.EVENT_BUS.addListener(ProjectileStrikeEvent.class, STRIKES::add);
             NeoForge.EVENT_BUS.addListener(HitVehicleEvent.class, HITS::add);
         }
-        KineticPreset preset = KineticPresets.get(ResourceLocation.parse(c.round));
+        KineticPreset preset = KineticPresets.get(Ids.parse(c.round));
         VehicleLab.Shot[] shot = new VehicleLab.Shot[1];
         TestLanes.run(helper, LANE_Z + lane * LANE_PITCH, FLOOR_X, FLOOR_Z, c.vehicle, (seq, v) -> seq
                 .thenExecute(() -> {

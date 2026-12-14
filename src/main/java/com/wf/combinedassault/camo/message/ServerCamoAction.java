@@ -7,15 +7,15 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Camo edit the server accepted; broadcast to everyone watching the vehicle. */
 public class ServerCamoAction extends CamoAction implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ServerCamoAction> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "server_camo_action"));
+            new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "server_camo_action"));
     public static final StreamCodec<FriendlyByteBuf, ServerCamoAction> STREAM_CODEC =
             StreamCodec.of((buf, msg) -> CamoActionCodec.encode(buf, msg), ServerCamoAction::decode);
 

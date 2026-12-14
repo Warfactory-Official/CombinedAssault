@@ -28,6 +28,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * MineAssault fire path ({@code ServerFire.launch}: WFLib catalogue preset, {@code Rounds.launch} / {@code RocketEntity.fire})
@@ -42,12 +43,12 @@ public class SmallArmsArmorGameTest {
     private static final ResourceLocation M1A2 = CombinedAssault.modLocation("m1a2");
     private static final ResourceLocation M113 = CombinedAssault.modLocation("m113");
     private static final ResourceLocation T90 = CombinedAssault.modLocation("t90");
-    private static final ResourceLocation R556 = ResourceLocation.parse("wflib:5.56x45/ball");
-    private static final ResourceLocation R762 = ResourceLocation.parse("wflib:7.62x51/ball");
-    private static final ResourceLocation R50 = ResourceLocation.parse("wflib:12.7x99/ball");
-    private static final ResourceLocation PG7V = ResourceLocation.parse("wflib:rpg7/heat");
-    private static final ResourceLocation DART_120 = ResourceLocation.parse("wflib:120mm/apfsds");
-    private static final ResourceLocation AP_30 = ResourceLocation.parse("wflib:30x173/ap");
+    private static final ResourceLocation R556 = Ids.parse("wflib:5.56x45/ball");
+    private static final ResourceLocation R762 = Ids.parse("wflib:7.62x51/ball");
+    private static final ResourceLocation R50 = Ids.parse("wflib:12.7x99/ball");
+    private static final ResourceLocation PG7V = Ids.parse("wflib:rpg7/heat");
+    private static final ResourceLocation DART_120 = Ids.parse("wflib:120mm/apfsds");
+    private static final ResourceLocation AP_30 = Ids.parse("wflib:30x173/ap");
     private static final String RICOCHET_BATCH = "armorricochet";
     private static final String PLATE_BATCH = "platesets";
     /** .50 ball full payload at the muzzle (overmatch readout, Humvee). */

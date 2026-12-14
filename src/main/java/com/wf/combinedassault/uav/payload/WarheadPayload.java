@@ -15,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Kamikaze: one strapped {@code #wflib:drone_explosive}, its own wflib warhead along the flight path, or dropped. */
 public class WarheadPayload extends StrappedPayload {
@@ -97,7 +98,7 @@ public class WarheadPayload extends StrappedPayload {
     @Override
     public void load(CompoundTag tag, HolderLookup.Provider provider) {
         super.load(tag, provider);
-        this.hitDamage = tag.getFloat("HitDamage");
-        this.fuzeSpeed = tag.getDouble("FuzeSpeed");
+        this.hitDamage = Nbt.getFloat(tag, "HitDamage");
+        this.fuzeSpeed = Nbt.getDouble(tag, "FuzeSpeed");
     }
 }

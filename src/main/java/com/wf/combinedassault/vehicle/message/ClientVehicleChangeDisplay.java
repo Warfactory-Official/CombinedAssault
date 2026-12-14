@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Modding tool: paint variant. */
 public class ClientVehicleChangeDisplay implements CustomPacketPayload {
@@ -19,7 +20,7 @@ public class ClientVehicleChangeDisplay implements CustomPacketPayload {
     private static final double MAX_INTERACTION_DISTANCE_SQ = 256.0;
 
     public static final StreamCodec<FriendlyByteBuf, ClientVehicleChangeDisplay> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ClientVehicleChangeDisplay::decode);
-    public static final CustomPacketPayload.Type<ClientVehicleChangeDisplay> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "client_vehicle_change_display"));
+    public static final CustomPacketPayload.Type<ClientVehicleChangeDisplay> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "client_vehicle_change_display"));
     public int vehicleEntityId;
     public ResourceLocation displayId;
 

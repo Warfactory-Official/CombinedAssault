@@ -26,6 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What is in the breech, and what that changes; see {@link AbstractVehicleWeapon#loadedRound}. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -186,7 +187,7 @@ public class LoadedRoundGameTest {
     }
 
     private static ResourceLocation wflib(String path) {
-        return ResourceLocation.fromNamespaceAndPath("wflib", path);
+        return Ids.of("wflib", path);
     }
 
     @Nullable

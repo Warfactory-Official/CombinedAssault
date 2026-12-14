@@ -3,6 +3,7 @@ package com.wf.combinedassault.ballistics.addon;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.Arrays;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** What is on one mount point now. */
 public final class AddonMountState {
@@ -98,16 +99,16 @@ public final class AddonMountState {
 
     /** Loads into a state already sized for {@code mount}; a pack edit that changed the shape reinstalls fresh. */
     public void load(AddonMount mount, CompoundTag tag) {
-        AddonFit loaded = AddonFit.byId(tag.getByte("Fit"));
+        AddonFit loaded = AddonFit.byId(Nbt.getByte(tag, "Fit"));
         if (loaded == AddonFit.NONE || loaded.kind != mount.info.kind) {
             clear();
             return;
         }
         install(mount, loaded);
         if (loaded.kind == AddonKind.ERA) {
-            live = tag.getLong("Live") & allCells(mount);
+            live = Nbt.getLong(tag, "Live") & allCells(mount);
         } else {
-            byte[] packed = tag.getByteArray("Bars");
+            byte[] packed = Nbt.getByteArray(tag, "Bars");
             if (packed.length == bars.length) {
                 for (int i = 0; i < packed.length; i++) {
                     bars[i] = (packed[i] & 0xFF) / 255.0f;

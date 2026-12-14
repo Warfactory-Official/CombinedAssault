@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 
 import java.lang.reflect.Type;
+import com.wf.wflib.platform.ids.Ids;
 
 public class PartUnitEntrySerializer implements JsonDeserializer<PartUnitEntry<?, ?>> {
 
@@ -17,7 +18,7 @@ public class PartUnitEntrySerializer implements JsonDeserializer<PartUnitEntry<?
     public PartUnitEntry<?, ?> deserialize(JsonElement ele, Type type, JsonDeserializationContext ctx) throws JsonParseException {
         var obj = GsonHelper.convertToJsonObject(ele, "PartUnit Entry");
         var typeId = obj.get("type").getAsString();
-        ResourceLocation id = ResourceLocation.tryParse(typeId);
+        ResourceLocation id = Ids.tryParse(typeId);
         if (id == null) {
             throw new JsonParseException("Invalid PartUnit Type id: " + typeId);
         }

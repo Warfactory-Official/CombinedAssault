@@ -5,8 +5,8 @@ import com.wf.combinedassault.dynamics.client.CrashImpactFx;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Sent before the crater's block updates (tick end).
@@ -18,7 +18,7 @@ public record ServerCrashImpact(double x, double y, double z, float dx, float dy
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ServerCrashImpact> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "server_crash_impact"));
+            new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "server_crash_impact"));
     public static final StreamCodec<FriendlyByteBuf, ServerCrashImpact> STREAM_CODEC = StreamCodec.of((buf, msg) -> {
         buf.writeDouble(msg.x);
         buf.writeDouble(msg.y);

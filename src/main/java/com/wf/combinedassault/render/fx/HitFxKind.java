@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Vehicle particle kinds (hits, wakes, spent cases) on GemRender. {@code ring} = emitter capacity per region (oldest overwritten). Units per second. */
 enum HitFxKind {
@@ -169,7 +170,7 @@ enum HitFxKind {
         this.ring = ring;
         this.type = type;
         this.style = style;
-        this.texture = texture.contains(":") ? ResourceLocation.parse(texture)
+        this.texture = texture.contains(":") ? Ids.parse(texture)
                 : CombinedAssault.modLocation("textures/particle/fx/" + texture + ".png");
         this.glow = glow;
         this.radius = 0;
@@ -184,7 +185,7 @@ enum HitFxKind {
                 .bouncesOnContact(0.3F, 0.45F)
                 .fadeOut(0.9F)
                 .build();
-        this.texture = ResourceLocation.fromNamespaceAndPath("wflib", "models/casing/" + casing.key + ".gltf");
+        this.texture = Ids.of("wflib", "models/casing/" + casing.key + ".gltf");
         this.glow = false;
         this.radius = radius;
     }

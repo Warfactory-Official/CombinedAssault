@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 @OnlyIn(Dist.CLIENT)
 public final class GemRenderModelLoader {
@@ -84,7 +85,7 @@ public final class GemRenderModelLoader {
                 for (JsonElement image : root.getAsJsonArray("images")) {
                     JsonObject extras = image.getAsJsonObject().getAsJsonObject("extras");
                     if (extras != null && extras.has("resourceLocation")) {
-                        out.add(ResourceLocation.parse(extras.get("resourceLocation").getAsString()));
+                        out.add(Ids.parse(extras.get("resourceLocation").getAsString()));
                     }
                 }
             } catch (IOException e) {
@@ -96,7 +97,7 @@ public final class GemRenderModelLoader {
 
     private static ResourceLocation suffixed(ResourceLocation png, String suffix) {
         String path = png.getPath();
-        return ResourceLocation.fromNamespaceAndPath(png.getNamespace(),
+        return Ids.of(png.getNamespace(),
                 path.substring(0, path.length() - ".png".length()) + suffix + ".png");
     }
 }

@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The fluids one vehicle burns, resolved from its pack.
@@ -130,7 +131,7 @@ public final class FuelSpec {
         if (id == null || id.isEmpty()) {
             return Fluids.EMPTY;
         }
-        ResourceLocation key = ResourceLocation.tryParse(id);
+        ResourceLocation key = Ids.tryParse(id);
         if (key == null) {
             return Fluids.EMPTY;
         }
@@ -147,7 +148,7 @@ public final class FuelSpec {
             }
             String raw = fuel.fluid.trim();
             if (raw.startsWith("#")) {
-                ResourceLocation key = ResourceLocation.tryParse(raw.substring(1));
+                ResourceLocation key = Ids.tryParse(raw.substring(1));
                 return key == null ? null : new Entry(null, TagKey.create(Registries.FLUID, key), fuel.efficiency);
             }
             // Unregistered ids are kept out rather than resolved to a default, which would accept

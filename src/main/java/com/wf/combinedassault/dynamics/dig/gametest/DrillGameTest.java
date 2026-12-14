@@ -19,6 +19,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The Tunnel Bore's {@code drill}: bores a stone wall at drive speed, refuses what its tier cannot mine. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -52,7 +53,7 @@ public class DrillGameTest {
     public static void aDrillWorksOnlyWithTheEngineOn(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "tunnelbore");
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, "tunnelbore");
         AbstractVehicle bore = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                 .construct(level, new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
         bore.setDisplayId(id);
@@ -93,7 +94,7 @@ public class DrillGameTest {
         ArmorStand[] driver = new ArmorStand[1];
         helper.startSequence()
                 .thenExecute(() -> {
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "tunnelbore");
+                    ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, "tunnelbore");
                     bore[0] = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                             .construct(level, new Vec3(start.getX() + 0.5, start.getY() + 1.5, start.getZ() + 0.5), 0, 0);
                     bore[0].setDisplayId(id);

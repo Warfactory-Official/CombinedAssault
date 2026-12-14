@@ -32,6 +32,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 @Mod(CombinedAssault.MOD_ID)
 public class CombinedAssault {
@@ -80,11 +81,11 @@ public class CombinedAssault {
     }
 
     public static ResourceLocation modLocation(String name) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, name);
+        return Ids.of(MOD_ID, name);
     }
 
     public static ResourceLocation resourceLocation(String location) {
-        return ResourceLocation.parse(location);
+        return Ids.parse(location);
     }
 
 }

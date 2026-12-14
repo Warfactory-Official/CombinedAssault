@@ -13,6 +13,8 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Stowed cargo (rest pose, authored paint) and deployed cargo parachutes; vehicle model frame. */
 @OnlyIn(Dist.CLIENT)
@@ -31,18 +33,18 @@ public final class CargoRenderer {
     public static void render(AbstractVehicle vehicle, PoseStack pose, int light) {
         CompoundTag view = vehicle.cargoView();
         if (!view.isEmpty()) {
-            ListTag stowed = view.getList("v", Tag.TAG_COMPOUND);
+            ListTag stowed = Nbt.getList(view, "v", Tag.TAG_COMPOUND);
             for (int i = 0; i < stowed.size(); i++) {
-                CompoundTag entry = stowed.getCompound(i);
-                ResourceLocation model = ResourceLocation.tryParse(entry.getString("m"));
+                CompoundTag entry = Nbt.getCompound(stowed, i);
+                ResourceLocation model = Ids.tryParse(Nbt.getString(entry, "m"));
                 if (model == null) {
                     continue;
                 }
-                ListTag p = entry.getList("p", Tag.TAG_FLOAT);
-                ListTag q = entry.getList("q", Tag.TAG_FLOAT);
+                ListTag p = Nbt.getList(entry, "p", Tag.TAG_FLOAT);
+                ListTag q = Nbt.getList(entry, "q", Tag.TAG_FLOAT);
                 pose.pushPose();
-                pose.translate(p.getFloat(0), p.getFloat(1), p.getFloat(2));
-                pose.mulPose(new Quaternionf(q.getFloat(0), q.getFloat(1), q.getFloat(2), q.getFloat(3)));
+                pose.translate(Nbt.getFloat(p, 0), Nbt.getFloat(p, 1), Nbt.getFloat(p, 2));
+                pose.mulPose(new Quaternionf(Nbt.getFloat(q, 0), Nbt.getFloat(q, 1), Nbt.getFloat(q, 2), Nbt.getFloat(q, 3)));
                 GemModels.draw(model, pose, light);
                 pose.popPose();
             }

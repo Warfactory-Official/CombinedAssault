@@ -11,12 +11,13 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One installed panel's geometry, panel frame, built from its state as a {@link StaticMesh}. */
 public final class AddonMesh {
 
     public static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "textures/entity/addon_armor.png");
+            Ids.of(CombinedAssault.MOD_ID, "textures/entity/addon_armor.png");
     static final TextureSlots SLOTS = TextureSlots.all(TEXTURE);
     private static final String SLOT = "addon";
 

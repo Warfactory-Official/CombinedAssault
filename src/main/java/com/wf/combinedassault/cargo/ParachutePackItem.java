@@ -28,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class ParachutePackItem extends ArmorItem {
 
@@ -89,7 +90,7 @@ public class ParachutePackItem extends ArmorItem {
     }
 
     public static boolean isOpen(ItemStack stack) {
-        return getCustomData(stack).getBoolean(OPEN_TAG);
+        return Nbt.getBoolean(getCustomData(stack), OPEN_TAG);
     }
 
     @Override
@@ -148,7 +149,7 @@ public class ParachutePackItem extends ArmorItem {
             return;
         }
         CompoundTag tag = getCustomData(stack);
-        Entity canopy = player.level().getEntity(tag.getInt(CANOPY_ID_TAG));
+        Entity canopy = player.level().getEntity(Nbt.getInt(tag, CANOPY_ID_TAG));
         if (canopy instanceof ParagliderCanopy paragliderCanopy) {
             paragliderCanopy.fallThenDiscard();
         }

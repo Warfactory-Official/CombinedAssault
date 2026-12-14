@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Physics cost vs hull size; one {@code [perf]} row per (vehicle, drive/park, solver). Vehicles: {@code tools/internal/bench_pack.py}.
@@ -122,7 +123,7 @@ public class PhysicsBench {
                 .thenExecute(() -> {
                     setFloor(level, origin, laneWidth, floorLength, true);
                     setAsync(c.async);
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ClimbBench.NAMESPACE, c.vehicle);
+                    ResourceLocation id = Ids.of(ClimbBench.NAMESPACE, c.vehicle);
                     Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
                     if (data.isEmpty()) {
                         helper.fail(id + " not loaded: tools/internal/bench_pack.py not staged");

@@ -37,6 +37,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static com.wf.combinedassault.vehicle.entity.ICustomVehicle.TAG_VEHICLE_ID;
 
@@ -91,7 +93,7 @@ public class VehicleSpawnItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        ResourceLocation id = tag.contains(TAG_VEHICLE_ID) ? ResourceLocation.tryParse(tag.getString(TAG_VEHICLE_ID)) : null;
+        ResourceLocation id = Nbt.contains(tag, TAG_VEHICLE_ID) ? Ids.tryParse(Nbt.getString(tag, TAG_VEHICLE_ID)) : null;
         return id == null ? super.getName(stack) : Component.translatable(id.getNamespace() + "." + id.getPath());
     }
 
@@ -135,10 +137,10 @@ public class VehicleSpawnItem extends Item {
 
     private static BaseVehicleData<?> vehicleData(ItemStack itemStack) {
         CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (!tag.contains(TAG_VEHICLE_ID)) {
+        if (!Nbt.contains(tag, TAG_VEHICLE_ID)) {
             return null;
         }
-        ResourceLocation vehicleId = CombinedAssault.resourceLocation(tag.getString(TAG_VEHICLE_ID));
+        ResourceLocation vehicleId = CombinedAssault.resourceLocation(Nbt.getString(tag, TAG_VEHICLE_ID));
         Optional<BaseVehicleData> vehicleData = CommonAssetsManager.vehicleDataManager().getVehicleData(vehicleId);
         return vehicleData.orElse(null);
     }
@@ -159,8 +161,8 @@ public class VehicleSpawnItem extends Item {
     public static boolean place(Level level, BaseVehicleData<?> vehicleData, Vec3 position, float yaw, ItemStack itemStack) {
         AbstractVehicle vehicle = vehicleData.construct(level, position, 0, yaw);
         CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (tag.contains(TAG_STATE, Tag.TAG_COMPOUND)) {
-            vehicle.readAdditionalSaveData(tag.getCompound(TAG_STATE));
+        if (Nbt.contains(tag, TAG_STATE, Tag.TAG_COMPOUND)) {
+            vehicle.readAdditionalSaveData(Nbt.getCompound(tag, TAG_STATE));
         }
         if (!level.addFreshEntity(vehicle)) {
             return false;

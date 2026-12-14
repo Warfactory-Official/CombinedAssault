@@ -25,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Weapon tripod: SPG-9 mount clip tracks (grafted), backblast cone behind the breech; takes each tripod gun. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -33,7 +34,7 @@ public class Spg9GameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation SPG9 = CombinedAssault.modLocation("spg9");
-    private static final ResourceLocation PG9 = ResourceLocation.fromNamespaceAndPath("wflib", "73mm_spg9/heat");
+    private static final ResourceLocation PG9 = Ids.of("wflib", "73mm_spg9/heat");
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void theFireAndReloadClipsDriveOffTheGun(GameTestHelper helper) {

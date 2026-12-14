@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Aircraft killed in the air: wreck turns out of its kill attitude on the ground, comes to rest. Ground vehicle killed
@@ -98,7 +99,7 @@ public class WreckGameTest {
             helper.succeed();
             return;
         }
-        groundWreck(helper, -7600, ResourceLocation.fromNamespaceAndPath("flans_ww2", "jeep"), 0, false, DRAG_SLIDE);
+        groundWreck(helper, -7600, Ids.of("flans_ww2", "jeep"), 0, false, DRAG_SLIDE);
     }
 
     private static boolean bvpAbsent(GameTestHelper helper) {
@@ -113,21 +114,21 @@ public class WreckGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aBvpTankKilledMovingStopsOnItsBelly(GameTestHelper helper) {
         if (!bvpAbsent(helper)) {
-            groundWreck(helper, -9000, ResourceLocation.fromNamespaceAndPath("bvp", "t72b3"));
+            groundWreck(helper, -9000, Ids.of("bvp", "t72b3"));
         }
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aBvpWheeledApcKilledMovingStops(GameTestHelper helper) {
         if (!bvpAbsent(helper)) {
-            groundWreck(helper, -9200, ResourceLocation.fromNamespaceAndPath("bvp", "btr80a"));
+            groundWreck(helper, -9200, Ids.of("bvp", "btr80a"));
         }
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aBvpJetKilledInADiveDoesNotStayWedgedNoseDown(GameTestHelper helper) {
         if (!bvpAbsent(helper)) {
-            wreck(helper, -9400, ResourceLocation.fromNamespaceAndPath("bvp", "f_16c"), 30, 0, new Vec3(0, -0.4, 0.3),
+            wreck(helper, -9400, Ids.of("bvp", "f_16c"), 30, 0, new Vec3(0, -0.4, 0.3),
                     v -> Math.abs(Mth.wrapDegrees(v.getXRot())) < 15,
                     v -> "pitch " + v.getXRot());
         }
@@ -136,7 +137,7 @@ public class WreckGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aBvpHelicopterKilledBankedDoesNotLandFrozenAtItsBank(GameTestHelper helper) {
         if (!bvpAbsent(helper)) {
-            wreck(helper, -9600, ResourceLocation.fromNamespaceAndPath("bvp", "ah_64d"), 0, 45, Vec3.ZERO,
+            wreck(helper, -9600, Ids.of("bvp", "ah_64d"), 0, 45, Vec3.ZERO,
                     v -> Math.abs(Mth.wrapDegrees(v.getZRot()) - 45) > 10,
                     v -> "roll " + v.getZRot());
         }

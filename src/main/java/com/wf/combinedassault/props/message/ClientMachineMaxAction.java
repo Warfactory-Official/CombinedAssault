@@ -18,11 +18,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ClientMachineMaxAction implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ClientMachineMaxAction> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ClientMachineMaxAction::decode);
-    public static final CustomPacketPayload.Type<ClientMachineMaxAction> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "machine_max_action"));
+    public static final CustomPacketPayload.Type<ClientMachineMaxAction> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "machine_max_action"));
     public BlockPos blockPos;
     public ResourceLocation craftingVehicleId;
     public Action action;

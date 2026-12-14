@@ -10,11 +10,11 @@ import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The {@code vehicle} scenario stage on a humvee plate: speed monotonicity, spec validation. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -33,7 +33,7 @@ public class VehicleStageGameTest {
     }
 
     private static ScenarioStage.Result run(GameTestHelper helper, double speed, JsonObject spec) {
-        KineticPreset preset = KineticPresets.get(ResourceLocation.parse(ROUND));
+        KineticPreset preset = KineticPresets.get(Ids.parse(ROUND));
         LabContext ctx = LabContext.of(helper.getLevel(), new double[]{100}, ROUND::equals, Map.of());
         return new VehicleStage().apply(ctx, new ScenarioState("test", ROUND, preset, speed, 1, 0), spec);
     }

@@ -37,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /** M142: six GMLRS cells on the elevating pod, mixed-pod round selection, indirect fire on artillery only; M1129 hatches. */
 @PrefixGameTestTemplate(false)
@@ -44,11 +45,11 @@ public class HimarsGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation M142 = CombinedAssault.modLocation("m142");
-    private static final Item GMLRS = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", "missile_gmlrs"));
+    private static final Item GMLRS = BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_gmlrs"));
     private static final Item GMLRS_AW =
-            BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", "missile_gmlrs_aw"));
-    private static final Item ATACMS = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", "missile_atacms"));
-    private static final Item CRUISE = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", "missile_cruise"));
+            BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_gmlrs_aw"));
+    private static final Item ATACMS = BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_atacms"));
+    private static final Item CRUISE = BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_cruise"));
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 40)
     public static void thePodTakesSixGmlrsAndNothingElse(GameTestHelper helper) {

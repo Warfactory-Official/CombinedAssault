@@ -28,6 +28,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Mount (this unit) + payload (the load), matching the host's missile rack so a new ordnance kind is a
@@ -93,7 +95,7 @@ public class PayloadUnit extends SwitchableUnit<PayloadUnitData> implements Voic
     @Nullable
     public PayloadType payloadType() {
         if (vehicle.level().isClientSide()) {
-            return syncedType.isEmpty() ? null : PayloadTypes.get(ResourceLocation.tryParse(syncedType));
+            return syncedType.isEmpty() ? null : PayloadTypes.get(Ids.tryParse(syncedType));
         }
         return payload == null ? null : payload.type();
     }
@@ -344,22 +346,22 @@ public class PayloadUnit extends SwitchableUnit<PayloadUnitData> implements Voic
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        if (!nbt.contains(TAG_PAYLOAD_TYPE)) {
+        if (!Nbt.contains(nbt, TAG_PAYLOAD_TYPE)) {
             // Empty hardpoint saved as empty; don't re-arm from JSON on load.
             this.payload = null;
             this.armedTicks = 0;
             return;
         }
-        PayloadType type = PayloadTypes.get(ResourceLocation.tryParse(nbt.getString(TAG_PAYLOAD_TYPE)));
+        PayloadType type = PayloadTypes.get(Ids.tryParse(Nbt.getString(nbt, TAG_PAYLOAD_TYPE)));
         if (type == null) {
             this.payload = null;
             this.armedTicks = 0;
             return;
         }
         Payload restored = type.empty().create(type);
-        restored.load(nbt.getCompound(TAG_PAYLOAD), provider);
+        restored.load(Nbt.getCompound(nbt, TAG_PAYLOAD), provider);
         this.payload = restored;
-        this.armedTicks = nbt.getInt(TAG_ARMED_TICKS);
+        this.armedTicks = Nbt.getInt(nbt, TAG_ARMED_TICKS);
         // Switch is authority on armed state; payload's own flag follows, or HUD reads safe while fuze still counts.
         this.payload.setArmed(isOn());
     }

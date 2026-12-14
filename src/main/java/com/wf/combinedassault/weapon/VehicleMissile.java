@@ -20,7 +20,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -33,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class VehicleMissile extends AbstractVehicleWeapon<VehicleMissileWeaponData> {
 
@@ -291,9 +292,9 @@ public class VehicleMissile extends AbstractVehicleWeapon<VehicleMissileWeaponDa
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        this.rackRound = nbt.contains("RackRound")
+        this.rackRound = Nbt.contains(nbt, "RackRound")
                 ? BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse(nbt.getString("RackRound")))
+                Ids.parse(Nbt.getString(nbt, "RackRound")))
                 : Items.AIR;
     }
 

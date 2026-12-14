@@ -8,10 +8,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public record ClientVehicleCommand(int vehicleEntityId, VehicleCommand command) implements CustomPacketPayload {
 
@@ -22,7 +22,7 @@ public record ClientVehicleCommand(int vehicleEntityId, VehicleCommand command) 
             },
             buf -> new ClientVehicleCommand(buf.readInt(), VehicleCommand.read(buf)));
     public static final CustomPacketPayload.Type<ClientVehicleCommand> TYPE = new CustomPacketPayload.Type<>(
-            ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_command"));
+            Ids.of(CombinedAssault.MOD_ID, "vehicle_command"));
 
     public static void send(AbstractVehicle vehicle, VehicleCommand command) {
         PacketDistributor.sendToServer(new ClientVehicleCommand(vehicle.getId(), command));

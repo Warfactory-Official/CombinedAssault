@@ -8,11 +8,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ServerVehicleChangeDisplay implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerVehicleChangeDisplay> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ServerVehicleChangeDisplay::decode);
-    public static final CustomPacketPayload.Type<ServerVehicleChangeDisplay> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "server_vehicle_change_display"));
+    public static final CustomPacketPayload.Type<ServerVehicleChangeDisplay> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "server_vehicle_change_display"));
     public int vehicleEntityId;
     public ResourceLocation displayId;
 

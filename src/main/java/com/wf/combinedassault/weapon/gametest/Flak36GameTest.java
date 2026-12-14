@@ -20,6 +20,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Flak 36: eject socket -> case port behind the breech, thrown back and down; 88 mm round fires, recoil clip runs. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -27,7 +28,7 @@ import java.util.List;
 public class Flak36GameTest {
 
     private static final ResourceLocation FLAK36 = CombinedAssault.modLocation("flak36");
-    private static final ResourceLocation HE = ResourceLocation.fromNamespaceAndPath("wflib", "88x571r/he");
+    private static final ResourceLocation HE = Ids.of("wflib", "88x571r/he");
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theCaseLeavesTheBreechBackAndDown(GameTestHelper helper) {

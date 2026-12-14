@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Display ids sharing a vehicle def: the def itself, then its {@code display.variants} keys in file order. */
 public final class Finishes {
@@ -27,7 +28,7 @@ public final class Finishes {
             List<ResourceLocation> family = new ArrayList<>();
             family.add(def.getKey());
             display.getAsJsonObject("variants").keySet().forEach(key ->
-                    family.add(ResourceLocation.fromNamespaceAndPath(def.getKey().getNamespace(), key)));
+                    family.add(Ids.of(def.getKey().getNamespace(), key)));
             if (family.contains(current)) {
                 return family;
             }
@@ -51,7 +52,7 @@ public final class Finishes {
                     ? variants.getAsJsonObject(id.getPath()) : null;
             JsonObject source = variant != null && variant.has("model") ? variant : def.getValue();
             if ((id.equals(def.getKey()) || variant != null) && source.has("model")) {
-                return ResourceLocation.tryParse(source.get("model").getAsString());
+                return Ids.tryParse(source.get("model").getAsString());
             }
         }
         return null;
@@ -71,7 +72,7 @@ public final class Finishes {
             if (display.has("variants") && id.getNamespace().equals(def.getKey().getNamespace())
                     && display.getAsJsonObject("variants").has(id.getPath())) {
                 JsonObject variant = display.getAsJsonObject("variants").getAsJsonObject(id.getPath());
-                ResourceLocation paint = variant.has("paint") ? ResourceLocation.tryParse(variant.get("paint").getAsString()) : null;
+                ResourceLocation paint = variant.has("paint") ? Ids.tryParse(variant.get("paint").getAsString()) : null;
                 return paint == null ? Component.literal(id.getPath())
                         : Component.translatable("paint." + paint.getNamespace() + "." + paint.getPath());
             }

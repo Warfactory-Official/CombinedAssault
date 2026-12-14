@@ -9,10 +9,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Modding tool: switch loadout (free; fitted hardware back to the player). Tool in hand, within 16 blocks. */
 public record ClientVehicleSelectLoadout(int vehicleEntityId, int index) implements CustomPacketPayload {
@@ -20,7 +20,7 @@ public record ClientVehicleSelectLoadout(int vehicleEntityId, int index) impleme
     private static final double MAX_INTERACTION_DISTANCE_SQ = 256.0;
 
     public static final Type<ClientVehicleSelectLoadout> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "vehicle_select_loadout"));
+            Ids.of(CombinedAssault.MOD_ID, "vehicle_select_loadout"));
     public static final StreamCodec<FriendlyByteBuf, ClientVehicleSelectLoadout> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ClientVehicleSelectLoadout::vehicleEntityId, ByteBufCodecs.VAR_INT,
             ClientVehicleSelectLoadout::index, ClientVehicleSelectLoadout::new);

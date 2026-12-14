@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Mandatory ground-physics gate: every ground vehicle x {rough straight, rough weave, lock, slalom, handbrake, hill, washboard,
@@ -79,7 +80,7 @@ public class TerrainGameTest {
             return CombinedAssault.modLocation(name);
         }
         for (String ns : PACKS) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, name);
+            ResourceLocation id = Ids.of(ns, name);
             if (CommonAssetsManager.vehicleDataManager().getVehicleData(id).isPresent()) {
                 return id;
             }

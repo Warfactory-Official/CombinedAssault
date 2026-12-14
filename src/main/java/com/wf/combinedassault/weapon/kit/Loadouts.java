@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Payload configurations: the modding tool picks one (free, hardware refunded), the probe node straps payload
@@ -72,7 +73,7 @@ public final class Loadouts {
 
     @Nullable
     private static PayloadType payloadType(LoadoutInfo loadout) {
-        return PayloadTypes.get(ResourceLocation.tryParse(GsonHelper.getAsString(loadout.payload, "type", "")));
+        return PayloadTypes.get(Ids.tryParse(GsonHelper.getAsString(loadout.payload, "type", "")));
     }
 
     @Nullable

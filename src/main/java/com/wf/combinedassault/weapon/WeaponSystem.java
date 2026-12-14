@@ -31,6 +31,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class WeaponSystem implements CombinedAssaultSystem {
 
@@ -76,7 +77,7 @@ public final class WeaponSystem implements CombinedAssaultSystem {
         });
         NeoForge.EVENT_BUS.addListener(VehicleFireEvent.Post.class, WeaponSystem::onFire);
         Shoulder.WEAPONS.register(
-                ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "hardware"), 0,
+                Ids.of(CombinedAssault.MOD_ID, "hardware"), 0,
                 new Shoulder.Weapon() {
                     @Override
                     public boolean matches(ItemStack carried) {

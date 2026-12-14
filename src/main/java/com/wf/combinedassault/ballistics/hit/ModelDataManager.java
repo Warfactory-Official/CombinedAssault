@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * {@link ModelData} per vehicle def from its {@code model} glTF (pack files, both sides). {@code "hitbox": false} =>
@@ -80,7 +81,7 @@ public final class ModelDataManager {
         if (!vehicle.has("model")) {
             throw new IllegalArgumentException("no model");
         }
-        ResourceLocation modelId = ResourceLocation.parse(vehicle.get("model").getAsString());
+        ResourceLocation modelId = Ids.parse(vehicle.get("model").getAsString());
         List<ModelData.Graft> grafts = new ArrayList<>();
         if (vehicle.has("parts")) {
             for (JsonElement element : vehicle.getAsJsonArray("parts")) {
@@ -89,8 +90,8 @@ public final class ModelDataManager {
                     for (JsonElement entry : part.getAsJsonArray("mounts")) {
                         JsonObject mount = entry.getAsJsonObject();
                         grafts.add(new ModelData.Graft(part.get("id").getAsString(),
-                                ResourceLocation.parse(mount.get("model").getAsString()), mount.get("node").getAsString(),
-                                mount.has("kit") ? ResourceLocation.parse(mount.get("kit").getAsString()).toString() : null));
+                                Ids.parse(mount.get("model").getAsString()), mount.get("node").getAsString(),
+                                mount.has("kit") ? Ids.parse(mount.get("kit").getAsString()).toString() : null));
                     }
                 }
             }
@@ -325,8 +326,8 @@ public final class ModelDataManager {
                 ? modelId.getPath().substring(0, modelId.getPath().lastIndexOf('/') + 1) : "";
         return GltfReader.read(file, (uri, location) -> {
             ResourceLocation buffer = uri != null
-                    ? ResourceLocation.fromNamespaceAndPath(modelId.getNamespace(), dir + uri)
-                    : ResourceLocation.parse(location);
+                    ? Ids.of(modelId.getNamespace(), dir + uri)
+                    : Ids.parse(location);
             return asset(buffer).orElseThrow(() -> new IOException("buffer " + buffer + " of " + modelId + " missing"));
         });
     }

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Integral ERA arrays on the T-90 plates ({@code ufp}: 28 Kontakt-5 bricks): walked, spent once, saved, stripped by HE. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -28,9 +29,9 @@ public class ArmorEraGameTest {
     private static final String TEMPLATE = "empty";
     private static final String BATCH = "armorera";
     private static final ResourceLocation T90 = CombinedAssault.modLocation("t90");
-    private static final ResourceLocation DART_120 = ResourceLocation.parse("wflib:120mm/apfsds");
-    private static final ResourceLocation HE_120 = ResourceLocation.parse("wflib:120mm/he");
-    private static final ResourceLocation HE_30 = ResourceLocation.parse("wflib:30x173/he");
+    private static final ResourceLocation DART_120 = Ids.parse("wflib:120mm/apfsds");
+    private static final ResourceLocation HE_120 = Ids.parse("wflib:120mm/he");
+    private static final ResourceLocation HE_30 = Ids.parse("wflib:30x173/he");
     private static final String UFP = "ufp";
     private static final int UFP_CELLS = 28;
     /** Past the lanes of {@code WalkGameTest} (20) and {@code BlastArmorGameTest} (30 to 41). */

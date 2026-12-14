@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Resting-contact scenes, {@code [stack]} rows every {@link #ROW} ticks + one {@code SUMMARY} per case, {@code STATS}
@@ -388,7 +389,7 @@ public class StackBench {
     }
 
     private static AbstractVehicle spawn(GameTestHelper helper, String name, Vec3 at, float yaw) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         helper.assertTrue(data.isPresent(), id + " is not in the roster");
         AbstractVehicle vehicle = data.get().construct(helper.getLevel(), at, 0, yaw);

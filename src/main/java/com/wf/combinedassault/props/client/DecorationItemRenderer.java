@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 import javax.annotation.Nonnull;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class DecorationItemRenderer extends BlockEntityWithoutLevelRenderer {
 
@@ -33,7 +34,7 @@ public class DecorationItemRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(@Nonnull ItemStack itemStack, @Nonnull ItemDisplayContext transformType, @Nonnull PoseStack poseStack, @Nonnull MultiBufferSource pBuffer, int pPackedLight, int pPackedOverlay) {
         if (itemStack.getItem() instanceof DecorationItem) {
             CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            ResourceLocation decorationDisplayId = CombinedAssault.resourceLocation(tag.getString(DecorationItem.TAG_DECORATION_DISPLAY_ID));
+            ResourceLocation decorationDisplayId = CombinedAssault.resourceLocation(Nbt.getString(tag, DecorationItem.TAG_DECORATION_DISPLAY_ID));
             var decorationDisplay = ClientAssetsManager.INSTANCE.getDecorationDisplay(decorationDisplayId).orElse(null);
             poseStack.pushPose();
             {

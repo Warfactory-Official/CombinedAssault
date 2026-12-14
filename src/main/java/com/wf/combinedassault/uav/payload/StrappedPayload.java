@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Payload of strapped items, one per slot; mass = the items'. */
 public abstract class StrappedPayload implements Payload {
@@ -100,13 +101,13 @@ public abstract class StrappedPayload implements Payload {
 
     @Override
     public void load(CompoundTag tag, HolderLookup.Provider provider) {
-        this.armed = tag.getBoolean("Armed");
-        this.capacity = tag.getInt("Slots");
-        this.armingTicks = tag.getInt("ArmingTicks");
+        this.armed = Nbt.getBoolean(tag, "Armed");
+        this.capacity = Nbt.getInt(tag, "Slots");
+        this.armingTicks = Nbt.getInt(tag, "ArmingTicks");
         this.items.clear();
-        ListTag list = tag.getList("Items", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Items", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            ItemStack.parse(provider, list.getCompound(i)).ifPresent(this.items::add);
+            ItemStack.parse(provider, Nbt.getCompound(list, i)).ifPresent(this.items::add);
         }
     }
 }

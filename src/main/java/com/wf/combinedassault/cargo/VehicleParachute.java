@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Cargo parachute fitted to a vehicle beforehand ({@code cargo_parachute} item). Opens falling, quadratic drag to
@@ -119,7 +120,7 @@ public final class VehicleParachute {
     }
 
     public void load(CompoundTag compound) {
-        fitted = compound.getBoolean(TAG);
+        fitted = Nbt.getBoolean(compound, TAG);
     }
 
 }

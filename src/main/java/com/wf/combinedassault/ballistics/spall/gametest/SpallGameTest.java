@@ -26,6 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Layer 3: crew behind a defeated plate takes debris; a stopped round, nothing; a wreck's blast and fire reach crew. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -88,7 +89,7 @@ public class SpallGameTest {
         TestLanes.run(helper, LANE_Z + 4 * LANE_PITCH, FLOOR_X, FLOOR_Z, HUMVEE, (seq, v) -> seq
                 .thenExecute(() -> {
                     ServerLevel level = helper.getLevel();
-                    KineticPreset preset = KineticPresets.get(ResourceLocation.parse("wflib:12.7x99/ball"));
+                    KineticPreset preset = KineticPresets.get(Ids.parse("wflib:12.7x99/ball"));
                     VehicleLab.Shot shot = VehicleLab.aim(level, HUMVEE, v.get(), "wflib:12.7x99/ball", 90, 0, 100);
                     Vec3 velocity = shot.dir().scale(shot.speed());
                     Threat threat = Rounds.threat(preset, velocity);
@@ -123,7 +124,7 @@ public class SpallGameTest {
                     VehicleLab.Shot shot = VehicleLab.aim(level, id, vehicle, round, 90, 0, 100);
                     helper.assertTrue(shot.ray().hit() != null, "no surface on the shot line");
                     crew[0] = seat(helper, vehicle, shot.ray().hit().point().add(shot.dir().scale(1.2)));
-                    KineticPreset preset = KineticPresets.get(ResourceLocation.parse(round));
+                    KineticPreset preset = KineticPresets.get(Ids.parse(round));
                     ArmorStand shooter = new ArmorStand(level, shot.start().x, shot.start().y, shot.start().z);
                     shooter.setInvisible(true);
                     shooter.setNoGravity(true);

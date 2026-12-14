@@ -46,6 +46,7 @@ import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** ERA and slat: the mechanism in isolation, then through a real hull, a real round, a save and the probe actions. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -368,7 +369,7 @@ public class AddonArmorGameTest {
             int rear = mount(helper, vehicle, "rear_slat_1");
             AddonMount m = vehicle.addonArmor().mounts().get(rear);
             AddonMountState state = vehicle.addonArmor().state(rear);
-            ResourceLocation gun = ResourceLocation.fromNamespaceAndPath("wflib", "12.7x99/ball");
+            ResourceLocation gun = Ids.of("wflib", "12.7x99/ball");
 
             float before = vehicle.getHealth();
             fire(helper, vehicle, rear, gun, m.barY(4));
@@ -398,7 +399,7 @@ public class AddonArmorGameTest {
             int cells = vehicle.addonArmor().mounts().get(skirt).cells();
             Vec3 at = vehicle.addonArmor().mounts().get(skirt).cellCentre(5);
             AddonCommand.Shot shell = AddonCommand.launch(vehicle, skirt,
-                    ResourceLocation.fromNamespaceAndPath("wflib", "heat"), 0, (float) at.x, (float) at.y);
+                    Ids.of("wflib", "heat"), 0, (float) at.x, (float) at.y);
             if (shell == null) {
                 helper.fail("wflib:heat is not a kinetic preset");
                 return;

@@ -30,6 +30,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Server re-traces the ray against hull collision cubes itself; client aim is advisory.
@@ -148,7 +149,7 @@ public class CamoKitItem extends VehicleItem {
 
     /** Null {@code registries} (no resource context) => default block returned. */
     public static BlockState getBlock(ItemStack itemStack, HolderLookup.Provider registries) {
-        String serialized = tag(itemStack).getString(TAG_BLOCK);
+        String serialized = Nbt.getString(tag(itemStack), TAG_BLOCK);
         if (serialized.isEmpty() || registries == null) {
             return Blocks.OAK_LEAVES.defaultBlockState();
         }
@@ -162,7 +163,7 @@ public class CamoKitItem extends VehicleItem {
 
     /** Serialized form; what the paint packet carries. */
     public static String getBlockId(ItemStack itemStack) {
-        String serialized = tag(itemStack).getString(TAG_BLOCK);
+        String serialized = Nbt.getString(tag(itemStack), TAG_BLOCK);
         return serialized.isEmpty() ? "minecraft:oak_leaves" : serialized;
     }
 
@@ -173,16 +174,16 @@ public class CamoKitItem extends VehicleItem {
     }
 
     public static CamoKind getKind(ItemStack itemStack) {
-        return CamoKind.byId(tag(itemStack).getByte(TAG_KIND));
+        return CamoKind.byId(Nbt.getByte(tag(itemStack), TAG_KIND));
     }
 
     public static float getScale(ItemStack itemStack) {
         CompoundTag tag = tag(itemStack);
-        return tag.contains(TAG_SCALE) ? tag.getFloat(TAG_SCALE) : DEFAULT_SCALE;
+        return Nbt.contains(tag, TAG_SCALE) ? Nbt.getFloat(tag, TAG_SCALE) : DEFAULT_SCALE;
     }
 
     public static float getJitter(ItemStack itemStack) {
         CompoundTag tag = tag(itemStack);
-        return tag.contains(TAG_JITTER) ? tag.getFloat(TAG_JITTER) : DEFAULT_JITTER;
+        return Nbt.contains(tag, TAG_JITTER) ? Nbt.getFloat(tag, TAG_JITTER) : DEFAULT_JITTER;
     }
 }

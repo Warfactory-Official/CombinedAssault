@@ -7,11 +7,11 @@ import com.wf.combinedassault.pack.sync.SyncDataSerializer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 public record ServerEntityDataUpdate (
         int entityId,
@@ -20,7 +20,7 @@ public record ServerEntityDataUpdate (
 ) implements CustomPacketPayload {
 
     public static final StreamCodec<FriendlyByteBuf, ServerEntityDataUpdate> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ServerEntityDataUpdate::decode);
-    public static final CustomPacketPayload.Type<ServerEntityDataUpdate> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "entity_data_update"));
+    public static final CustomPacketPayload.Type<ServerEntityDataUpdate> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "entity_data_update"));
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeInt(entityId);

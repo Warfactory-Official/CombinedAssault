@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class SwitchableUnit<T extends PartUnitData> extends PartUnit<T> {
 
@@ -50,7 +51,7 @@ public class SwitchableUnit<T extends PartUnitData> extends PartUnit<T> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        this.on = nbt.getBoolean("on");
+        this.on = Nbt.getBoolean(nbt, "on");
     }
 
     public boolean defaultOpen() {

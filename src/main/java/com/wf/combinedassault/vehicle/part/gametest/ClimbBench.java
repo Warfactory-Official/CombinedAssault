@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Obstacle climb matrix; one {@code [bench]} log row per (vehicle, height).
@@ -65,7 +66,7 @@ public class ClimbBench {
 
     private static void run(GameTestHelper helper, String name, double height, int lane) {
         ServerLevel level = helper.getLevel();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         if (data.isEmpty()) {
             CombinedAssault.LOGGER.info("[bench] {} h={} absent", name, height);

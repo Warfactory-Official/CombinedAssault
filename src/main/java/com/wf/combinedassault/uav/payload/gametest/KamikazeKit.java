@@ -5,11 +5,12 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.kit.Loadouts;
 import com.wf.wflib.ammo.api.AmmoItems;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Test seam: Mavic on its kamikaze loadout with a cartridge (default PG-7V) strapped on, as the probe would leave it. */
 public final class KamikazeKit {
 
-    public static final ResourceLocation PG7V = ResourceLocation.fromNamespaceAndPath("wflib", "rpg7/heat");
+    public static final ResourceLocation PG7V = Ids.of("wflib", "rpg7/heat");
 
     private KamikazeKit() {
     }

@@ -32,6 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector3f;
 
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Regioned armour wear (rounds, thermite) and the barrel charge, on an M1A2. */
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -40,7 +41,7 @@ public class ArmorRegionsGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation M1A2 = CombinedAssault.modLocation("m1a2");
-    private static final ResourceLocation PG7V = ResourceLocation.parse("wflib:rpg7/heat");
+    private static final ResourceLocation PG7V = Ids.parse("wflib:rpg7/heat");
     private static final int LANE_Z = -2300, LANE_PITCH = -64, FLOOR_X = 6, FLOOR_Z = 8;
     private static final ChargeSpec THERMITE = new ChargeSpec(GrenadeWarheads.THERMITE, 1, 0.1f, false, false, 0, 0, 0);
 

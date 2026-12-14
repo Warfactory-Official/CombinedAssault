@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static com.wf.combinedassault.props.FigureBoxItem.ENTITY_DATA;
 import static com.wf.combinedassault.props.FigureBoxItem.ENTITY_TYPE;
@@ -93,18 +94,18 @@ public class FigureBoxBlockEntity extends BlockEntity {
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains(ENTITY_TYPE) && tag.contains(ENTITY_DATA)) {
-            entityType = tag.getString(ENTITY_TYPE);
-            entityData = tag.getCompound(ENTITY_DATA);
+        if (Nbt.contains(tag, ENTITY_TYPE) && Nbt.contains(tag, ENTITY_DATA)) {
+            entityType = Nbt.getString(tag, ENTITY_TYPE);
+            entityData = Nbt.getCompound(tag, ENTITY_DATA);
         }
-        open = tag.getBoolean("open");
-        scale = tag.getFloat("scale");
-        xShift = tag.getFloat("xShift");
-        yShift = tag.getFloat("yShift");
-        zShift = tag.getFloat("zShift");
-        xRot = tag.getFloat("xRot");
-        yRot = tag.getFloat("yRot");
-        zRot = tag.getFloat("zRot");
+        open = Nbt.getBoolean(tag, "open");
+        scale = Nbt.getFloat(tag, "scale");
+        xShift = Nbt.getFloat(tag, "xShift");
+        yShift = Nbt.getFloat(tag, "yShift");
+        zShift = Nbt.getFloat(tag, "zShift");
+        xRot = Nbt.getFloat(tag, "xRot");
+        yRot = Nbt.getFloat(tag, "yRot");
+        zRot = Nbt.getFloat(tag, "zRot");
         updateEntity();
     }
 

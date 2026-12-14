@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Engine / wing pools of every aircraft; engines hung on a wing; wing stations. */
 @PrefixGameTestTemplate(false)
@@ -186,7 +187,7 @@ public class AircraftHitModelGameTest {
     /** MQ-9 stations 0 2 4 hang on the left wing: left wing pool 0 => their rounds are gone, the right three stay. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void aLostWingLosesTheRoundsOnItsStations(GameTestHelper helper) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("wflib", "missile_cruise");
+        ResourceLocation id = Ids.of("wflib", "missile_cruise");
         if (!BuiltInRegistries.ITEM.containsKey(id)) {
             return;
         }

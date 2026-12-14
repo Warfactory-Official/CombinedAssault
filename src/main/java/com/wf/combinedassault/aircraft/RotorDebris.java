@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A shed rotor or wing ({@link WingLoss}): one glTF node subtree of its vehicle's model, drawn at bind pose. Entity at {@link #pivot()};
@@ -74,7 +75,7 @@ public class RotorDebris extends Entity {
     }
 
     public ResourceLocation display() {
-        return ResourceLocation.parse(entityData.get(DISPLAY));
+        return Ids.parse(entityData.get(DISPLAY));
     }
 
     public String node() {

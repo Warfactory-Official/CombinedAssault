@@ -26,6 +26,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.*;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class VehiclePart extends AbstractVehicle {
 
@@ -108,14 +109,14 @@ public class VehiclePart extends AbstractVehicle {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.contains("PartUnitId", Tag.TAG_STRING)) {
-            this.partUnitId = compound.getString("PartUnitId");
+        if (Nbt.contains(compound, "PartUnitId", Tag.TAG_STRING)) {
+            this.partUnitId = Nbt.getString(compound, "PartUnitId");
         }
-        if (compound.contains("PartUnitData", Tag.TAG_COMPOUND)) {
-            this.partUnitData = compound.getCompound("PartUnitData");
+        if (Nbt.contains(compound, "PartUnitData", Tag.TAG_COMPOUND)) {
+            this.partUnitData = Nbt.getCompound(compound, "PartUnitData");
         }
-        if (compound.contains("PartZRot", Tag.TAG_ANY_NUMERIC)) {
-            this.setZRot(compound.getFloat("PartZRot"));
+        if (Nbt.contains(compound, "PartZRot", Tag.TAG_ANY_NUMERIC)) {
+            this.setZRot(Nbt.getFloat(compound, "PartZRot"));
         }
         createPartUnitCopy(false);
     }

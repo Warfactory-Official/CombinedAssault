@@ -37,7 +37,7 @@ Full doc index: [docs/README.md](docs/README.md).
 NeoForge ModDevGradle project:
 
 ```bash
-./gradlew build            # produces the mod jar in build/libs
+./gradlew build            # produces the mod jar in versions/1.21.1-neoforge/build/libs
 ./gradlew runClient        # launch a dev client
 ./gradlew runServer        # launch a dev server
 ```

@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Pack defs naming a vehicle data type or part unit type of a switched-off system are skipped, one warning per system. */
 public final class OffSystemDefs {
@@ -51,7 +52,7 @@ public final class OffSystemDefs {
             }
         }
         for (String type : seen.keySet()) {
-            String owner = offOwner(ResourceLocation.tryParse(type));
+            String owner = offOwner(Ids.tryParse(type));
             if (owner != null) {
                 return owner;
             }

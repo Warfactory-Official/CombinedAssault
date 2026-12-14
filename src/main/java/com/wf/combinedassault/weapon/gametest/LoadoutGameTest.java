@@ -13,7 +13,6 @@ import com.wf.wflib.drone.api.DroneTask;
 import com.wf.wflib.round.api.Rounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,6 +22,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 @PrefixGameTestTemplate(false)
 public class LoadoutGameTest {
@@ -143,7 +143,7 @@ public class LoadoutGameTest {
             for (String variant : new String[]{"rpg7/frag", "rpg7/thermobaric", "60mm/he", "81mm/he", "vog25/he",
                     "30x29/he"}) {
                 Loadouts.remove(player, drone);
-                ItemStack stack = AmmoItems.stack(ResourceLocation.fromNamespaceAndPath("wflib", variant), 1);
+                ItemStack stack = AmmoItems.stack(Ids.of("wflib", variant), 1);
                 if (!Loadouts.strap(player, drone, stack) || !PayloadUnit.on(drone).isLoaded()) {
                     refused.append(' ').append(variant);
                 }
@@ -161,7 +161,7 @@ public class LoadoutGameTest {
         AbstractVehicle drone = mavic(helper);
         helper.runAfterDelay(2, () -> {
             PayloadUnit hardpoint = KamikazeKit.strap(drone,
-                    ResourceLocation.fromNamespaceAndPath("wflib", "81mm/he"));
+                    Ids.of("wflib", "81mm/he"));
             hardpoint.setOn(true);
             helper.runAfterDelay(hardpoint.armingTicks() + 2, () -> {
                 int before = Rounds.count(helper.getLevel());

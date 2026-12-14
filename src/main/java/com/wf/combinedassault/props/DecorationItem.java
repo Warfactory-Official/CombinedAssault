@@ -35,6 +35,7 @@ import org.joml.Vector3f;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class DecorationItem extends VehicleItem {
 
@@ -106,7 +107,7 @@ public class DecorationItem extends VehicleItem {
                     1f, 1f);
             ClientDecorationAction clientDecorationAction = new ClientDecorationAction();
             clientDecorationAction.action = ClientDecorationAction.Action.SET;
-            clientDecorationAction.displayId = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(TAG_DECORATION_DISPLAY_ID);
+            clientDecorationAction.displayId = Nbt.getString(itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), TAG_DECORATION_DISPLAY_ID);
             if (StringUtils.isEmpty(clientDecorationAction.displayId)) {
                 return;
             }

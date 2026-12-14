@@ -14,7 +14,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -24,10 +23,11 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ClientDecorationAction extends DecorationAction implements CustomPacketPayload {
 
-    public static final CustomPacketPayload.Type<ClientDecorationAction> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, "client_decoration_action"));
+    public static final CustomPacketPayload.Type<ClientDecorationAction> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "client_decoration_action"));
     public static final StreamCodec<FriendlyByteBuf, ClientDecorationAction> STREAM_CODEC = StreamCodec.of((buf, msg) -> msg.encode(buf), ClientDecorationAction::decode);
 
     private static final int MAX_UNIT_ID = 64;
@@ -78,7 +78,7 @@ public class ClientDecorationAction extends DecorationAction implements CustomPa
 
     public static void handle(ClientDecorationAction message, IPayloadContext ctx) {
         ServerPlayer player = (ServerPlayer) ctx.player();
-        if (ResourceLocation.tryParse(message.displayId) == null) {
+        if (Ids.tryParse(message.displayId) == null) {
             return;
         }
         if (message.action == Action.UPDATE_ITEM) {

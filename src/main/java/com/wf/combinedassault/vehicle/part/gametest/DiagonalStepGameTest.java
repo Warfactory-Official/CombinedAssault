@@ -18,6 +18,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Full throttle at a 1-block ledge, heading 45 deg off its normal ({@code flat}), or along the normal of a ledge whose
@@ -136,7 +137,7 @@ public class DiagonalStepGameTest {
     }
 
     private static void spawn(ServerLevel level, String name, BlockPos start, Run run, boolean model, boolean zigzag) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CombinedAssault.MOD_ID, name);
+        ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
         run.vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                 .construct(level, new Vec3(start.getX() + 0.5, start.getY() + 1.5, start.getZ() + 0.5), 0, 45);
         run.vehicle.setDisplayId(id);
