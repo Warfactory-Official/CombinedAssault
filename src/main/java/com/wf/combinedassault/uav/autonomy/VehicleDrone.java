@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A UAV vehicle as a wflib autonomy body. Plans fly only while nobody is aboard: a remote pilot suspends them and
@@ -183,7 +184,6 @@ public final class VehicleDrone implements ControllableDrone {
         return capacity <= 0 ? 0.0 : this.vehicle.getEnergy() / capacity;
     }
 
-    /** STRIKE only with something strapped on. */
     @Override
     public boolean supports(DroneTask.Kind kind) {
         return this.tasks.contains(kind) && (kind != DroneTask.Kind.STRIKE || this.loaded());
@@ -309,7 +309,7 @@ public final class VehicleDrone implements ControllableDrone {
             tag.putString("Callsign", this.callsign);
         }
         if (this.operatorId != null) {
-            tag.putUUID("Operator", this.operatorId);
+            Nbt.putUUID(tag, "Operator", this.operatorId);
         }
         if (this.dive != null) {
             tag.putDouble("DiveX", this.dive.x);
@@ -320,13 +320,13 @@ public final class VehicleDrone implements ControllableDrone {
     }
 
     public void load(CompoundTag tag) {
-        this.flight.load(tag.getCompound("Flight"));
-        this.route.load(tag.getCompound("Route"));
-        this.orders.load(tag.getCompound("Orders"));
-        this.squad.load(tag.getCompound("Squad"));
-        this.callsign = tag.contains("Callsign") ? tag.getString("Callsign") : null;
-        this.operatorId = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
-        this.dive = tag.contains("DiveX")
-                ? new Vec3(tag.getDouble("DiveX"), tag.getDouble("DiveY"), tag.getDouble("DiveZ")) : null;
+        this.flight.load(Nbt.getCompound(tag, "Flight"));
+        this.route.load(Nbt.getCompound(tag, "Route"));
+        this.orders.load(Nbt.getCompound(tag, "Orders"));
+        this.squad.load(Nbt.getCompound(tag, "Squad"));
+        this.callsign = Nbt.contains(tag, "Callsign") ? Nbt.getString(tag, "Callsign") : null;
+        this.operatorId = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
+        this.dive = Nbt.contains(tag, "DiveX")
+                ? new Vec3(Nbt.getDouble(tag, "DiveX"), Nbt.getDouble(tag, "DiveY"), Nbt.getDouble(tag, "DiveZ")) : null;
     }
 }
