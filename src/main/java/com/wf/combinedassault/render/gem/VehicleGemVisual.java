@@ -76,6 +76,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
     private int damageTick = -DAMAGE_REFRESH_TICKS;
     private final TowCableVisual cable;
     private final HoseVisual hose;
+    private final HeldRopeVisual heldRope;
     private final List<Mount> mounts = new ArrayList<>();
     private boolean mountsRead;
 
@@ -135,6 +136,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         super(context, entity, partialTick);
         this.cable = new TowCableVisual(context);
         this.hose = new HoseVisual(context);
+        this.heldRope = new HeldRopeVisual(context);
         updatePose(partialTick);
     }
 
@@ -162,6 +164,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         // Before model's early returns: cable independent of which loader draws the hull.
         cable.update(entity, renderOrigin(), partialTick);
         hose.update(entity, renderOrigin(), partialTick);
+        heldRope.update(entity, renderOrigin(), partialTick);
         VehicleModelInstance active = VehicleFrame.prepare(entity, partialTick);
         GemRenderModelInstance gem = active instanceof GemRenderModelInstance instance ? instance : null;
         GemRenderGltfModel gltf = gem == null ? null : ((GemRenderVehicleModel) gem.model()).gltf();
@@ -311,6 +314,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
     protected void _delete() {
         cable.delete();
         hose.delete();
+        heldRope.delete();
         if (body != null) {
             body.delete();
             body = null;

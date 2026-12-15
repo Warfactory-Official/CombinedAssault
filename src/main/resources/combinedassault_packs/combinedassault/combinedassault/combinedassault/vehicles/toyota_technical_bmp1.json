@@ -9,7 +9,12 @@
         "steer_fade_speed": 0.78,
         "turn_step": 0.25,
         "max_turn": 2.5,
-        "engine_power": 110
+        "engine_power": 110,
+        "wheelspin": {
+            "drive_grip": 0.65,
+            "kinetic_ratio": 0.7,
+            "handbrake_hold": 0.9
+        }
     },
     "max_health": 120,
     "model": "combinedassault:models/ground/toyota_technical_bmp1/toyota_technical_bmp1.glb",

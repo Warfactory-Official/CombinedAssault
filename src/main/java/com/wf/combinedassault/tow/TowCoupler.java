@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Single key: nothing known of hitch names. Attached => detach; else couple to best match (hitch > cable, then nearest). */
+/** Single key: nothing known of hitch names. Attached => detach; else couple to best match (hitch > sling, then nearest). CABLE is {@link TowRope}, never the key. */
 public final class TowCoupler {
 
     private TowCoupler() {
@@ -37,7 +37,7 @@ public final class TowCoupler {
         return Component.translatable(
                 switch (match.mode()) {
                     case HITCH -> "tips.tow.coupled";
-                    case CABLE -> "tips.tow.on_cable";
+                    case CABLE -> throw new IllegalStateException("cable couples by TowRope");
                     case SLING -> "tips.tow.slung";
                 },
                 match.towed().getDisplayName(), hitchName(tractor, match.hitch().id));
@@ -56,13 +56,13 @@ public final class TowCoupler {
         Match best = null;
         for (HitchInfo hitch : tractor.towing.hitches) {
             Vec3 at = TowLinks.hitchPoint(tractor, hitch);
-            double reach = hitch.supports(TowMode.CABLE) || hitch.supports(TowMode.SLING)
+            double reach = hitch.supports(TowMode.SLING)
                     ? Math.max(hitch.cableLength, TowLinks.COUPLE_REACH) : TowLinks.COUPLE_REACH;
             AABB around = new AABB(at, at).inflate(reach + 16);
             for (AbstractVehicle candidate : tractor.level().getEntitiesOfClass(AbstractVehicle.class,
                     around, vehicle -> vehicle != tractor && vehicle.towing.towable.enabled)) {
                 for (TowMode mode : TowMode.values()) {
-                    if (TowLinks.check(tractor, candidate, hitch, mode, true) != TowLinks.Refusal.NONE) {
+                    if (mode == TowMode.CABLE || TowLinks.check(tractor, candidate, hitch, mode, true) != TowLinks.Refusal.NONE) {
                         continue;
                     }
                     double distance = at.distanceTo(TowLinks.attachPoint(candidate, mode));
@@ -84,7 +84,7 @@ public final class TowCoupler {
             for (AbstractVehicle candidate : tractor.level().getEntitiesOfClass(AbstractVehicle.class,
                     around, vehicle -> vehicle != tractor && vehicle.towing.towable.enabled && !TowLinks.stowed(vehicle))) {
                 for (TowMode mode : TowMode.values()) {
-                    if (TowLinks.check(tractor, candidate, hitch, mode, true) == TowLinks.Refusal.NOT_STOWED) {
+                    if (mode != TowMode.CABLE && TowLinks.check(tractor, candidate, hitch, mode, true) == TowLinks.Refusal.NOT_STOWED) {
                         return candidate;
                     }
                 }

@@ -9,6 +9,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -24,8 +25,11 @@ public final class FuelHose {
     public static final double SEARCH = 64;
     public static final int RATE_MB_PER_TICK = 25;
 
-    /** @param from tanker anchor, vehicle frame about hull pivot; @param to receiver anchor (plugged only) */
-    public record State(int peer, boolean plugged, Vec3 from, Vec3 to) {
+    /**
+     * @param from   tanker anchor, vehicle frame about hull pivot; @param to receiver anchor (plugged only)
+     * @param intake plugged into the receiver's fill port (cargo -> cargo), not its fuel cap
+     */
+    public record State(int peer, boolean plugged, boolean intake, Vec3 from, Vec3 to) {
     }
 
     private FuelHose() {
@@ -41,7 +45,7 @@ public final class FuelHose {
         if (tag.isEmpty()) {
             return null;
         }
-        return new State(tag.getInt("Peer"), tag.getBoolean("Plugged"),
+        return new State(tag.getInt("Peer"), tag.getBoolean("Plugged"), tag.getBoolean("Intake"),
                 new Vec3(tag.getDouble("Ax"), tag.getDouble("Ay"), tag.getDouble("Az")),
                 new Vec3(tag.getDouble("Bx"), tag.getDouble("By"), tag.getDouble("Bz")));
     }
@@ -103,7 +107,7 @@ public final class FuelHose {
             tell(player, "hose.holding");
             return false;
         }
-        set(tanker, new State(player.getId(), false, anchorAt(tanker, node), Vec3.ZERO));
+        set(tanker, new State(player.getId(), false, false, anchorAt(tanker, node), Vec3.ZERO));
         return true;
     }
 
@@ -129,11 +133,34 @@ public final class FuelHose {
         } else if (point(tanker, of(tanker).from, 1).distanceTo(node) > length()) {
             tell(player, "hose.short");
         } else {
-            set(tanker, new State(receiver.getId(), true, of(tanker).from, anchorAt(receiver, node)));
+            set(tanker, new State(receiver.getId(), true, false, of(tanker).from, anchorAt(receiver, node)));
             receiver.getEntityData().set(AbstractVehicle.HOSE_IN, tanker.getId());
             return true;
         }
         return false;
+    }
+
+    /** Server. Receiver's fill port => the held hose plugs into its cargo tank. */
+    public static boolean plugIntake(AbstractVehicle receiver, Player player, Vec3 node) {
+        AbstractVehicle source = heldTanker(player);
+        if (source == null || source == receiver || receiver.cargoTank() == null) {
+            return false;
+        }
+        FluidStack cargo = source.cargoTank().getFluidInTank(0);
+        Component refusal = cargo.isEmpty() ? Component.translatable("message.combinedassault.hose.empty")
+                : FillPort.refusal(receiver.cargoTank(), cargo);
+        if (refusal == null && supplier(receiver) != null) {
+            refusal = Component.translatable("message.combinedassault.hose.occupied");
+        } else if (refusal == null && point(source, of(source).from, 1).distanceTo(node) > length()) {
+            refusal = Component.translatable("message.combinedassault.hose.short");
+        }
+        if (refusal != null) {
+            tell(player, refusal);
+            return false;
+        }
+        set(source, new State(receiver.getId(), true, true, of(source).from, anchorAt(receiver, node)));
+        receiver.getEntityData().set(AbstractVehicle.HOSE_IN, source.getId());
+        return true;
     }
 
     /** Server. Plugged hose comes out into this player's hand. */
@@ -147,7 +174,7 @@ public final class FuelHose {
             return false;
         }
         receiver.getEntityData().set(AbstractVehicle.HOSE_IN, -1);
-        set(tanker, new State(player.getId(), false, of(tanker).from, Vec3.ZERO));
+        set(tanker, new State(player.getId(), false, false, of(tanker).from, Vec3.ZERO));
         return true;
     }
 
@@ -181,6 +208,12 @@ public final class FuelHose {
             }
         } else if (!(peer instanceof AbstractVehicle receiver) || point(receiver, state.to, 1).distanceTo(end) > length) {
             retract(tanker);
+        } else if (state.intake) {
+            if (receiver.cargoTank() == null) {
+                retract(tanker);
+            } else {
+                FluidUtil.tryFluidTransfer(receiver.cargoTank(), tanker.cargoTank(), RATE_MB_PER_TICK, true);
+            }
         } else {
             VehicleResupply.pullFuel(receiver, tanker.cargoTank(), RATE_MB_PER_TICK);
         }
@@ -190,6 +223,7 @@ public final class FuelHose {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Peer", state.peer);
         tag.putBoolean("Plugged", state.plugged);
+        tag.putBoolean("Intake", state.intake);
         tag.putDouble("Ax", state.from.x);
         tag.putDouble("Ay", state.from.y);
         tag.putDouble("Az", state.from.z);

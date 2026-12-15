@@ -58,6 +58,10 @@ public class FixedWingVehicle extends AbstractVehicle
         implements IAnimationEntity<FixedWingVehicle, FixedWingVehicleContext> {
 
     public static final EntityDataAccessor<Float> THROTTLE_LEVEL = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.FLOAT);
+    public static final EntityDataAccessor<Boolean> AUTOPILOT = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.BOOLEAN);
+    /** Hold targets, set at engage: height (blocks), heading (yaw deg). */
+    public static final EntityDataAccessor<Float> AUTOPILOT_Y = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.FLOAT);
+    public static final EntityDataAccessor<Float> AUTOPILOT_YAW = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Float> PITCH_INPUT = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Float> YAW_INPUT = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Float> ROLL_INPUT = SynchedEntityData.defineId(FixedWingVehicle.class, EntityDataSerializers.FLOAT);
@@ -80,6 +84,15 @@ public class FixedWingVehicle extends AbstractVehicle
     public float airDragKMin = 2f;
     public float airDragKMax = 8f;
     public float liftToDragK = 6;
+    /** Pack attribute: altitude + heading hold available. */
+    public boolean hasAutopilot;
+    /** Nose-up deg that holds level at the current speed; integrated while engaged. */
+    private float autopilotTrim;
+    /** Mouse aim at engage: leaving it by {@link #AUTOPILOT_BREAKOUT} disengages. */
+    private float autopilotAimX, autopilotAimY;
+    private static final float AUTOPILOT_BREAKOUT = 25;
+    /** Stick deflection that disengages. */
+    private static final float AUTOPILOT_STICK = 0.35f;
     public float groundPitch = 0;
     public float angleOfAttackMin = -10f;
     public float angleOfAttackMax = 25f;
@@ -139,6 +152,9 @@ public class FixedWingVehicle extends AbstractVehicle
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(THROTTLE_LEVEL, 0f);
+        builder.define(AUTOPILOT, false);
+        builder.define(AUTOPILOT_Y, 0f);
+        builder.define(AUTOPILOT_YAW, 0f);
         builder.define(PITCH_INPUT, 0f);
         builder.define(YAW_INPUT, 0f);
         builder.define(ROLL_INPUT, 0f);
@@ -194,6 +210,18 @@ public class FixedWingVehicle extends AbstractVehicle
                     player.displayClientMessage(Component.translatable("tips.no_airbrake"), true);
                 } else if (hasPower()) {
                     airbrakeUnit.setOn(!airbrakeUnit.isOn());
+                }
+            }
+            case VehicleCommand.Autopilot a -> {
+                if (!hasAutopilot) {
+                    player.displayClientMessage(Component.translatable("tips.no_autopilot"), true);
+                } else if (isAutopilot()) {
+                    disengageAutopilot(player);
+                } else if (onGround() || !hasPower() || isDestroyed()) {
+                    player.displayClientMessage(Component.translatable("tips.autopilot_unavailable"), true);
+                } else {
+                    engageAutopilot();
+                    player.displayClientMessage(Component.translatable("tips.autopilot_on", (int) getY(), (int) Mth.wrapDegrees(getYRot())), true);
                 }
             }
             case VehicleCommand.FlapStep f -> {
@@ -266,6 +294,88 @@ public class FixedWingVehicle extends AbstractVehicle
         }
     }
 
+    public boolean isAutopilot() {
+        return entityData.get(AUTOPILOT);
+    }
+
+    public float getAutopilotYaw() {
+        return entityData.get(AUTOPILOT_YAW);
+    }
+
+    /** Server. Holds this height and heading; trim seeded from the current attitude less the climb angle. */
+    private void engageAutopilot() {
+        entityData.set(AUTOPILOT, true);
+        entityData.set(AUTOPILOT_Y, (float) getY());
+        entityData.set(AUTOPILOT_YAW, getYRot());
+        autopilotTrim = -getXRot() - (float) Math.toDegrees(pathAngle());
+        autopilotAimX = controlUnit.xRot;
+        autopilotAimY = controlUnit.yRot;
+    }
+
+    /** Test hook: engage without a player. */
+    public void engageAutopilotForTest() {
+        engageAutopilot();
+    }
+
+    private void disengageAutopilot(@Nullable Player player) {
+        entityData.set(AUTOPILOT, false);
+        if (player != null) {
+            player.displayClientMessage(Component.translatable("tips.autopilot_off"), true);
+        }
+    }
+
+    /** Climb angle of the actual track, rad. */
+    private double pathAngle() {
+        double rise = getY() - yo;
+        return Math.atan2(rise, Math.max(1.0E-3, Math.hypot(getX() - xo, getZ() - zo)));
+    }
+
+    private float autopilotPitch;
+
+    /** Commanded nose-up deg. */
+    private float autopilotPitch() {
+        return autopilotPitch;
+    }
+
+    /**
+     * Altitude loop: height error -> wanted climb angle (<= {@link #AP_MAX_CLIMB}); trim integrates the climb-angle error,
+     * pitch = trim + proportional. Heading is the aim yaw the mouse-aim roll / rudder logic already flies.
+     * Disengages on stick / key / mouse breakout, ground contact, power loss. @return engaged this tick
+     */
+    private boolean tickAutopilot(Vec3 upDirection) {
+        if (!isAutopilot()) {
+            return false;
+        }
+        boolean keys = controlUnit.up || controlUnit.down || controlUnit.left || controlUnit.right
+                || controlUnit.leftYaw || controlUnit.rightYaw;
+        boolean stick = controlUnit.stick && (Math.abs(controlUnit.stickX) > AUTOPILOT_STICK || Math.abs(controlUnit.stickY) > AUTOPILOT_STICK);
+        boolean mouse = !controlUnit.stick && (Math.abs(controlUnit.xRot - autopilotAimX) > AUTOPILOT_BREAKOUT
+                || Math.abs(Mth.wrapDegrees(controlUnit.yRot - autopilotAimY)) > AUTOPILOT_BREAKOUT);
+        if (level().isClientSide()) {
+            // Server decides; client predicts with the synced state until it clears.
+            return computeAutopilot();
+        }
+        if (keys || stick || mouse && getDriver() != null || onGround() || !hasPower() || isDestroyed() || getDriver() == null && !autopilotControl) {
+            disengageAutopilot(getDriver() instanceof Player p ? p : null);
+            return false;
+        }
+        return computeAutopilot();
+    }
+
+    private static final float AP_MAX_CLIMB = 8;
+    private static final float AP_CLIMB_PER_BLOCK = 0.4f;
+    private static final float AP_P = 1.2f;
+    private static final float AP_I = 0.02f;
+
+    private boolean computeAutopilot() {
+        float error = entityData.get(AUTOPILOT_Y) - (float) getY();
+        float wanted = Mth.clamp(error * AP_CLIMB_PER_BLOCK, -AP_MAX_CLIMB, AP_MAX_CLIMB);
+        float miss = wanted - (float) Math.toDegrees(pathAngle());
+        autopilotTrim = Mth.clamp(autopilotTrim + miss * AP_I, -10, 20);
+        autopilotPitch = Mth.clamp(autopilotTrim + miss * AP_P, -25, 25);
+        return true;
+    }
+
     @Override
     protected Vec3 tickMove() {
         // Wreck: rigid body only.
@@ -322,6 +432,7 @@ public class FixedWingVehicle extends AbstractVehicle
             }
         }
         tickInput();
+        boolean autopilot = tickAutopilot(upDirection);
         float xRotInput = pitchInput;
         float yRotInput = yawInput;
         float zRotInput = rollInput;
@@ -341,7 +452,7 @@ public class FixedWingVehicle extends AbstractVehicle
             controlUnit.xRot = 0;
             controlUnit.yRot = getYRot();
         }
-        if (controlUnit.stick) {
+        if (controlUnit.stick && !autopilot) {
             // Cockpit stick: pitch/roll straight from the mouse; yaw keys only, else weathercock.
             if (!(controlUnit.up || controlUnit.down)) {
                 xRotInput = controlUnit.stickY;
@@ -353,7 +464,9 @@ public class FixedWingVehicle extends AbstractVehicle
                 yRotInput = 0;
             }
         } else {
-            Vec3 aimVec = VectorUtil.rotToVec(controlUnit.xRotKeep ? getXRot() : controlUnit.xRot, controlUnit.yRotKeep ? getYRot() : controlUnit.yRot);
+            float aimYaw = autopilot ? getAutopilotYaw() : controlUnit.yRot;
+            Vec3 aimVec = autopilot ? VectorUtil.rotToVec(-autopilotPitch(), aimYaw)
+                    : VectorUtil.rotToVec(controlUnit.xRotKeep ? getXRot() : controlUnit.xRot, controlUnit.yRotKeep ? getYRot() : controlUnit.yRot);
             if (!(controlUnit.up || controlUnit.down)) {
                 double xDiff = aimVec.dot(upDirection);
                 xRotInput = (float) (Math.signum(-xDiff) * Math.min(1, Math.abs(xDiff) * xRotInputStep * 40));
@@ -364,7 +477,7 @@ public class FixedWingVehicle extends AbstractVehicle
                 yRotInput = (float) (Math.signum(yDiff) * Math.min(1, Math.max(0, Math.abs(yDiff) - AIM_YAW_DEAD) * yRotInputStep * 40));
             }
             if (!(controlUnit.left || controlUnit.right)) {
-                float yRotDiff = VectorUtil.vecToRot(forwardDirection).y - controlUnit.yRot;
+                float yRotDiff = Mth.wrapDegrees(VectorUtil.vecToRot(forwardDirection).y - aimYaw);
                 double yDiff = aimVec.dot(leftDirection);
                 float zRot = getZRot();
                 if (Math.abs(yRotDiff) > 5) {

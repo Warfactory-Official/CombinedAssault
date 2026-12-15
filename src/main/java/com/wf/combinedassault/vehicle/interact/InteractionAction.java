@@ -1,6 +1,8 @@
 package com.wf.combinedassault.vehicle.interact;
 
+import com.wf.wflib.probe.api.ProbeInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -13,6 +15,10 @@ public interface InteractionAction {
 
     /** Server, after sight + reach checks; re-validates itself. @return true if performed */
     boolean apply(InteractionContext ctx, int arg);
+
+    /** Client: state lines above the rows, from synced data only. */
+    default void describe(InteractionContext ctx, ProbeInfo info) {
+    }
 
     /** Client: false => offers nothing now; a node none of whose actions is available is not shown. */
     default boolean available(InteractionContext ctx) {
@@ -33,5 +39,10 @@ public interface InteractionAction {
     interface Rows {
         /** {@code arg} in 0..0xFFFF; {@code refusal} non-null => shown greyed with it. */
         void add(int arg, Component label, @Nullable Component refusal);
+
+        /** As {@link #add(int, Component, Component)} + an item icon where the panel draws one. */
+        default void add(int arg, Component label, @Nullable Component refusal, ItemStack icon) {
+            add(arg, label, refusal);
+        }
     }
 }

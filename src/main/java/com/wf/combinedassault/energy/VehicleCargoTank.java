@@ -10,6 +10,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
+
 /** Bulk tank ({@code energy_info.cargo_tank}), source of hose refuelling. One fluid at a time; empty clears it. Server state only. */
 public final class VehicleCargoTank implements IFluidHandler {
 
@@ -46,8 +48,20 @@ public final class VehicleCargoTank implements IFluidHandler {
         return canAccept(stack.getFluid());
     }
 
+    public boolean accepts(Fluid candidate) {
+        return accepts.accepts(candidate);
+    }
+
+    public List<String> describeAccepted() {
+        return accepts.describe();
+    }
+
     public boolean canAccept(Fluid candidate) {
-        return accepts.accepts(candidate) && (amount <= 0 || fluid == candidate);
+        return accepts(candidate) && (amount <= 0 || fluid == candidate);
+    }
+
+    public boolean isFull() {
+        return amount >= capacity;
     }
 
     @Override

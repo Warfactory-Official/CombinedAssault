@@ -18,7 +18,7 @@ public final class EnergyContent {
             .register("fluid", () -> DataComponentType.<SimpleFluidContent>builder().persistent(SimpleFluidContent.CODEC).build());
 
     public static final DeferredHolder<Item, Item> FUEL_TANK = ITEMS.register("fuel_tank",
-            () -> new FuelTankItem(new Item.Properties().durability(125)));
+            () -> new FuelTankItem(new Item.Properties().stacksTo(1)));
 
     private EnergyContent() {
     }

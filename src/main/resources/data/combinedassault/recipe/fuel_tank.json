@@ -9,6 +9,9 @@
   ],
   "result": {
     "id": "combinedassault:fuel_tank",
-    "count": 1
+    "count": 1,
+    "components": {
+      "combinedassault:fluid": { "id": "combinedassault:fuel", "amount": 1000 }
+    }
   }
 }

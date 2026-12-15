@@ -37,6 +37,7 @@ public final class InteractionTypes {
         register(CombinedAssault.modLocation("storage"), BuiltinActions::storage);
         register(CombinedAssault.modLocation("refuel"), RefuelAction::create);
         register(CombinedAssault.modLocation("hose"), HoseAction::create);
+        register(CombinedAssault.modLocation("fill_port"), FillPortAction::create);
     }
 
     private InteractionTypes() {

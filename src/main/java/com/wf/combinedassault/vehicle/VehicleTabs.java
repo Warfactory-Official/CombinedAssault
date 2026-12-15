@@ -27,11 +27,16 @@ public class VehicleTabs {
 
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CombinedAssault.MOD_ID);
     private static final List<Supplier<? extends ItemLike>> MISC_ITEMS = new ArrayList<>();
+    private static final List<Supplier<ItemStack>> MISC_STACKS = new ArrayList<>();
 
     /** Figure box when props is on. */
     private static ItemStack icon() {
         return new ItemStack(WFSystems.enabled(CombinedAssault.MOD_ID + ":props")
                 ? PropsContent.FIGURE_BOX.get() : VehicleContent.MODDING_TOOL.get());
+    }
+
+    public static void addMiscStack(Supplier<ItemStack> stack) {
+        MISC_STACKS.add(stack);
     }
 
     public static void addMisc(Supplier<? extends ItemLike> item) {
@@ -45,6 +50,7 @@ public class VehicleTabs {
                     .icon(VehicleTabs::icon)
                     .displayItems((displayParams, output) -> {
                         MISC_ITEMS.forEach(itemLike -> output.accept(itemLike.get()));
+                        MISC_STACKS.forEach(stack -> output.accept(stack.get()));
                         CommonAssetsManager.ensureLoaded();
                         HardwareKits.all().stream().filter(kit -> kit.item() == null).forEach(kit -> output.accept(kit.stack()));
                         MissileContent.missileItems().stream().map(DeferredHolder::get)

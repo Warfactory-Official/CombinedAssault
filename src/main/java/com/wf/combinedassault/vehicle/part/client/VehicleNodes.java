@@ -21,6 +21,7 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.energy.VehicleBattery;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.tow.client.TowRopeNodes;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -125,6 +126,7 @@ public final class VehicleNodes {
         if (hits != null) {
             interactions(out, vehicle, player, hits, looked, drift, partialTick, false);
         }
+        TowRopeNodes.add(out, vehicle, player, drift);
         LoadoutInfo loadout = vehicle.loadout();
         PartUnit<?> hardpoint = Loadouts.part(vehicle, loadout);
         if (loadout != null && loadout.payload != null && hardpoint != null && !hardpoint.isDetached()) {
@@ -251,9 +253,21 @@ public final class VehicleNodes {
                 continue;
             }
             int action = a;
-            entry.actions().get(a).offer(ctx, (arg, label, refusal) -> {
-                ProbeAction row = ProbeAction.of(InteractionActions.INTERACT, InteractionActions.arg(index, action, arg), label);
-                info.action(refusal != null ? row.unavailable(refusal) : row);
+            entry.actions().get(a).describe(ctx, info);
+            entry.actions().get(a).offer(ctx, new InteractionAction.Rows() {
+                @Override
+                public void add(int arg, Component label, @Nullable Component refusal) {
+                    add(arg, label, refusal, ItemStack.EMPTY);
+                }
+
+                @Override
+                public void add(int arg, Component label, @Nullable Component refusal, ItemStack icon) {
+                    ProbeAction row = ProbeAction.of(InteractionActions.INTERACT, InteractionActions.arg(index, action, arg), label);
+                    if (!icon.isEmpty()) {
+                        row = row.withIcon(new ProbeElement.Icon(icon, 10, false));
+                    }
+                    info.action(refusal != null ? row.unavailable(refusal) : row);
+                }
             });
         }
     }

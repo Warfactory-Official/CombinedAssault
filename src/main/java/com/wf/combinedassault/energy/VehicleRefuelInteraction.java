@@ -96,10 +96,12 @@ public final class VehicleRefuelInteraction {
                     tank.getFluidInTank(0).getHoverName(), held.getHoverName()), true);
             return true;
         }
+        ItemStack before = stack.copy();
         FluidActionResult result = FluidUtil.tryEmptyContainerAndStow(
                 stack, tank, inventory, Integer.MAX_VALUE, player, true);
         if (result.isSuccess()) {
-            player.setItemInHand(hand, result.getResult());
+            player.setItemInHand(hand, player.getAbilities().instabuild && stack.getItem() instanceof FuelTankItem
+                    ? before : result.getResult());
             return true;
         }
         player.displayClientMessage(Component.translatable("message.combinedassault.fuel.full"), true);
