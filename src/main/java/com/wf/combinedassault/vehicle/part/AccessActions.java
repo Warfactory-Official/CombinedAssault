@@ -12,7 +12,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.carry.api.Carry;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -57,6 +59,16 @@ public final class AccessActions {
             player.displayClientMessage(Component.translatable("access.combinedassault.pick_up.occupied"), true);
             return false;
         }
+        if (vehicle.holdsItems()) {
+            player.displayClientMessage(Component.translatable("access.combinedassault.pick_up.storage"), true);
+            return false;
+        }
+        stow(player, vehicle);
+        return true;
+    }
+
+    /** Vehicle -> spawn item with its state in the player's inventory; Free vehicles only: a harness would be saved into the state. */
+    public static void stow(Player player, AbstractVehicle vehicle) {
         CompoundTag state = new CompoundTag();
         vehicle.addAdditionalSaveData(state);
         state.remove("Drone");
@@ -66,10 +78,12 @@ public final class AccessActions {
         tag.put(VehicleSpawnItem.TAG_STATE, state);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         vehicle.discard();
-        if (!player.getInventory().add(stack)) {
+        if (player instanceof ServerPlayer carrier && stack.is(Carry.CARRY_ONLY) && !Carry.exempt(carrier)
+                && !Carry.carrying(carrier)) {
+            Carry.set(carrier, stack);
+        } else if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
-        return true;
     }
 
     /** Doors, hatches, canopies, tailgates, hand-worked bays; not gear, airbrakes, powered bays or arming switches. */

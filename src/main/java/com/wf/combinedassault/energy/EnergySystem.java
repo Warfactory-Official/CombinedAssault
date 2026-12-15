@@ -1,11 +1,13 @@
 package com.wf.combinedassault.energy;
 
 import com.wf.combinedassault.CombinedAssaultSystem;
+import com.wf.combinedassault.energy.gametest.FuelHoseGameTest;
 import com.wf.combinedassault.energy.gametest.VehicleBatteryGameTest;
 import com.wf.combinedassault.energy.gametest.VehicleEnergyGameTest;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.VehicleTabs;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.interact.HoseActionGameTest;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
 import com.wf.wflib.mist.api.spray.SprayPayload;
 import com.wf.wflib.mist.api.spray.SprayPayloads;
@@ -34,7 +36,8 @@ public final class EnergySystem implements CombinedAssaultSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
-        GameTestSetup.tests(modBus, VehicleBatteryGameTest.class, VehicleEnergyGameTest.class);
+        GameTestSetup.tests(modBus, VehicleBatteryGameTest.class, VehicleEnergyGameTest.class,
+                FuelHoseGameTest.class, HoseActionGameTest.class);
         EnergyContent.ITEMS.register(modBus);
         EnergyContent.DATA_COMPONENTS.register(modBus);
         EnergyFluids.register(modBus);

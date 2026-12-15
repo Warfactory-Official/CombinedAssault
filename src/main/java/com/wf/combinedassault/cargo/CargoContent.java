@@ -35,6 +35,10 @@ public final class CargoContent {
     public static final DeferredHolder<MenuType<?>, MenuType<VehicleStorageMenu>> VEHICLE_STORAGE =
             MENUS.register("vehicle_storage", () -> IMenuTypeExtension.create(VehicleStorageMenu::new));
 
+    /** Extra data: both holds' sizes + names. */
+    public static final DeferredHolder<MenuType<?>, MenuType<VehicleTransferMenu>> VEHICLE_TRANSFER =
+            MENUS.register("vehicle_transfer", () -> IMenuTypeExtension.create(VehicleTransferMenu::new));
+
     private CargoContent() {
     }
 }

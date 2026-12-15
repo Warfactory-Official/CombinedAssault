@@ -25,6 +25,19 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import com.wf.combinedassault.deck.VehicleMounts;
+import com.wf.combinedassault.deck.pojo.MountPointInfo;
+import com.wf.combinedassault.deck.pojo.MountZoneInfo;
+import com.wf.combinedassault.vehicle.VehicleContent;
+import com.wf.wflib.carry.api.Carry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import java.util.List;
 import java.util.UUID;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -110,6 +123,121 @@ public class PickupGameTest {
             helper.assertTrue(!humveeTaken, "humvee taken");
             helper.assertTrue(boarded && !riddenTaken, "boarded " + boarded + ", ridden amazog taken " + riddenTaken);
             helper.assertTrue(octoTaken, "empty amazog refused");
+            helper.succeed();
+        });
+    }
+
+    private static final ResourceLocation TRIPOD = CombinedAssault.modLocation("spg9");
+
+    private static ServerPlayer carrier(GameTestHelper helper, String name, GameType mode) {
+        ServerPlayer player = player(helper, name, helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+        player.setGameMode(mode);
+        Carry.set(player, ItemStack.EMPTY);
+        return player;
+    }
+
+    private static boolean noneInInventory(ServerPlayer player) {
+        return player.getInventory().isEmpty();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aSurvivalPickUpOfACarryDefIsCarriedNotHeld(GameTestHelper helper) {
+        AbstractVehicle tripod = TestLanes.spawn(helper, TRIPOD, helper.absoluteVec(new Vec3(3.5, 2, 3.5)));
+        helper.runAfterDelay(2, () -> {
+            ServerPlayer player = carrier(helper, "ca_carry_pick", GameType.SURVIVAL);
+            boolean taken = AccessActions.pickUp(player, tripod);
+            ItemStack carried = Carry.carried(player);
+            boolean item = carried.is(VehicleContent.EMPLACEMENT.get())
+                    && VehicleSpawnItem.vehicleData(carried) != null
+                    && Nbt.contains(carried.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(),
+                    VehicleSpawnItem.TAG_STATE);
+            boolean carrying = Carry.carrying(player);
+            boolean held = noneInInventory(player);
+            boolean second = AccessActions.pickUp(player, TestLanes.spawn(helper, TRIPOD,
+                    helper.absoluteVec(new Vec3(5.5, 2, 3.5))));
+            Carry.set(player, ItemStack.EMPTY);
+            player.getInventory().clearContent();
+            helper.assertTrue(taken && tripod.isRemoved(), "taken " + taken + ", removed " + tripod.isRemoved());
+            helper.assertTrue(item, "carried " + carried);
+            helper.assertTrue(carrying && held, "carrying " + carrying + ", inventory empty " + held);
+            helper.assertTrue(second, "a second pick up while carrying is refused to the floor, not lost");
+            helper.getLevel().getEntitiesOfClass(AbstractVehicle.class, new AABB(player.position(), player.position()).inflate(20))
+                    .forEach(AbstractVehicle::discard);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aCreativePickUpOfACarryDefGoesToTheInventory(GameTestHelper helper) {
+        AbstractVehicle tripod = TestLanes.spawn(helper, TRIPOD, helper.absoluteVec(new Vec3(3.5, 2, 3.5)));
+        helper.runAfterDelay(2, () -> {
+            ServerPlayer player = carrier(helper, "ca_carry_creative", GameType.CREATIVE);
+            boolean taken = AccessActions.pickUp(player, tripod);
+            boolean inventory = player.getInventory().items.stream().anyMatch(s -> s.is(VehicleContent.EMPLACEMENT.get()));
+            boolean empty = Carry.carried(player).isEmpty() && !Carry.carrying(player);
+            player.getInventory().clearContent();
+            helper.assertTrue(taken && inventory && empty, "taken " + taken + ", inventory " + inventory + ", carry empty " + empty);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aCarriedItemIsPlacedByTheGroundClickAndTheCarryEnds(GameTestHelper helper) {
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        helper.getLevel().setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
+        ServerPlayer player = carrier(helper, "ca_carry_place", GameType.SURVIVAL);
+        player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 37f, 90f);
+        Carry.set(player, VehicleSpawnItem.of(TRIPOD));
+        boolean emplacement = Carry.carried(player).is(VehicleContent.EMPLACEMENT.get());
+        var click = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, floor,
+                new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false));
+        NeoForge.EVENT_BUS.post(click);
+        List<AbstractVehicle> placed = helper.getLevel().getEntitiesOfClass(AbstractVehicle.class,
+                new AABB(floor).inflate(2, 3, 2));
+        boolean ended = Carry.carried(player).isEmpty() && !Carry.carrying(player);
+        boolean cancelled = click.isCanceled() && click.getCancellationResult() == InteractionResult.SUCCESS;
+        placed.forEach(AbstractVehicle::discard);
+        helper.assertTrue(emplacement, "VehicleSpawnItem.of(carry def) is not the emplacement item");
+        helper.assertTrue(placed.size() == 1 && ended && cancelled,
+                "placed " + placed.size() + ", carry ended " + ended + ", cancelled " + cancelled);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aCarriedItemIsPlacedOnACarrierByTheEntityClick(GameTestHelper helper) {
+        AbstractVehicle carrier = TestLanes.spawn(helper, CombinedAssault.modLocation("humvee"),
+                helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+        helper.runAfterDelay(2, () -> {
+            MountZoneInfo zone = new MountZoneInfo();
+            zone.id = "bed";
+            zone.min = new Vec3(-1, 1.5, -3);
+            zone.max = new Vec3(1, 1.5, -1);
+            zone.slots = 2;
+            carrier.mountZones = List.of(zone);
+            carrier.updateOBBs();
+            ServerPlayer player = carrier(helper, "ca_carry_mount", GameType.SURVIVAL);
+            MountPointInfo target = new MountPointInfo();
+            target.offset = new Vec3(0, 1.5, -2);
+            Vec3 world = VehicleMounts.worldPositionOf(carrier, target);
+            Vec3 stand = world.add(4, 0, 0);
+            player.moveTo(stand.x, stand.y, stand.z, 0f, 0f);
+            Vec3 toTarget = world.subtract(player.getEyePosition()).normalize();
+            player.setYRot((float) -Math.toDegrees(Math.atan2(toTarget.x, toTarget.z)));
+            player.setXRot((float) -Math.toDegrees(Math.asin(toTarget.y)));
+            Carry.set(player, VehicleSpawnItem.of(TRIPOD));
+            var click = new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, carrier);
+            NeoForge.EVENT_BUS.post(click);
+            AbstractVehicle mounted = VehicleMounts.occupantOf(carrier, "bed#0");
+            boolean ended = Carry.carried(player).isEmpty() && !Carry.carrying(player);
+            boolean cancelled = click.isCanceled() && click.getCancellationResult() == InteractionResult.SUCCESS;
+            boolean back = mounted != null && VehicleMounts.pickUp(player, mounted);
+            ItemStack again = Carry.carried(player);
+            boolean carriedAgain = again.is(VehicleContent.EMPLACEMENT.get()) && noneInInventory(player);
+            Carry.set(player, ItemStack.EMPTY);
+            carrier.discard();
+            helper.assertTrue(mounted != null && ended && cancelled,
+                    "mounted " + mounted + ", carry ended " + ended + ", cancelled " + cancelled);
+            helper.assertTrue(back && carriedAgain, "pick up " + back + ", carried again " + carriedAgain);
             helper.succeed();
         });
     }

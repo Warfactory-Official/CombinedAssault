@@ -45,6 +45,22 @@ public final class FuelSpec {
         return parsed.isEmpty() ? CONFIG_FALLBACK : new FuelSpec(List.copyOf(parsed));
     }
 
+    /** Strict: blank or unregistered entry, or no entry => throw (no config fallback). */
+    public static FuelSpec declared(List<FuelEntry> fluids) {
+        if (fluids == null || fluids.isEmpty()) {
+            throw new IllegalArgumentException("no fluids declared");
+        }
+        List<Entry> parsed = new ArrayList<>(fluids.size());
+        for (FuelEntry fluid : fluids) {
+            Entry entry = Entry.parse(fluid);
+            if (entry == null) {
+                throw new IllegalArgumentException("unresolved fluid " + (fluid == null ? null : fluid.fluid));
+            }
+            parsed.add(entry);
+        }
+        return new FuelSpec(List.copyOf(parsed));
+    }
+
     public boolean accepts(Fluid fluid) {
         if (fluid == null || fluid == Fluids.EMPTY) {
             return false;

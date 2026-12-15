@@ -1,0 +1,324 @@
+{
+    "type": "combinedassault:wheeled_vehicle",
+    "attributes": {
+        "brake_force": 14035,
+        "forward_force": 15438,
+        "backward_force": 7860,
+        "max_speed_forward": 1.81,
+        "max_speed_backward": 0.2,
+        "steer_fade_speed": 0.78,
+        "turn_step": 0.25,
+        "max_turn": 2.5,
+        "engine_power": 110
+    },
+    "max_health": 120,
+    "model": "combinedassault:models/ground/toyota_technical_bmp1/toyota_technical_bmp1.glb",
+    "parts": [
+        {
+            "id": "turret",
+            "name": "part.combinedassault.toyota_technical_bmp1.turret",
+            "type": "combinedassault:weapon",
+            "crew_roles": [
+                "gunner"
+            ],
+            "max_health": 120,
+            "component": "barrel",
+            "render_bone": "turret",
+            "pose": "stand",
+            "operator_on_weapon_unit": false,
+            "optical_sight_type": "operator",
+            "crosshair_style": "cross",
+            "zoom_max": 3,
+            "rot_info": {
+                "x_rot_speed": 1.75,
+                "y_rot_speed": 1.0,
+                "x_rot_min": -20,
+                "x_rot_max": 4,
+                "need_power": false
+            },
+            "weapons": [
+                "combinedassault:spg9"
+            ],
+            "protect_passenger": false
+        },
+        {
+            "id": "driver",
+            "name": "part.combinedassault.toyota_technical_bmp1.driver",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "driver"
+            ],
+            "pose": "drive"
+        },
+        {
+            "id": "passenger",
+            "name": "part.combinedassault.toyota_technical_bmp1.passenger",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "commander"
+            ],
+            "pose": "sit"
+        },
+        {
+            "id": "rear_left",
+            "name": "part.combinedassault.toyota_technical_bmp1.rear_left",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "commander"
+            ],
+            "pose": "sit"
+        },
+        {
+            "id": "rear_right",
+            "name": "part.combinedassault.toyota_technical_bmp1.rear_right",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "commander"
+            ],
+            "pose": "sit"
+        },
+        {
+            "id": "wheel_0_l",
+            "name": "wheel_0_l",
+            "type": "combinedassault:suspension",
+            "max_health": 40,
+            "is_seat": false,
+            "spring_stiffness": 62430.0,
+            "damping": 5290.0,
+            "rest_length": 0.477,
+            "max_compression": 0.477,
+            "max_extension": 0.381
+        },
+        {
+            "id": "wheel_0_r",
+            "name": "wheel_0_r",
+            "type": "combinedassault:suspension",
+            "max_health": 40,
+            "is_seat": false,
+            "spring_stiffness": 62430.0,
+            "damping": 5290.0,
+            "rest_length": 0.477,
+            "max_compression": 0.477,
+            "max_extension": 0.381
+        },
+        {
+            "id": "wheel_1_l",
+            "name": "wheel_1_l",
+            "type": "combinedassault:suspension",
+            "max_health": 40,
+            "is_seat": false,
+            "spring_stiffness": 62430.0,
+            "damping": 5290.0,
+            "rest_length": 0.477,
+            "max_compression": 0.477,
+            "max_extension": 0.381
+        },
+        {
+            "id": "wheel_1_r",
+            "name": "wheel_1_r",
+            "type": "combinedassault:suspension",
+            "max_health": 40,
+            "is_seat": false,
+            "spring_stiffness": 62430.0,
+            "damping": 5290.0,
+            "rest_length": 0.477,
+            "max_compression": 0.477,
+            "max_extension": 0.381
+        }
+    ],
+    "physics_info": {
+        "mass": 2800
+    },
+    "view_info": {
+        "third_person_distance": 8
+    },
+    "energy_info": {
+        "energy_capacity": 80,
+        "energy_consumption_per_tick": 0.0011111111111111111
+    },
+    "display": {
+        "icon": "combinedassault:textures/slot/toyota_technical_bmp1.png",
+        "controller": "combinedassault:toyota_technical_bmp1_controller",
+        "engine": {
+            "start": {
+                "event": "combinedassault:lav150_engine_start",
+                "range": 96
+            },
+            "loops": [
+                {
+                    "sound": {
+                        "event": "combinedassault:humvee_engine_idle",
+                        "range": 96
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.05,
+                            0.0
+                        ],
+                        [
+                            0.075,
+                            0.172
+                        ],
+                        [
+                            0.1,
+                            0.318
+                        ],
+                        [
+                            0.125,
+                            0.416
+                        ],
+                        [
+                            0.15,
+                            0.45
+                        ],
+                        [
+                            0.25,
+                            0.45
+                        ],
+                        [
+                            0.275,
+                            0.416
+                        ],
+                        [
+                            0.3,
+                            0.318
+                        ],
+                        [
+                            0.325,
+                            0.172
+                        ],
+                        [
+                            0.35,
+                            0.0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.103,
+                            0.5
+                        ],
+                        [
+                            0.412,
+                            2.0
+                        ]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:humvee_engine_mid",
+                        "range": 128
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.25,
+                            0.0
+                        ],
+                        [
+                            0.275,
+                            0.287
+                        ],
+                        [
+                            0.3,
+                            0.53
+                        ],
+                        [
+                            0.325,
+                            0.693
+                        ],
+                        [
+                            0.35,
+                            0.75
+                        ],
+                        [
+                            0.55,
+                            0.75
+                        ],
+                        [
+                            0.582,
+                            0.693
+                        ],
+                        [
+                            0.615,
+                            0.53
+                        ],
+                        [
+                            0.648,
+                            0.287
+                        ],
+                        [
+                            0.68,
+                            0.0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.206,
+                            0.5
+                        ],
+                        [
+                            0.824,
+                            2.0
+                        ]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:humvee_engine_high",
+                        "range": 160
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.55,
+                            0.0
+                        ],
+                        [
+                            0.582,
+                            0.383
+                        ],
+                        [
+                            0.615,
+                            0.707
+                        ],
+                        [
+                            0.648,
+                            0.924
+                        ],
+                        [
+                            0.68,
+                            1.0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.382,
+                            0.5
+                        ],
+                        [
+                            1.529,
+                            2.0
+                        ]
+                    ]
+                }
+            ]
+        },
+        "cabin_muffle": 0.55,
+        "tab_index": 214
+    },
+    "interactions": {
+        "fuel_cap": {
+            "node": "fuel_cap",
+            "actions": [
+                {
+                    "type": "combinedassault:refuel"
+                }
+            ]
+        }
+    }
+}

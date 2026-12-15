@@ -1,0 +1,378 @@
+{
+    "armor": {
+        "plates": {
+            "window": {"curved": true, "hull": 0.15, "layers": [{"mm": 4, "mat": "glass"}]},
+            "windshield": {"hull": 0.15, "layers": [{"mm": 6, "mat": "laminated"}]}
+        }
+    },
+    "attributes": {
+        "backward_force": 23270,
+        "brake_force": 42000,
+        "engine_power": 177,
+        "forward_force": 46540,
+        "max_speed_backward": 0.2,
+        "max_speed_forward": 1.1400000000000001,
+        "max_turn": 2.5,
+        "steer_fade_speed": 0.49,
+        "turn_step": 0.25
+    },
+    "energy_info": {
+        "energy_capacity": 300,
+        "energy_consumption_per_tick": 0.004166666666666667
+    },
+    "max_health": 420,
+    "model": "combinedassault:models/ground/ural_4320/ural_4320.glb",
+    "parts": [
+        {
+            "crew_roles": [
+                "driver"
+            ],
+            "id": "driver",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.driver",
+            "pose": "drive",
+            "type": "combinedassault:generic"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "passenger",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.passenger",
+            "pose": "sit",
+            "type": "combinedassault:generic"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_l1",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_l1",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_l2",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_l2",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_l3",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_l3",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_l4",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_l4",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_l5",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_l5",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_l6",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_l6",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_r1",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_r1",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_r2",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_r2",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_r3",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_r3",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_r4",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_r4",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_r5",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_r5",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "bed_r6",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_4320.bed_r6",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "blocked_by_zone": "bed"
+        },
+        {
+            "id": "wheel_0_l",
+            "name": "wheel_0_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 124900.0,
+            "damping": 10580.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_0_r",
+            "name": "wheel_0_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 124900.0,
+            "damping": 10580.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_l",
+            "name": "wheel_1_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 124900.0,
+            "damping": 10580.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_r",
+            "name": "wheel_1_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 124900.0,
+            "damping": 10580.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_l",
+            "name": "wheel_2_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 124900.0,
+            "damping": 10580.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_r",
+            "name": "wheel_2_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 124900.0,
+            "damping": 10580.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "door_for_seat_id": "driver",
+            "id": "door_l",
+            "is_seat": false,
+            "name": "part.combinedassault.ural_4320.door_l",
+            "type": "combinedassault:door"
+        },
+        {
+            "door_for_seat_id": "passenger",
+            "id": "door_r",
+            "is_seat": false,
+            "name": "part.combinedassault.ural_4320.door_r",
+            "type": "combinedassault:door"
+        }
+    ],
+    "physics_info": {
+        "mass": 8400
+    },
+    "type": "combinedassault:wheeled_vehicle",
+    "view_info": {
+        "third_person_distance": 11
+    },
+    "display": {
+        "icon": "combinedassault:textures/slot/ural_4320.png",
+        "controller": "combinedassault:ural_4320_controller",
+        "engine": {
+            "start": {
+                "event": "combinedassault:lav150_engine_start",
+                "range": 96
+            },
+            "loops": [
+                {
+                    "sound": {
+                        "event": "combinedassault:truck_engine_idle",
+                        "range": 96
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.05,
+                            0
+                        ],
+                        [
+                            0.3,
+                            1
+                        ],
+                        [
+                            0.6,
+                            1
+                        ],
+                        [
+                            0.75,
+                            0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.3,
+                            0.85
+                        ],
+                        [
+                            0.6,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:truck_engine_run",
+                        "range": 160
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.6,
+                            0
+                        ],
+                        [
+                            0.7,
+                            1
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.6,
+                            0.8
+                        ],
+                        [
+                            1,
+                            1.1
+                        ]
+                    ]
+                }
+            ]
+        },
+        "cabin_muffle": 0.55,
+        "tab_index": 211
+    },
+    "interactions": {
+        "fuel_cap": {
+            "node": "fuel_cap",
+            "actions": [
+                {
+                    "type": "combinedassault:refuel"
+                }
+            ]
+        }
+    },
+    "mount_zones": [
+        {
+            "id": "bed",
+            "min": [
+                -0.45,
+                1.268,
+                -3.1
+            ],
+            "max": [
+                0.45,
+                1.268,
+                -0.7
+            ],
+            "slots": 2,
+            "accepts": [
+                "#tripod",
+                "#mortar"
+            ]
+        }
+    ]
+}

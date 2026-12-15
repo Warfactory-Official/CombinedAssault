@@ -5,6 +5,7 @@ import com.wf.combinedassault.vehicle.compat.sable.gametest.SableProviderGameTes
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.physics.api.*;
+import com.wf.wflib.round.api.RoundTerrain;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
@@ -16,8 +17,15 @@ import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.entity_collision.SubLevelEntityCollision;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.VecDeltaCodec;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -45,6 +53,7 @@ public class SableCompat {
                     event -> event.register(SableProviderGameTest.class));
             // Guarded: avoids classloading when Sable absent.
             CollisionProviders.PROVIDERS.register(CombinedAssault.modLocation("sable"), 0, new SableCollisionProvider());
+            RoundTerrain.PROVIDERS.register(CombinedAssault.modLocation("sable"), 0, new SableRoundTerrain());
         }
     }
 
@@ -169,6 +178,72 @@ class SableCollisionProvider implements CollisionProvider {
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
+}
+
+/**
+ * Sub-level blocks for round sweeps. Round-step (tick) thread: live chunk and pose reads, as the host-level clip does.
+ * Hits outside the sub-level's plot bounds dropped: neighbouring plots share the local coordinate space.
+ */
+class SableRoundTerrain implements RoundTerrain {
+
+    @Nullable
+    @Override
+    public Hit clip(ServerLevel level, Vec3 from, Vec3 to) {
+        BoundingBox3d bounds = new BoundingBox3d(
+                Math.min(from.x, to.x), Math.min(from.y, to.y), Math.min(from.z, to.z),
+                Math.max(from.x, to.x), Math.max(from.y, to.y), Math.max(from.z, to.z));
+        Hit best = null;
+        for (SubLevel subLevel : Sable.HELPER.getAllIntersecting(level, bounds)) {
+            Pose3dc pose = subLevel.logicalPose();
+            Vec3 localFrom = pose.transformPositionInverse(from);
+            Vec3 localTo = pose.transformPositionInverse(best == null ? to : best.getLocation());
+            BoundingBox3ic plot = subLevel.getPlot().getBoundingBox();
+            ClipContext ctx = new ClipContext(localFrom, localTo, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    CollisionContext.empty());
+            BlockHitResult local = BlockGetter.traverseBlocks(localFrom, localTo, ctx, (c, pos) -> {
+                if (!plot.contains(pos.getX(), pos.getY(), pos.getZ())) {
+                    return null;
+                }
+                LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+                if (chunk == null) {
+                    return null;
+                }
+                BlockState state = chunk.getBlockState(pos);
+                return level.clipWithInteractionOverride(c.getFrom(), c.getTo(), pos, c.getBlockShape(state, level, pos),
+                        state);
+            }, c -> null);
+            if (local != null) {
+                best = new Hit(pose.transformPosition(local.getLocation()), local.getDirection(), local.getBlockPos(),
+                        new PoseFrame(pose));
+            }
+        }
+        return best;
+    }
+
+    private record PoseFrame(Pose3dc pose) implements Frame {
+
+        @Override
+        public Vec3 toLocal(Vec3 world) {
+            return pose.transformPositionInverse(world);
+        }
+
+        @Override
+        public Vec3 toWorld(Vec3 local) {
+            return pose.transformPosition(local);
+        }
+
+        @Override
+        public Vec3 toLocalDir(Vec3 world) {
+            Vector3d d = pose.orientation().transformInverse(new Vector3d(world.x, world.y, world.z));
+            return new Vec3(d.x, d.y, d.z);
+        }
+
+        @Override
+        public Vec3 toWorldDir(Vec3 local) {
+            Vector3d d = pose.orientation().transform(new Vector3d(local.x, local.y, local.z));
+            return new Vec3(d.x, d.y, d.z);
+        }
+    }
 }
 
 class SableImplementation {

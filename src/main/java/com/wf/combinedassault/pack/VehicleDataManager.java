@@ -142,6 +142,19 @@ public class VehicleDataManager implements IVehicleDataManager {
                 if (part.has("kit_views") && part.getAsJsonObject("kit_views").has(kitId)) {
                     station.add("operator_view_offset", part.getAsJsonObject("kit_views").get(kitId));
                 }
+                JsonObject override = hardpoint.overrides().get(kit.id());
+                if (override != null && override.has("seat_offset")) {
+                    com.google.gson.JsonArray seat = override.getAsJsonArray("seat_offset");
+                    station.add("seat_offset", seat);
+                    if (station.has("operator_view_offset")) {
+                        var pivot = unit.getPivotOffset();
+                        com.google.gson.JsonArray view = new com.google.gson.JsonArray();
+                        view.add(seat.get(0).getAsDouble() - pivot.x);
+                        view.add(seat.get(1).getAsDouble() - pivot.y);
+                        view.add(seat.get(2).getAsDouble() - pivot.z);
+                        station.add("operator_view_offset", view);
+                    }
+                }
                 WeaponUnitData variant = (WeaponUnitData) entry.type().parseAndCreate(station).data();
                 variant.initFrames(unit.getRawStructureGroup(), unit.getRawPitchGroup());
                 boolean ownBolts = kit.station().has("bolts") || hardpoint.overrides().containsKey(kit.id())

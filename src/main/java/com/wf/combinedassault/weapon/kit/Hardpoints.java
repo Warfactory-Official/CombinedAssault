@@ -5,6 +5,7 @@ import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.combinedassault.vehicle.wheel.ActionWheel;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.carry.api.Carry;
 import com.wf.wflib.carry.api.Shoulder;
@@ -21,6 +22,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 
@@ -29,6 +32,9 @@ public final class Hardpoints {
 
     public static final ResourceLocation FIT = CombinedAssault.modLocation("hardpoint_fit");
     public static final ResourceLocation TAKE_OFF = CombinedAssault.modLocation("hardpoint_take_off");
+    /** Probe row replacing the per-kit mount rows at {@link #WHEEL_FROM}+ owned kits; arg = part index << 8. */
+    public static final ResourceLocation WHEEL = CombinedAssault.modLocation("hardpoint_wheel");
+    public static final int WHEEL_FROM = 4;
     private static final String KEY = "hardpoint.combinedassault.";
     /** Eye to the hardpoint part's pivot, blocks. */
     public static final double REACH = 4.0;
@@ -39,6 +45,42 @@ public final class Hardpoints {
     public static void register() {
         timed(FIT, true);
         timed(TAKE_OFF, false);
+        ProbeActions.registerEntity(WHEEL, (player, entity, arg) -> unit(entity, arg) instanceof WeaponUnit unit
+                && openWheel(player, unit));
+    }
+
+    /** Kit indices of {@code unit} the player can fit from what they hold; creative: all. */
+    public static List<Integer> owned(Player player, WeaponUnit unit) {
+        List<HardwareKit> kits = unit.hardpoint().kits();
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < kits.size(); i++) {
+            if (owns(player, kits.get(i))) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    private static boolean owns(Player player, HardwareKit kit) {
+        return player.getAbilities().instabuild || kit.matches(Carry.carried(player))
+                || ProbeInventory.count(player, kit::matches) >= 1;
+    }
+
+    /** Fit picker over {@link #owned}; the pick is the same timed {@link #FIT} as a row. */
+    private static boolean openWheel(ServerPlayer player, WeaponUnit unit) {
+        List<Integer> owned = owned(player, unit);
+        if (unit.kit() != null || owned.size() < WHEEL_FROM) {
+            return false;
+        }
+        List<ActionWheel.Slot> slots = new ArrayList<>();
+        for (int i : owned) {
+            HardwareKit kit = unit.hardpoint().kits().get(i);
+            slots.add(new ActionWheel.Slot(kit.stack(), kit.name(),
+                    Component.translatable(KEY + "seconds", String.format(Locale.ROOT, "%.1f", kit.installTicks() / 20F)),
+                    fitRefusal(player, unit, i), FIT, arg(unit, i)));
+        }
+        ActionWheel.open(player, unit.getVehicle(), Component.translatable(KEY + "wheel"), slots);
+        return true;
     }
 
     public static int arg(WeaponUnit unit, int kit) {
@@ -111,8 +153,7 @@ public final class Hardpoints {
             return busy;
         }
         HardwareKit wanted = unit.hardpoint().kits().get(kit);
-        if (!player.getAbilities().instabuild && !wanted.matches(Carry.carried(player))
-                && ProbeInventory.count(player, wanted::matches) < 1) {
+        if (!owns(player, wanted)) {
             return Component.translatable(KEY + "need", wanted.name());
         }
         return null;

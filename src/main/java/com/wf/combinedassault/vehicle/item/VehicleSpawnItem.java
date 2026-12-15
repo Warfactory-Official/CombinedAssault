@@ -28,6 +28,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.List;
@@ -58,7 +59,13 @@ public class VehicleSpawnItem extends Item {
     }
 
     public static ItemStack of(ResourceLocation vehicleId) {
-        return OWN.getOrDefault(vehicleId, VehicleContent.VEHICLE_SPAWN_ITEM).get().createInstance(vehicleId);
+        Supplier<? extends VehicleSpawnItem> own = OWN.get(vehicleId);
+        if (own == null) {
+            boolean carry = CommonAssetsManager.vehicleDataManager().getVehicleData(vehicleId)
+                    .map(data -> ((BaseVehicleData<?>) data).carries()).orElse(false);
+            own = carry ? VehicleContent.EMPLACEMENT : VehicleContent.VEHICLE_SPAWN_ITEM;
+        }
+        return own.get().createInstance(vehicleId);
     }
 
     public ItemStack createInstance(ResourceLocation vehicleId) {
@@ -105,6 +112,37 @@ public class VehicleSpawnItem extends Item {
         }
     }
 
+    /** What a click would do with the ground / water ahead. */
+    public enum Fate {
+        PLACE,
+        /** No block (or, for a ship, no water) within reach: {@link Aim#position} = end of the reach ray. */
+        NO_TARGET,
+        /** An entity stands between the player and the block hit. */
+        BLOCKED
+    }
+
+    /** @param ship the water spot, non-null for a ship placed on water */
+    public record Aim(Fate fate, Vec3 position, @Nullable ShipPlacement.Spot ship) {
+    }
+
+    /** The decision {@link #use} acts on; the placement ghost reads the same. Origin pose = {@code position}, player yaw, pitch 0. */
+    public static Aim aim(Level level, Player player, BaseVehicleData<?> vehicleData) {
+        if (vehicleData instanceof ShipVehicleData ship) {
+            ShipPlacement.Spot spot = ShipPlacement.aim(level, player, ship, player.getYRot());
+            if (spot != null) {
+                return new Aim(Fate.PLACE, spot.pos(), spot);
+            }
+        }
+        HitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
+        if (hitResult.getType() != HitResult.Type.BLOCK) {
+            return new Aim(Fate.NO_TARGET, hitResult.getLocation(), null);
+        }
+        if (VectorUtil.hitEntity(player, player.getEyePosition(), hitResult.getLocation()) != null) {
+            return new Aim(Fate.BLOCKED, hitResult.getLocation(), null);
+        }
+        return new Aim(Fate.PLACE, hitResult.getLocation(), null);
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
@@ -115,27 +153,36 @@ public class VehicleSpawnItem extends Item {
         if (vehicleData == null) {
             return InteractionResultHolder.fail(itemStack);
         }
-        // Ship: water placement checked before the block raycast.
-        if (vehicleData instanceof ShipVehicleData ship && placeOnWater(level, player, ship, itemStack)) {
-            return InteractionResultHolder.sidedSuccess(itemStack, false);
-        }
-        HitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
-        if (hitResult.getType() != HitResult.Type.BLOCK) {
-            if (vehicleData instanceof ShipVehicleData) {
-                player.displayClientMessage(Component.translatable("ui.combinedassault.ship.no_water"), true);
-                return InteractionResultHolder.fail(itemStack);
+        Aim aim = aim(level, player, vehicleData);
+        switch (aim.fate()) {
+            case NO_TARGET -> {
+                if (vehicleData instanceof ShipVehicleData) {
+                    player.displayClientMessage(Component.translatable("ui.combinedassault.ship.no_water"), true);
+                    return InteractionResultHolder.fail(itemStack);
+                }
+                return InteractionResultHolder.pass(itemStack);
             }
-            return InteractionResultHolder.pass(itemStack);
+            case BLOCKED -> {
+                return InteractionResultHolder.pass(itemStack);
+            }
+            default -> {
+                if (!place(level, vehicleData, aim.position(), player.getYRot(), itemStack)) {
+                    return InteractionResultHolder.fail(itemStack);
+                }
+                ShipPlacement.Spot spot = aim.ship();
+                if (spot != null && spot.shallow()) {
+                    player.displayClientMessage(Component.translatable("ui.combinedassault.ship.placed_shallow",
+                            String.format(Locale.ROOT, "%.1f", spot.depth()),
+                            String.format(Locale.ROOT, "%.1f", spot.needed())), true);
+                }
+                return InteractionResultHolder.sidedSuccess(itemStack, false);
+            }
         }
-        if (VectorUtil.hitEntity(player, player.getEyePosition(), hitResult.getLocation()) != null) {
-            return InteractionResultHolder.pass(itemStack);
-        }
-        return place(level, vehicleData, hitResult.getLocation(), player.getYRot(), itemStack)
-                ? InteractionResultHolder.sidedSuccess(itemStack, false)
-                : InteractionResultHolder.fail(itemStack);
     }
 
-    private static BaseVehicleData<?> vehicleData(ItemStack itemStack) {
+    /** Null without a vehicle id or a loaded def. */
+    @Nullable
+    public static BaseVehicleData<?> vehicleData(ItemStack itemStack) {
         CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (!Nbt.contains(tag, TAG_VEHICLE_ID)) {
             return null;
@@ -143,19 +190,6 @@ public class VehicleSpawnItem extends Item {
         ResourceLocation vehicleId = CombinedAssault.resourceLocation(Nbt.getString(tag, TAG_VEHICLE_ID));
         Optional<BaseVehicleData> vehicleData = CommonAssetsManager.vehicleDataManager().getVehicleData(vehicleId);
         return vehicleData.orElse(null);
-    }
-
-    private static boolean placeOnWater(Level level, Player player, ShipVehicleData ship, ItemStack itemStack) {
-        ShipPlacement.Spot spot = ShipPlacement.aim(level, player, ship, player.getYRot());
-        if (spot == null || !place(level, ship, spot.pos(), player.getYRot(), itemStack)) {
-            return false;
-        }
-        if (spot.shallow()) {
-            player.displayClientMessage(Component.translatable("ui.combinedassault.ship.placed_shallow",
-                    String.format(Locale.ROOT, "%.1f", spot.depth()),
-                    String.format(Locale.ROOT, "%.1f", spot.needed())), true);
-        }
-        return true;
     }
 
     public static boolean place(Level level, BaseVehicleData<?> vehicleData, Vec3 position, float yaw, ItemStack itemStack) {

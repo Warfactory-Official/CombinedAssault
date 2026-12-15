@@ -1,16 +1,15 @@
 package com.wf.combinedassault.vehicle.interact;
 
 import com.google.gson.JsonObject;
-import com.wf.combinedassault.energy.FuelTransfer;
+import com.wf.combinedassault.energy.FuelHose;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.network.chat.Component;
 
-import java.util.List;
-
-/** {@code combinedassault:refuel}: fuel cap node; rows = in-range vehicles with a cargo tank, or stop. No params. */
+/** {@code combinedassault:refuel}: fuel cap node; holding a hose => plug in, else a plugged hose => unplug. No params. */
 final class RefuelAction {
 
-    private static final int STOP = 0xFFFF;
+    private static final int PLUG = 0;
+    private static final int UNPLUG = 1;
 
     private RefuelAction() {
     }
@@ -23,13 +22,11 @@ final class RefuelAction {
             @Override
             public void offer(InteractionContext ctx, Rows out) {
                 AbstractVehicle vehicle = ctx.vehicle();
-                if (vehicle.refuel != null) {
-                    out.add(STOP, Component.translatable("access.combinedassault.refuel_stop"), null);
-                    return;
-                }
-                List<AbstractVehicle> sources = FuelTransfer.providers(vehicle);
-                for (int i = 0; i < sources.size(); i++) {
-                    out.add(i, Component.translatable("access.combinedassault.refuel", sources.get(i).getDisplayName()), null);
+                AbstractVehicle held = FuelHose.heldTanker(ctx.player());
+                if (held != null) {
+                    out.add(PLUG, Component.translatable("access.combinedassault.hose_plug", held.getDisplayName()), null);
+                } else if (FuelHose.supplier(vehicle) != null) {
+                    out.add(UNPLUG, Component.translatable("access.combinedassault.hose_unplug"), null);
                 }
             }
 
@@ -40,14 +37,8 @@ final class RefuelAction {
 
             @Override
             public boolean apply(InteractionContext ctx, int arg) {
-                AbstractVehicle vehicle = ctx.vehicle();
-                if (arg == STOP) {
-                    boolean was = vehicle.refuel != null;
-                    FuelTransfer.stop(vehicle);
-                    return was;
-                }
-                List<AbstractVehicle> sources = FuelTransfer.providers(vehicle);
-                return arg < sources.size() && FuelTransfer.start(vehicle, ctx.player(), sources.get(arg));
+                return arg == PLUG ? FuelHose.plug(ctx.vehicle(), ctx.player(), ctx.at())
+                        : arg == UNPLUG && FuelHose.unplug(ctx.vehicle(), ctx.player());
             }
         };
     }

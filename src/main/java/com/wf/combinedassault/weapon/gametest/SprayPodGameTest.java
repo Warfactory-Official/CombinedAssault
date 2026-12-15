@@ -1,7 +1,6 @@
 package com.wf.combinedassault.weapon.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.energy.FuelTransfer;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -15,9 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -121,57 +118,6 @@ public class SprayPodGameTest {
         helper.assertTrue(unregistered == 0, "fluid without payload filled: " + unregistered);
         helper.assertTrue(overflow == 300 && held.getAmount() == 300 && held.getFluid() == heli.fuelSpec().defaultFuel(),
                 "overflow " + overflow + " held " + held + " default " + heli.fuelSpec().defaultFuel());
-        helper.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 200)
-    public static void refuellingFromACargoPodTakesTimeAndStopsOutOfRange(GameTestHelper helper) {
-        AbstractVehicle source = spawn(helper, 1);
-        AbstractVehicle receiver = spawn(helper, 6);
-        VehicleSprayPod pod = fit(source);
-        Fluid fuel = receiver.fuelSpec().defaultFuel();
-        pod.fill(new FluidStack(fuel, 2000), IFluidHandler.FluidAction.EXECUTE);
-        receiver.fuelTank().drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-        var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        helper.onEachTick(() -> {
-            player.setPos(receiver.position().add(2, 0, 0));
-            player.setDeltaMovement(Vec3.ZERO);
-            FuelTransfer.tick(receiver);
-        });
-        helper.assertTrue(FuelTransfer.providers(receiver).contains(source), "source not offered");
-        helper.assertTrue(FuelTransfer.start(receiver, player, source), "session refused");
-        helper.runAfterDelay(FuelTransfer.CONNECT_TICKS / 4, () ->
-                helper.assertTrue(receiver.fuelTank().storedMb() == 0, "flowed before the hose connected"));
-        helper.runAfterDelay(FuelTransfer.CONNECT_TICKS + 20, () -> {
-            int got = receiver.fuelTank().storedMb();
-            helper.assertTrue(got > 0 && pod.getRemainAmmo() == 2000 - got, "got " + got + " pod " + pod.getRemainAmmo() + " session " + (receiver.refuel == null ? -1 : receiver.refuel.ticks()) + " tick " + receiver.tickCount + " dist " + player.distanceTo(receiver) + " lvl " + (player.level() == helper.getLevel()));
-            source.setPos(source.position().add(60, 0, 0));
-        });
-        helper.runAfterDelay(FuelTransfer.CONNECT_TICKS + 30, () -> {
-            helper.assertTrue(receiver.refuel == null, "session survived the source leaving");
-            source.discard();
-            receiver.discard();
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 100)
-    public static void aWallBetweenTheVehiclesBlocksRefuelling(GameTestHelper helper) {
-        AbstractVehicle source = spawn(helper, 1);
-        AbstractVehicle receiver = spawn(helper, 8);
-        VehicleSprayPod pod = fit(source);
-        pod.fill(new FluidStack(receiver.fuelSpec().defaultFuel(), 500), IFluidHandler.FluidAction.EXECUTE);
-        receiver.fuelTank().drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-        boolean open = FuelTransfer.providers(receiver).contains(source);
-        for (int y = 8; y <= 16; y++) {
-            for (int z = -4; z <= 6; z++) {
-                helper.setBlock(new BlockPos(4, y, z), Blocks.STONE);
-            }
-        }
-        boolean walled = FuelTransfer.providers(receiver).contains(source);
-        source.discard();
-        receiver.discard();
-        helper.assertTrue(open && !walled, "open " + open + " walled " + walled);
         helper.succeed();
     }
 

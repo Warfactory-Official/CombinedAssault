@@ -52,7 +52,8 @@ public class MaKitGameTest {
             {"mh60l", "door_gun_l", "ma_m240b", "ma_m249"},
             {"humvee", "roof_mount", "ma_pkm", "ma_m240b", "ma_m249"},
             {"at_tripod_sit", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},
-            {"at_tripod_prone", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"}};
+            {"at_tripod_prone", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},
+            {"at_tripod_stand", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"}};
 
     /** vehicle, hardpoint part, MA crew kits replacing the native CA kit of the same model. */
     private static final String[][] REPLACED = {

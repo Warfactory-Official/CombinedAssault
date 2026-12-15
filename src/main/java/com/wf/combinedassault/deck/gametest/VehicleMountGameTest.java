@@ -122,10 +122,7 @@ public class VehicleMountGameTest {
             helper.fail("a hit released the mount");
             return;
         }
-        if (!VehicleMounts.unmount(mounted)) {
-            helper.fail("an explicit unmount should release it");
-            return;
-        }
+        VehicleHarness.detach(mounted, true);
         if (VehicleHarness.isHarnessed(mounted)) {
             helper.fail("after unmounting it should be back on its own physics");
             return;
@@ -305,7 +302,7 @@ public class VehicleMountGameTest {
             helper.fail("a mounted vehicle must write down which carrier it is on");
             return;
         }
-        VehicleMounts.unmount(mounted);
+        VehicleHarness.detach(mounted, true);
         mounted.discard();
 
         AbstractVehicle reloaded = spawn(helper, MOUNTED, 6);

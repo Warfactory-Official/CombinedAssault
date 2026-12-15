@@ -1,6 +1,7 @@
 package com.wf.combinedassault.vehicle.part.client;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.cargo.CargoTransfer;
 import com.wf.combinedassault.airdefense.client.AirDefenseProbe;
 import com.wf.combinedassault.firecontrol.client.FireControlProbe;
 import com.wf.combinedassault.ballistics.addon.AddonActions;
@@ -141,7 +142,7 @@ public final class VehicleNodes {
         }
         if (!vehicle.isRemote() && vehicle.entries().isEmpty()) {
             for (AbstractVehicle.Seat seat : vehicle.seats) {
-                if (seat.passengerId != -1 || seat.partUnit.isDetached()) {
+                if (seat.passengerId != -1 || seat.partUnit.isDetached() || vehicle.zoneBlocks(seat)) {
                     continue;
                 }
                 Vec3 at = seat.partUnit.worldPositionWithSelfRot(
@@ -404,6 +405,15 @@ public final class VehicleNodes {
                     || MissileHolderUnit.couldLoad(vehicle, held));
             if (vehicle.hasContainer() && !takesHeld) {
                 info.action(ProbeAction.of(AccessActions.STORAGE, 0, Component.translatable(KEY + "storage")));
+                List<AbstractVehicle> partners = CargoTransfer.partners(vehicle, ctx.player());
+                if (partners.size() >= CargoTransfer.WHEEL_FROM) {
+                    info.action(ProbeAction.of(CargoTransfer.WHEEL, Component.translatable(KEY + "transfer_wheel")));
+                } else {
+                    for (AbstractVehicle other : partners) {
+                        info.action(ProbeAction.of(CargoTransfer.TRANSFER, other.getId(),
+                                Component.translatable(KEY + "transfer", other.getDisplayName())));
+                    }
+                }
             }
             if (vehicle.pickup && !vehicle.isDestroyed() && !takesHeld) {
                 ProbeAction pickUp = ProbeAction.of(AccessActions.PICK_UP, 0, Component.translatable(KEY + "pick_up"));

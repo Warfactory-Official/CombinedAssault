@@ -16,6 +16,7 @@ import com.wf.combinedassault.render.fx.JetExhaustFx;
 import com.wf.combinedassault.render.fx.TrackFx;
 import com.wf.combinedassault.render.fx.WakeFx;
 import com.wf.combinedassault.render.gem.GemRenderSetup;
+import com.wf.combinedassault.render.gem.PlacementGhost;
 import com.wf.combinedassault.render.handler.RenderLivingHandler;
 import com.wf.combinedassault.render.particle.*;
 import com.wf.combinedassault.render.shader.ModShaders;
@@ -54,6 +55,7 @@ final class RenderClient {
         NeoForge.EVENT_BUS.register(PhysicsTelemetry.class);
         NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, DebugCommands::register);
         NeoForge.EVENT_BUS.register(VehicleRender.class);
+        NeoForge.EVENT_BUS.register(PlacementGhost.class);
         NeoForge.EVENT_BUS.register(VectorUtil.class);
     }
 

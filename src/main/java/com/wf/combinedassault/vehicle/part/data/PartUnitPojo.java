@@ -103,6 +103,10 @@ public class PartUnitPojo {
     @SerializedName("entry_via")
     public String entryVia = null;
 
+    /** Seat: `mount_zones` id; seat unboardable while that zone holds a mounted vehicle. */
+    @SerializedName("blocked_by_zone")
+    public String blockedByZone = null;
+
     /** Seat: nodes hidden while it is in first person; each wholly within {@code ViewHide.LIMIT} of a seat eye. */
     @SerializedName("view_hide")
     public List<String> viewHide = List.of();

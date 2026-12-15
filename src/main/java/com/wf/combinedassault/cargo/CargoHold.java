@@ -199,7 +199,10 @@ public final class CargoHold {
     private static float groupMass(AbstractVehicle vehicle) {
         float mass = vehicle.physicsEngine.mass;
         for (AbstractVehicle child : vehicle.harnessedVehicles()) {
-            mass += groupMass(child);
+            // Mounted children are already in the carrier's physics mass.
+            if (!VehicleHarness.isMounted(child)) {
+                mass += groupMass(child);
+            }
         }
         return mass;
     }

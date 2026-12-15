@@ -1,5 +1,8 @@
 package com.wf.combinedassault.vehicle;
 
+import com.wf.combinedassault.vehicle.client.ActionWheelScreen;
+import com.wf.combinedassault.vehicle.wheel.ServerOpenActionWheel;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.vehicle.audio.VehicleSoundEvents;
@@ -75,6 +78,7 @@ public final class VehicleSystem implements CombinedAssaultSystem {
             registrar.playToServer(LightToggleMessage.TYPE, LightToggleMessage.STREAM_CODEC, LightToggleMessage::handle);
             registrar.playToServer(VehicleLockMessage.TYPE, VehicleLockMessage.STREAM_CODEC, VehicleLockMessage::handle);
             registrar.playToServer(IrSightMessage.TYPE, IrSightMessage.STREAM_CODEC, IrSightMessage::handle);
+            registrar.playToClient(ServerOpenActionWheel.TYPE, ServerOpenActionWheel.STREAM_CODEC, ServerOpenActionWheel::handle);
         });
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("summon"), 0, SummonCommand::get);
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("spawn"), 0, SpawnCommand::get);
@@ -92,5 +96,6 @@ public final class VehicleSystem implements CombinedAssaultSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         VehicleClient.start(modBus);
+        modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(ActionWheelScreen::register));
     }
 }

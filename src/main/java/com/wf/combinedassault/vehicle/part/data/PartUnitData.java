@@ -47,6 +47,8 @@ public class PartUnitData {
     protected String rideFrame;
     @Nullable
     protected String entryVia;
+    @Nullable
+    protected String blockedByZone;
     protected List<String> viewHide;
     @Nullable
     protected VehicleCubeGroup rideGroup;
@@ -94,6 +96,7 @@ public class PartUnitData {
         this.turnOut = pojo.turnOut;
         this.rideFrame = pojo.rideFrame;
         this.entryVia = pojo.entryVia;
+        this.blockedByZone = pojo.blockedByZone;
         this.viewHide = List.copyOf(pojo.viewHide);
         this.displayId = pojo.displayId;
         this.displayOffset = pojo.displayOffset;
@@ -224,6 +227,11 @@ public class PartUnitData {
     @Nullable
     public String getEntryVia() {
         return entryVia;
+    }
+
+    @Nullable
+    public String getBlockedByZone() {
+        return blockedByZone;
     }
 
     public List<String> getViewHide() {

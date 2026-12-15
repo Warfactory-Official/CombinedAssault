@@ -27,6 +27,9 @@ public final class VehicleContent {
 
     public static final DeferredHolder<Item, VehicleSpawnItem> VEHICLE_SPAWN_ITEM =
             ITEMS.register("vehicle_spawn_item", () -> new VehicleSpawnItem(new Item.Properties().durability(1)));
+    /** Spawn item of vehicles with {@code carry}; tag {@code wflib:carry_only}. */
+    public static final DeferredHolder<Item, VehicleSpawnItem> EMPLACEMENT =
+            ITEMS.register("emplacement", () -> new VehicleSpawnItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, ModdingToolItem> MODDING_TOOL =
             ITEMS.register("modding_tool", () -> new ModdingToolItem(new Item.Properties().stacksTo(1)));
 

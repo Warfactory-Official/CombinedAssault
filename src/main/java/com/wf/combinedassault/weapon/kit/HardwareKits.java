@@ -23,7 +23,7 @@ public final class HardwareKits {
             "firing_mode", "operator_on_weapon_unit",
             "fire_control_sensor_type", "optical_sight_type", "with_stabilizer", "with_focus_locker",
             "with_thermal_imager", "with_night_vision", "with_ir", "loading", "zoom_min", "zoom_max", "crosshair_style",
-            "handling", "optic", "rangefinder");
+            "handling", "optic", "rangefinder", "seat_offset");
     /** Hardpoint override key outside the station: vehicle display name (lang key) while the kit is fitted. */
     public static final String VEHICLE_NAME = "vehicle_name";
     /** Hardpoint override key outside the station: node the kit model grafts under instead of the hardpoint's. */
@@ -205,10 +205,12 @@ public final class HardwareKits {
             }
             List<HardwareKit> kits = accepting(accepts);
             if (kits.isEmpty()) {
-                if (accepts.stream().anyMatch(absentFits::contains)) {
+                if (!accepts.stream().anyMatch(absentFits::contains)) {
+                    throw new IllegalArgumentException("no kit fits " + accepts);
+                }
+                if (!GsonHelper.getAsBoolean(json, "optional", false)) {
                     throw new AbsentKitsException(accepts);
                 }
-                throw new IllegalArgumentException("no kit fits " + accepts);
             }
             List<ResourceLocation> ids = new ArrayList<>(kits.stream().map(HardwareKit::id).toList());
             ResourceLocation fitted = json.has("fitted") && !json.get("fitted").isJsonNull()

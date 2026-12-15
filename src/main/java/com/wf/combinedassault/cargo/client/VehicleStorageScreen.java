@@ -16,25 +16,25 @@ import org.jetbrains.annotations.NotNull;
  */
 public class VehicleStorageScreen extends AbstractContainerScreen<VehicleStorageMenu> implements SharpTextScreen {
 
-    private static final int SURFACE = 0xCC48494A;
+    static final int SURFACE = 0xCC48494A;
 
-    private static final int HEADER = 0xD1313233;
+    static final int HEADER = 0xD1313233;
 
-    private static final int LIGHT = 0xD6E6E8EB;
+    static final int LIGHT = 0xD6E6E8EB;
 
-    private static final int TEXT = 0xFFE6E8EB;
-    private static final int MUTED = 0xFF9DA0A4;
+    static final int TEXT = 0xFFE6E8EB;
+    static final int MUTED = 0xFF9DA0A4;
 
-    private static final int WELL_EDGE = 0x30000000;
-    private static final int WELL = 0x50000000;
+    static final int WELL_EDGE = 0x30000000;
+    static final int WELL = 0x50000000;
 
-    private static final int BLANK = 0x1AFFFFFF;
+    static final int BLANK = 0x1AFFFFFF;
 
-    private static final int FOOTER = 0xC73A3B3D;
+    static final int FOOTER = 0xC73A3B3D;
 
-    private static final int OUTLINE = 0x33FFFFFF;
+    static final int OUTLINE = 0x33FFFFFF;
 
-    private static final int MIN_KNOB = 12;
+    static final int MIN_KNOB = 12;
 
     private int filled;
     private boolean draggingBar;

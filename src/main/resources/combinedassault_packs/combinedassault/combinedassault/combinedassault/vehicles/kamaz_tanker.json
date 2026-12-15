@@ -1,0 +1,252 @@
+{
+    "armor": {
+        "plates": {
+            "window": {"curved": true, "hull": 0.15, "layers": [{"mm": 4, "mat": "glass"}]},
+            "windshield": {"hull": 0.15, "layers": [{"mm": 6, "mat": "laminated"}]}
+        }
+    },
+    "attributes": {
+        "backward_force": 26320,
+        "brake_force": 47500,
+        "engine_power": 164,
+        "forward_force": 52630,
+        "max_speed_backward": 0.2,
+        "max_speed_forward": 1.11,
+        "max_turn": 2.5,
+        "steer_fade_speed": 0.48,
+        "turn_step": 0.25
+    },
+    "energy_info": {
+        "energy_capacity": 250,
+        "energy_consumption_per_tick": 0.003472222222222222,
+        "cargo_tank": {
+            "capacity": 5000,
+            "fluids": [
+                {
+                    "fluid": "#combinedassault:fuel"
+                }
+            ]
+        }
+    },
+    "max_health": 480,
+    "model": "combinedassault:models/ground/kamaz_tanker/kamaz_tanker.glb",
+    "parts": [
+        {
+            "crew_roles": [
+                "driver"
+            ],
+            "id": "driver",
+            "is_seat": true,
+            "name": "part.combinedassault.kamaz_tanker.driver",
+            "pose": "drive",
+            "type": "combinedassault:generic"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "passenger",
+            "is_seat": true,
+            "name": "part.combinedassault.kamaz_tanker.passenger",
+            "pose": "sit",
+            "type": "combinedassault:generic"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "rear_left",
+            "is_seat": true,
+            "name": "part.combinedassault.kamaz_tanker.rear_left",
+            "pose": "sit",
+            "type": "combinedassault:generic"
+        },
+        {
+            "id": "wheel_0_l",
+            "name": "wheel_0_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 141200.0,
+            "damping": 11960.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_0_r",
+            "name": "wheel_0_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 141200.0,
+            "damping": 11960.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_l",
+            "name": "wheel_1_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 141200.0,
+            "damping": 11960.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_r",
+            "name": "wheel_1_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 141200.0,
+            "damping": 11960.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_l",
+            "name": "wheel_2_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 141200.0,
+            "damping": 11960.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_r",
+            "name": "wheel_2_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 141200.0,
+            "damping": 11960.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "door_for_seat_id": "driver",
+            "id": "door_l",
+            "is_seat": false,
+            "name": "part.combinedassault.kamaz_tanker.door_l",
+            "type": "combinedassault:door"
+        },
+        {
+            "door_for_seat_id": "passenger",
+            "id": "door_r",
+            "is_seat": false,
+            "name": "part.combinedassault.kamaz_tanker.door_r",
+            "type": "combinedassault:door"
+        }
+    ],
+    "physics_info": {
+        "mass": 9500
+    },
+    "type": "combinedassault:wheeled_vehicle",
+    "view_info": {
+        "third_person_distance": 12
+    },
+    "display": {
+        "icon": "combinedassault:textures/slot/kamaz_tanker.png",
+        "controller": "combinedassault:kamaz_tanker_controller",
+        "engine": {
+            "start": {
+                "event": "combinedassault:lav150_engine_start",
+                "range": 96
+            },
+            "loops": [
+                {
+                    "sound": {
+                        "event": "combinedassault:truck_engine_idle",
+                        "range": 96
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.05,
+                            0
+                        ],
+                        [
+                            0.3,
+                            1
+                        ],
+                        [
+                            0.6,
+                            1
+                        ],
+                        [
+                            0.75,
+                            0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.3,
+                            0.85
+                        ],
+                        [
+                            0.6,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:truck_engine_run",
+                        "range": 160
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.6,
+                            0
+                        ],
+                        [
+                            0.7,
+                            1
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.6,
+                            0.8
+                        ],
+                        [
+                            1,
+                            1.1
+                        ]
+                    ]
+                }
+            ]
+        },
+        "cabin_muffle": 0.55,
+        "tab_index": 210
+    },
+    "interactions": {
+        "fuel_cap": {
+            "node": "fuel_cap",
+            "actions": [
+                {
+                    "type": "combinedassault:refuel"
+                }
+            ]
+        },
+        "hose": {
+            "node": "hose",
+            "actions": [
+                {
+                    "type": "combinedassault:hose"
+                }
+            ]
+        }
+    }
+}

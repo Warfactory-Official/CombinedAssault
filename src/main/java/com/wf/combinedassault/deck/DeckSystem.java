@@ -2,6 +2,7 @@ package com.wf.combinedassault.deck;
 
 import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.deck.gametest.DeckParentingGameTest;
+import com.wf.combinedassault.deck.gametest.MountZoneGameTest;
 import com.wf.combinedassault.deck.gametest.NonVehicleCarrierGameTest;
 import com.wf.combinedassault.deck.gametest.VehicleMountGameTest;
 import com.wf.combinedassault.deck.rail.RailCompat;
@@ -33,7 +34,7 @@ public final class DeckSystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, DeckParentingGameTest.class);
         GameTestSetup.tests(modBus, FlatcarCarryGameTest.class, NonVehicleCarrierGameTest.class);
-        GameTestSetup.testsNeeding(modBus, Set.of("energy"), VehicleMountGameTest.class);
+        GameTestSetup.testsNeeding(modBus, Set.of("energy"), VehicleMountGameTest.class, MountZoneGameTest.class);
         RailCompat.init();
     }
 }

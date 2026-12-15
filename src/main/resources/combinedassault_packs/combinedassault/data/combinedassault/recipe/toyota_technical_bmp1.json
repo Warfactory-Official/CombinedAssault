@@ -1,0 +1,45 @@
+{
+    "type": "combinedassault:vehicle_printing",
+    "materials": [
+        {
+            "count": 150,
+            "ingredient": {
+                "tag": "c:ingots/iron"
+            }
+        },
+        {
+            "count": 36,
+            "ingredient": {
+                "tag": "c:ingots/copper"
+            }
+        },
+        {
+            "count": 36,
+            "ingredient": {
+                "item": "minecraft:redstone"
+            }
+        },
+        {
+            "count": 18,
+            "ingredient": {
+                "item": "minecraft:glass_pane"
+            }
+        },
+        {
+            "count": 3,
+            "ingredient": {
+                "item": "minecraft:furnace"
+            }
+        }
+    ],
+    "result": {
+        "id": "combinedassault:vehicle_spawn_item",
+        "count": 1,
+        "components": {
+            "minecraft:custom_data": {
+                "CombinedAssaultId": "combinedassault:toyota_technical_bmp1"
+            }
+        }
+    },
+    "printingTime": 2100
+}

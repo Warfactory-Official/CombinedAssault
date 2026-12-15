@@ -1,11 +1,14 @@
 package com.wf.combinedassault.deck;
 
 import com.wf.combinedassault.deck.pojo.MountPointInfo;
+import com.wf.combinedassault.deck.pojo.MountZoneInfo;
 import com.wf.combinedassault.dynamics.VehicleSettings;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.ICustomVehicle;
+import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
+import com.wf.combinedassault.vehicle.part.AccessActions;
 import com.wf.wflib.physics.api.DeckFrame;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -113,9 +116,14 @@ public final class VehicleMounts {
      * hull turns about its pivot, which is the same conversion a seat uses.
      */
     public static Vec3 worldPositionOf(AbstractVehicle carrier, MountPointInfo point) {
-        Vector3f rotated = carrier.rotYXZ()
+        return worldPositionOf(carrier, point, 1.0F);
+    }
+
+    /** {@link #worldPositionOf(AbstractVehicle, MountPointInfo)} on the carrier's interpolated pose. */
+    public static Vec3 worldPositionOf(AbstractVehicle carrier, MountPointInfo point, float partialTick) {
+        Vector3f rotated = carrier.rotYXZ(partialTick)
                 .transform(point.offset.subtract(carrier.centerOffset).toVector3f());
-        return carrier.position().add(carrier.centerOffset).add(rotated.x, rotated.y, rotated.z);
+        return carrier.position(partialTick).add(carrier.centerOffset).add(rotated.x, rotated.y, rotated.z);
     }
 
     // ---------------------------------------------------------------- occupancy
@@ -173,10 +181,117 @@ public final class VehicleMounts {
                 best = point;
             }
         }
+        return best != null ? best : aimedZonePoint(carrier, player, vehicleId, tags, mass);
+    }
+
+    /**
+     * Free placement: the look ray meets the zone surface, the hit is clamped into the zone and snapped.
+     * Null: no zone aimed within {@link #AIM_TOLERANCE}, not accepted, no free slot, or too close to a mounted one.
+     */
+    @Nullable
+    private static MountPointInfo aimedZonePoint(AbstractVehicle carrier, Player player,
+                                                 String vehicleId, List<String> tags, float mass) {
+        Quaternionf inverse = carrier.rotYXZ().conjugate();
+        Vec3 eye = toOffset(carrier, inverse, player.getEyePosition());
+        Vec3 look = rotate(inverse, player.getLookAngle());
+        MountPointInfo best = null;
+        double bestMiss = Double.MAX_VALUE;
+        for (MountZoneInfo zone : carrier.mountZones) {
+            if (look.y >= 0 || eye.y < zone.max.y) {
+                continue;
+            }
+            double along = (zone.max.y - eye.y) / look.y;
+            if (along > AIM_REACH) {
+                continue;
+            }
+            double hitX = eye.x + look.x * along;
+            double hitZ = eye.z + look.z * along;
+            Vec3 origin = zone.clampSnap(hitX, hitZ);
+            double miss = Math.hypot(origin.x - hitX, origin.z - hitZ);
+            if (miss > AIM_TOLERANCE || miss >= bestMiss) {
+                continue;
+            }
+            int slot = freeSlot(carrier, zone, origin);
+            if (slot < 0) {
+                continue;
+            }
+            MountPointInfo point = zone.pointAt(slot, origin, player.getYRot() - carrier.getYRot());
+            if (point.accepts(vehicleId, tags) && (point.maxMass <= 0 || mass <= point.maxMass)) {
+                bestMiss = miss;
+                best = point;
+            }
+        }
         return best;
     }
 
+    /** Lowest unoccupied slot when {@code origin} clears every mounted origin of the zone; else -1. */
+    private static int freeSlot(AbstractVehicle carrier, MountZoneInfo zone, Vec3 origin) {
+        boolean[] taken = new boolean[zone.slots];
+        for (AbstractVehicle mounted : carrier.harnessedVehicles()) {
+            MountPointInfo held = VehicleHarness.mountPointOf(mounted);
+            if (held == null || !zone.owns(held.id)) {
+                continue;
+            }
+            if (Math.hypot(held.offset.x - origin.x, held.offset.z - origin.z) < zone.clearance) {
+                return -1;
+            }
+            taken[Integer.parseInt(held.id.substring(held.id.lastIndexOf('#') + 1))] = true;
+        }
+        for (int slot = 0; slot < taken.length; slot++) {
+            if (!taken[slot]) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /** Inverse of {@link #worldPositionOf}: a world position as an offset in the carrier's frame. */
+    private static Vec3 toOffset(AbstractVehicle carrier, Quaternionf inverse, Vec3 world) {
+        Vec3 local = rotate(inverse, world.subtract(carrier.position()).subtract(carrier.centerOffset));
+        return local.add(carrier.centerOffset);
+    }
+
+    private static Vec3 rotate(Quaternionf rotation, Vec3 vector) {
+        Vector3f rotated = rotation.transform(vector.toVector3f());
+        return new Vec3(rotated.x, rotated.y, rotated.z);
+    }
+
     // ---------------------------------------------------------------- placing
+
+    /** Whether clicking this carrier with a spawn item is a mount attempt at all. */
+    public static boolean accepts(AbstractVehicle carrier) {
+        return VehicleSettings.current().vehicleMounts() && !(carrier.mountPoints.isEmpty() && carrier.mountZones.isEmpty());
+    }
+
+    /** Why a click does not mount; {@link #NONE} => {@link Target#point} set. */
+    public enum Refusal {
+        NONE,
+        NOT_MOUNTABLE,
+        NO_POINT
+    }
+
+    /**
+     * Where {@code data} would sit: the point, and the vehicle origin and facing a mount there gives.
+     * World yaw = carrier yaw + point yaw; pitch = point pitch.
+     */
+    public record Target(@Nullable MountPointInfo point, Refusal refusal, Vec3 position, float yaw, float pitch) {
+    }
+
+    private static final Target NOT_MOUNTABLE = new Target(null, Refusal.NOT_MOUNTABLE, Vec3.ZERO, 0, 0);
+    private static final Target NO_POINT = new Target(null, Refusal.NO_POINT, Vec3.ZERO, 0, 0);
+
+    /** The decision {@link #place} acts on; the placement ghost reads the same. */
+    public static Target target(AbstractVehicle carrier, Player player, BaseVehicleData<?> data, ResourceLocation vehicleId) {
+        if (!data.getMountable().enabled) {
+            return NOT_MOUNTABLE;
+        }
+        MountPointInfo point = aimedPoint(carrier, player, vehicleId.toString(),
+                data.getMountable().tags, data.getPhysicsInfo().mass);
+        if (point == null) {
+            return NO_POINT;
+        }
+        return new Target(point, Refusal.NONE, worldPositionOf(carrier, point), carrier.getYRot() + point.yaw, point.pitch);
+    }
 
     /**
      * Tries to bolt the vehicle in the player's hand onto a point of this carrier.
@@ -184,7 +299,7 @@ public final class VehicleMounts {
      * mounting and the click should fall through to whatever it would have done (boarding, usually)
      */
     public static boolean place(AbstractVehicle carrier, Player player, ItemStack stack) {
-        if (!VehicleSettings.current().vehicleMounts() || carrier.mountPoints.isEmpty()) {
+        if (!accepts(carrier)) {
             return false;
         }
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -197,19 +312,17 @@ public final class VehicleMounts {
             return false;
         }
         BaseVehicleData<?> data = found.get();
-        if (!data.getMountable().enabled) {
-            player.displayClientMessage(Component.translatable("message.combinedassault.mount.not_mountable"), true);
+        Target target = target(carrier, player, data, vehicleId);
+        if (target.refusal() != Refusal.NONE) {
+            player.displayClientMessage(Component.translatable(target.refusal() == Refusal.NOT_MOUNTABLE
+                    ? "message.combinedassault.mount.not_mountable" : "message.combinedassault.mount.no_point"), true);
             return true;
         }
-        MountPointInfo point = aimedPoint(carrier, player, vehicleId.toString(),
-                data.getMountable().tags, data.getPhysicsInfo().mass);
-        if (point == null) {
-            player.displayClientMessage(Component.translatable("message.combinedassault.mount.no_point"), true);
-            return true;
+        MountPointInfo point = target.point();
+        AbstractVehicle mounted = data.construct(carrier.level(), target.position(), target.pitch(), target.yaw());
+        if (Nbt.contains(tag, VehicleSpawnItem.TAG_STATE, Tag.TAG_COMPOUND)) {
+            mounted.readAdditionalSaveData(Nbt.getCompound(tag, VehicleSpawnItem.TAG_STATE));
         }
-        Vec3 position = worldPositionOf(carrier, point);
-        AbstractVehicle mounted = data.construct(carrier.level(), position, point.pitch,
-                carrier.getYRot() + point.yaw);
         carrier.level().addFreshEntity(mounted);
         if (!VehicleHarness.mount(mounted, carrier, point)) {
             mounted.discard();
@@ -221,11 +334,21 @@ public final class VehicleMounts {
         return true;
     }
 
-    public static boolean unmount(AbstractVehicle mounted) {
+    /** Sneak + empty hand: the mount comes off and goes back to the player as its item, state kept. */
+    public static boolean pickUp(Player player, AbstractVehicle mounted) {
         if (!VehicleHarness.isMounted(mounted)) {
             return false;
         }
-        VehicleHarness.detach(mounted, true);
+        if (mounted.isVehicle()) {
+            player.displayClientMessage(Component.translatable("access.combinedassault.pick_up.occupied"), true);
+            return true;
+        }
+        VehicleHarness.detach(mounted, false);
+        if (player.getAbilities().instabuild) {
+            mounted.discard();
+        } else {
+            AccessActions.stow(player, mounted);
+        }
         return true;
     }
 
@@ -299,7 +422,6 @@ public final class VehicleMounts {
         // An unloaded carrier is not a missing one: wait as long as it stays unloaded.
         if (pending.chunk == UNKNOWN_CHUNK || serverLevel.areEntitiesLoaded(pending.chunk)) {
             if (++pending.ticks > RELINK_TIMEOUT) {
-                // The carrier is not coming. Standing free is the honest outcome.
                 vehicle.setPendingMount(null);
                 return;
             }
@@ -337,15 +459,26 @@ public final class VehicleMounts {
         if (found instanceof AbstractVehicle hull) {
             // The pack is authoritative over a saved pose; a point it no longer declares is gone.
             point = hull.mountPoints.stream().filter(declared -> declared.id.equals(pending.point.id))
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .or(() -> hull.mountZones.stream().filter(zone -> zone.owns(pending.point.id))
+                            .findFirst().map(zone -> zone.resolve(pending.point)))
+                    .orElse(null);
             carrier = hull;
         } else {
             carrier = DeckCarriers.of(found);
         }
-        if (carrier != null && point != null) {
-            VehicleHarness.mount(vehicle, carrier, point);
+        if (carrier == null || point == null) {
+            vehicle.setPendingMount(null);
+            return;
         }
-        vehicle.setPendingMount(null);
+        // Carrier pose is empty until its first tick; mounting against it throws the child to the origin.
+        if (carrier.deckSnapshot().count() == 0) {
+            return;
+        }
+        // Refused (slot taken, carrier wrecked) => keep the link; RELINK_TIMEOUT ends it.
+        if (VehicleHarness.mount(vehicle, carrier, point)) {
+            vehicle.setPendingMount(null);
+        }
     }
 
 }

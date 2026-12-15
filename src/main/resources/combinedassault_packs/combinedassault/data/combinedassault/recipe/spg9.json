@@ -11,7 +11,7 @@
     }
   ],
   "result": {
-    "id": "combinedassault:vehicle_spawn_item",
+    "id": "combinedassault:emplacement",
     "count": 1,
     "components": {
       "minecraft:custom_data": {

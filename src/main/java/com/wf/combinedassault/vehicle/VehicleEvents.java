@@ -2,16 +2,22 @@ package com.wf.combinedassault.vehicle;
 
 import com.wf.combinedassault.ballistics.spall.Spall;
 import com.wf.combinedassault.vehicle.command.RootCommand;
+import com.wf.combinedassault.deck.VehicleMounts;
+import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.item.VehicleItem;
+import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
 import com.wf.combinedassault.vehicle.part.DoorUnit;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import net.minecraft.server.level.ServerPlayer;
+import com.wf.wflib.carry.api.Carry;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
@@ -45,6 +51,45 @@ public final class VehicleEvents {
             if (player.isPassenger() && player.getVehicle() instanceof AbstractVehicle) {
                 player.stopRiding();
             }
+        }
+    }
+
+    /** Carried vehicle item + click on the ground: placed there (after wflib carry's storage deposit). */
+    @SubscribeEvent
+    public static void onCarriedPlace(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
+                || !Carry.carrying(player) || !(Carry.carried(player).getItem() instanceof VehicleSpawnItem)) {
+            return;
+        }
+        ItemStack carried = Carry.carried(player);
+        BaseVehicleData<?> data = VehicleSpawnItem.vehicleData(carried);
+        if (data == null) {
+            return;
+        }
+        VehicleSpawnItem.Aim aim = VehicleSpawnItem.aim(event.getLevel(), player, data);
+        if (aim.fate() == VehicleSpawnItem.Fate.PLACE
+                && VehicleSpawnItem.place(event.getLevel(), data, aim.position(), player.getYRot(), carried)) {
+            Carry.set(player, ItemStack.EMPTY);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+        }
+    }
+
+    /** Carried vehicle item + click on a carrier: mounted on its point; before carry's own cancel of held-item clicks. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onCarriedMount(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
+                || !(event.getTarget() instanceof AbstractVehicle carrier) || !Carry.carrying(player)
+                || !(Carry.carried(player).getItem() instanceof VehicleSpawnItem)) {
+            return;
+        }
+        ItemStack carried = Carry.carried(player);
+        if (VehicleMounts.place(carrier, player, carried)) {
+            if (carried.isEmpty()) {
+                Carry.set(player, ItemStack.EMPTY);
+            }
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
         }
     }
 

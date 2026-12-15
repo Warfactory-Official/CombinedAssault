@@ -1,5 +1,7 @@
 {
   "type": "combinedassault:generic",
+  "pickup": true,
+  "carry": true,
   "attributes": {},
   "max_health": 50,
   "view_info": {"third_person_distance": 3, "third_person_distance_zoomed": 0},
@@ -41,7 +43,7 @@
       "protect_passenger": false
     }
   ],
-  "mountable": {"enabled": true, "tags": ["emplacement"]},
+  "mountable": {"enabled": true, "tags": ["emplacement", "tripod"]},
   "towing": {"towable": {"enabled": true, "tags": [], "modes": ["sling"]}},
   "model": "combinedassault:models/emplacement/spg9/spg9.glb",
   "display": {

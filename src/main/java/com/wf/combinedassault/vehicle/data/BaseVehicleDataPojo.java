@@ -7,6 +7,7 @@ import com.wf.combinedassault.ballistics.pojo.DefenseStats;
 import com.wf.combinedassault.cargo.pojo.CargoInfo;
 import com.wf.combinedassault.cargo.pojo.StorageInfo;
 import com.wf.combinedassault.deck.pojo.MountPointInfo;
+import com.wf.combinedassault.deck.pojo.MountZoneInfo;
 import com.wf.combinedassault.dynamics.pojo.PhysicsInfo;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.pack.part.PartUnitEntry;
@@ -54,6 +55,10 @@ public class BaseVehicleDataPojo {
     @SerializedName("mount_points")
     public List<MountPointInfo> mountPoints = List.of();
 
+    /** Areas where other vehicles can be bolted down anywhere inside. */
+    @SerializedName("mount_zones")
+    public List<MountZoneInfo> mountZones = List.of();
+
     /** Whether this vehicle can itself be bolted onto someone else's mount point. */
     @SerializedName("mountable")
     public MountableInfo mountable = new MountableInfo();
@@ -79,6 +84,10 @@ public class BaseVehicleDataPojo {
 
     @SerializedName("pickup")
     public boolean pickup = false;
+
+    /** Its spawn item is a wflib carry-only item: carried in both hands in survival, never in the inventory. */
+    @SerializedName("carry")
+    public boolean carry = false;
 
     @SerializedName("loadouts")
     public List<LoadoutInfo> loadouts = List.of();

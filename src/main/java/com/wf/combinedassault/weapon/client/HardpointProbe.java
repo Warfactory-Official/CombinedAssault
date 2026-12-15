@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/** Hardpoint node panel: fitted kit + timed take off; else one timed mount row per accepted kit. */
+/** Hardpoint node panel: fitted kit + timed take off; else one timed mount row per owned kit (>= WHEEL_FROM: wheel row; none: one grayed row). */
 public final class HardpointProbe {
 
     private static final String KEY = "hardpoint.combinedassault.";
@@ -40,13 +40,21 @@ public final class HardpointProbe {
         }
         info.entry(Component.translatable(KEY + "hardware"), Component.translatable(KEY + "unfitted")
                 .withStyle(ChatFormatting.YELLOW));
-        for (int i = 0; i < kits.size(); i++) {
-            ItemStack item = kits.get(i).stack();
-            ProbeAction mount = ProbeAction.of(Hardpoints.FIT, Hardpoints.arg(unit, i),
-                    Component.translatable(KEY + "action.mount", kits.get(i).name())).timed(kits.get(i).installTicks())
-                    .withIcon(new ProbeElement.Icon(item, 10, false));
-            Component refusal = Hardpoints.fitRefusal(player, unit, i);
-            info.action(refusal == null ? mount : mount.unavailable(refusal));
+        List<Integer> owned = Hardpoints.owned(player, unit);
+        if (owned.isEmpty()) {
+            info.action(ProbeAction.of(Hardpoints.FIT, Hardpoints.arg(unit, 0), Component.translatable(KEY + "action.mount_any"))
+                    .unavailable(Component.translatable(KEY + "need_any")));
+        } else if (owned.size() >= Hardpoints.WHEEL_FROM) {
+            info.action(ProbeAction.of(Hardpoints.WHEEL, Hardpoints.arg(unit, 0), Component.translatable(KEY + "action.wheel")));
+        } else {
+            for (int i : owned) {
+                ItemStack item = kits.get(i).stack();
+                ProbeAction mount = ProbeAction.of(Hardpoints.FIT, Hardpoints.arg(unit, i),
+                        Component.translatable(KEY + "action.mount", kits.get(i).name())).timed(kits.get(i).installTicks())
+                        .withIcon(new ProbeElement.Icon(item, 10, false));
+                Component refusal = Hardpoints.fitRefusal(player, unit, i);
+                info.action(refusal == null ? mount : mount.unavailable(refusal));
+            }
         }
     }
 }

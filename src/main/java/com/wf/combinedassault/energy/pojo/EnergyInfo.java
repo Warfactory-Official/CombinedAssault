@@ -43,6 +43,9 @@ public class EnergyInfo {
     @SerializedName("battery_slot")
     public boolean batterySlot = false;
 
+    @SerializedName("cargo_tank")
+    public CargoTankInfo cargoTank;
+
     @SerializedName("engine_particle_offsets")
     public List<Vec3> engineParticleOffsets = new ArrayList<>();
 

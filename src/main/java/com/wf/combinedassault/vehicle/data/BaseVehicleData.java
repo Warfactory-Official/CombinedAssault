@@ -8,6 +8,7 @@ import com.wf.combinedassault.ballistics.pojo.DefenseStats;
 import com.wf.combinedassault.cargo.pojo.CargoInfo;
 import com.wf.combinedassault.cargo.pojo.StorageInfo;
 import com.wf.combinedassault.deck.pojo.MountPointInfo;
+import com.wf.combinedassault.deck.pojo.MountZoneInfo;
 import com.wf.combinedassault.dynamics.pojo.PhysicsInfo;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
@@ -58,6 +59,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected DefenseStats defenseStats;
     protected StorageInfo storage = new StorageInfo();
     protected List<MountPointInfo> mountPoints = List.of();
+    protected List<MountZoneInfo> mountZones = List.of();
     protected MountableInfo mountable = new MountableInfo();
     protected TowInfo towing = TowInfo.NONE;
     protected Map<String, ScreenInfo> screens = Map.of();
@@ -65,6 +67,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected HullProfile armor;
     protected List<AddonMount> addonMounts = List.of();
     protected boolean pickup;
+    protected boolean carry;
     protected Integer breachSeconds;
     @Nullable
     protected RemoteInfo remote;
@@ -134,6 +137,16 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     /** Pojo-only rules; throws so a bad pack never leaves a half-built data object. */
     static void validate(BaseVehicleDataPojo pojo) {
         pojo.screens.forEach((id, screen) -> screen.validate(id));
+        java.util.Set<String> mountIds = new java.util.HashSet<>();
+        for (MountPointInfo point : pojo.mountPoints) {
+            mountIds.add(point.id);
+        }
+        for (MountZoneInfo zone : pojo.mountZones) {
+            zone.validate();
+            if (!mountIds.add(zone.id)) {
+                throw new IllegalArgumentException("mount zone id '" + zone.id + "' repeats another mount point or zone");
+            }
+        }
         if (pojo.breachSeconds != null && pojo.breachSeconds < 1) {
             throw new IllegalArgumentException("breach_seconds must be >= 1");
         }
@@ -148,12 +161,14 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.defenseStats = pojo.defenseStats;
         this.storage = pojo.storage == null ? new StorageInfo() : pojo.storage;
         this.mountPoints = pojo.mountPoints == null ? List.of() : List.copyOf(pojo.mountPoints);
+        this.mountZones = pojo.mountZones == null ? List.of() : List.copyOf(pojo.mountZones);
         this.mountable = pojo.mountable == null ? new MountableInfo() : pojo.mountable;
         this.towing = pojo.towing == null ? TowInfo.NONE : pojo.towing;
         this.screens = pojo.screens;
         this.cargo = pojo.cargo == null ? CargoInfo.NONE : pojo.cargo;
         this.armor = pojo.armor;
         this.pickup = pojo.pickup;
+        this.carry = pojo.carry;
         this.breachSeconds = pojo.breachSeconds;
         this.remote = pojo.remote;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
@@ -575,6 +590,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         return mountPoints;
     }
 
+    public List<MountZoneInfo> getMountZones() {
+        return mountZones;
+    }
+
     public MountableInfo getMountable() {
         return mountable;
     }
@@ -610,6 +629,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
 
     public boolean canPickUp() {
         return pickup;
+    }
+
+    public boolean carries() {
+        return carry;
     }
 
     @Nullable

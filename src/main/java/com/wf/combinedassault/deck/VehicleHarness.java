@@ -97,6 +97,13 @@ public final class VehicleHarness {
         return harness == null || harness.mountPoint == null ? null : harness.mountPoint.id;
     }
 
+    /** Null when not mounted. */
+    @Nullable
+    public static MountPointInfo mountPointOf(AbstractVehicle vehicle) {
+        VehicleHarness harness = vehicle.harness();
+        return harness == null ? null : harness.mountPoint;
+    }
+
     /**
      * Bolts a vehicle to a declared point on a carrier.
      *
@@ -107,7 +114,8 @@ public final class VehicleHarness {
      */
     public static boolean mount(AbstractVehicle vehicle, HarnessCarrier carrier, MountPointInfo point) {
         if (carrier == vehicle || carrier.isRemoved() || vehicle.isRemoved()
-                || carrier.level() != vehicle.level() || isHarnessed(vehicle)) {
+                || carrier.level() != vehicle.level() || isHarnessed(vehicle)
+                || carrier instanceof AbstractVehicle wreck && wreck.isDestroyed()) {
             return false;
         }
         // A carries B carries A would apply each from the other's pose for ever.
@@ -137,7 +145,14 @@ public final class VehicleHarness {
         carrier.harnessedVehicles().add(vehicle);
         vehicle.setHarnessCarrierId(carrier.getId());
         harness.apply(vehicle, carrier.deckSnapshot());
+        refreshCarrierMass(carrier, vehicle);
         return true;
+    }
+
+    private static void refreshCarrierMass(HarnessCarrier carrier, AbstractVehicle vehicle) {
+        if (!vehicle.level().isClientSide() && carrier instanceof AbstractVehicle hull) {
+            hull.refreshMass();
+        }
     }
 
     /** Whether candidate is anywhere up the chain of carriers above root, root included. */
@@ -307,6 +322,7 @@ public final class VehicleHarness {
             vehicle.setHarnessCarrierId(-1);
         }
         vehicle.carrierLink().clear();
+        refreshCarrierMass(harness.carrier, vehicle);
         if (!handoff) {
             return;
         }
@@ -324,6 +340,15 @@ public final class VehicleHarness {
     static boolean unloaded(HarnessCarrier carrier) {
         Entity.RemovalReason reason = carrier.getRemovalReason();
         return reason == Entity.RemovalReason.UNLOADED_TO_CHUNK || reason == Entity.RemovalReason.UNLOADED_WITH_PLAYER;
+    }
+
+    /** Own tracking ends or chunk unloads: link kept for the save, then let go. */
+    public static void unload(AbstractVehicle vehicle) {
+        VehicleMounts.Pending pending = pendingOf(vehicle);
+        if (pending != null) {
+            vehicle.setPendingMount(pending);
+        }
+        detach(vehicle, false);
     }
 
     /** Carrier's chunk is unloading: mounted and parked vehicles hold still and wait for it to return. */

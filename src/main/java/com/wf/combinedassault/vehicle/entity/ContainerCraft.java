@@ -196,13 +196,37 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
         }
     }
 
+    /** Mounted on a carrier: the carrier's hold stands in for this one ({@link #borrowedHold}); own {@link #items} stay empty. */
+    protected boolean borrowsHold() {
+        return false;
+    }
+
+    /** Root hold of the carrier chain; null => it has none. Only read while {@link #borrowsHold}. */
+    @Nullable
+    protected ContainerCraft borrowedHold() {
+        return null;
+    }
+
     public float getContainerFillRate() {
+        if (borrowsHold()) {
+            ContainerCraft hold = borrowedHold();
+            return hold == null ? 0 : hold.getContainerFillRate();
+        }
         return (float) this.items.stream().filter(itemStack -> !itemStack.isEmpty()).toList().size() / getContainerSize();
     }
 
     @Override
     public int getContainerSize() {
+        if (borrowsHold()) {
+            ContainerCraft hold = borrowedHold();
+            return hold == null ? 0 : hold.getContainerSize();
+        }
         return this.items.size();
+    }
+
+    /** Own stacks only: a vehicle sharing its carrier's hold holds nothing. */
+    public boolean holdsItems() {
+        return this.items.stream().anyMatch(stack -> !stack.isEmpty());
     }
 
     /**
@@ -234,6 +258,10 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
     @NotNull
     @Override
     public ItemStack getItem(int slot) {
+        if (borrowsHold()) {
+            ContainerCraft hold = borrowedHold();
+            return hold == null ? ItemStack.EMPTY : hold.getItem(slot);
+        }
         if (!this.hasContainer() || slot >= this.getContainerSize() || slot < 0) {
             return ItemStack.EMPTY;
         }
@@ -243,6 +271,10 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
     @NotNull
     @Override
     public ItemStack removeItem(int slot, int pAmount) {
+        if (borrowsHold()) {
+            ContainerCraft hold = borrowedHold();
+            return hold == null ? ItemStack.EMPTY : hold.removeItem(slot, pAmount);
+        }
         if (!this.hasContainer() || slot >= this.getContainerSize() || slot < 0) {
             return ItemStack.EMPTY;
         }
@@ -255,6 +287,10 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
 
     @Override
     public @NotNull ItemStack removeItemNoUpdate(int slot) {
+        if (borrowsHold()) {
+            ContainerCraft hold = borrowedHold();
+            return hold == null ? ItemStack.EMPTY : hold.removeItemNoUpdate(slot);
+        }
         if (!this.hasContainer() || slot >= this.getContainerSize() || slot < 0) {
             return ItemStack.EMPTY;
         }
@@ -270,6 +306,13 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
 
     @Override
     public void setItem(int slot, ItemStack pStack) {
+        if (borrowsHold()) {
+            ContainerCraft hold = borrowedHold();
+            if (hold != null) {
+                hold.setItem(slot, pStack);
+            }
+            return;
+        }
         if (!this.hasContainer() || slot >= this.getContainerSize() || slot < 0) {
             return;
         }
@@ -292,6 +335,9 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
 
     @Override
     public void clearContent() {
+        if (borrowsHold()) {
+            return;
+        }
         this.items.clear();
         onContentsChanged();
     }

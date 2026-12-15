@@ -30,6 +30,7 @@ import com.wf.combinedassault.deck.HarnessCarrier;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.deck.VehicleMounts;
 import com.wf.combinedassault.deck.pojo.MountPointInfo;
+import com.wf.combinedassault.deck.pojo.MountZoneInfo;
 import com.wf.combinedassault.dynamics.*;
 import com.wf.combinedassault.dynamics.part.ClipFrames;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
@@ -237,6 +238,10 @@ public abstract class AbstractVehicle extends ContainerCraft
     public static final EntityDataAccessor<Integer> TOW_TRACTOR = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Which of the tractor's hitches, and which kind of coupling: {@code index * TowMode.COUNT + mode}, or -1. */
     public static final EntityDataAccessor<Integer> TOW_HITCH = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
+    /** Fuel hose this vehicle's cargo tank pays out; empty = none ({@code FuelHose}). */
+    public static final EntityDataAccessor<CompoundTag> HOSE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Entity id of the tanker plugged into this vehicle, -1 = none. */
+    public static final EntityDataAccessor<Integer> HOSE_IN = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Byte> LOCK_MODE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BYTE);
     public static final EntityDataAccessor<Optional<UUID>> LOCK_OWNER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.OPTIONAL_UUID);
     public static final EntityDataAccessor<Optional<UUID>> LOCK_FACTION = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -272,6 +277,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     public float maxPayload;
     private final VehicleFuelTank fuelTank = new VehicleFuelTank(this);
     private final VehicleFluids fluids = new VehicleFluids(this);
+    @Nullable
+    private VehicleCargoTank cargoTank;
     private final VehicleEnergyBuffer energyBuffer = new VehicleEnergyBuffer(this);
     /** Slotted battery item ({@link EnergyInfo#batterySlot}); drains into {@link #addEnergy}, never ejected on its own. */
     private ItemStack batteryItem = ItemStack.EMPTY;
@@ -283,6 +290,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     private final CargoMass cargoMass = new CargoMass();
     /** Declared places other vehicles can be bolted to. Empty for everything that declares none. */
     public List<MountPointInfo> mountPoints = List.of();
+    public List<MountZoneInfo> mountZones = List.of();
     /** Whether this vehicle can be bolted onto someone else's mount point. */
     public MountableInfo mountable = new MountableInfo();
     /** A mount read back from a save whose carrier has not been found yet. */
@@ -545,6 +553,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         builder.define(DECK_LOCAL_ROTATION, new Quaternionf());
         builder.define(TOW_TRACTOR, -1);
         builder.define(TOW_HITCH, -1);
+        builder.define(HOSE, new CompoundTag());
+        builder.define(HOSE_IN, -1);
         builder.define(LOCK_MODE, (byte) 0);
         builder.define(LOCK_OWNER, Optional.empty());
         builder.define(LOCK_FACTION, Optional.empty());
@@ -590,6 +600,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         compound.putByte("Lights", entityData.get(LIGHTS));
         compound.putFloat("Energy", getEnergy());
         compound.putString("Fuel", fuelId());
+        if (cargoTank != null) {
+            compound.put("CargoTank", cargoTank.save());
+        }
         if (!batteryItem.isEmpty()) {
             compound.put("BatteryItem", batteryItem.save(registryAccess()));
         }
@@ -676,6 +689,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         // above has already given it the vehicle's own default, which is what it burned back then.
         if (Nbt.contains(compound, "Fuel", Tag.TAG_STRING)) {
             entityData.set(FUEL, Nbt.getString(compound, "Fuel"));
+        }
+        if (cargoTank != null && Nbt.contains(compound, "CargoTank")) {
+            cargoTank.load(Nbt.getCompound(compound, "CargoTank"));
         }
         batteryItem = Nbt.contains(compound, "BatteryItem")
                 ? ItemStack.parse(registryAccess(), Nbt.getCompound(compound, "BatteryItem")).orElse(ItemStack.EMPTY)
@@ -881,12 +897,13 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (!level().isClientSide() && reason == RemovalReason.KILLED && cargoHold != null) {
             cargoHold.releaseAll();
         }
+        // reason null = tracking ends, chunk's save follows: removal reason not yet set when an unloading chunk stops tracking.
         if (!level().isClientSide()
-                && (reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER)) {
+                && (reason == null || reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER)) {
             // Own links were saved with this entity; the far ends wait for it to load again.
             VehicleParenting.unloadAll(this);
             VehicleHarness.unloadAll(this);
-            VehicleHarness.detach(this, false);
+            VehicleHarness.unload(this);
             TowLinks.unload(this);
         } else {
             VehicleParenting.releaseAll(this, true);
@@ -944,6 +961,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.cargoMassPerKg = vehicleData.getStorage().cargoMassPerKg;
         this.maxPayload = vehicleData.getStorage().maxPayload;
         this.mountPoints = vehicleData.getMountPoints();
+        this.mountZones = vehicleData.getMountZones();
         this.mountable = vehicleData.getMountable();
         this.towing = vehicleData.getTowing();
         this.screens = vehicleData.getScreens();
@@ -1118,7 +1136,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
             remoteRole.tick();
             VehicleResupply.tick(this);
-            FuelTransfer.tick(this);
+            FuelHose.tick(this);
             VehicleBattery.tick(this);
             float partMass = addonArmor.mass();
             for (PartUnit<?> part : partUnits) {
@@ -2367,9 +2385,25 @@ public abstract class AbstractVehicle extends ContainerCraft
                 && entry.worldPosition(entry.getPivotOffset()).distanceTo(entity.getEyePosition()) <= ENTRY_REACH;
     }
 
+    /** {@code seat}'s {@code blocked_by_zone} holds a mount. */
+    public boolean zoneBlocks(Seat seat) {
+        String zone = seat.partUnit.getData().getBlockedByZone();
+        if (zone == null) {
+            return false;
+        }
+        String prefix = zone + "#";
+        for (AbstractVehicle mounted : harnessedVehicles) {
+            String id = VehicleHarness.mountIdOf(mounted);
+            if (id != null && id.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** No {@code entry}, or one leading to {@code seat} {@link #reaches} {@code entity}. */
     public boolean mayBoard(Entity entity, Seat seat) {
-        if (!VehicleLock.permits(this, entity)) {
+        if (zoneBlocks(seat) || !VehicleLock.permits(this, entity)) {
             return false;
         }
         if (entries.isEmpty()) {
@@ -2488,6 +2522,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             return false;
         }
         Seat to = seats.get(toSeatIndex);
+        if (zoneBlocks(to)) {
+            return false;
+        }
         Seat from = seats.stream().filter(seat -> seat.passengerId == pPassenger.getId()).findFirst().orElse(null);
         if (hatchOpen(to) && (from == null || hatchOpen(from))) {
             pendingSeats.remove(pPassenger.getId());
@@ -2697,9 +2734,8 @@ public abstract class AbstractVehicle extends ContainerCraft
                     return InteractionResult.PASS;
                 }
                 if (pPlayer.isShiftKeyDown() && itemStack.isEmpty()) {
-                    // A mounted vehicle answers this gesture by coming off, because that is the only
-                    // way to get it off, and its hold is reachable again the moment it is free.
-                    if (VehicleMounts.unmount(this)) {
+                    // A mounted vehicle answers this gesture by coming off as an item; it is the only way off.
+                    if (VehicleMounts.pickUp(pPlayer, this)) {
                         return InteractionResult.SUCCESS;
                     }
                     // Otherwise it opens the hold. Deliberately narrow: the same click without
@@ -3131,7 +3167,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     public void refreshMass() {
         if (!level().isClientSide()) {
             entityData.set(CARGO_MASS, (float) (cargoMass.kilograms() * cargoMassPerKg)
-                    + (cargoHold == null ? 0 : cargoHold.mass()));
+                    + (cargoHold == null ? 0 : cargoHold.mass()) + mountedMass());
         }
         physicsEngine.mass = unladenMass() + entityData.get(CARGO_MASS);
     }
@@ -3142,7 +3178,17 @@ public abstract class AbstractVehicle extends ContainerCraft
         return curbWeight + stored + entityData.get(PART_MASS);
     }
 
-    /** Physics kg carried: hold items + stowed vehicles. */
+    private float mountedMass() {
+        float mass = 0;
+        for (AbstractVehicle child : harnessedVehicles) {
+            if (VehicleHarness.isMounted(child)) {
+                mass += child.physicsEngine.mass;
+            }
+        }
+        return mass;
+    }
+
+    /** Physics kg carried: hold items + stowed vehicles + mounted vehicles. */
     public float cargoMass() {
         return entityData.get(CARGO_MASS);
     }
@@ -3228,6 +3274,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.energyInfo = info;
         this.fuelSpec = FuelSpec.of(info);
         this.cachedFuelId = null;
+        this.cargoTank = info.cargoTank == null ? null : new VehicleCargoTank(info.cargoTank);
     }
 
     public FuelSpec fuelSpec() {
@@ -3271,18 +3318,20 @@ public abstract class AbstractVehicle extends ContainerCraft
         return (float) (burn * load());
     }
 
-    /** Server: active vehicle-to-vehicle refuel into this vehicle. */
+    /** Hose-fed bulk tank ({@code energy_info.cargo_tank}), null when undeclared. */
     @Nullable
-    public FuelTransfer.Session refuel;
+    public VehicleCargoTank cargoTank() {
+        return cargoTank;
+    }
 
     public VehicleFuelTank fuelTank() {
         return fuelTank;
     }
 
-    /** Fuel + spray pod tanks; null when the vehicle has neither. */
+    /** Fuel + spray pod + cargo tanks; null when the vehicle has none. */
     @Nullable
     public VehicleFluids fluids() {
-        return isElectric() && fluids.pods().isEmpty() ? null : fluids;
+        return isElectric() && cargoTank == null && fluids.pods().isEmpty() ? null : fluids;
     }
 
     public VehicleEnergyBuffer energyBuffer() {
@@ -3424,6 +3473,13 @@ public abstract class AbstractVehicle extends ContainerCraft
     public void setDestroyed() {
         if (cargoHold != null) {
             cargoHold.releaseAll();
+        }
+        if (!level().isClientSide()) {
+            for (AbstractVehicle child : new ArrayList<>(harnessedVehicles)) {
+                if (VehicleHarness.isMounted(child)) {
+                    VehicleHarness.detach(child, true);
+                }
+            }
         }
         this.entityData.set(DESTROYED, true);
         this.setHealth(this.getMaxHealth());
@@ -4040,6 +4096,21 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (blocked) {
             parachute.armStaticLine();
         }
+    }
+
+    @Override
+    protected boolean borrowsHold() {
+        return VehicleHarness.isMounted(this);
+    }
+
+    @Override
+    @Nullable
+    protected ContainerCraft borrowedHold() {
+        if (!(VehicleHarness.carrierOf(this) instanceof ContainerCraft carrier)) {
+            return null;
+        }
+        ContainerCraft root = carrier.borrowsHold() ? carrier.borrowedHold() : carrier;
+        return root != null && root.hasContainer() ? root : null;
     }
 
     public List<AbstractVehicle> harnessedVehicles() {

@@ -12,9 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Vehicle's {@code FluidHandler.ENTITY}: tank 0 = fuel, then one tank per {@link VehicleSprayPod}. Fuel-spec fluids
- * go to fuel first and overflow (tank full / other fuel in it) to the first pod that takes them; anything else to
- * the first pod that takes it.
+ * Vehicle's {@code FluidHandler.ENTITY}: tank 0 = fuel, then one tank per {@link VehicleSprayPod}, then the cargo
+ * tank if declared. Fill: fuel, cargo, first pod that takes it. Drain: fuel, pods, cargo.
  */
 public class VehicleFluids implements IFluidHandler {
 
@@ -39,12 +38,13 @@ public class VehicleFluids implements IFluidHandler {
     }
 
     private IFluidHandler tank(int tank) {
-        return tank == 0 ? vehicle.fuelTank() : pods().get(tank - 1);
+        List<VehicleSprayPod> pods = pods();
+        return tank == 0 ? vehicle.fuelTank() : tank <= pods.size() ? pods.get(tank - 1) : vehicle.cargoTank();
     }
 
     @Override
     public int getTanks() {
-        return 1 + pods().size();
+        return 1 + pods().size() + (vehicle.cargoTank() == null ? 0 : 1);
     }
 
     @Override
@@ -70,6 +70,12 @@ public class VehicleFluids implements IFluidHandler {
                 return fuel;
             }
         }
+        if (vehicle.cargoTank() != null) {
+            int cargo = vehicle.cargoTank().fill(resource, action);
+            if (cargo > 0) {
+                return cargo;
+            }
+        }
         for (VehicleSprayPod pod : pods()) {
             int filled = pod.fill(resource, action);
             if (filled > 0) {
@@ -88,6 +94,9 @@ public class VehicleFluids implements IFluidHandler {
             }
             out = pod.drain(resource, action);
         }
+        if (out.isEmpty() && vehicle.cargoTank() != null) {
+            out = vehicle.cargoTank().drain(resource, action);
+        }
         return out;
     }
 
@@ -99,6 +108,9 @@ public class VehicleFluids implements IFluidHandler {
                 break;
             }
             out = pod.drain(maxDrain, action);
+        }
+        if (out.isEmpty() && vehicle.cargoTank() != null) {
+            out = vehicle.cargoTank().drain(maxDrain, action);
         }
         return out;
     }
