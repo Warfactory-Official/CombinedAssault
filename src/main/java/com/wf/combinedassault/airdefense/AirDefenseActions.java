@@ -17,13 +17,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
-/** Probe settings of {@code air_defense} stations ({@code arg} = part index << 8 | value), side claim, server data. */
 public final class AirDefenseActions {
 
     public static final ResourceLocation MODE = CombinedAssault.modLocation("air_defense_mode");
     public static final ResourceLocation SOURCE = CombinedAssault.modLocation("air_defense_source");
     public static final ResourceLocation SALVO = CombinedAssault.modLocation("air_defense_salvo");
-    /** {@code arg} 1 = claim for the player's side, 0 = release. */
     public static final ResourceLocation CLAIM = CombinedAssault.modLocation("air_defense_claim");
     public static final String DATA = "AirDefense";
 
@@ -89,7 +87,6 @@ public final class AirDefenseActions {
         return true;
     }
 
-    /** {@code DATA}: side, permissions, and per station (key = part index) settings + state. */
     private static void data(CompoundTag data, ServerPlayer player, Entity entity) {
         AbstractVehicle vehicle = (AbstractVehicle) entity;
         CompoundTag out = new CompoundTag();
@@ -112,7 +109,6 @@ public final class AirDefenseActions {
         data.put(DATA, out);
     }
 
-    /** WarForge faction name; else the player's own team name when it is theirs; else "?". */
     private static String sideName(UUID owner, @Nullable UUID mine, ServerPlayer player) {
         String faction = WarforgeCompat.factionName(owner);
         if (faction != null) {

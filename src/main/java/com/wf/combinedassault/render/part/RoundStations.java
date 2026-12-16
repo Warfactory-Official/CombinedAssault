@@ -6,6 +6,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.ordnance.RackedMissiles;
+import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +28,7 @@ public final class RoundStations {
 
     /** After the animation pose (scripts toggle the same bones), before publish. */
     public static void apply(AbstractVehicle vehicle, VehicleModelInstance model) {
+        hideLoaded(vehicle, model);
         forEach(vehicle, (weapon, bones) -> {
             boolean own = drawsOwn(weapon);
             int fired = bones.size() - weapon.getRemainAmmo();
@@ -34,6 +36,19 @@ public final class RoundStations {
                 model.setBoneVisible(bones.get(i), !own && i >= fired);
             }
         });
+    }
+
+    private static void hideLoaded(AbstractVehicle vehicle, VehicleModelInstance model) {
+        for (PartUnit<?> part : vehicle.getPartUnits()) {
+            if (part instanceof MissileHolderUnit holder && !part.isDetached()) {
+                List<List<String>> hides = holder.getData().getHideLoaded();
+                for (int slot = 0; slot < hides.size(); slot++) {
+                    for (String node : hides.get(slot)) {
+                        model.setBoneVisible(node, !holder.isLoaded(slot));
+                    }
+                }
+            }
+        }
     }
 
     /** Pose: vehicle render frame (model root). */

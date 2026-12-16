@@ -23,12 +23,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Laser trailer, AUTO + own radar: mass/armour formula => a Mavic burns, an MQ-9 shrugs. */
 @PrefixGameTestTemplate(false)
 public class LaserGameTest {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation TRAILER = CombinedAssault.modLocation("laser_trailer");
-    /** MIM-104 radar 384 => clear of its lanes (-1500..-1740). */
     private static final int LANE_Z = -5000, LANE_PITCH = -48, FLOOR_X = 3, FLOOR_Z = 10;
     private static final Vec3 HOLD = new Vec3(10, 40, 0);
     private static final int MAVIC_DEADLINE = 120;

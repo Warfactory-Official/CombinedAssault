@@ -12,6 +12,7 @@ import com.wf.combinedassault.vehicle.part.data.PartMount;
 import com.wf.combinedassault.weapon.kit.HardwareKit;
 import com.wf.combinedassault.weapon.kit.HardwareKits;
 import com.wf.combinedassault.weapon.kit.Loadouts;
+import com.wf.combinedassault.weapon.part.data.MissileHolderUnitData;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.combinedassault.weapon.pojo.WeaponInfo;
 import net.minecraft.network.chat.Component;
@@ -87,6 +88,16 @@ public class VehicleDataManager implements IVehicleDataManager {
                     for (String bone : info.roundBones) {
                         if (!nodes.contains(bone)) {
                             throw new IllegalArgumentException("weapon " + info.id + " round_bones names " + bone
+                                    + ", not a node of " + model.source());
+                        }
+                    }
+                }
+            }
+            if (entry.data() instanceof MissileHolderUnitData holder) {
+                for (List<String> names : holder.getHideLoaded()) {
+                    for (String node : names) {
+                        if (!nodes.contains(node)) {
+                            throw new IllegalArgumentException("holder " + holder.getId() + " hide_loaded names " + node
                                     + ", not a node of " + model.source());
                         }
                     }

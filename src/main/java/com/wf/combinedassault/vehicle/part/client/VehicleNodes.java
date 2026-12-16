@@ -288,7 +288,8 @@ public final class VehicleNodes {
                     VehicleCubeGroup.GlobalTransform at = holder.stationInModel(i, partialTick);
                     ItemStack round = holder.round(i);
                     ItemStack carried = ProbeInventory.find(player, s -> holder.canLoad(slot, s));
-                    if (at == null || round.isEmpty() && carried.isEmpty() || !round.isEmpty() && !emptyHand && carried.isEmpty()) {
+                    if (at == null || round.isEmpty() && carried.isEmpty() && !vehicle.hasContainer()
+                            || !round.isEmpty() && !emptyHand && carried.isEmpty()) {
                         continue;
                     }
                     int arg = StationActions.holder(part.getIndex(), i);
@@ -315,7 +316,8 @@ public final class VehicleNodes {
                     for (int b = 0; b < bones.size(); b++) {
                         boolean loaded = b >= fired;
                         // Next to fill / next to empty: the only bones a load / unload changes.
-                        boolean next = loaded ? b == fired && (emptyHand || !carried.isEmpty()) : b == fired - 1 && !carried.isEmpty();
+                        boolean next = loaded ? b == fired && (emptyHand || !carried.isEmpty())
+                                : b == fired - 1 && (!carried.isEmpty() || vehicle.hasContainer());
                         int bone = model.boneIndex(bones.get(b));
                         if (!next || bone < 0) {
                             continue;
@@ -337,8 +339,10 @@ public final class VehicleNodes {
         info.entry(Component.translatable(PROBE + "station_round"), round.isEmpty()
                 ? Component.translatable(PROBE + "station_empty") : round.getHoverName());
         if (round.isEmpty()) {
-            info.action(ProbeAction.of(StationActions.LOAD, arg, Component.translatable(PROBE + "station_load",
-                    carried.getHoverName())).withIcon(new ProbeElement.Icon(carried, 10, false)));
+            ProbeAction load = ProbeAction.of(StationActions.LOAD, arg, carried.isEmpty()
+                    ? Component.translatable(PROBE + "station_load_storage")
+                    : Component.translatable(PROBE + "station_load", carried.getHoverName()));
+            info.action(carried.isEmpty() ? load : load.withIcon(new ProbeElement.Icon(carried, 10, false)));
         } else {
             info.action(ProbeAction.of(StationActions.UNLOAD, arg, Component.translatable(PROBE + "station_unload",
                     round.getHoverName())).withIcon(new ProbeElement.Icon(round, 10, false)));

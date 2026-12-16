@@ -6,14 +6,18 @@ import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.wflib.probe.api.ProbeActions;
 import com.wf.wflib.probe.api.ProbeInventory;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Predicate;
+
 /**
  * Exposed ordnance stations, on foot: holder station ({@code arg} = {@link #holder}) or weapon {@code round_bones}
- * station ({@link #weapon}). Load takes one carried round that fits; unload hands the round back.
+ * station ({@link #weapon}). Load takes one round that fits: carried first, else the vehicle's own hold; unload hands
+ * the round back to the player.
  * Weapon stations: capacity == bone count only (one round per bone); bones fill from the last, so load lands on
  * the highest empty bone, unload takes the lowest loaded.
  */
@@ -66,7 +70,7 @@ public final class StationActions {
         int index = arg & 0xFF;
         if ((arg & WEAPON) != 0) {
             AbstractVehicleWeapon<?> weapon = stationed(part, index);
-            ItemStack round = weapon == null ? ItemStack.EMPTY : ProbeInventory.find(player, s -> fits(weapon, s));
+            ItemStack round = weapon == null ? ItemStack.EMPTY : source(player, vehicle, s -> fits(weapon, s));
             if (round.isEmpty()) {
                 return false;
             }
@@ -74,18 +78,18 @@ public final class StationActions {
                 weapon.setLoadedRound(round.copyWithCount(1));
             }
             weapon.setRemainAmmo(weapon.getRemainAmmo() + 1);
-            consume(player, round);
+            consume(player, vehicle, round);
             return true;
         }
         if (!(part instanceof MissileHolderUnit holder) || index >= holder.getCapacity()) {
             return false;
         }
-        ItemStack round = ProbeInventory.find(player, s -> holder.canLoad(index, s));
+        ItemStack round = source(player, vehicle, s -> holder.canLoad(index, s));
         if (round.isEmpty()) {
             return false;
         }
         holder.load(index, round.copyWithCount(1));
-        consume(player, round);
+        consume(player, vehicle, round);
         return true;
     }
 
@@ -128,9 +132,38 @@ public final class StationActions {
         return unit.isDetached() ? null : unit;
     }
 
-    private static void consume(ServerPlayer player, ItemStack stack) {
-        if (!player.getAbilities().instabuild) {
-            stack.shrink(1);
+    /** Live stack: carried first, else the hold's. Nothing => told so, {@link ItemStack#EMPTY}. */
+    private static ItemStack source(ServerPlayer player, AbstractVehicle vehicle, Predicate<ItemStack> fits) {
+        ItemStack round = ProbeInventory.find(player, fits);
+        if (round.isEmpty()) {
+            round = stored(vehicle, fits);
+        }
+        if (round.isEmpty() && vehicle.hasContainer()) {
+            player.displayClientMessage(Component.translatable("probe.combinedassault.station_no_round"), true);
+        }
+        return round;
+    }
+
+    private static ItemStack stored(AbstractVehicle vehicle, Predicate<ItemStack> fits) {
+        for (int i = 0; i < vehicle.getContainerSize(); i++) {
+            ItemStack stack = vehicle.getItem(i);
+            if (!stack.isEmpty() && fits.test(stack)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static void consume(ServerPlayer player, AbstractVehicle vehicle, ItemStack stack) {
+        if (player.getAbilities().instabuild) {
+            return;
+        }
+        stack.shrink(1);
+        for (int i = 0; i < vehicle.getContainerSize(); i++) {
+            if (vehicle.getItem(i) == stack) {
+                vehicle.setItem(i, stack);
+                return;
+            }
         }
     }
 }

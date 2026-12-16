@@ -721,6 +721,7 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | `missile_holder` | `accepts` | enum[] | all | any of `SMALL`, `MEDIUM`, `LARGE`, `HUGE`, `POD` (MLRS cell), `POD_LARGE` (ATACMS) — upper case; item tags `wflib:missile/<size>`; `[]` = loads nothing |
 | | `capacity` | int | station count | slots; slot i = `station` socket i ([§6.7](#67-sockets)); slots past the last station: internal (no draw, launch from the shot). < station count => load error |
 | | `pods` | ingredient | — | WFLib pod items it seats; set => `accepts` unused, slots = seated pod's tubes ([§15](#15-pylon-missiles)) |
+| | `hide_loaded` | string[][] | `[]` | slot i: model nodes hidden while it holds a round (client). Unknown node => load error; slots past `capacity` never hide |
 | | `default_pod` | item id | — | pod seated, empty, at spawn; not a pod => load error |
 | | `pod_swap_time` | int | `600` | ticks, crew-scaled |
 | `rope` | `max_length` | float | `20` |

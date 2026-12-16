@@ -37,7 +37,6 @@ import org.joml.Vector3f;
 import java.util.*;
 import com.wf.wflib.platform.ids.Ids;
 
-/** MIM-104: large rounds in four canisters; unmanned interception through the WFLib battery; manual lock; probe; station load. */
 @PrefixGameTestTemplate(false)
 public class AirDefenseGameTest {
 
@@ -47,12 +46,9 @@ public class AirDefenseGameTest {
     private static final Item BALLISTIC = item("missile_ballistic");
     private static final Item GMLRS = item("missile_gmlrs");
     private static final Item CRUISE = item("missile_cruise");
-    /** The trailer runs 9.3 blocks behind its origin. */
     private static final int LANE_Z = -1500, LANE_PITCH = -48, FLOOR_X = 3, FLOOR_Z = 10;
-    /** Hostile track straight over its own launcher. */
     private static final Vec3 THREAT_FROM = new Vec3(10, 60, 0);
     private static final Vec3 THREAT_TO = new Vec3(10, 260, 0);
-    /** Ticks the battery gets; under the timeout, so a miss still cleans its threat up. */
     private static final int DEADLINE = 250;
 
     private static Item item(String path) {
@@ -93,7 +89,6 @@ public class AirDefenseGameTest {
         }));
     }
 
-    /** AUTO + own radar: lays inside the elevation window and fires an interceptor locked on the threat. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void unmannedItInterceptsAHostileMissile(GameTestHelper helper) {
         MissileEntity[] threat = new MissileEntity[1];
@@ -105,7 +100,6 @@ public class AirDefenseGameTest {
             launcher.airDefense().setSource(AirDefense.Source.ORGANIC);
             threat[0] = threat(helper, v.get());
         }).thenWaitUntil(() -> {
-            // Held still over the lane: a free cruise missile would wander into other tests.
             Vec3 hold = v.get().position().add(THREAT_FROM);
             threat[0].moveTo(hold.x, hold.y, hold.z, 0.0f, 0.0f);
             threat[0].setDeltaMovement(Vec3.ZERO);
@@ -129,7 +123,6 @@ public class AirDefenseGameTest {
         }));
     }
 
-    /** A UAV is an air-defence target: AUTO + own radar locks an interceptor on a hostile quadcopter. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void unmannedItInterceptsAHostileUav(GameTestHelper helper) {
         AbstractVehicle[] uav = new AbstractVehicle[1];
@@ -272,6 +265,35 @@ public class AirDefenseGameTest {
         }));
     }
 
+    /** Empty-handed: load draws from the vehicle's hold (one round per click, hold shrinks); carried rounds win over the hold. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void theProbeLoadsACanisterFromStorage(GameTestHelper helper) {
+        onLane(helper, 7, (seq, v) -> seq.thenExecute(() -> {
+            AbstractVehicle vehicle = v.get();
+            MissileHolderUnit rack = rack(helper, vehicle);
+            ServerPlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+            player.setGameMode(GameType.SURVIVAL);
+            player.getInventory().clearContent();
+            player.moveTo(vehicle.position().add(2, 0, 0));
+            vehicle.setItem(0, new ItemStack(GMLRS, 4));
+            vehicle.setItem(1, new ItemStack(INTERCEPTOR, 2));
+            ProbeActions.performEntity(player, vehicle, StationActions.LOAD, StationActions.holder(rack.getIndex(), 0));
+            ProbeActions.performEntity(player, vehicle, StationActions.LOAD, StationActions.holder(rack.getIndex(), 1));
+            boolean fromHold = rack.round(0).is(INTERCEPTOR) && rack.round(1).is(INTERCEPTOR)
+                    && vehicle.getItem(1).isEmpty() && vehicle.getItem(0).getCount() == 4;
+            player.getInventory().add(new ItemStack(BALLISTIC));
+            vehicle.setItem(1, new ItemStack(INTERCEPTOR));
+            ProbeActions.performEntity(player, vehicle, StationActions.LOAD, StationActions.holder(rack.getIndex(), 2));
+            boolean carriedFirst = rack.round(2).is(BALLISTIC) && vehicle.getItem(1).getCount() == 1;
+            player.getInventory().clearContent();
+            vehicle.clearContent();
+            helper.assertTrue(fromHold, "hold -> canisters 0, 1: " + rack.round(0) + ", " + rack.round(1) + ", hold "
+                    + vehicle.getItem(0) + " / " + vehicle.getItem(1));
+            helper.assertTrue(carriedFirst, "carried round not preferred: canister 2 " + rack.round(2) + ", hold "
+                    + vehicle.getItem(1));
+        }));
+    }
+
     private static MissileEntity threat(GameTestHelper helper, AbstractVehicle vehicle) {
         Vec3 from = vehicle.position().add(THREAT_FROM);
         MissileEntity threat = MissilePresets.get(MissilePresets.rl("cruise"))
@@ -286,7 +308,6 @@ public class AirDefenseGameTest {
                 .map(t -> t.guess() + "/" + t.quality() + "/" + t.iff()).toList().toString();
     }
 
-    /** An interceptor this launcher fired, or null. */
     @Nullable
     private static MissileEntity fired(GameTestHelper helper, AbstractVehicle vehicle) {
         return helper.getLevel().getEntitiesOfClass(MissileEntity.class, vehicle.getBoundingBox().inflate(64),

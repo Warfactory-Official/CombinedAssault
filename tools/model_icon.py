@@ -155,7 +155,7 @@ def render(rig):
     span = max(view[:, 0].max() - view[:, 0].min(), view[:, 1].max() - view[:, 1].min()) * 1.06
     px = SIZE * SUPERSAMPLE
     screen = np.empty_like(view)
-    screen[:, 0] = (view[:, 0] / span + 0.5) * px
+    screen[:, 0] = (0.5 - view[:, 0] / span) * px
     screen[:, 1] = (0.5 - view[:, 1] / span) * px
     screen[:, 2] = view[:, 2]
     screen = screen.reshape(-1, 3, 3)

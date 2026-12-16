@@ -621,6 +621,8 @@
   "probe.combinedassault.station_empty": "Empty",
   "probe.combinedassault.station_load": "Load %s",
   "probe.combinedassault.station_unload": "Unload %s",
+  "probe.combinedassault.station_load_storage": "Load from storage",
+  "probe.combinedassault.station_no_round": "Nothing in storage fits",
   "probe.combinedassault.battery": "Battery",
   "probe.combinedassault.battery_load": "Insert %s",
   "probe.combinedassault.battery_unload": "Remove %s",

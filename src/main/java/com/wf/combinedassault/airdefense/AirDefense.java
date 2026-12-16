@@ -22,28 +22,21 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 import com.wf.wflib.platform.nbt.Nbt;
 
-/** A station's {@code air_defense}: probe settings, and the WFLib battery that runs them while nobody operates it. */
 public final class AirDefense implements InterceptBattery.Mount {
 
     public enum Mode {
-        /** Operator (UAV controller) locks and fires. */
         MANUAL,
-        /** Unmanned: engages on its own. */
         AUTO
     }
 
     public enum Source {
-        /** Side's recon net picture only. */
         NETWORK,
-        /** Own surveillance radar ({@code range}). */
         ORGANIC
     }
 
     public static final int MAX_SALVO = 2;
-    /** Lead solver speed for a beam, blocks/tick: lead ~ 0. */
     private static final double BEAM_SPEED = 1.0e6;
     private static final double LAID = Math.toRadians(2.0);
-    /** Manual lock pick, radians off the sight line. */
     private static final double LOCK_CONE = Math.toRadians(3.0);
     private static final double LAY_DISTANCE = 64.0;
 
@@ -62,7 +55,6 @@ public final class AirDefense implements InterceptBattery.Mount {
         this.spec = spec;
     }
 
-    /** Server tick. */
     public void tick() {
         AbstractVehicle vehicle = this.unit.getVehicle();
         if (!(vehicle.level() instanceof ServerLevel sl)) {
@@ -93,7 +85,6 @@ public final class AirDefense implements InterceptBattery.Mount {
         return this.battery;
     }
 
-    /** Client: engageable target nearest the operator's sight line toward {@code lookAt}; never this vehicle's. */
     @Nullable
     public Entity lockCandidate(Vec3 lookAt) {
         Vec3 eye = this.unit.worldOpticalSightPosition(1.0f);
@@ -102,7 +93,6 @@ public final class AirDefense implements InterceptBattery.Mount {
                 this.spec.range(), LOCK_CONE, e -> !self.equals(((InterceptTarget) e).interceptControlId()));
     }
 
-    // -- Mount --------------------------------------------------------------------------------------
 
     @Override
     public Vec3 muzzle() {
@@ -120,7 +110,6 @@ public final class AirDefense implements InterceptBattery.Mount {
         return ReconOwners.owningEntity(this.unit.getVehicle());
     }
 
-    /** Unowned => a net of its own: the shared unaffiliated net reads every unaffiliated missile as friendly. */
     @Override
     public long netId() {
         UUID team = this.team();
@@ -139,7 +128,6 @@ public final class AirDefense implements InterceptBattery.Mount {
         return slot < 0 ? Double.NaN : ((MissileItem) holder.round(slot).getItem()).preset().cruiseSpeed();
     }
 
-    /** Bearing of the lead point; elevation clamped to the spec window. */
     @Override
     public boolean lay(Vec3 aimPoint) {
         Vec3 d = aimPoint.subtract(this.muzzle());
@@ -168,7 +156,6 @@ public final class AirDefense implements InterceptBattery.Mount {
         return this.unit.getVehicle().isAlive();
     }
 
-    /** Continuous beam: no salvo, no interceptors. */
     public boolean beam() {
         return this.laser() != null;
     }
@@ -183,7 +170,6 @@ public final class AirDefense implements InterceptBattery.Mount {
         return this.unit.getCurrentWeapon().orElse(null) instanceof VehicleMissile missile ? missile : null;
     }
 
-    // -- settings -----------------------------------------------------------------------------------
 
     public Mode mode() {
         return this.mode;
