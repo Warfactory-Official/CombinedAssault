@@ -33,7 +33,7 @@ public class SightlineGameTest {
     }
 
     private static final Map<String, Known> KNOWN = Map.ofEntries(
-            Map.entry("combinedassault:ah_6 sighting_system view", new Known(0, 0.291f)),
+            Map.entry("combinedassault:ah_6 sighting_system view", new Known(0, 0.109f)),
             Map.entry("combinedassault:amazog sighting_system sight", new Known(45, 0.147f)),
             Map.entry("combinedassault:bob_semple turret view", new Known(0, 0.328f)),
             Map.entry("combinedassault:bob_semple turret sight", new Known(15, 0.233f)),

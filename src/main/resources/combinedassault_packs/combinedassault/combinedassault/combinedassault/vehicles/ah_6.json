@@ -103,7 +103,11 @@
         }
     ],
     "screens": {
-        "gauges": {"layout": "combinedassault:ah_6_gauges", "kind": "mfd", "max_fps": 30}
+        "mfd_top": {"layout": "combinedassault:ah6_flight", "kind": "mfd", "max_fps": 30},
+        "mfd_mid": {"pages": [{"layout": "combinedassault:ah6_engine", "kind": "mfd", "max_fps": 15}, {"layout": "combinedassault:ah6_systems", "kind": "mfd", "max_fps": 15}]},
+        "mfd_low": {"pages": [{"layout": "combinedassault:ah6_map", "kind": "mfd", "max_fps": 15}, {"layout": "combinedassault:ah6_stores", "kind": "mfd", "max_fps": 15}]},
+        "gauges": {"layout": "combinedassault:ah_6_gauges", "kind": "mfd", "max_fps": 30},
+        "cdu": {"layout": "combinedassault:ah6_cdu", "kind": "mfd", "max_fps": 10}
     },
     "model": "combinedassault:models/aircraft/ah_6/ah_6.glb",
     "display": {
