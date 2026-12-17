@@ -361,6 +361,8 @@ def paint_atlas(work, fontfile):
         canvas = Canvas(isl, pad, fontfile, seed)
         if spec["s"] in FIELDS:
             x, y, w, h = isl["rect"]
+            if isl["turned"]:           # the rect keeps the panel's own width and height; on the sheet it lies on its side
+                w, h = h, w
             block = spread_positions(where[y:y + h, x:x + w].copy())
             if isl["turned"]:
                 block = np.rot90(block, 1)

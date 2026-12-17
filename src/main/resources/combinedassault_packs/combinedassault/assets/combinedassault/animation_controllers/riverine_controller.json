@@ -1,0 +1,9 @@
+{
+    "name": "riverine_controller",
+    "script": "combinedassault:riverine",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

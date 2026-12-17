@@ -177,6 +177,19 @@ public final class CargoHold {
         return found;
     }
 
+    private int takenAt = -1;
+    private boolean taken;
+
+    /** Client: a vehicle stowed here or standing in the bay; looked up twice a second. */
+    public boolean taken() {
+        int now = carrier.tickCount / 10;
+        if (now != takenAt) {
+            takenAt = now;
+            taken = carrier.carriesStowed() || !inBay().isEmpty();
+        }
+        return taken;
+    }
+
     private boolean fits(AbstractVehicle vehicle) {
         List<VehicleCubeOBB> pieces = new ArrayList<>(vehicle.getVehicleCubeOBBs());
         for (PartUnit<?> part : vehicle.getPartUnits()) {

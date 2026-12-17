@@ -3,6 +3,7 @@ package com.wf.combinedassault.vehicle.screen;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.hud.HudSubjects;
+import com.wf.combinedassault.naval.ShipVehicle;
 import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.radar.WarningReceiver;
 import com.wf.combinedassault.vehicle.ClientTracking;
@@ -263,6 +264,9 @@ public final class MfdView implements ScreenView {
         }
         if (subject == HudSubjects.FIXED) {
             return vehicle instanceof FixedWingVehicle fixed ? fixed : null;
+        }
+        if (subject == HudSubjects.SHIP) {
+            return vehicle instanceof ShipVehicle ship ? ship : null;
         }
         if (subject == HudSubjects.ROTARY) {
             return vehicle instanceof RotaryWingVehicle rotary ? rotary : null;

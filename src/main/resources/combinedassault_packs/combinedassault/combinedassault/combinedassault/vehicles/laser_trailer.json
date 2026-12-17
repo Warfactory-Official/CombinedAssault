@@ -149,7 +149,7 @@
     "model": "combinedassault:models/ground/laser_trailer/laser_trailer.glb",
     "display": {
         "icon": "combinedassault:textures/slot/laser_trailer.png",
-        "controller": "combinedassault:mim104_controller",
+        "controller": "combinedassault:laser_trailer_controller",
         "tab_index": 207
     }
 }

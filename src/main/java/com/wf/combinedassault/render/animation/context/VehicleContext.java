@@ -1,6 +1,8 @@
 package com.wf.combinedassault.render.animation.context;
 
+import com.wf.combinedassault.cargo.CargoHold;
 import com.wf.combinedassault.ballistics.component.HullComponents;
+import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.render.model.VehicleRenderState;
@@ -11,6 +13,7 @@ import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.VehicleTool;
 import com.wf.combinedassault.weapon.VehicleWeaponAgent;
+import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
@@ -250,6 +253,34 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     public int getWeaponShots(String id, int weaponIndex) {
         AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);
         return weapon == null ? 0 : weapon.shotCount();
+    }
+
+    /** A vehicle stowed in the hold, or standing in its bay (seats fold for it). */
+    public boolean isHoldTaken() {
+        CargoHold hold = getEntity().cargoHold();
+        return hold != null && hold.taken();
+    }
+
+    /** {@code stow_when_towed} leg: 0 stowed .. 1 down; 1 without such a part. */
+    public float getLegDeploy(String id) {
+        return getEntity().getPartUnit(id).map(part -> part instanceof SuspensionUnit<?> leg ? leg.deployed() : 1f).orElse(1f);
+    }
+
+    /** Suspension part's drawn travel from bind, blocks, up positive. */
+    public float getLegTravel(String id) {
+        return getEntity().getPartUnit(id).map(part -> part instanceof SuspensionUnit<?> leg
+                ? (float) leg.getVisualOffset(partialTick).y : 0f).orElse(0f);
+    }
+
+    /** A round in {@code missile_holder} part {@code id}'s slot. */
+    public boolean isStationLoaded(String id, int slot) {
+        return getEntity().getPartUnit(id).map(part -> part instanceof MissileHolderUnit rack && rack.loaded(slot)).orElse(false);
+    }
+
+    /** Round in {@code missile_holder} part {@code id}'s slot: item id; "" when empty. */
+    public String getStationRound(String id, int slot) {
+        return getEntity().getPartUnit(id).map(part -> part instanceof MissileHolderUnit rack && rack.loaded(slot)
+                ? BuiltInRegistries.ITEM.getKey(rack.round(slot).getItem()).toString() : "").orElse("");
     }
 
     /** [0,1] through the current reload; 0 when not reloading. */

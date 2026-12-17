@@ -19,7 +19,7 @@
                         ],
                         "source": "stick_pitch",
                         "axis": "x",
-                        "multiplier": 12.0
+                        "multiplier": 9.0
                     },
                     {
                         "bones": [
@@ -28,7 +28,32 @@
                         ],
                         "source": "stick_roll",
                         "axis": "z",
-                        "multiplier": 10.0
+                        "multiplier": 8.0
+                    },
+                    {
+                        "bones": [
+                            "collective",
+                            "collective_2"
+                        ],
+                        "source": "collective",
+                        "axis": "x",
+                        "multiplier": -22.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_l"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": 11.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_r"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": -11.0
                     }
                 ]
             }

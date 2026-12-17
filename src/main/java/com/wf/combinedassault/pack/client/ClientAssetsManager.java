@@ -1,5 +1,6 @@
 package com.wf.combinedassault.pack.client;
 
+import com.wf.combinedassault.pack.VehicleRenames;
 import com.wf.combinedassault.pack.client.animation.AnimationControllerDefinition;
 import com.wf.combinedassault.pack.client.vehicle.BaseDisplay;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
@@ -65,7 +66,7 @@ public enum ClientAssetsManager {
         if (vehicleDisplayManager == null) {
             return Optional.empty();
         }
-        BaseDisplay display = vehicleDisplayManager.getDisplayMap().get(id);
+        BaseDisplay display = vehicleDisplayManager.getDisplayMap().get(VehicleRenames.resolve(id));
         return display instanceof VehicleDisplay<?, ?> vehicleDisplay
                 ? Optional.of(vehicleDisplay)
                 : Optional.empty();

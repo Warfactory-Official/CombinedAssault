@@ -1,0 +1,1 @@
+{"scaling":"absolute","size":[162,111],"use":["combinedassault:hud"],"root":{"type":"stack","children":[{"type":"rect","w":162,"h":111,"color":"#ff07140d"},{"type":"place","x":27,"y":2,"child":{"type":"combinedassault:mfd_situation","w":108,"h":108}},{"type":"place","x":14,"y":8,"child":{"type":"text","text":"RDR","color":"#ff9d9b91","scale":0.6},"pivot":"center"}]}}

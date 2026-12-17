@@ -88,6 +88,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `max_health` | float | `100` | |
 | `model` | id | *required* | glTF asset, `<ns>:models/…/x.glb` ([§6](#6-model-display-recipes)) |
 | `display` | object | — | client half: icon, controller, sounds ([§6.1](#61-display)) |
+| `replaces` | id | — | former id of a renamed vehicle: saved vehicles, spawn items and printers holding it load as this one. Ignored while a def still has that id |
 | `hitbox` | bool | `true` | `false` => no hit mesh: colliders are the hit surface, default pools only |
 | `center_offset` | Vec3 | `[0,0,0]` | the point the hull rotates about, and the origin of the deck frame; glTF `pivot` socket |
 | `parts` | array | `[]` | see [§4](#4-parts) |
@@ -356,7 +357,7 @@ Shipped plate sets: `humvee`, `m113`, `m1129`, `centauro`, `bob_semple`, `m1a2`,
 
 - Flood: 3 of 6 compartments = 0.5 sinks; one side lost = list. One engine of 2 lost = speed 0.5; propeller or rudder lost (1 pool) = speed / turn 0. Gametest `KiloSystemsGameTest`.
 
-- Added panes (`mh60l` `ah_6` `ch47` `mv22`): source meshes had no glass there (open frames); quads measured from the silhouettes, tint material `glass_armor:<id>`; positions approximate. Gap: blasts do not chip glazing-only sets; `ah_6` side bubble, `ch47` / `mh60l` side windows unmodelled.
+- Added panes (`mh60l` `ah_6` `mv22`): source meshes had no glass there (open frames); quads measured from the silhouettes, tint material `glass_armor:<id>`; positions approximate. Gap: blasts do not chip glazing-only sets; `ah_6` side bubble, `mh60l` side windows unmodelled. `ch47`: every pane modelled (`windshield`, `window`).
 - Slope: mesh value declared (M1A2 glacis 75 / T-90 UFP 63 / T-84 glacis 78.5 vs real ~82 / 68 / ~68); lower front plates negative.
 - Estimates (no public figure): Humvee hood / fender / roof / rear / floor, M1A2 `hull_nose` / `turret_side` / `turret_roof` / `turret_bustle` / `turret_rear`, T-90 `lfp` 115 / hull roof / belly, M1129 + Centauro plate mm (tuned to the coarse tier), Bob Semple roof / belly / turret, Merkava 4 all plates (public turret front 600-1030 / 750-1340 disagrees with 250-300 / 450-500), T-84 base los = published totals x ~0.7 KE / 0.5 CE.
 - T-84 ERA = `kontakt_5` stand-in for Nozh / Duplet. Humvee glass laminated 40 (EN 1063 BR6), `window` panes in the 4 door nodes. M113 aluminium KE x 0.35: 44 side, 38 front / rear, 28 roof / belly / ramp / hatch.
@@ -860,8 +861,10 @@ Vehicle def `display` block; client only.
 | `track` | `{"model": glTF id, "module_length": blocks}`: one link per pitch along each `track` part loop |
 | `cabin_model` | glTF drawn instead of `model` from the operator view |
 | `reskin` | `{"<glTF texture location>": "<png>"}`: replacement textures, same size as the original; damage tiles `<png minus .png>_damaged.png` / `_wrecked.png`, absent => undamaged look |
-| `variants` | `{"<id>": {"paint": …, "reskin": …, "tab_index": …}}`: extra spawn items, same model, own paint / reskin |
+| `variants` | `{"<id>": {"paint": …, "reskin": …, "tab_index": …, "replaces": former id}}`: extra spawn items, same model, own paint / reskin |
 
+
+Any vehicle's script context: `getLegDeploy(part)` (`stow_when_towed` leg, 0 stowed .. 1 down), `getLegTravel(part)` (suspension travel from bind, blocks, + up), `isStationLoaded(part, slot)` (`missile_holder`). `setTranslation` takes 1/16 block.
 
 Ship script context: `getShaft()` (telegraph summed per powered tick, lerped), `getThrottle()`, `getRudder()`.
 
@@ -1100,7 +1103,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 - `combinedassault.index`: position in a list field; absent => file order.
 - Weapon view / sight: relative to the part frame; bolt, eject: in its `pitch` frame (none: `part`).
 - Addon `bone` = the socket's frame name.
-- `light` keys (`combinedassault.*`): `kind` `head` (default) \| `search` \| `high` \| `nav` \| `taxi` \| `brake` \| `reverse`, `color` `#rrggbb`, `range`, `intensity` (E ~1 at `sqrt(intensity)` blocks), `inner`/`outer` half-angle deg (`0 < inner <= outer < 89`), `shadow`, `cookie`. Defaults per kind: `VehicleLight.Kind`. Toggle key (default `\`): driver -> `head`, other crew -> `search`; vehicle with one kind => that kind. Aux key (`]`, driver): `high` else `taxi`. Nav key (`[`, driver): `nav`. `brake` / `reverse` not toggled: `GroundVehicle` brake pedal or handbrake / gear R (no transmission: brake pedal while stopped or rolling back). Destroyed => off.
+- `light` keys (`combinedassault.*`): `kind` `head` (default) \| `search` \| `high` \| `nav` \| `taxi` \| `brake` \| `reverse`, `color` `#rrggbb`, `range`, `intensity` (E ~1 at `sqrt(intensity)` blocks), `inner`/`outer` half-angle deg (`0 < inner <= outer < 89`), `shadow`, `cookie`. Defaults per kind: `VehicleLight.Kind`. Toggle key (default `\`): driver -> `head`, other crew -> `search`; vehicle with one kind => that kind. Aux key (`]`, driver): `high` else `taxi`. Nav key (`[`, driver): `nav`. `brake` / `reverse` not toggled: `GroundVehicle` brake pedal or handbrake / gear R (no transmission: brake pedal while stopped or rolling back). Coupled trailer (`hitch`): its own `brake` / `reverse` lights follow the tractor's. Destroyed => off.
 - Part `mounts` model: its part-target sockets with no interface => the carrying part. Kit mount `seat` / `view` / `bolt` / `eject` / `sight` / `sight_lens` replace the part's while that kit is fitted.
 - `hand`: client only. Drawn riders: AHF `ArmSolver` on the body. Own rider in OPERATOR view (SCOPE on `operator` sights): wflib `PlayerArms` drawn in the level (world light, hull depth), `ArmViewPose` shoulders on the torso = eye + drawn seat yaw (traverse included), not the look; vanilla hands cancelled. Drawn rider body yaw = seat yaw per frame. `operator_on_weapon_unit: false` + rest `hand` under the traverse node => seat yaw follows traverse (pintle gunner faces gun). Side without rest grip => seat pose arm (first person: lap); actions blend from its wrist. Action live => rest -> action 0.12 s, back 0.16 s (smoothstep). `action`: `shift` = gear change (driver lever held 0.12 s for the reach, then travels; hand stays while it moves + 0.05 s); else clip track name ([§6.4](#64-part-clips); bare `fire` / `reload` / `unjam` = seat part's), live while `0 < p < 1`. Action contact position: mount clips posed too (kit `reload` hand goals). Kit `hand` (interface absent => carrying part) replaces the part's on that side while fitted; on a non-seat part => ignored. Unknown key, non-seat interface => load error.
 - `foot`: as `hand` on the legs (AHF leg override; knee up-forward). Leg short of the target => stretched along the leg, <= 1.3x vanilla. `action` `brake` = brake pedal off its stop (`shift` on a foot, `brake` on a hand => load error). Own rider in first person: own body drawn sans head / arms (armour layer only), neck 0.06 m over the `ArmViewPose` shoulders (body 0.13 m behind its third-person place).
@@ -1599,7 +1602,8 @@ which is the worst of the coupling gap, the trailer's clearance and the articula
 `combinedassault:m983` is an 8x8 heavy tractor with a fifth wheel at `[0, 1.45, -2.65]` that takes
 `#semi_trailer`, a cable-only pintle hook at the rear bumper, and its own towing eye on the front
 bumper so it can be recovered on someone else's cable. `combinedassault:mim104` is the Patriot launcher
-trailer: a semi-trailer with its kingpin over its origin, its tandem axle 7.22 blocks behind that.
+trailer: a semi-trailer with its kingpin over its origin, its tandem axle 7.22 blocks behind that. Four `stow_when_towed`
+legs, the rear pair soft (they only carry the pads); `scripts/mim104.js` folds the outriggers over them.
 Unmanned launcher: [§18](#18-air-defence).
 
 `combinedassault:m777`: towed 155 mm howitzer, `#artillery` on the M983 `lunette` hitch (`hitch`, 8000 kg), tow eye = barrel yoke.

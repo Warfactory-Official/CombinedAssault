@@ -559,6 +559,11 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
         return supportOffsets.length;
     }
 
+    /** {@code stow_when_towed} leg: 0 stowed .. 1 down. */
+    public float deployed() {
+        return deploy;
+    }
+
     /** Landing leg, not a wheel. */
     public boolean isLeg() {
         return data.stowWhenTowed();

@@ -288,6 +288,10 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
         return slots[slot];
     }
 
+    public boolean loaded(int slot) {
+        return slot < getCapacity() && !slots[slot].isEmpty();
+    }
+
     public ItemStack take(int slot) {
         ItemStack round = slots[slot];
         slots[slot] = ItemStack.EMPTY;

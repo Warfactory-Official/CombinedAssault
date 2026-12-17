@@ -1,19 +1,29 @@
 {
     "name": "mim104_controller",
+    "script": "combinedassault:mim104",
     "parameters": {},
     "graph": {
-        "type": "bone_binding",
-        "special_bindings": [
+        "type": "merge",
+        "inputs": [
             {
-                "bones": [
-                    "04_WHEEL_00_L",
-                    "04_WHEEL_00_R",
-                    "04_WHEEL_01_L",
-                    "04_WHEEL_01_R"
-                ],
-                "source": "wheel_rotation",
-                "axis": "x",
-                "param": 0.619
+                "type": "script",
+                "function": "updateBones"
+            },
+            {
+                "type": "bone_binding",
+                "special_bindings": [
+                    {
+                        "bones": [
+                            "04_WHEEL_00_L",
+                            "04_WHEEL_00_R",
+                            "04_WHEEL_01_L",
+                            "04_WHEEL_01_R"
+                        ],
+                        "source": "wheel_rotation",
+                        "axis": "x",
+                        "param": 0.619
+                    }
+                ]
             }
         ]
     }

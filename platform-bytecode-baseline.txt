@@ -1696,6 +1696,9 @@ com.wf.combinedassault.vehicle.gametest.GameTestSetup -> net.neoforged.neoforge.
 com.wf.combinedassault.vehicle.gametest.TestLanes -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.vehicle.gametest.TestLanes -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.combinedassault.vehicle.gametest.TestLanes -> net.minecraft.world.level.Level#getGameTime
+com.wf.combinedassault.vehicle.gametest.VehicleRenameGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.vehicle.gametest.VehicleRenameGameTest -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.vehicle.gametest.VehicleRenameGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate

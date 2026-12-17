@@ -42,6 +42,7 @@ import com.wf.combinedassault.energy.*;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.naval.trial.TrialProfile;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.pack.VehicleRenames;
 import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.props.part.DecorationUnit;
@@ -724,13 +725,13 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (Nbt.contains(compound, ICustomVehicle.TAG_VEHICLE_ID, Tag.TAG_STRING)) {
             ResourceLocation vehicleId = Ids.tryParse(Nbt.getString(compound, ICustomVehicle.TAG_VEHICLE_ID));
             if (vehicleId != null) {
-                this.vehicleId = vehicleId;
+                this.vehicleId = VehicleRenames.resolve(vehicleId);
             }
         }
         if (Nbt.contains(compound, ICustomVehicle.TAG_VEHICLE_DISPLAY_ID, Tag.TAG_STRING)) {
             ResourceLocation displayId = Ids.tryParse(Nbt.getString(compound, ICustomVehicle.TAG_VEHICLE_DISPLAY_ID));
             if (displayId != null) {
-                this.displayId = displayId;
+                this.displayId = VehicleRenames.resolve(displayId);
             }
         }
         this.initData();
@@ -3396,9 +3397,16 @@ public abstract class AbstractVehicle extends ContainerCraft
         return entityData.get(ENGINE_ON);
     }
 
-    /** Groups on; destroyed => none. */
+    /** Groups on; destroyed => none. Coupled trailer: the tractor's brake and reversing lamps too. */
     public int lightsOn() {
-        return isDestroyed() ? 0 : entityData.get(LIGHTS);
+        if (isDestroyed()) {
+            return 0;
+        }
+        int on = entityData.get(LIGHTS);
+        if (towLink != null && towLink.mode() == TowMode.HITCH) {
+            on |= towLink.tractor().lightsOn() & (VehicleLight.Kind.BRAKE.bit() | VehicleLight.Kind.REVERSE.bit());
+        }
+        return on;
     }
 
     public void toggleLights(VehicleLight.Kind kind) {
@@ -4068,6 +4076,11 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public CompoundTag cargoView() {
         return entityData.get(CARGO_VIEW);
+    }
+
+    /** Both sides: vehicles stowed in the hold. */
+    public boolean carriesStowed() {
+        return !cargoView().isEmpty();
     }
 
     public void setCargoView(CompoundTag view) {

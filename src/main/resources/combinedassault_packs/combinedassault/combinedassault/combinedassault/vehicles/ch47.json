@@ -1,5 +1,5 @@
 {
-    "armor": {"front": 2, "side": 2, "rear": 2, "top": 2, "bottom": 2, "plates": {"windshield": {"curved": true, "hull": 0.15, "layers": [{"mm": 12, "mat": "laminated"}]}}},
+    "armor": {"front": 2, "side": 2, "rear": 2, "top": 2, "bottom": 2, "plates": {"window": {"curved": true, "hull": 0.15, "layers": [{"mm": 5, "mat": "glass"}]}, "windshield": {"curved": true, "hull": 0.15, "layers": [{"mm": 12, "mat": "laminated"}]}}},
     "type": "combinedassault:rotary_wing_vehicle",
     "attributes": {
         "main_rotor_force": 267000,
@@ -184,7 +184,7 @@
             "type": "combinedassault:linked_hinge",
             "is_seat": false,
             "link": "cargo_doors",
-            "open_x_rot": -49,
+            "open_x_rot": -60,
             "rot_info": {
                 "x_rot_speed": 1,
                 "y_rot_speed": 0,
@@ -253,9 +253,81 @@
         }
     ],
     "screens": {
-        "gauges_left": {"layout": "combinedassault:ch47_gauges_left", "kind": "mfd", "max_fps": 30},
-        "gauges_centre": {"layout": "combinedassault:ch47_gauges_centre", "kind": "mfd", "max_fps": 30},
-        "gauges_right": {"layout": "combinedassault:ch47_gauges_right", "kind": "mfd", "max_fps": 30}
+        "mfd_pilot_out": {
+            "pages": [
+                {
+                    "layout": "combinedassault:ch47_flight",
+                    "kind": "mfd",
+                    "max_fps": 30
+                },
+                {
+                    "layout": "combinedassault:ch47_systems",
+                    "kind": "mfd",
+                    "max_fps": 15
+                }
+            ]
+        },
+        "mfd_pilot_in": {
+            "pages": [
+                {
+                    "layout": "combinedassault:ch47_map",
+                    "kind": "mfd",
+                    "max_fps": 15
+                },
+                {
+                    "layout": "combinedassault:ch47_engine",
+                    "kind": "mfd",
+                    "max_fps": 15
+                }
+            ]
+        },
+        "mfd_centre": {
+            "pages": [
+                {
+                    "layout": "combinedassault:ch47_engine",
+                    "kind": "mfd",
+                    "max_fps": 15
+                },
+                {
+                    "layout": "combinedassault:ch47_systems",
+                    "kind": "mfd",
+                    "max_fps": 15
+                }
+            ]
+        },
+        "mfd_copilot_in": {
+            "pages": [
+                {
+                    "layout": "combinedassault:ch47_systems",
+                    "kind": "mfd",
+                    "max_fps": 15
+                },
+                {
+                    "layout": "combinedassault:ch47_map",
+                    "kind": "mfd",
+                    "max_fps": 15
+                }
+            ]
+        },
+        "mfd_copilot_out": {
+            "pages": [
+                {
+                    "layout": "combinedassault:ch47_flight",
+                    "kind": "mfd",
+                    "max_fps": 30
+                },
+                {
+                    "layout": "combinedassault:ch47_engine",
+                    "kind": "mfd",
+                    "max_fps": 15
+                }
+            ]
+        },
+        "avionics": {
+            "layout": "combinedassault:ch47_avionics",
+            "kind": "mfd",
+            "max_fps": 15
+        }
     },
     "model": "combinedassault:models/aircraft/ch47/ch47.glb",
     "display": {

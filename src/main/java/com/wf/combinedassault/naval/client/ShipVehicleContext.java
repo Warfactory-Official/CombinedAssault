@@ -25,6 +25,11 @@ public class ShipVehicleContext extends VehicleContext<ShipVehicle> {
         return (float) Mth.lerp(partialTick, shaftO, shaft);
     }
 
+    /** Telegraph -1 (full astern) .. 1 (full ahead). */
+    public float getThrottle() {
+        return entity.throttle();
+    }
+
     public float getRudder() {
         return entity.rudder();
     }

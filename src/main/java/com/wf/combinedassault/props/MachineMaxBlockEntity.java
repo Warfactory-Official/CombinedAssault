@@ -2,6 +2,7 @@ package com.wf.combinedassault.props;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.pack.VehicleRenames;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.recipe.VehiclePrintingRecipe;
 import net.minecraft.core.BlockPos;
@@ -115,7 +116,7 @@ public class MachineMaxBlockEntity extends BlockEntity {
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         craftingVehicleId = Nbt.contains(tag, "craftingVehicleId")
-                ? CombinedAssault.resourceLocation(Nbt.getString(tag, "craftingVehicleId"))
+                ? VehicleRenames.resolve(CombinedAssault.resourceLocation(Nbt.getString(tag, "craftingVehicleId")))
                 : null;
         crafting = Nbt.getBoolean(tag, "crafting");
         hasProduct = Nbt.getBoolean(tag, "hasProduct");

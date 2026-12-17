@@ -53,7 +53,7 @@ public class VehicleDataManager implements IVehicleDataManager {
 
     @Override
     public Optional<BaseVehicleData> getVehicleData(ResourceLocation id) {
-        return Optional.ofNullable(indexes.get(id));
+        return Optional.ofNullable(indexes.get(VehicleRenames.resolve(id)));
     }
 
     @Override

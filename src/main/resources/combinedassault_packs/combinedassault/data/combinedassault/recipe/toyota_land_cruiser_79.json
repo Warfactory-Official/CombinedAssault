@@ -1,0 +1,45 @@
+{
+  "type": "combinedassault:vehicle_printing",
+  "materials": [
+    {
+      "count": 100,
+      "ingredient": {
+        "tag": "c:ingots/iron"
+      }
+    },
+    {
+      "count": 24,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    },
+    {
+      "count": 24,
+      "ingredient": {
+        "item": "minecraft:redstone"
+      }
+    },
+    {
+      "count": 12,
+      "ingredient": {
+        "item": "minecraft:glass_pane"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:furnace"
+      }
+    }
+  ],
+  "result": {
+    "id": "combinedassault:vehicle_spawn_item",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "CombinedAssaultId": "combinedassault:toyota_land_cruiser_79"
+      }
+    }
+  },
+  "printingTime": 1400
+}

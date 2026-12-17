@@ -109,6 +109,30 @@
                         "source": "stick_roll",
                         "axis": "z",
                         "multiplier": 60.0
+                    },
+                    {
+                        "bones": ["throttles"],
+                        "source": "throttle_lever",
+                        "axis": "x",
+                        "multiplier": 50.0
+                    },
+                    {
+                        "bones": ["pedals_left"],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": -14.0
+                    },
+                    {
+                        "bones": ["pedals_right"],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": 14.0
+                    },
+                    {
+                        "bones": ["tiller"],
+                        "source": "pedals",
+                        "axis": "y",
+                        "multiplier": -60.0
                     }
                 ]
             }

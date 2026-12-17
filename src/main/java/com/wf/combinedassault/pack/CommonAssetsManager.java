@@ -72,6 +72,7 @@ public final class CommonAssetsManager {
         Map<ResourceLocation, String> vehiclePacks = new LinkedHashMap<>();
         vehicleFiles.forEach((id, def) -> vehiclePacks.put(id, def.pack().id()));
         VehicleWeaponManager weapons = new VehicleWeaponManager(weaponDefs, problems);
+        VehicleRenames.load(vehicleDefs, problems);
         Map<ResourceLocation, ModelData> models = ModelDataManager.build(vehicleDefs);
         VehicleDataManager vehicles = new VehicleDataManager(vehicleDefs, models, problems);
         if (!problems.isEmpty()) {

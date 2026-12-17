@@ -32,6 +32,11 @@
         "max_speed_forward": 0.55,
         "max_speed_backward": 0.18,
         "turn_step": 0.2,
+        "transmission": {
+            "gears": [3.69, 2.02, 1.38, 1.0],
+            "idle_rpm": 650,
+            "max_rpm": 2200
+        },
         "max_turn": 2,
         "wheelspin": {
             "drive_grip": 0.7,
@@ -105,6 +110,12 @@
                 "cable"
             ]
         }
+    },
+    "screens": {
+        "dash": {"layout": "combinedassault:m983_dash", "kind": "dash"},
+        "switches": {"layout": "combinedassault:m983_switches", "kind": "dash"},
+        "gear": {"layout": "combinedassault:m983_gear", "kind": "dash"},
+        "radio": {"layout": "combinedassault:m983_radio", "kind": "dash"}
     },
     "parts": [
         {

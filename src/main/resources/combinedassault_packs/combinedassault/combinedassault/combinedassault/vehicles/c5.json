@@ -54,6 +54,15 @@
         "door": "cargo_doors",
         "max_mass": 129000
     },
+    "screens": {
+        "overhead": {"layout": "combinedassault:c5_overhead", "kind": "mfd", "max_fps": 10},
+        "pedestal": {"layout": "combinedassault:c5_pedestal", "kind": "mfd", "max_fps": 10},
+        "consoles": {"layout": "combinedassault:c5_consoles", "kind": "mfd", "max_fps": 10},
+        "autopilot": {"layout": "combinedassault:c5_autopilot", "kind": "mfd", "max_fps": 10},
+        "pilot": {"layout": "combinedassault:c5_pilot", "kind": "mfd", "max_fps": 20},
+        "centre": {"layout": "combinedassault:c5_centre", "kind": "mfd", "max_fps": 20},
+        "copilot": {"layout": "combinedassault:c5_copilot", "kind": "mfd", "max_fps": 20}
+    },
     "parts": [
         {"id": "right_aileron", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 0, "roll": -15, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
         {"id": "left_aileron", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 0, "roll": 15, "yaw": 0, "rot_info": {"x_rot_speed": 1}},

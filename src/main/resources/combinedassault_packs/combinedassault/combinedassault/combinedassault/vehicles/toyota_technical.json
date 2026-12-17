@@ -9,7 +9,29 @@
         "steer_fade_speed": 0.78,
         "turn_step": 0.25,
         "max_turn": 2.5,
-        "engine_power": 110
+        "engine_power": 110,
+        "transmission": {
+            "gears": [2.7, 2.1, 1.63, 1.27, 1.0],
+            "idle_rpm": 700,
+            "max_rpm": 4400,
+            "lever": [[7, 0], [2, 0], [-7, 0], [-7, 0], [-7, 0], [-7, 0], [-7, 0]]
+        }
+    },
+    "screens": {
+        "dash": {"layout": "combinedassault:hilux_dash", "kind": "dash"}
+    },
+    "armor": {
+        "plates": {
+            "window": {
+                "curved": true,
+                "hull": 0.15,
+                "layers": [{"mm": 4, "mat": "glass"}]
+            },
+            "windshield": {
+                "hull": 0.15,
+                "layers": [{"mm": 6, "mat": "laminated"}]
+            }
+        }
     },
     "max_health": 100,
     "model": "combinedassault:models/ground/toyota_technical/toyota_technical.glb",
@@ -53,6 +75,34 @@
                 "commander"
             ],
             "pose": "sit"
+        },
+        {
+            "id": "door_fl",
+            "name": "part.combinedassault.toyota_technical.door_fl",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "driver"
+        },
+        {
+            "id": "door_fr",
+            "name": "part.combinedassault.toyota_technical.door_fr",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "passenger"
+        },
+        {
+            "id": "door_rl",
+            "name": "part.combinedassault.toyota_technical.door_rl",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "rear_left"
+        },
+        {
+            "id": "door_rr",
+            "name": "part.combinedassault.toyota_technical.door_rr",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "rear_right"
         },
         {
             "id": "wheel_0_l",
@@ -285,6 +335,46 @@
         "tab_index": 213
     },
     "interactions": {
+        "door_fl": {
+            "node": ["handle_door_fl", "handle_door_fl_in"],
+            "name": "part.combinedassault.toyota_technical.door_fl",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_fl"
+                }
+            ]
+        },
+        "door_fr": {
+            "node": ["handle_door_fr", "handle_door_fr_in"],
+            "name": "part.combinedassault.toyota_technical.door_fr",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_fr"
+                }
+            ]
+        },
+        "door_rl": {
+            "node": ["handle_door_rl", "handle_door_rl_in"],
+            "name": "part.combinedassault.toyota_technical.door_rl",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_rl"
+                }
+            ]
+        },
+        "door_rr": {
+            "node": ["handle_door_rr", "handle_door_rr_in"],
+            "name": "part.combinedassault.toyota_technical.door_rr",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_rr"
+                }
+            ]
+        },
         "fuel_cap": {
             "node": "fuel_cap",
             "actions": [

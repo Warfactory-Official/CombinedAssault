@@ -27,6 +27,52 @@
                 "multiplier": 1.0,
                 "min": -30.0,
                 "max": 30.0
+            },
+            {
+                "bones": [
+                    "steering_wheel"
+                ],
+                "source": "steering_angle",
+                "axis": "y",
+                "multiplier": 6.0
+            },
+            {
+                "bones": [
+                    "pedal_throttle"
+                ],
+                "source": "throttle_pedal",
+                "axis": "x",
+                "multiplier": 12.0
+            },
+            {
+                "bones": [
+                    "pedal_brake"
+                ],
+                "source": "brake_pedal",
+                "axis": "x",
+                "multiplier": -12.0
+            },
+            {
+                "bones": [
+                    "handbrake"
+                ],
+                "source": "handbrake",
+                "axis": "x",
+                "multiplier": -50.0
+            },
+            {
+                "bones": [
+                    "gear_lever"
+                ],
+                "source": "gear_lever_x",
+                "axis": "x"
+            },
+            {
+                "bones": [
+                    "gear_lever"
+                ],
+                "source": "gear_lever_z",
+                "axis": "z"
             }
         ]
     }

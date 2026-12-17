@@ -58,6 +58,16 @@
     "storage": {
         "slots": 27
     },
+    "screens": {
+        "gauges": {"layout": "combinedassault:riverine_gauges", "kind": "mfd", "max_fps": 8},
+        "status": {"layout": "combinedassault:riverine_status", "kind": "mfd", "max_fps": 8},
+        "helm": {"layout": "combinedassault:riverine_helm", "kind": "mfd", "max_fps": 15},
+        "nav": {"layout": "combinedassault:riverine_nav", "kind": "mfd", "max_fps": 15},
+        "radar": {"layout": "combinedassault:riverine_radar", "kind": "mfd", "max_fps": 15},
+        "radio": {"layout": "combinedassault:riverine_radio", "kind": "mfd", "max_fps": 8},
+        "switches": {"layout": "combinedassault:riverine_switches", "kind": "mfd", "max_fps": 8},
+        "bilge": {"layout": "combinedassault:riverine_bilge", "kind": "mfd", "max_fps": 8}
+    },
     "parts": [
         {
             "id": "helm",
@@ -154,6 +164,7 @@
     ],
     "model": "combinedassault:models/ships/riverine/riverine.glb",
     "display": {
+        "controller": "combinedassault:riverine_controller",
         "cabin_muffle": 0.2,
         "icon": "combinedassault:textures/slot/riverine.png",
         "tab_index": 701,

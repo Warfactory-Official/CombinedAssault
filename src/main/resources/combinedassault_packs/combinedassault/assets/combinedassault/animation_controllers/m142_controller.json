@@ -1,32 +1,74 @@
 {
     "name": "m142_controller",
+    "script": "combinedassault:m142",
     "parameters": {},
     "graph": {
-        "type": "bone_binding",
-        "special_bindings": [
+        "type": "merge",
+        "inputs": [
             {
-                "bones": [
-                    "wheel_0_l",
-                    "wheel_0_r",
-                    "wheel_1_l",
-                    "wheel_1_r",
-                    "wheel_2_l",
-                    "wheel_2_r"
-                ],
-                "source": "driven_wheel_rotation",
-                "axis": "x",
-                "param": 0.52
+                "type": "script",
+                "function": "updateBones"
             },
             {
-                "bones": [
-                    "wheel_0_l",
-                    "wheel_0_r"
-                ],
-                "source": "steering_angle",
-                "axis": "y",
-                "multiplier": 1.0,
-                "min": -30,
-                "max": 30
+                "type": "bone_binding",
+                "special_bindings": [
+                    {
+                        "bones": [
+                            "wheel_0_l",
+                            "wheel_0_r",
+                            "wheel_1_l",
+                            "wheel_1_r",
+                            "wheel_2_l",
+                            "wheel_2_r"
+                        ],
+                        "source": "driven_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.59
+                    },
+                    {
+                        "bones": [
+                            "wheel_0_l",
+                            "wheel_0_r"
+                        ],
+                        "source": "steering_angle",
+                        "axis": "y",
+                        "multiplier": 1.0,
+                        "min": -30,
+                        "max": 30
+                    },
+                    {
+                        "bones": [
+                            "steering_wheel"
+                        ],
+                        "source": "steering_angle",
+                        "axis": "y",
+                        "multiplier": 6.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_throttle"
+                        ],
+                        "source": "throttle_pedal",
+                        "axis": "x",
+                        "multiplier": 12.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_brake"
+                        ],
+                        "source": "brake_pedal",
+                        "axis": "x",
+                        "multiplier": -6.0
+                    },
+                    {
+                        "bones": [
+                            "handbrake"
+                        ],
+                        "source": "handbrake",
+                        "axis": "x",
+                        "multiplier": -25.0
+                    }
+                ]
             }
         ]
     }

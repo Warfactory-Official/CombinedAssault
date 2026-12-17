@@ -1,5 +1,11 @@
 {
     "type": "combinedassault:wheeled_vehicle",
+    "armor": {
+        "plates": {
+            "window": {"curved": true, "hull": 0.15, "layers": [{"mm": 40, "mat": "laminated"}]},
+            "windshield": {"curved": true, "hull": 0.15, "layers": [{"mm": 40, "mat": "laminated"}]}
+        }
+    },
     "attributes": {
         "brake_force": 8000,
         "forward_force": 8800,
@@ -9,6 +15,11 @@
         "max_speed_backward": 0.18,
         "turn_step": 0.2,
         "max_turn": 2,
+        "transmission": {
+            "gears": [3.6, 2.8, 2.2, 1.75, 1.4, 1.18, 1.0],
+            "idle_rpm": 700,
+            "max_rpm": 2600
+        },
         "wheelspin": {
             "drive_grip": 0.7,
             "kinetic_ratio": 0.7
@@ -75,7 +86,7 @@
             "max_health": 120,
             "detachable": false,
             "operator_on_weapon_unit": false,
-            "optical_sight_type": "operator",
+            "optical_sight_type": "crt",
             "crosshair_style": "cross",
             "zoom_max": 4,
             "indirect_fire": {
@@ -109,6 +120,20 @@
             "crew_roles": [
                 "commander"
             ]
+        },
+        {
+            "id": "door_l",
+            "name": "part.combinedassault.m142.door_l",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "driver"
+        },
+        {
+            "id": "door_r",
+            "name": "part.combinedassault.m142.door_r",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "launcher"
         },
         {
             "id": "wheel_0_l",
@@ -183,6 +208,23 @@
             "max_extension": 0.2
         }
     ],
+    "screens": {
+        "dash": {"layout": "combinedassault:m142_dash", "kind": "dash"},
+        "fire_control": {"layout": "combinedassault:m142_fire_control", "kind": "gun_computer", "part": "launcher"},
+        "map": {"layout": "combinedassault:m142_map", "kind": "mfd"}
+    },
+    "interactions": {
+        "door_l": {
+            "node": ["handle_door_l", "handle_door_l_in"],
+            "name": "part.combinedassault.m142.door_l",
+            "actions": [{"type": "combinedassault:toggle", "part": "door_l"}]
+        },
+        "door_r": {
+            "node": ["handle_door_r", "handle_door_r_in"],
+            "name": "part.combinedassault.m142.door_r",
+            "actions": [{"type": "combinedassault:toggle", "part": "door_r"}]
+        }
+    },
     "model": "combinedassault:models/ground/m142/m142.glb",
     "display": {
         "icon": "combinedassault:textures/slot/m142.png",

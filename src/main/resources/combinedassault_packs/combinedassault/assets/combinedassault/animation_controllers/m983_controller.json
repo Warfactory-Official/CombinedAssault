@@ -40,6 +40,38 @@
                 "multiplier": 0.71,
                 "min": -22.0,
                 "max": 22.0
+            },
+            {
+                "bones": [
+                    "STEER_WHEEL"
+                ],
+                "source": "steering_angle",
+                "axis": "z",
+                "multiplier": 9.0
+            },
+            {
+                "bones": [
+                    "PEDAL_GAS"
+                ],
+                "source": "throttle_pedal",
+                "axis": "x",
+                "multiplier": 18.0
+            },
+            {
+                "bones": [
+                    "PEDAL_BRAKE"
+                ],
+                "source": "brake_pedal",
+                "axis": "x",
+                "multiplier": 18.0
+            },
+            {
+                "bones": [
+                    "PARK_LEVER"
+                ],
+                "source": "handbrake",
+                "axis": "x",
+                "multiplier": -10.0
             }
         ]
     }

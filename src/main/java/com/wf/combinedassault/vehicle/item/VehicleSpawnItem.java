@@ -5,6 +5,7 @@ import com.wf.combinedassault.hud.tooltip.VehicleTooltips;
 import com.wf.combinedassault.naval.ShipPlacement;
 import com.wf.combinedassault.naval.data.ShipVehicleData;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.pack.VehicleRenames;
 import com.wf.combinedassault.render.item.VehicleSpawnItemRenderer;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
@@ -101,7 +102,11 @@ public class VehicleSpawnItem extends Item {
     public Component getName(ItemStack stack) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         ResourceLocation id = Nbt.contains(tag, TAG_VEHICLE_ID) ? Ids.tryParse(Nbt.getString(tag, TAG_VEHICLE_ID)) : null;
-        return id == null ? super.getName(stack) : Component.translatable(id.getNamespace() + "." + id.getPath());
+        if (id == null) {
+            return super.getName(stack);
+        }
+        id = VehicleRenames.resolve(id);
+        return Component.translatable(id.getNamespace() + "." + id.getPath());
     }
 
     @Override

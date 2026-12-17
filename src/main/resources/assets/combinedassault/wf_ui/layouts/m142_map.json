@@ -1,0 +1,14 @@
+{
+ "scaling": "absolute",
+ "size": [128, 92],
+ "use": ["combinedassault:hud"],
+ "constants": {"bg": "#ff04090a", "fg": "#ffe6ede6", "dim": "#ff86978c", "line": "#ff2b3b34", "green": "#ff4fe07c", "amber": "#ffffb02e", "red": "#ffff4b36", "cyan": "#ff55c8ff", "bar": "#ff12211b"},
+ "root": {"type": "stack", "children": [
+  {"type": "place", "x": 0, "y": 0, "child": {"type": "rect", "w": 128, "h": 92, "color": "$bg"}},
+  {"type": "place", "x": 0, "y": 0, "child": {"type": "combinedassault:mfd_situation", "w": 128, "h": 80}},
+  {"type": "place", "x": 0, "y": 80, "child": {"type": "rect", "w": 128, "h": 12, "color": "$bar"}},
+  {"type": "place", "x": 3, "y": 82.8, "child": {"type": "text", "text": "HDG {trunc(mfd.heading)|03}", "color": "$green", "scale": 0.62}},
+  {"type": "place", "x": 64.0, "y": 82.8, "child": {"type": "text", "text": "{trunc(vehicle.ground_speed)} KPH", "color": "$fg", "scale": 0.62}, "pivot": "top"},
+  {"type": "place", "x": 125, "y": 82.8, "child": {"type": "text", "text": "{mfd.time}", "color": "$fg", "scale": 0.62}, "pivot": "top_right"}
+ ]}
+}

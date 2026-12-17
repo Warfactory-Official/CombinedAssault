@@ -62,13 +62,27 @@ public class CargoGameTest {
         stowAndUnload(helper, 6, "c5", "merkava", new Vec3(0, FLOOR, -10));
     }
 
-    /** Ramp hold: humvee parked on the sloped cabin floor. */
+    /** Ramp hold: humvee drives up the ramp itself. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aChinookStowsAndUnloadsAHumvee(GameTestHelper helper) {
-        stowAndUnload(helper, 5, "ch47", "humvee", new Vec3(0, 1.6, -6.5));
+        stowAndUnload(helper, 5, "ch47", "humvee", new Vec3(0, 0.3, -21), -6.8);
+    }
+
+    /** Walking pace; brakes once inside. */
+    private static void driveIn(AbstractVehicle carrier, AbstractVehicle cargo, double driveTo) {
+        boolean inside = cargo.getZ() - carrier.getZ() > driveTo;
+        cargo.autopilotControl = true;
+        cargo.controlUnit.forward = !inside && cargo.getDeltaMovement().horizontalDistance() < 0.22;
+        cargo.controlUnit.backward = inside && cargo.getDeltaMovement().z > 0.02;
     }
 
     private static void stowAndUnload(GameTestHelper helper, int index, String carrierId, String cargoId, Vec3 parking) {
+        stowAndUnload(helper, index, carrierId, cargoId, parking, Double.NaN);
+    }
+
+    /** {@code driveTo}: cargo starts at {@code from} and drives in up to this z of the carrier; NaN = it is put down there. */
+    private static void stowAndUnload(GameTestHelper helper, int index, String carrierId, String cargoId, Vec3 from, double driveTo) {
+        boolean driven = !Double.isNaN(driveTo);
         Lane lane = new Lane(helper, index);
         AbstractVehicle[] carrier = new AbstractVehicle[1];
         AbstractVehicle[] cargo = new AbstractVehicle[1];
@@ -80,11 +94,23 @@ public class CargoGameTest {
                 .thenIdle(40)
                 .thenExecute(() -> doors(carrier[0]).setOn(true))
                 .thenIdle(60)
-                .thenExecute(() -> cargo[0] = lane.spawnIn(carrier[0], cargoId, parking))
-                .thenIdle(60)
+                .thenExecute(() -> {
+                    cargo[0] = lane.spawnIn(carrier[0], cargoId, from);
+                    if (driven) {
+                        cargo[0].setEnergy(cargo[0].energyInfo.capacityUnits());
+                        cargo[0].toggleEngine(true);
+                        cargo[0].setPower(100);
+                    }
+                })
+                .thenExecuteFor(driven ? 270 : 60, () -> {
+                    if (driven) {
+                        driveIn(carrier[0], cargo[0], driveTo);
+                    }
+                })
                 .thenExecute(() -> {
                     id[0] = cargo[0].getUUID();
                     local[0] = cargo[0].position().subtract(carrier[0].position());
+                    lane.check(!driven || local[0].z > driveTo - 1, cargoId + " did not get up the ramp: " + local[0]);
                     before[0] = cargo[0].getHealth();
                     before[1] = carrier[0].physicsEngine.mass;
                     before[2] = cargo[0].physicsEngine.mass;

@@ -1,15 +1,52 @@
-// EMB4 ch47 (tools/internal/stage_emb4_ce.py).
+// CH-47F (tools/internal/model_ch47.py).
+var ROTOR_SPEED = 13.5; // degrees a second per percent of power: 225 rpm at full
+
+// gun, what it fires through, its bearing at rest, how it is stowed while that is shut: muzzle up, clear of pane and ramp
+var GUNS = [["door_gun_r", "gun_window_r", 90, -88], ["door_gun_l", "gun_window_l", -90, -88], ["ramp_gun", "cargo_doors", 180, -40]];
+
+function gun(context, builder, info, dt) {
+    var open = context.isPartOn(info[1]) ? 1 : 0;
+    var ready = context.getFloat(info[0], open);
+    ready += Math.max(-dt / 1.6, Math.min(dt / 1.6, open - ready));
+    context.setFloat(info[0], ready);
+    // out once the way is open, in before it shuts
+    var out = Math.max(0, ready * 2 - 1);
+    out = out * out * (3 - 2 * out);
+    var turn = ((context.getPartYRot(info[0]) - info[2]) % 360 + 540) % 360 - 180;
+    builder.setRotation(info[0], 0, -(info[2] + turn * out), 0);
+    builder.setRotation(info[0] + "_up", info[3] + (context.getPartXRot(info[0]) - info[3]) * out, 0, 0);
+}
+
 function updateBones(context) {
-    var spin = (context.getFloat("rotor", 0) + context.getPower() / 5) % 360;
+    var dt = Math.min(context.frameSeconds(), 0.1);
+    var power = context.getPower();
+    var spin = (context.getFloat("rotor", 0) + power * ROTOR_SPEED * dt) % 360;
+    if (power < 1) {
+        spin += (120 - spin % 120) % 120 * Math.min(1, dt); // stops with a blade over the nose, none over the engines
+    }
     context.setFloat("rotor", spin);
     var builder = createPoseBuilder();
     builder.setRotation("rotor", 0, spin, 0);
     builder.setRotation("rotor_aft", 0, -spin, 0);
-    builder.setRotation("ramp", context.getPartXRot("ramp"), 0, 0);
-    var guns = ["door_gun_r", "door_gun_l", "ramp_gun"];
-    for (var i = 0; i < 3; i++) {
-        builder.setRotation(guns[i], 0, -context.getPartYRot(guns[i]), 0);
-        builder.setRotation(guns[i] + "_up", context.getPartXRot(guns[i]), 0, 0);
+    // blades hang on their stops at rest and cone upwards under load; a forward blade rides up over the engines
+    var cone = 2.2 - Math.min(power, 100) * 0.05;
+    for (var b = 0; b < 3; b++) {
+        var behind = Math.abs((spin + b * 120) % 360 - 180);
+        var lift = 1 - Math.min(Math.max((behind - 16) / 34, 0), 1);
+        builder.setRotation("rotor_blade_" + b, Math.min(cone, cone + (-0.6 - cone) * lift), 0, 0);
+        builder.setRotation("rotor_aft_blade_" + b, cone, 0, 0);
     }
+    builder.setRotation("ramp", context.getPartXRot("ramp"), 0, 0);
+    for (var i = 0; i < GUNS.length; i++) {
+        gun(context, builder, GUNS[i], dt);
+    }
+    // troop seats fold up against the walls for a vehicle in the hold
+    var fold = context.getFloat("fold", 0);
+    fold += ((context.isHoldTaken() ? 1 : 0) - fold) * Math.min(1, dt * 3);
+    context.setFloat("fold", fold);
+    builder.setRotation("seats_l", 0, 0, -85 * fold);
+    builder.setRotation("seats_r", 0, 0, 85 * fold);
+    builder.setRotation("seats_l_legs", 0, 0, 80 * fold);
+    builder.setRotation("seats_r_legs", 0, 0, -80 * fold);
     return builder;
 }

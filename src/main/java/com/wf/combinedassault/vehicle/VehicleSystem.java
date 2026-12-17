@@ -13,6 +13,7 @@ import com.wf.combinedassault.vehicle.compat.CreateCompat;
 import com.wf.combinedassault.vehicle.compat.sable.SableCompat;
 import com.wf.combinedassault.vehicle.crew.CrewCommand;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
+import com.wf.combinedassault.vehicle.gametest.VehicleRenameGameTest;
 import com.wf.combinedassault.vehicle.gametest.WreckGameTest;
 import com.wf.combinedassault.vehicle.interact.InteractionActions;
 import com.wf.combinedassault.vehicle.light.IrSightMessage;
@@ -56,6 +57,7 @@ public final class VehicleSystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.tests(modBus, SeatPoseGameTest.class);
         GameTestSetup.testsNeeding(modBus, Set.of("uav"), PickupGameTest.class);
+        GameTestSetup.tests(modBus, VehicleRenameGameTest.class);
         GameTestSetup.tests(modBus, WreckGameTest.class);
         GameTestSetup.testsNeeding(modBus, Set.of("cargo"), AccessGameTest.class);
         VehicleContent.ITEMS.register(modBus);
