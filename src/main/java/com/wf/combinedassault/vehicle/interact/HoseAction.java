@@ -1,7 +1,9 @@
 package com.wf.combinedassault.vehicle.interact;
 
 import com.google.gson.JsonObject;
+import com.wf.combinedassault.energy.FillPort;
 import com.wf.combinedassault.energy.FuelHose;
+import com.wf.wflib.probe.api.ProbeInfo;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.network.chat.Component;
 
@@ -19,6 +21,11 @@ final class HoseAction {
             throw new IllegalArgumentException("unknown key " + params.keySet().iterator().next());
         }
         return new InteractionAction() {
+            @Override
+            public void describe(InteractionContext ctx, ProbeInfo info) {
+                FillPort.describe(info, ctx.vehicle(), ctx.player(), true, false);
+            }
+
             @Override
             public void offer(InteractionContext ctx, Rows out) {
                 if (FuelHose.of(ctx.vehicle()) == null) {

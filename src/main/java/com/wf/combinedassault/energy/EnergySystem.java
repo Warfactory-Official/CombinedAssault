@@ -7,6 +7,7 @@ import com.wf.combinedassault.energy.gametest.VehicleEnergyGameTest;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.VehicleTabs;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.interact.FillPortGameTest;
 import com.wf.combinedassault.vehicle.interact.HoseActionGameTest;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
 import com.wf.wflib.mist.api.spray.SprayPayload;
@@ -37,13 +38,14 @@ public final class EnergySystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
         GameTestSetup.tests(modBus, VehicleBatteryGameTest.class, VehicleEnergyGameTest.class,
-                FuelHoseGameTest.class, HoseActionGameTest.class);
+                FuelHoseGameTest.class, HoseActionGameTest.class, FillPortGameTest.class);
         EnergyContent.ITEMS.register(modBus);
         EnergyContent.DATA_COMPONENTS.register(modBus);
         EnergyFluids.register(modBus);
         SprayPayloads.register(EnergyFluids.FUEL_SOURCE.getId(),
                 SprayPayload.INERT.asFlammable());
         VehicleTabs.addMisc(EnergyContent.FUEL_TANK);
+        VehicleTabs.addMiscStack(() -> FuelTankItem.filled(EnergyContent.FUEL_TANK.get(), EnergyFluids.FUEL_SOURCE.get(), FuelTankItem.CAPACITY_MB));
         container.registerConfig(ModConfig.Type.COMMON, EnergyConfig.SPEC, "combinedassault/energy.toml");
         modBus.addListener(ModConfigEvent.Loading.class, EnergyConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, EnergyConfig::onLoad);
@@ -54,7 +56,7 @@ public final class EnergySystem implements CombinedAssaultSystem {
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> {
                     if (stack.getItem() instanceof FuelTankItem) {
-                        return new FuelTankItem.FuelTankFluidHandler(stack, stack.getMaxDamage());
+                        return new FuelTankItem.FuelTankFluidHandler(stack);
                     }
                     return null;
                 },

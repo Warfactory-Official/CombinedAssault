@@ -118,6 +118,8 @@ public class InputHandler {
                     send(vehicle, new VehicleCommand.Gear());
                 } else if (vehicle instanceof FixedWingVehicle && matchesKey(TOGGLE_AIRBRAKE, key, scanCode)) {
                     send(vehicle, new VehicleCommand.Airbrake());
+                } else if (vehicle instanceof FixedWingVehicle plane && plane.hasAutopilot && matchesKey(TOGGLE_AUTOPILOT, key, scanCode)) {
+                    send(vehicle, new VehicleCommand.Autopilot());
                 } else if (matchesKey(TOGGLE_CARGO_DOOR, key, scanCode)) {
                     sendToggleCargoDoor(vehicle);
                 } else if (vehicle instanceof GroundVehicle ground && ground.transmission != null

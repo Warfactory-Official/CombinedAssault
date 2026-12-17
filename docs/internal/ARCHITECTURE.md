@@ -46,6 +46,7 @@ Core/leaf references onto a switchable system it does not require; inert while t
 |---|---|---|
 | `combinedassault/vehicle.toml` | vehicle | COMMON |
 | `combinedassault/vehicle-server.toml` | vehicle | SERVER |
+| `combinedassault/cargo-server.toml` | cargo | SERVER |
 | `combinedassault/dynamics.toml` | dynamics | COMMON |
 | `combinedassault/aircraft.toml` | aircraft | COMMON |
 | `combinedassault/uav.toml` | uav | COMMON |

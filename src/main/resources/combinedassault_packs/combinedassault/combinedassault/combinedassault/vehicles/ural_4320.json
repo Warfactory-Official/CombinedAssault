@@ -1,8 +1,25 @@
 {
     "armor": {
         "plates": {
-            "window": {"curved": true, "hull": 0.15, "layers": [{"mm": 4, "mat": "glass"}]},
-            "windshield": {"hull": 0.15, "layers": [{"mm": 6, "mat": "laminated"}]}
+            "window": {
+                "curved": true,
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 4,
+                        "mat": "glass"
+                    }
+                ]
+            },
+            "windshield": {
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 6,
+                        "mat": "laminated"
+                    }
+                ]
+            }
         }
     },
     "attributes": {
@@ -20,7 +37,12 @@
             "max_rpm": 2600,
             "lever": [[9, -8], [0, 0], [-9, -8], [9, 0], [-9, 0], [9, 8], [-9, 8]]
         },
-        "turn_step": 0.25
+        "turn_step": 0.25,
+        "wheelspin": {
+            "drive_grip": 0.7,
+            "kinetic_ratio": 0.7,
+            "handbrake_hold": 0.9
+        }
     },
     "energy_info": {
         "energy_capacity": 300,

@@ -40,7 +40,7 @@ class SystemBoundaryTest {
             Map.entry("naval", Set.of("energy")),
             Map.entry("pack", Set.of("radar")),
             Map.entry("radar", Set.of("camo")),
-            Map.entry("render", Set.of("camo", "cargo", "indirect", "props", "radar")),
+            Map.entry("render", Set.of("camo", "cargo", "energy", "indirect", "props", "radar")),
             Map.entry("tow", Set.of("cargo", "energy")),
             Map.entry("uav", Set.of("energy")),
             Map.entry("vehicle", Set.of("airdefense", "camo", "cargo", "energy", "indirect", "props", "radar")),

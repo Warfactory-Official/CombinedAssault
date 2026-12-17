@@ -2,20 +2,39 @@ package com.wf.combinedassault.energy;
 
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.item.VehicleItem;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
 
+import java.util.List;
+
+/** Fuel can: portable fluid storage, any fluid, one type at a time ({@link EnergyContent#FLUID}). Creative players do not drain it ({@link FillPort}). */
 public class FuelTankItem extends VehicleItem {
+
+    public static final int CAPACITY_MB = 20_000;
 
     public FuelTankItem(Properties properties) {
         super(properties);
+    }
+
+    public static ItemStack filled(Item can, Fluid fluid, int amount) {
+        ItemStack stack = new ItemStack(can);
+        stack.set(EnergyContent.FLUID, SimpleFluidContent.copyOf(new FluidStack(fluid, amount)));
+        return stack;
+    }
+
+    public static FluidStack contents(ItemStack stack) {
+        return stack.getOrDefault(EnergyContent.FLUID, SimpleFluidContent.EMPTY).copy();
     }
 
     @Override
@@ -28,59 +47,34 @@ public class FuelTankItem extends VehicleItem {
         return InteractionResult.PASS;
     }
 
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return !contents(stack).isEmpty();
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Mth.clamp(Math.round(13f * contents(stack).getAmount() / CAPACITY_MB), 1, 13);
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return 0xE0A020;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        FluidStack held = contents(stack);
+        tooltip.add(held.isEmpty()
+                ? Component.translatable("tooltip.combinedassault.can.empty", CAPACITY_MB)
+                : Component.translatable("tooltip.combinedassault.can.filled", held.getHoverName(), held.getAmount(), CAPACITY_MB));
+    }
+
     public static class FuelTankFluidHandler extends FluidHandlerItemStack {
 
-        private final int capacity;
-
-        public FuelTankFluidHandler(ItemStack container, int capacity) {
-            super(EnergyContent.FLUID, container, capacity);
-            this.capacity = capacity;
-            if (getFluid().isEmpty()) {
-                // Cans from before the fluid component existed (plus freshly crafted ones) carry their level
-                // only in the damage bar; backfill from damage so they don't start/stay empty.
-                int level = capacity - container.getDamageValue();
-                if (level > 0) {
-                    setFluid(new FluidStack(EnergyFluids.FUEL_SOURCE.get(), Math.min(level, capacity)));
-                }
-            }
+        public FuelTankFluidHandler(ItemStack container) {
+            super(EnergyContent.FLUID, container, CAPACITY_MB);
         }
-
-        @Override
-        public boolean canFillFluidType(FluidStack fluid) {
-            ResourceLocation key = BuiltInRegistries.FLUID.getKey(fluid.getFluid());
-            if (key == null) {
-                return false;
-            }
-            String id = key.toString();
-            return EnergyConfig.DEFAULT_FUELS
-                    .stream()
-                    .anyMatch(id::contains);
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            int filled = super.fill(resource, action);
-            if (action.execute()) syncDamageWithFluid();
-            return filled;
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            FluidStack drained = super.drain(maxDrain, action);
-            if (action.execute()) syncDamageWithFluid();
-            return drained;
-        }
-
-        private void syncDamageWithFluid() {
-            if (container.isEmpty() || !container.isDamageableItem()) {
-                return;
-            }
-            int maxDamage = container.getMaxDamage();
-            float ratio = (float) getFluid().getAmount() / capacity;
-            int damage = Math.round((1.0f - ratio) * maxDamage);
-            container.setDamageValue(Math.clamp(damage, 0, maxDamage));
-        }
-
     }
 
 }

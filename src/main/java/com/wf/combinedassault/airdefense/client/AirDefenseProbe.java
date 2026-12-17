@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import java.util.Locale;
 import com.wf.wflib.platform.nbt.Nbt;
 
-/** Hull node rows: owner, settings and state of each {@code air_defense} station; all from server data. */
 public final class AirDefenseProbe {
 
     private static final String KEY = "air_defense.combinedassault.";
@@ -23,7 +22,6 @@ public final class AirDefenseProbe {
     private AirDefenseProbe() {
     }
 
-    /** {@code ctx.data()} = server data of {@code vehicle}. */
     public static void append(ProbeInfo info, ProbeContext ctx, AbstractVehicle vehicle) {
         CompoundTag data = Nbt.getCompound(ctx.data(), AirDefenseActions.DATA);
         if (data.isEmpty()) {

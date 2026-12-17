@@ -21,6 +21,7 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.energy.VehicleBattery;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
+import com.wf.combinedassault.tow.client.TowRopeNodes;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -125,6 +126,7 @@ public final class VehicleNodes {
         if (hits != null) {
             interactions(out, vehicle, player, hits, looked, drift, partialTick, false);
         }
+        TowRopeNodes.add(out, vehicle, player, drift);
         LoadoutInfo loadout = vehicle.loadout();
         PartUnit<?> hardpoint = Loadouts.part(vehicle, loadout);
         if (loadout != null && loadout.payload != null && hardpoint != null && !hardpoint.isDetached()) {
@@ -251,9 +253,21 @@ public final class VehicleNodes {
                 continue;
             }
             int action = a;
-            entry.actions().get(a).offer(ctx, (arg, label, refusal) -> {
-                ProbeAction row = ProbeAction.of(InteractionActions.INTERACT, InteractionActions.arg(index, action, arg), label);
-                info.action(refusal != null ? row.unavailable(refusal) : row);
+            entry.actions().get(a).describe(ctx, info);
+            entry.actions().get(a).offer(ctx, new InteractionAction.Rows() {
+                @Override
+                public void add(int arg, Component label, @Nullable Component refusal) {
+                    add(arg, label, refusal, ItemStack.EMPTY);
+                }
+
+                @Override
+                public void add(int arg, Component label, @Nullable Component refusal, ItemStack icon) {
+                    ProbeAction row = ProbeAction.of(InteractionActions.INTERACT, InteractionActions.arg(index, action, arg), label);
+                    if (!icon.isEmpty()) {
+                        row = row.withIcon(new ProbeElement.Icon(icon, 10, false));
+                    }
+                    info.action(refusal != null ? row.unavailable(refusal) : row);
+                }
             });
         }
     }
@@ -274,7 +288,8 @@ public final class VehicleNodes {
                     VehicleCubeGroup.GlobalTransform at = holder.stationInModel(i, partialTick);
                     ItemStack round = holder.round(i);
                     ItemStack carried = ProbeInventory.find(player, s -> holder.canLoad(slot, s));
-                    if (at == null || round.isEmpty() && carried.isEmpty() || !round.isEmpty() && !emptyHand && carried.isEmpty()) {
+                    if (at == null || round.isEmpty() && carried.isEmpty() && !vehicle.hasContainer()
+                            || !round.isEmpty() && !emptyHand && carried.isEmpty()) {
                         continue;
                     }
                     int arg = StationActions.holder(part.getIndex(), i);
@@ -301,7 +316,8 @@ public final class VehicleNodes {
                     for (int b = 0; b < bones.size(); b++) {
                         boolean loaded = b >= fired;
                         // Next to fill / next to empty: the only bones a load / unload changes.
-                        boolean next = loaded ? b == fired && (emptyHand || !carried.isEmpty()) : b == fired - 1 && !carried.isEmpty();
+                        boolean next = loaded ? b == fired && (emptyHand || !carried.isEmpty())
+                                : b == fired - 1 && (!carried.isEmpty() || vehicle.hasContainer());
                         int bone = model.boneIndex(bones.get(b));
                         if (!next || bone < 0) {
                             continue;
@@ -323,8 +339,10 @@ public final class VehicleNodes {
         info.entry(Component.translatable(PROBE + "station_round"), round.isEmpty()
                 ? Component.translatable(PROBE + "station_empty") : round.getHoverName());
         if (round.isEmpty()) {
-            info.action(ProbeAction.of(StationActions.LOAD, arg, Component.translatable(PROBE + "station_load",
-                    carried.getHoverName())).withIcon(new ProbeElement.Icon(carried, 10, false)));
+            ProbeAction load = ProbeAction.of(StationActions.LOAD, arg, carried.isEmpty()
+                    ? Component.translatable(PROBE + "station_load_storage")
+                    : Component.translatable(PROBE + "station_load", carried.getHoverName()));
+            info.action(carried.isEmpty() ? load : load.withIcon(new ProbeElement.Icon(carried, 10, false)));
         } else {
             info.action(ProbeAction.of(StationActions.UNLOAD, arg, Component.translatable(PROBE + "station_unload",
                     round.getHoverName())).withIcon(new ProbeElement.Icon(round, 10, false)));

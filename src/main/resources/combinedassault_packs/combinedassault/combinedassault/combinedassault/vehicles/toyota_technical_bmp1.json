@@ -15,6 +15,11 @@
             "idle_rpm": 700,
             "max_rpm": 4400,
             "lever": [[7, 0], [2, 0], [-7, 0], [-7, 0], [-7, 0], [-7, 0], [-7, 0]]
+        },
+        "wheelspin": {
+            "drive_grip": 0.65,
+            "kinetic_ratio": 0.7,
+            "handbrake_hold": 0.9
         }
     },
     "screens": {

@@ -175,6 +175,7 @@ public class WalkGameTest {
                     HullProfile plated = v.get().armorProfile;
                     HullProfile coarse = new HullProfile();
                     coarse.front = coarse.side = coarse.rear = coarse.top = coarse.bottom = 10;
+                    coarse.plates = plated.plates;
                     for (HullProfile profile : new HullProfile[]{coarse, plated}) {
                         v.get().armorProfile = profile;
                         for (String round : new String[]{"wflib:5.56x45/ball", "wflib:12.7x99/ap"}) {

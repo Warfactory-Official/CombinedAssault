@@ -115,6 +115,12 @@
           {
             "type": "key_hint",
             "if": "local.driver && fixed_wing.present",
+            "label": "{tr:hud.combinedassault.hint.autopilot}",
+            "key": "key.combinedassault.toggle_autopilot.desc"
+          },
+          {
+            "type": "key_hint",
+            "if": "local.driver && fixed_wing.present",
             "label": "{tr:hud.combinedassault.hint.airbrake}",
             "key": "key.combinedassault.toggle_airbrake.desc"
           },

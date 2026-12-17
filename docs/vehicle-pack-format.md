@@ -94,6 +94,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
+| `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup` |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
 | `can_wade` | bool | `false` | |
@@ -111,6 +112,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `addon_armor` | array | `[]` | ERA/slat mount points: [§16](#16-era-and-slat) |
 | `cargo` | object | — | vehicle hold: [§17](#17-cargo-holds-and-parachutes) |
 | `mount_points` | array | `[]` | [§3.9](#39-mount_points-and-mountable) |
+| `mount_zones` | array | `[]` | [§3.9](#39-mount_points-and-mountable) |
 | `mountable` | object | — | [§3.9](#39-mount_points-and-mountable) |
 | `attributes` | object | — | per-type and required for all but `generic`, which has none — [§3.10](#310-attributes-per-type) |
 
@@ -412,7 +414,23 @@ carrier being destroyed, releases one.
 
 Placing: hold the vehicle's spawn item and right-click the carrier while looking at the point. The
 point has to be within about 2 blocks of your line of sight, so two brackets a block apart are still
-two brackets. Removing: sneak and right-click the *mounted* vehicle with an empty hand.
+two brackets. Removing: sneak and right-click the *mounted* vehicle with an empty hand: it comes back
+as its spawn item with state kept (creative: no item); refused while crewed.
+
+`mount_zones[]` — free placement inside a bed; point filters as above, `id` unique across points and zones, no `#`:
+
+| field | type | default | notes |
+| --- | --- | --- | --- |
+| `min` / `max` | Vec3 | `[0,0,0]` | corners, carrier frame; origin sits on `max.y` |
+| `slots` | int | `1` | max mounts; ids `<zone>#<k>`, lowest free `k` |
+| `accepts` / `max_mass` | | | as `mount_points` |
+| `snap` | float | `0.1` | origin grid from `min`, blocks |
+| `yaw` | float | absent | fixed facing; absent => faces the placing player |
+| `clearance` | float | `1` | min horizontal distance between two origins |
+
+Aim = look ray meets the plane `y = max.y`; hit clamped into the box, refused > 2 blocks outside. Saved
+`<zone>#<k>` relinks to the zone by id, origin re-clamped; zone gone => mount dropped.
+Mounted mass adds to the carrier's `cargoMass`. Mounted => own `storage` inert: container methods delegate to the carrier chain root's hold (none => size 0); own stacks stay empty. `pickup` refused while own stacks non-empty (`holdsItems`); a mounted vehicle holds none. Carrier destroyed => mounts released; a wreck takes none.
 
 A mount is written into the mounted vehicle's save data and re-established when its carrier turns up
 again after a reload. Mounting a vehicle onto something it is already carrying is refused.
@@ -432,6 +450,9 @@ carrier's.
 ```
 
 `offset` y = deck top (SPG-9 origin = tripod feet).
+
+Pickup bed: `"mount_zones": [{"id": "bed", "min": [-0.9,1.2,-2.4], "max": [0.9,1.2,-0.2], "slots": 2, "accepts": ["#mortar", "#tripod"], "max_mass": 250}]`;
+`tripod` tag: `spg9`, `at_tripod_sit`, `at_tripod_prone`, `at_tripod_stand` (traverse y 1.4: clears Ural bed wall); `mortar`: `m252a1`.
 
 ### 3.10 `attributes`, per type
 
@@ -619,6 +640,7 @@ that type adds — there is no nested `data` object.
 | `turn_out` | string | none | seat: its turned-out seat (a seat with `hatch`); `turn_out` key (`.`) moves between them; turning in closes the hatch unless another occupied seat has it. Unknown / hatchless id => load error |
 | `ride_frame` | string | node-only | part-less seat: its `seat` socket rides another part's frame (turret) => seat, view, periscope, look clamp and operator yaw follow that frame. Derived from the socket |
 | `entry_via` | string | none | seat: `entry` part that also leads to it without gating it (gunner boards through the commander hatch). Unknown / non-switchable id => load error |
+| `blocked_by_zone` | string | none | seat: `mount_zones` id; boarding / seat switch refused server-side while a vehicle is mounted in it (`<zone>#k`); seated rider stays; Enter node still drawn client-side (mount id unsynced). `/ride` bypasses |
 | `periscope_yaw` | float | `45` | seat: periscope / binocular look limit, ± deg about the hull (`180` = all round) |
 | `periscope_zoom` | float[] | `[1]` | seat: magnification steps (`switch_scope` cycles). `length > 1` without a `sight` socket => binoculars: same toggle, eye = seat `view` |
 | `periscope_depth` | float | none | seat, ship: deepest `depth` (blocks) the periscope works; deeper => toggle falls back to the seat view. Any OPTICS cell `failed` on the vehicle => same |
@@ -700,6 +722,7 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | `missile_holder` | `accepts` | enum[] | all | any of `SMALL`, `MEDIUM`, `LARGE`, `HUGE`, `POD` (MLRS cell), `POD_LARGE` (ATACMS) — upper case; item tags `wflib:missile/<size>`; `[]` = loads nothing |
 | | `capacity` | int | station count | slots; slot i = `station` socket i ([§6.7](#67-sockets)); slots past the last station: internal (no draw, launch from the shot). < station count => load error |
 | | `pods` | ingredient | — | WFLib pod items it seats; set => `accepts` unused, slots = seated pod's tubes ([§15](#15-pylon-missiles)) |
+| | `hide_loaded` | string[][] | `[]` | slot i: model nodes hidden while it holds a round (client). Unknown node => load error; slots past `capacity` never hide |
 | | `default_pod` | item id | — | pod seated, empty, at spawn; not a pod => load error |
 | | `pod_swap_time` | int | `600` | ticks, crew-scaled |
 | `rope` | `max_length` | float | `20` |
@@ -1059,7 +1082,9 @@ Def `interactions` actions: `{"type": <id>, ...params}`; unknown type / key => l
 | `combinedassault:toggle` | `part` (door-like) | Open / Close (Stow / Deploy for `stowed_by`), refusals as door nodes | `AccessActions.toggle`; replaces the part's generated door node |
 | `combinedassault:board` | `via` (entry id or ids, optional), `seats` (seat part ids, optional) | Enter per free seat (in `seats`) with open hatch that an open `via` in reach leads to; no `via`: every seat `mayBoard` | `board` |
 | `combinedassault:storage` | — | Open storage (container only) | storage screen |
-| `combinedassault:refuel` | — | Fuel cap node: row per vehicle within 12 m whose spray-pod tank holds a fuel this one burns; "Stop" while running | 40 t connect, then 25 mB/t via `VehicleResupply.pullFuel`; hull centres need block LOS (offer + every tick); ends: full / source empty / LOS lost / source or player (10 m) leaves. Source fuel tank never drawn. No shipped def uses it (needs a `fuel_cap` glTF node) |
+| `combinedassault:hose` | — | Tanker hose node, hidden without `energy_info.cargo_tank`: "Extend hose" / "Retract hose" | extend: caller holds the free end; retract: held or plugged hose removed ([§10.7](#107-cargo-tank-and-hose)) |
+| `combinedassault:refuel` | — | Fuel cap node, hidden on electric vehicles: "Plug in hose from <tanker>" while holding one, else "Unplug hose" when one is plugged | plug: refusals in action bar; unplug: hose returns to caller's hand |
+| `combinedassault:fill_port` | — | Tanker intake node, hidden without `energy_info.cargo_tank`: "Plug in hose from <tanker>" while holding one / "Unplug hose"; "Fill with <item> (<fluid> <n> mB)" per carried fluid storage, refused rows greyed; >= 3 storages => one "Open fill wheel" row ([§10.7](#107-cargo-tank-and-hose)) | row arg = 0 plug, 1 unplug, 2 wheel, 0x100 + storage slot |
 
 - New type: `InteractionTypes.register(id, (params, def) -> InteractionAction)` before vehicle data loads. `offer(ctx, rows)` client, `apply(ctx, arg)` server (re-validate); `available(ctx)` false on every action => node hidden; `riders()` (toggle: true) => offered to this vehicle's riders while free look (`free_camera`) is held; `claims()` = parts whose door node it replaces.
 - Layout: `toggle` = outer handle on the leaf + inner handle (`handle_<part>_in`) where riders close it; `board` node on the body just behind the opening (leaf in the line of sight while shut).
@@ -1383,6 +1408,33 @@ an entity.
 
 - None shipped electric: no FE mod => no charging. Drones are the candidates.
 - Own pack: `energy_info` above into `mavic.json`. Stored energy kept across the switch (units either way).
+
+### 10.7 Cargo tank and hose
+
+```jsonc
+"energy_info": {
+  "cargo_tank": {
+    "capacity": 20000,
+    "fluids": [ { "fluid": "#combinedassault:fuel" }, { "fluid": "minecraft:lava" } ]
+  }
+}
+```
+
+| field | type | default | notes |
+| --- | --- | --- | --- |
+| `capacity` | int mB | *required* | > 0 |
+| `fluids` | `fuels` entries | *required* | accepted fluids, order irrelevant; `{"fluid": "*"}` = any fluid (also valid in `fuels`); `efficiency` unused; blank / unregistered id / empty list => load error (no default-fuels fallback) |
+
+- Separate from the vehicle's own `tank_capacity`; one fluid at a time, empty clears it. Saved; not synced to clients.
+- Exposed as the last tank of the vehicle `FluidHandler.ENTITY` (fill: fuel, cargo, pods; drain: fuel, pods, cargo). Hand / parked routes untouched ([§10.4](#104-getting-fuel-in)).
+- Nodes: `combinedassault:hose` on the tanker, `combinedassault:refuel` on the receiver, `combinedassault:fill_port` on the tanker intake ([Interactions](#interactions)).
+- Fill port: storage = any carried stack whose `FluidHandler.ITEM` holds fluid (selected slot, off hand, inventory, wflib carry); poured whole into cargo tank, refused: fluid not in `fluids`, would mix, full. Creative players do not drain the source. Hose in: held hose from another tanker, cargo -> cargo 25 mB/t (`FuelHose` state `Intake`); same breaks as above.
+- Fuel can (`combinedassault:fuel_tank`): 20000 mB, any fluid, one type, component `combinedassault:fluid`; right-click vehicle = fuel cap path, sneak = draw out.
+- Hose: one per tanker; one held per player; one plugged per receiver. Plug refused: electric, cargo empty, fluid not burnt (receiver `fuels`), would mix, node gap > length.
+- Flow: plugged, 25 mB/t, tanker cargo -> receiver fuel tank. Full or dry => idle, still plugged.
+- Breaks (state cleared, nothing else): held hand-to-tanker-node > length; plugged node-to-node > length; holder dead / gone; receiver gone. Not saved.
+- `hoseLength` (`combinedassault/energy.toml`, default 10, 1..32).
+- Drawn as a GemRender rope (`textures/entity/fuel_hose.png`, tube texture), owned by the tanker's visual: node -> hand while held, node -> node plugged.
 
 ---
 
@@ -1759,6 +1811,12 @@ Factory-fitted bricks of an `armor.plates` plate: first layer `{"era": "<ns>:<ty
 
 Landing (ground vehicles; aircraft excluded): touchdown faster than 9 m/s vertical hurts, damage = `2 * max_health * ((v - 9) / 16)^2` at the hull bottom (25 m/s = wreck). Sprung hulls land on suspension, which reports no contact impact.
 
+Transfer cargo: hull-node row `Transfer cargo with <vehicle>` per other vehicle with a hold within hull-box gap (Euclid) `transferRange` (`combinedassault/cargo-server.toml`, default 8). No `interactions` entry needed. >= 2 partners => one row `Open transfer wheel` instead: radial (click picks, Esc cancels), nearest 8, snapshot at open; pick re-validated server-side as the per-vehicle row.
+- Menu = two holds, no player inventory. Click / drag / shift-click only; throw, swap, clone, collect-all, click-outside ignored.
+- Carried on close => source hold, other hold, then player inventory (only if both full or source removed).
+- A vehicle is in <= 1 open transfer menu; second opener refused (action bar). Claim stale once owner's `containerMenu` != it.
+- Closes: either vehicle removed, gap > range + 2, player out of probed vehicle's reach, lock denies.
+
 Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sneak-use to take back; not aircraft or UAVs. Opens falling > 0.6 b/t, or 10 ticks after leaving a hold. Quadratic drag to 0.35 b/t (7 m/s), opening shock <= 0.5 b/t per tick, rights the hull; spent on ground/water. Canopies: one per 8 t, up to 6.
 
 ## 18. Air defence
@@ -1900,15 +1958,16 @@ Gun = kit def; vehicle part = typed `hardpoint`. Fitted / taken off in the field
 | --- | --- |
 | `node` | vehicle glTF node the kit model grafts under |
 | `accepts` | classes; kits = every loaded kit with a `fits` class here, by id; none => load error |
+| `optional` | bool, default false: every fitting kit's mod absent => vehicle still loads, hardpoint empty (else vehicle skipped) |
 | `fitted` | kit at first spawn; absent / null = empty |
-| `overrides` | kit id -> station keys for this vehicle only, + `vehicle_name` (lang key: vehicle display name while fitted), + `node` (graft node for that kit: a model in another frame) |
+| `overrides` | kit id -> station keys for this vehicle only (`seat_offset` beats the kit model's `seat` / `view` sockets), + `vehicle_name` (lang key: vehicle display name while fitted), + `node` (graft node for that kit: a model in another frame) |
 | `door` | switchable part id: fit refused until on + clip run out; closing it refused while a kit is on (probe, key, pilot-boarding auto-close skips it); kit `fitted` at spawn => on. Unknown / non-switchable => load error |
 
 - Kit `model` not in a CA pack => read from any other wflib pack host (MineAssault's).
-- Station keys: `pose`, `dismount_offset`, `protect_passenger`, `passenger_can_use_item`, `crew_roles`, `rot_info`, `bolts`, `ejects`, `ammo_capacity`, `firing_mode`, `operator_on_weapon_unit`, `fire_control_sensor_type`, `optical_sight_type`, `with_*`, `loading`, `zoom_min`, `zoom_max`, `crosshair_style`, `handling`, `optic`, `rangefinder`. Other key => load error.
+- Station keys: `pose`, `dismount_offset`, `protect_passenger`, `passenger_can_use_item`, `crew_roles`, `rot_info`, `bolts`, `ejects`, `ammo_capacity`, `firing_mode`, `operator_on_weapon_unit`, `fire_control_sensor_type`, `optical_sight_type`, `with_*`, `loading`, `zoom_min`, `zoom_max`, `crosshair_style`, `handling`, `optic`, `rangefinder`, `seat_offset`. Other key => load error.
 - Merge: part (glTF sockets applied) < kit `station` < hardpoint override; objects (`rot_info`) merge by key, else replace.
 - No kit => no gun: `currentWeaponId` null, kit mounts hidden and unhit, never fires. Seat switch cycles within the fitted kit; modding tool swaps refused.
 - Item `combinedassault:hardware`, component `combinedassault:hardware_kit` = kit id; name lang `hardware.<ns>.<path>`; drawn from the kit model. Recipes: result `{"id": "combinedassault:hardware", "components": {"combinedassault:hardware_kit": "<kit>"}}`.
-- Probe node `hardpoint:<part index>`: empty => one timed `hardpoint_fit` row per kit (arg = part << 8 | kit index), item consumed; fitted => timed `hardpoint_take_off`, item back. Refused: wreck, part detached, kit already on, eye > 4 blocks from pivot, pivot > 1.5 m behind hull surface from the eye, a seat of the part occupied, item missing (creative exempt).
+- Probe node `hardpoint:<part index>`: empty => one timed `hardpoint_fit` row per OWNED kit only (arg = part << 8 | kit index; carried or in inventory, creative = all), item consumed; none owned => one grayed `Mount hardware`; >= 4 owned => one `Open hardware wheel` row (`hardpoint_wheel`) -> radial, pick requests the same `hardpoint_fit`; fitted => timed `hardpoint_take_off`, item back. Refused: wreck, part detached, kit already on, eye > 4 blocks from pivot, pivot > 1.5 m behind hull surface from the eye, a seat of the part occupied, item missing (creative exempt).
 - NBT `Kit` (id, "" = empty) per hardpoint part.
-- Shipped kits: `m2`, `kord` (`pintle`, `tripod`, `door`), `mk19` (`pintle`, `tripod`), `spg9` (`tripod`), `tow` (`tow`: EO station, 4x / 12x sight, -20..10; clip `reload`, `ammo_can` = missile container; fitted to the Humvee's shield and ring; `tow_paint.png` => olive surfaces take the vehicle's finish; model `tools/internal/stage_tow.py`), `m134`, `pkm` (`door`), `ma_pkm` (replaces `pkm`), `ma_m240b`, `ma_m249` (MineAssault item; `door`, `pintle`), `ma_lahti_l39`, `ma_ntw20`, `ma_trex`, `ma_alligator` (MineAssault item, `mineassault:shoulder_only`: carry-only, hand-held on an exo shoulder rig only; fitted from the carry; `at_tripod`), `ma_m2`, `ma_kord`, `ma_mk19`, `ma_spg9`, `ma_m134` (MineAssault `ma_crew` item, same; `replaces` the native kit, CA model / weapon / station kept) (MA kits: model + weapon from `tools/internal/stage_ma_kits.py`: MA glb + belt box / magazine `ammo_can`, `reload` = MA empty reload (belt / box / internal), manual action `fire` = MA `cycle`: parts + `action` hand goals; `belt` = MA belt link), `spray_pod` (`door`; weapon type `combinedassault:spray_pod`: `max_capacity` = tank mB, `mb_per_shot`, `radius`; no reload; filled through the vehicle `FluidHandler.ENTITY` tank 1+; fuel-spec fluids go to the fuel tank only; model procedural `tools/internal/stage_spray_pod.py`). Hardpoints: `humvee` roof (`pintle`, `tow`, empty), `riverine` bows / stern (`pintle`, M2 / M2 / Mk 19), `spg9` weapon tripod (`tripod`, empty, `kneel`), `at_tripod_sit` / `at_tripod_prone` (`at_tripod`, empty, `sit` / `prone`; SPG-9 tripod rescaled by `tools/internal/stage_at_tripod.py`); `door`, `door` key: `mh60l` door guns (M134, `gun_window_*`), `w3` door gun (PKM, `cabin_door_r`), `ch47` door guns (M134, `gun_window_*`) + ramp gun (M2, `cargo_doors`).
+- Shipped kits: `m2`, `kord` (`pintle`, `tripod`, `door`), `mk19` (`pintle`, `tripod`), `spg9` (`tripod`), `tow` (`tow`: EO station, 4x / 12x sight, -20..10; clip `reload`, `ammo_can` = missile container; fitted to the Humvee's shield and ring; `tow_paint.png` => olive surfaces take the vehicle's finish; model `tools/internal/stage_tow.py`), `m134`, `pkm` (`door`), `ma_pkm` (replaces `pkm`), `ma_m240b`, `ma_m249` (MineAssault item; `door`, `pintle`), `ma_lahti_l39`, `ma_ntw20`, `ma_trex`, `ma_alligator` (MineAssault item, `mineassault:shoulder_only`: carry-only, hand-held on an exo shoulder rig only; fitted from the carry; `at_tripod`), `ma_m2`, `ma_kord`, `ma_mk19`, `ma_spg9`, `ma_m134` (MineAssault `ma_crew` item, same; `replaces` the native kit, CA model / weapon / station kept) (MA kits: model + weapon from `tools/internal/stage_ma_kits.py`: MA glb + belt box / magazine `ammo_can`, `reload` = MA empty reload (belt / box / internal), manual action `fire` = MA `cycle`: parts + `action` hand goals; `belt` = MA belt link), `spray_pod` (`door`; weapon type `combinedassault:spray_pod`: `max_capacity` = tank mB, `mb_per_shot`, `radius`; no reload; filled through the vehicle `FluidHandler.ENTITY` tank 1+; fuel-spec fluids go to the fuel tank only; model procedural `tools/internal/stage_spray_pod.py`). Hardpoints: `humvee` roof (`pintle`, `tow`, empty), `riverine` bows / stern (`pintle`, M2 / M2 / Mk 19), `spg9` weapon tripod (`tripod`, empty, `kneel`), `at_tripod_sit` / `at_tripod_prone` / `at_tripod_stand` (`tripod` + `at_tripod`, `optional`, empty, `sit` / `prone` / `stand`; SPG-9 tripod rescaled by `tools/internal/stage_at_tripod.py`; `spg9` kit seat = model socket over the pivot => override `seat_offset` per tripod, eye 1.62 / 1.0 / 0.31); `door`, `door` key: `mh60l` door guns (M134, `gun_window_*`), `w3` door gun (PKM, `cabin_door_r`), `ch47` door guns (M134, `gun_window_*`) + ramp gun (M2, `cargo_doors`).

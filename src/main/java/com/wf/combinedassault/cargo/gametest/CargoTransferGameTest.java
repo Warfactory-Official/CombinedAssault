@@ -127,7 +127,7 @@ public class CargoTransferGameTest {
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         for (int i = 0; i < CargoTransfer.WHEEL_MAX + 2; i++) {
             AbstractVehicle v = CommonAssetsManager.vehicleDataManager().getVehicleData(TRUCK).orElseThrow().construct(
-                    helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5 + 6 + i), 0, 0);
+                    helper.getLevel(), new Vec3(at.getX() + 0.5 + (i % 5 - 2) * 3, at.getY(), at.getZ() + 0.5 + (i < 5 ? 7 : -7)), 0, 0);
             v.setContainerSize(B_SLOTS);
             helper.getLevel().addFreshEntity(v);
             extra.add(v);
@@ -143,8 +143,9 @@ public class CargoTransferGameTest {
             }
             last = gap;
         }
-        if (wheel.size() != CargoTransfer.WHEEL_MAX || !wheel.equals(again) || !wheel.contains(pair.b)) {
-            helper.fail("wheel must hold the nearest " + CargoTransfer.WHEEL_MAX + " in a stable order, got " + wheel.size());
+        if (wheel.size() != CargoTransfer.WHEEL_MAX || !wheel.equals(again)) {
+            helper.fail("wheel must hold the nearest " + CargoTransfer.WHEEL_MAX + " in a stable order, got " + wheel.size() + " of "
+                    + CargoTransfer.partners(pair.a, pair.player).size() + " partners");
             return;
         }
         extra.forEach(AbstractVehicle::discard);

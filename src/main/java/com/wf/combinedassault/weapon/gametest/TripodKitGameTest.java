@@ -28,16 +28,17 @@ public class TripodKitGameTest {
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         for (int t = 0; t < TRIPODS.length; t++) {
             ResourceLocation rl = CombinedAssault.modLocation(TRIPODS[t]);
-            BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow();
+            BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(rl).orElseThrow(() -> new AssertionError("no vehicle " + rl));
             AbstractVehicle vehicle = data.construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
+            helper.assertTrue(helper.getLevel().addFreshEntity(vehicle), rl + " not added");
             try {
-                WeaponUnit unit = (WeaponUnit) vehicle.getPartUnit("gun").orElseThrow();
+                WeaponUnit unit = (WeaponUnit) vehicle.getPartUnit("gun").orElseThrow(() -> new AssertionError(rl + " has no gun part"));
                 for (String kit : KITS) {
                     ResourceLocation id = CombinedAssault.modLocation(kit);
                     int index = unit.hardpoint().indexOf(id);
                     helper.assertTrue(index >= 0, TRIPODS[t] + " offers no " + id);
                     unit.fitKit(index);
-                    helper.assertTrue(id.equals(unit.kit()) && id.equals(unit.currentWeaponId()),
+                    helper.assertTrue(id.equals(unit.kit()) && unit.getCurrentWeapon().orElseThrow().getSerializeId().startsWith(id + "/"),
                             TRIPODS[t] + " fitted " + unit.kit() + ", gun " + unit.currentWeaponId());
                     double eye = unit.getSeatOffset().y;
                     helper.assertTrue(Math.abs(eye - EYES[t]) < 0.02, TRIPODS[t] + " " + kit + " eye " + eye + ", want " + EYES[t]);

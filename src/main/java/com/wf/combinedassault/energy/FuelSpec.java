@@ -114,7 +114,7 @@ public final class FuelSpec {
         }
         List<String> names = new ArrayList<>(entries.size());
         for (Entry entry : entries) {
-            names.add(entry.tag != null ? "#" + entry.tag.location() : String.valueOf(idOf(entry.fluid)));
+            names.add(entry == Entry.ANY ? "*" : entry.tag != null ? "#" + entry.tag.location() : String.valueOf(idOf(entry.fluid)));
         }
         return names;
     }
@@ -154,8 +154,11 @@ public final class FuelSpec {
         return BuiltInRegistries.FLUID.getOptional(key).orElse(Fluids.EMPTY);
     }
 
-    /** One accepted fluid or tag. Exactly one of {@code fluid} and {@code tag} is set. */
+    /** One accepted fluid or tag. {@code fluid} xor {@code tag}, or neither = {@link #ANY}. */
     private record Entry(@Nullable Fluid fluid, @Nullable TagKey<Fluid> tag, float efficiency) {
+
+        /** {@code "*"}: every fluid. */
+        static final Entry ANY = new Entry(null, null, 1f);
 
         @Nullable
         static Entry parse(@Nullable FuelEntry fuel) {
@@ -163,6 +166,9 @@ public final class FuelSpec {
                 return null;
             }
             String raw = fuel.fluid.trim();
+            if (raw.equals("*")) {
+                return ANY;
+            }
             if (raw.startsWith("#")) {
                 ResourceLocation key = Ids.tryParse(raw.substring(1));
                 return key == null ? null : new Entry(null, TagKey.create(Registries.FLUID, key), fuel.efficiency);
@@ -177,7 +183,7 @@ public final class FuelSpec {
             if (fluid != null) {
                 return fluid == candidate;
             }
-            return tag != null && candidate.builtInRegistryHolder().is(tag);
+            return tag == null || candidate.builtInRegistryHolder().is(tag);
         }
 
     }

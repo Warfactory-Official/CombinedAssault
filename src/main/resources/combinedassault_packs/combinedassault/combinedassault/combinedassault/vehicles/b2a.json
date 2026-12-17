@@ -17,7 +17,7 @@
         "z_rot_input_step": 0.1,
         "air_drag_k_min": 100,
         "air_drag_k_max": 400,
-        "lift_to_drag_k": 7.81,
+        "autopilot": true, "lift_to_drag_k": 7.81,
         "x_rot_input_drag_k": 1.0,
         "y_rot_input_drag_k": 1.0,
         "directional_stability": 0.2,

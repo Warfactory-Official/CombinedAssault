@@ -51,6 +51,10 @@ public class FixedWingVehicleDataPojo extends BaseVehicleDataPojo {
         @SerializedName("air_drag_k_max")
         public float airDragKMax = 8f;
 
+        /** Altitude + heading hold available (modern airframes). */
+        @SerializedName("autopilot")
+        public boolean autopilot = false;
+
         @SerializedName("lift_to_drag_k")
         public float liftToDragK = 6;
 

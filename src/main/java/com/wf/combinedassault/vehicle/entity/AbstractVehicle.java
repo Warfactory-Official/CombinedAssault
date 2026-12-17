@@ -239,9 +239,15 @@ public abstract class AbstractVehicle extends ContainerCraft
     public static final EntityDataAccessor<Integer> TOW_TRACTOR = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Which of the tractor's hitches, and which kind of coupling: {@code index * TowMode.COUNT + mode}, or -1. */
     public static final EntityDataAccessor<Integer> TOW_HITCH = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
+    /** Entity id of the player holding this vehicle's loose tow rope, -1 = none ({@code TowRope}). */
+    public static final EntityDataAccessor<Integer> ROPE_HOLDER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
+    /** Index into {@code towing.hitches} of the held rope's hitch. */
+    public static final EntityDataAccessor<Integer> ROPE_HITCH = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Fuel hose this vehicle's cargo tank pays out; empty = none ({@code FuelHose}). */
     public static final EntityDataAccessor<CompoundTag> HOSE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.COMPOUND_TAG);
     /** Entity id of the tanker plugged into this vehicle, -1 = none. */
+    /** {@link VehicleCargoTank#save} of the cargo tank, for the probe panels. */
+    public static final EntityDataAccessor<CompoundTag> CARGO = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.COMPOUND_TAG);
     public static final EntityDataAccessor<Integer> HOSE_IN = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Byte> LOCK_MODE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BYTE);
     public static final EntityDataAccessor<Optional<UUID>> LOCK_OWNER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -554,8 +560,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         builder.define(DECK_LOCAL_ROTATION, new Quaternionf());
         builder.define(TOW_TRACTOR, -1);
         builder.define(TOW_HITCH, -1);
+        builder.define(ROPE_HOLDER, -1);
+        builder.define(ROPE_HITCH, -1);
         builder.define(HOSE, new CompoundTag());
         builder.define(HOSE_IN, -1);
+        builder.define(CARGO, new CompoundTag());
         builder.define(LOCK_MODE, (byte) 0);
         builder.define(LOCK_OWNER, Optional.empty());
         builder.define(LOCK_FACTION, Optional.empty());
@@ -564,6 +573,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Override
     public void onSyncedDataUpdated(List<SynchedEntityData.DataValue<?>> dataValues) {
         super.onSyncedDataUpdated(dataValues);
+        if (cargoTank != null && level().isClientSide() && dataValues.stream().anyMatch(value -> value.id() == CARGO.id())) {
+            cargoTank.load(entityData.get(CARGO));
+        }
         if (prediction != null) {
             prediction.resync(this);
         }
@@ -1138,6 +1150,8 @@ public abstract class AbstractVehicle extends ContainerCraft
             remoteRole.tick();
             VehicleResupply.tick(this);
             FuelHose.tick(this);
+            TowRope.tick(this);
+            syncCargo();
             VehicleBattery.tick(this);
             float partMass = addonArmor.mass();
             for (PartUnit<?> part : partUnits) {
@@ -3323,6 +3337,23 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Nullable
     public VehicleCargoTank cargoTank() {
         return cargoTank;
+    }
+
+    private void syncCargo() {
+        if (cargoTank != null) {
+            CompoundTag now = cargoTank.save();
+            if (!now.equals(entityData.get(CARGO))) {
+                entityData.set(CARGO, now);
+            }
+        }
+    }
+
+    /** Client-safe cargo contents; empty when none. */
+    public net.neoforged.neoforge.fluids.FluidStack cargoTankView() {
+        CompoundTag tag = entityData.get(CARGO);
+        net.minecraft.world.level.material.Fluid fluid = FuelSpec.fluidOf(tag.getString("Fluid"));
+        return fluid == net.minecraft.world.level.material.Fluids.EMPTY ? net.neoforged.neoforge.fluids.FluidStack.EMPTY
+                : new net.neoforged.neoforge.fluids.FluidStack(fluid, Math.max(1, tag.getInt("Amount")));
     }
 
     public VehicleFuelTank fuelTank() {

@@ -12,6 +12,9 @@ public sealed interface VehicleCommand {
 
     record Airbrake() implements VehicleCommand {}
 
+    /** Fixed wing: hold altitude + heading as of now, or release. */
+    record Autopilot() implements VehicleCommand {}
+
     /** -1 notch up, +1 notch down. */
     record FlapStep(int step) implements VehicleCommand {}
 
@@ -31,6 +34,7 @@ public sealed interface VehicleCommand {
             case Engine e -> true;
             case Gear g -> true;
             case Airbrake a -> true;
+            case Autopilot a -> true;
             case FlapStep f -> true;
             case Hover h -> true;
             case Smoke s -> true;
@@ -53,6 +57,7 @@ public sealed interface VehicleCommand {
             case TogglePart t -> buf.writeByte(7).writeInt(t.partIndex());
             case Lock l -> buf.writeByte(8).writeInt(l.entityId());
             case ChangeSeat c -> buf.writeByte(9).writeInt(c.seat());
+            case Autopilot a -> buf.writeByte(10);
         }
     }
 
@@ -68,6 +73,7 @@ public sealed interface VehicleCommand {
             case 7 -> new TogglePart(buf.readInt());
             case 8 -> new Lock(buf.readInt());
             case 9 -> new ChangeSeat(buf.readInt());
+            case 10 -> new Autopilot();
             default -> throw new IllegalArgumentException("vehicle command tag");
         };
     }

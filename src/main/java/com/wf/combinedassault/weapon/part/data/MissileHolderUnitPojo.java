@@ -29,6 +29,10 @@ public class MissileHolderUnitPojo extends PartUnitPojo {
     @Nullable
     public ResourceLocation defaultPod = null;
 
+    /** Slot i: model nodes hidden while it holds a round. */
+    @SerializedName("hide_loaded")
+    public List<List<String>> hideLoaded = List.of();
+
     /** Ticks to swap an empty pod for a loaded one from the stores. */
     @SerializedName("pod_swap_time")
     public int podSwapTime = 600;

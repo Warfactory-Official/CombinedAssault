@@ -163,6 +163,94 @@ public class LevelTrimGameTest {
                 .thenSucceed();
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void f22aAutopilotHoldsHeightAndHeadingThroughAKick(GameTestHelper helper) {
+        autopilot(helper, "f22a", 0, true);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void c5AutopilotHoldsHeightAndHeading(GameTestHelper helper) {
+        autopilot(helper, "c5", 1, false);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void stickOrKeysDisengageTheAutopilot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 1200, 120, 0);
+        force(level, lane, true, 10);
+        FixedWingVehicle jet = spawn(helper, lane, "f22a");
+        if (jet == null) {
+            force(level, lane, false, 10);
+            return;
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(jet.tickCount > 3, "not ticking"))
+                .thenExecute(() -> {
+                    launch(jet, CRUISE, 100 * Math.max(1, jet.thrustK) * (CRUISE * CRUISE) / (TOP * TOP));
+                    jet.autopilotControl = true;
+                    jet.engageAutopilotForTest();
+                    helper.assertTrue(jet.isAutopilot(), "engage failed");
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertTrue(jet.isAutopilot(), "disengaged by itself");
+                    jet.controlUnit.left = true;
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    boolean off = !jet.isAutopilot();
+                    jet.controlUnit.left = false;
+                    jet.discard();
+                    force(level, lane, false, 10);
+                    helper.assertTrue(off, "a roll key must disengage");
+                })
+                .thenSucceed();
+    }
+
+    /** Engaged mid-flight; nose kicked 8 deg up and heading 15 deg off; holds the engage height and heading. */
+    private static void autopilot(GameTestHelper helper, String id, int slot, boolean kick) {
+        ServerLevel level = helper.getLevel();
+        BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 1000 - 64 * slot, 120, 0);
+        force(level, lane, true, 14);
+        FixedWingVehicle jet = spawn(helper, lane, id);
+        if (jet == null) {
+            force(level, lane, false, 14);
+            return;
+        }
+        double[] at = new double[2];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(jet.tickCount > 3, id + " not ticking"))
+                .thenExecute(() -> {
+                    launch(jet, CRUISE, 100 * Math.max(1, jet.thrustK) * (CRUISE * CRUISE) / (TOP * TOP));
+                    jet.autopilotControl = true;
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    jet.engageAutopilotForTest();
+                    at[0] = jet.getY();
+                    at[1] = jet.getYRot();
+                    if (kick) {
+                        jet.setXRot(jet.getXRot() - 8);
+                        jet.setYRot(jet.getYRot() + 15);
+                    }
+                })
+                .thenIdle(300)
+                .thenExecute(() -> {
+                    double dy = jet.getY() - at[0];
+                    double dyaw = net.minecraft.util.Mth.wrapDegrees(jet.getYRot() - at[1]);
+                    boolean on = jet.isAutopilot();
+                    double speed = jet.getDeltaMovement().length();
+                    jet.discard();
+                    force(level, lane, false, 14);
+                    String state = String.format(Locale.ROOT, "%s autopilot %s: dy %.2f, dyaw %.2f, speed %.2f b/t", id, on ? "on" : "OFF", dy, dyaw, speed);
+                    CombinedAssault.LOGGER.info("[leveltrim] {}", state);
+                    if (!on || Math.abs(dy) > 4 || Math.abs(dyaw) > 4) {
+                        helper.fail(state);
+                    }
+                })
+                .thenSucceed();
+    }
+
     @Nullable
     private static FixedWingVehicle spawn(GameTestHelper helper, BlockPos at, String id) {
         ResourceLocation vehicle = CombinedAssault.modLocation(id);

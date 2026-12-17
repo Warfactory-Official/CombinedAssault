@@ -348,6 +348,11 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
         return new VehicleCubeGroup.GlobalTransform(new Vec3(at), frame.rotation().mul(rotation, new Quaternionf()));
     }
 
+    /** Client-safe (slots synced). */
+    public boolean isLoaded(int slot) {
+        return slot < slots.length && !slots[slot].isEmpty();
+    }
+
     /** Round length station {@code slot} takes. */
     public float stationLength(int slot) {
         return data.takesPods() ? pod.length() : data.getStations().get(slot).length;
