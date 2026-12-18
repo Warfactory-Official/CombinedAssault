@@ -39,6 +39,9 @@ public final class AirDefenseProbe {
             CompoundTag station = Nbt.getCompound(data, Integer.toString(unit.getIndex()));
             AirDefense.Mode mode = AirDefense.Mode.valueOf(Nbt.getString(station, "Mode"));
             AirDefense.Source source = AirDefense.Source.valueOf(Nbt.getString(station, "Source"));
+            String savedFireMode = Nbt.getString(station, "FireMode");
+            AirDefense.FireMode fireMode = savedFireMode.isEmpty() ? AirDefense.FireMode.CLOSE
+                    : AirDefense.FireMode.valueOf(savedFireMode);
             int salvo = Nbt.getInt(station, "Salvo");
             info.entry(PartNames.name(unit), name("mode", mode));
             info.entry(Component.translatable(KEY + "status"), mode == AirDefense.Mode.AUTO
@@ -46,6 +49,7 @@ public final class AirDefenseProbe {
                     : Component.translatable(KEY + "state.manual"));
             boolean beam = Nbt.getBoolean(station, "Beam");
             if (!beam) {
+                info.entry(Component.translatable(KEY + "fire_mode"), name("fire_mode", fireMode));
                 info.entry(Component.translatable(KEY + "interceptors"), Component.literal(
                         Integer.toString(Nbt.getInt(station, "Interceptors"))));
             }
@@ -53,6 +57,8 @@ public final class AirDefenseProbe {
             AirDefense.Mode nextMode = AirDefense.Mode.values()[(mode.ordinal() + 1) % AirDefense.Mode.values().length];
             AirDefense.Source nextSource =
                     AirDefense.Source.values()[(source.ordinal() + 1) % AirDefense.Source.values().length];
+            AirDefense.FireMode nextFireMode =
+                    AirDefense.FireMode.values()[(fireMode.ordinal() + 1) % AirDefense.FireMode.values().length];
             int nextSalvo = salvo % AirDefense.MAX_SALVO + 1;
             offer(info, may, refused, ProbeAction.of(AirDefenseActions.MODE,
                     AirDefenseActions.arg(index, nextMode.ordinal()),
@@ -62,6 +68,10 @@ public final class AirDefenseProbe {
                     Component.translatable(KEY + "set_source", name("source", nextSource),
                             name("source", source))));
             if (!beam) {
+                offer(info, may, refused, ProbeAction.of(AirDefenseActions.FIRE_MODE,
+                        AirDefenseActions.arg(index, nextFireMode.ordinal()),
+                        Component.translatable(KEY + "set_fire_mode", name("fire_mode", nextFireMode),
+                                name("fire_mode", fireMode))));
                 offer(info, may, refused, ProbeAction.of(AirDefenseActions.SALVO, AirDefenseActions.arg(index, nextSalvo),
                         Component.translatable(KEY + "set_salvo", nextSalvo, salvo)));
             }

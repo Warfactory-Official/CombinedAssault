@@ -3272,7 +3272,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         return energyInfo.batterySlot;
     }
 
-    /** Battery, target classes, whitelist, live modes on own screen ({@link #openCustomInventoryScreen}) => probe omits them; mode row = on/off. */
+    /** Battery, target settings, live modes on own screen ({@link #openCustomInventoryScreen}) => probe omits them; mode row = on/off. */
     public boolean ownScreen() {
         return false;
     }
@@ -3493,6 +3493,11 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public boolean isDestroyed() {
         return entityData.get(DESTROYED);
+    }
+
+    /** Cannot do what it is for. Per-domain rules in subclasses; independent of {@link #isDestroyed}. */
+    public boolean isDisabled() {
+        return false;
     }
 
     /** Destroyed and replaced by a client shard cloud ({@code VehicleShards}): no hitbox of any kind. */

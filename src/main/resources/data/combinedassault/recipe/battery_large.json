@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "combinedassault:energy"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "DRD",
+    "DRD"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "combinedassault:battery_large",
+    "count": 1,
+    "components": {
+      "combinedassault:charge": 160000
+    }
+  }
+}

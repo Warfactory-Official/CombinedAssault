@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "combinedassault:energy"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "GRG",
+    "GRG"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "combinedassault:battery_medium",
+    "count": 1,
+    "components": {
+      "combinedassault:charge": 40000
+    }
+  }
+}

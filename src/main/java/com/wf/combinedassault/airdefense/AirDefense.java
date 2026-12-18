@@ -10,6 +10,8 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.missile.api.InterceptBattery;
 import com.wf.wflib.missile.api.InterceptTarget;
 import com.wf.wflib.missile.api.MissileItem;
+import com.wf.wflib.missile.api.MissilePreset;
+import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
 import net.minecraft.nbt.CompoundTag;
@@ -34,6 +36,11 @@ public final class AirDefense implements InterceptBattery.Mount {
         ORGANIC
     }
 
+    public enum FireMode {
+        CLOSE,
+        EARLY
+    }
+
     public static final int MAX_SALVO = 2;
     private static final double BEAM_SPEED = 1.0e6;
     private static final double LAID = Math.toRadians(2.0);
@@ -44,6 +51,7 @@ public final class AirDefense implements InterceptBattery.Mount {
     private final AirDefenseSpec spec;
     private Mode mode = Mode.MANUAL;
     private Source source = Source.NETWORK;
+    private FireMode fireMode = FireMode.CLOSE;
     private int salvo = 1;
     @Nullable
     private InterceptBattery battery;
@@ -71,9 +79,10 @@ public final class AirDefense implements InterceptBattery.Mount {
         }
         this.running = true;
         boolean beam = this.beam();
+        boolean early = this.fireMode == FireMode.EARLY && !beam;
         this.state = this.battery().tick(sl, new InterceptBattery.Settings(this.spec.range(),
                 this.source == Source.ORGANIC, this.spec.mast(), beam ? this.spec.dwell() : this.salvo,
-                beam ? 0 : this.spec.salvoSpacing(), this.spec.cooldown()));
+                beam ? 0 : this.spec.salvoSpacing(), this.spec.cooldown(), early));
     }
 
     private InterceptBattery battery() {
@@ -152,6 +161,26 @@ public final class AirDefense implements InterceptBattery.Mount {
     }
 
     @Override
+    public boolean fireEarly(InterceptBattery.EarlyShot shot) {
+        VehicleMissile launcher = this.launcher();
+        if (launcher == null) {
+            return false;
+        }
+        ServerLevel level = (ServerLevel) this.unit.getVehicle().level();
+        if (SimMissileManager.find(level, shot.targetId()) != null) {
+            MissilePreset preset = launcher.takeInterceptorRound(Ordnance::isInterceptor);
+            if (preset == null) {
+                return false;
+            }
+            SimMissileManager.launchInterceptor(level, this.muzzle(), shot.targetId(), preset.cruiseSpeed(),
+                    preset.interceptChance(), preset.fuelTicks(), this.controlId(), this.team());
+            return true;
+        }
+        Entity target = level.getEntity(shot.targetId());
+        return target != null && launcher.fireRound(Ordnance::isInterceptor, target);
+    }
+
+    @Override
     public boolean valid() {
         return this.unit.getVehicle().isAlive();
     }
@@ -185,6 +214,14 @@ public final class AirDefense implements InterceptBattery.Mount {
 
     public void setSource(Source source) {
         this.source = source;
+    }
+
+    public FireMode fireMode() {
+        return this.fireMode;
+    }
+
+    public void setFireMode(FireMode fireMode) {
+        this.fireMode = fireMode;
     }
 
     public int salvo() {
@@ -224,6 +261,7 @@ public final class AirDefense implements InterceptBattery.Mount {
         CompoundTag tag = new CompoundTag();
         tag.putString("Mode", this.mode.name());
         tag.putString("Source", this.source.name());
+        tag.putString("FireMode", this.fireMode.name());
         tag.putInt("Salvo", this.salvo);
         return tag;
     }
@@ -231,6 +269,8 @@ public final class AirDefense implements InterceptBattery.Mount {
     public void load(CompoundTag tag) {
         this.mode = Mode.valueOf(Nbt.getString(tag, "Mode"));
         this.source = Source.valueOf(Nbt.getString(tag, "Source"));
+        String fireMode = Nbt.getString(tag, "FireMode");
+        this.fireMode = fireMode.isEmpty() ? FireMode.CLOSE : FireMode.valueOf(fireMode);
         this.setSalvo(Nbt.getInt(tag, "Salvo"));
     }
 }

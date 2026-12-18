@@ -129,7 +129,7 @@ public final class UavRole implements RemoteRole {
 
     @Override
     public ContactClass interceptClass() {
-        return ContactClass.DRONE;
+        return drone != null ? ContactClass.DRONE : ContactClass.VEHICLE;
     }
 
     /** Never boarded by hand; still armed by hand. */

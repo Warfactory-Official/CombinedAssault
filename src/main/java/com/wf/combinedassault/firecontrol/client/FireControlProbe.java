@@ -2,7 +2,6 @@ package com.wf.combinedassault.firecontrol.client;
 
 import com.wf.combinedassault.firecontrol.FireControl;
 import com.wf.combinedassault.firecontrol.FireControlActions;
-import com.wf.combinedassault.firecontrol.TargetClasses;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.client.PartNames;
@@ -13,18 +12,16 @@ import com.wf.wflib.probe.api.ProbeInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import com.wf.wflib.platform.nbt.Nbt;
 
-/** Hull node rows of each {@code fire_control} station; all from server data. */
+/** Hull node rows of each {@code fire_control} station; all from server data. Target settings live in
+ * the wheel behind one row. */
 public final class FireControlProbe {
 
     private static final String KEY = "fire_control.combinedassault.";
@@ -61,40 +58,21 @@ public final class FireControlProbe {
                     Component.translatable(KEY + "set_mode",
                             Component.translatable(KEY + "mode." + lower(modes.get(next))))));
             if (!screen) {
-                Set<String> on = new HashSet<>();
-                Nbt.getList(station, "Classes", Tag.TAG_STRING).forEach(t -> on.add(Nbt.getAsString(t)));
-                List<TargetClasses.TargetClass> classes = TargetClasses.CLASSES.values();
-                for (int i = 0; i < classes.size(); i++) {
-                    ResourceLocation id = classes.get(i).id();
-                    boolean enabled = on.contains(id.toString());
-                    Component name = Component.translatable(KEY + "class." + id.getNamespace() + "." + id.getPath());
-                    offer(info, may, refused, ProbeAction.of(FireControlActions.CLASS, FireControlActions.arg(index, i),
-                            Component.translatable(KEY + (enabled ? "class_off" : "class_on"), name)));
-                }
-
-                ListTag names = Nbt.getList(station, "Whitelist", Tag.TAG_STRING);
-                offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_ADD, FireControlActions.arg(index, 0),
-                        Component.translatable(KEY + "whitelist_add")).withInput(Component.translatable(KEY + "whitelist_prompt"),
-                        FireControl.MAX_NAME, players()));
-                for (int i = 0; i < names.size(); i++) {
-                    offer(info, may, refused, ProbeAction.of(FireControlActions.WHITELIST_REMOVE,
-                            FireControlActions.arg(index, i), Component.translatable(KEY + "remove", Nbt.getString(names, i))));
-                }
-            }
-
-            boolean blacklist = Nbt.getBoolean(station, "Blacklist");
-            ListTag filter = Nbt.getList(station, "Filter", Tag.TAG_STRING);
-            info.entry(Component.translatable(KEY + "filter"), Component.translatable(KEY + (blacklist ? "filter.blacklist"
-                    : "filter.whitelist"), filter.size()));
-            offer(info, may, refused, ProbeAction.of(FireControlActions.BLACKLIST,
-                    FireControlActions.arg(index, blacklist ? 0 : 1),
-                    Component.translatable(KEY + (blacklist ? "filter.to_whitelist" : "filter.to_blacklist"))));
-            offer(info, may, refused, ProbeAction.of(FireControlActions.FILTER_ADD, FireControlActions.arg(index, 0),
-                    Component.translatable(KEY + "filter_add")).withInput(Component.translatable(KEY + "filter_prompt"),
-                    96, BuiltInRegistries.ENTITY_TYPE.keySet().stream().map(ResourceLocation::toString).sorted().toList()));
-            for (int i = 0; i < filter.size(); i++) {
-                offer(info, may, refused, ProbeAction.of(FireControlActions.FILTER_REMOVE,
-                        FireControlActions.arg(index, i), Component.translatable(KEY + "remove", Nbt.getString(filter, i))));
+                int on = Nbt.getList(station, "Classes", Tag.TAG_STRING).size();
+                int always = Nbt.getList(station, "Always", Tag.TAG_STRING).size();
+                int never = Nbt.getList(station, "Never", Tag.TAG_STRING).size();
+                info.entry(Component.translatable(KEY + "targets"),
+                        Component.translatable(KEY + "targets_summary", on, always, never));
+                offer(info, may, refused, ProbeAction.of(FireControlActions.WHEEL, FireControlActions.arg(index, 0),
+                        Component.translatable(KEY + "targets_open")));
+                offer(info, may, refused, ProbeAction.of(FireControlActions.ALWAYS_ADD,
+                        FireControlActions.arg(index, 0), Component.translatable(KEY + "whitelist_add"))
+                        .withInput(Component.translatable(KEY + "whitelist_prompt"), FireControl.MAX_ENTRY,
+                                suggestions()));
+                offer(info, may, refused, ProbeAction.of(FireControlActions.NEVER_ADD,
+                        FireControlActions.arg(index, 0), Component.translatable(KEY + "blacklist_add"))
+                        .withInput(Component.translatable(KEY + "blacklist_prompt"), FireControl.MAX_ENTRY,
+                                suggestions()));
             }
 
             if (modes.contains(FireControl.Mode.QUEUE.name())) {
@@ -120,10 +98,16 @@ public final class FireControlProbe {
         throw new IllegalStateException("no live mode: " + modes);
     }
 
-    private static List<String> players() {
+    /** Online player names + every entity type id: what the two list rows accept. */
+    private static List<String> suggestions() {
+        List<String> out = new ArrayList<>();
         var connection = Minecraft.getInstance().getConnection();
-        return connection == null ? List.of() : connection.getOnlinePlayers().stream()
-                .map(info -> info.getProfile().getName()).sorted().toList();
+        if (connection != null) {
+            connection.getOnlinePlayers().forEach(info -> out.add(info.getProfile().getName()));
+        }
+        BuiltInRegistries.ENTITY_TYPE.keySet().forEach(id -> out.add(id.toString()));
+        out.sort(String::compareToIgnoreCase);
+        return out;
     }
 
     private static void offer(ProbeInfo info, boolean may, Component refused, ProbeAction action) {

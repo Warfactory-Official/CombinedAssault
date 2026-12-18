@@ -8,6 +8,8 @@ import com.wf.combinedassault.aircraft.part.ThrustUnit;
 import com.wf.combinedassault.aircraft.part.data.FlapUnitData;
 import com.wf.combinedassault.aircraft.pojo.Exhaust;
 import com.wf.combinedassault.ballistics.component.ComponentDamage;
+import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.ComponentLoss;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleRotors;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
@@ -939,6 +941,14 @@ public class FixedWingVehicle extends AbstractVehicle
     @Override
     public float airSpinRetention() {
         return isDestroyed() ? WRECK_SPIN_RETENTION : LIVE_SPIN_RETENTION;
+    }
+
+    /** Any wing gone, or every engine, or every propeller. */
+    @Override
+    public boolean isDisabled() {
+        ComponentLoss loss = ComponentLoss.of(this);
+        return loss.anyBroken(ComponentKind.WING) || loss.allBroken(ComponentKind.ENGINE)
+                || loss.allBroken(ComponentKind.PROPELLER);
     }
 
     @Override

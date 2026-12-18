@@ -30,6 +30,13 @@ public final class VehicleContent {
     /** Spawn item of vehicles with {@code carry}; tag {@code wflib:carry_only}. */
     public static final DeferredHolder<Item, VehicleSpawnItem> EMPLACEMENT =
             ITEMS.register("emplacement", () -> new VehicleSpawnItem(new Item.Properties().stacksTo(1)));
+    /** Wheel icons of the player / passive-mob / hostile-mob target classes: flat vanilla faces; not obtainable. */
+    public static final DeferredHolder<Item, Item> PLAYER_ICON =
+            ITEMS.register("player_icon", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> PASSIVE_ICON =
+            ITEMS.register("passive_icon", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> HOSTILE_ICON =
+            ITEMS.register("hostile_icon", () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, ModdingToolItem> MODDING_TOOL =
             ITEMS.register("modding_tool", () -> new ModdingToolItem(new Item.Properties().stacksTo(1)));
 

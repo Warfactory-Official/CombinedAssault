@@ -1,6 +1,7 @@
 package com.wf.combinedassault.naval;
 
 import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.ComponentLoss;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.NodeSystems;
 import com.wf.combinedassault.ballistics.component.VehicleMobility;
@@ -416,6 +417,14 @@ public class ShipVehicle extends AbstractVehicle
     @Override
     protected boolean restSupported() {
         return super.restSupported() || environment.afloat;
+    }
+
+    /** Every engine or every propeller gone, or flooded past the sink level. */
+    @Override
+    public boolean isDisabled() {
+        ComponentLoss loss = ComponentLoss.of(this);
+        return loss.allBroken(ComponentKind.ENGINE) || loss.allBroken(ComponentKind.PROPELLER)
+                || controls.flood >= params.sinkAt;
     }
 
     /** Afloat: heave is the model's. */

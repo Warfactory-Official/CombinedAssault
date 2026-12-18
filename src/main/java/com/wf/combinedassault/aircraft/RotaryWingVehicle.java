@@ -2,6 +2,8 @@ package com.wf.combinedassault.aircraft;
 
 import com.wf.combinedassault.aircraft.client.RotaryWingVehicleContext;
 import com.wf.combinedassault.aircraft.client.RotaryWingVehicleDisplay;
+import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.ComponentLoss;
 import com.wf.combinedassault.ballistics.component.VehicleRotors;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.dynamics.part.LandingGearUnit;
@@ -510,6 +512,14 @@ public class RotaryWingVehicle extends AbstractVehicle
 
     /** Rotor disc damping of contact spin in flight. TODO estimate. */
     private static final float LIVE_SPIN_RETENTION = 0.85f;
+
+    /** Every engine, every main rotor, or the tail rotor gone; or every weapon gone (when it carries any). */
+    @Override
+    public boolean isDisabled() {
+        ComponentLoss loss = ComponentLoss.of(this);
+        return loss.allBroken(ComponentKind.ENGINE) || loss.allBroken(ComponentKind.ROTOR)
+                || loss.anyBroken(ComponentKind.TAIL_ROTOR) || loss.allBroken(ComponentKind.BARREL);
+    }
 
     @Override
     public boolean bodyDrag() {

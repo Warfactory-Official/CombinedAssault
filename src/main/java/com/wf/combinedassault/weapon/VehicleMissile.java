@@ -209,6 +209,24 @@ public class VehicleMissile extends AbstractVehicleWeapon<VehicleMissileWeaponDa
         return true;
     }
 
+    /** Server, no rider: take one racked round matching {@code round} for a network-guided early shot. */
+    @Nullable
+    public MissilePreset takeInterceptorRound(Predicate<ItemStack> round) {
+        MissileHolderUnit holder = missileHolder();
+        int slot = holder == null ? -1 : holder.nextLoaded(round);
+        if (slot < 0 || isCoolingDown()) {
+            return null;
+        }
+        MissilePreset preset = Munitions.missile(holder.round(slot));
+        if (preset == null) {
+            return null;
+        }
+        holder.take(slot);
+        markShot();
+        getVehicle().queueRecoil(getWeaponUnit(), getData().getRecoil());
+        return preset;
+    }
+
     private boolean launchSlot(MissileHolderUnit holder, int slot, AimContext aimContext,
                                @Nullable Entity locked,
                                @Nullable Entity operator) {

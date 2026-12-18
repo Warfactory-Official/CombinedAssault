@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "combinedassault:energy"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "CRC",
+    "CRC"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "combinedassault:battery_small",
+    "count": 1,
+    "components": {
+      "combinedassault:charge": 10000
+    }
+  }
+}

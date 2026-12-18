@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import com.wf.wflib.platform.ids.Ids;
 
-/** Station's pack {@code fire_control}. */
-public record FireControlSpec(double range, double minRange, int scanInterval, float aimTolerance, float energyPerTick,
+/** Station's pack {@code fire_control}; {@code range} horizontal, {@code verticalRange} vertical. */
+public record FireControlSpec(double range, double verticalRange, double minRange, int scanInterval, float aimTolerance, float energyPerTick,
                               boolean thermal,
                               boolean indirect, FireArc arc, List<ResourceLocation> classes,
                               @Nullable FireControlSpec direct, FireControl.Mode placed) {
@@ -21,7 +21,7 @@ public record FireControlSpec(double range, double minRange, int scanInterval, f
     }
 
     private static FireControlSpec of(FireControlPojo pojo, boolean indirect) {
-        return new FireControlSpec(pojo.range, pojo.minRange, Math.max(1, pojo.scanInterval), pojo.aimTolerance,
+        return new FireControlSpec(pojo.range, pojo.verticalRange < 0 ? pojo.range : pojo.verticalRange, pojo.minRange, Math.max(1, pojo.scanInterval), pojo.aimTolerance,
                 pojo.energyPerTick, pojo.thermal, indirect, FireArc.valueOf(pojo.arc.toUpperCase(Locale.ROOT)),
                 pojo.classes.stream().map(Ids::parse).toList(),
                 indirect && pojo.direct != null ? of(pojo.direct, false) : null,

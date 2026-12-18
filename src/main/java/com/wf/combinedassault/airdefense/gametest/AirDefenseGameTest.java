@@ -13,20 +13,30 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.missile.api.InterceptBattery;
 import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.missile.api.MissilePresets;
+import com.wf.wflib.missile.api.SimMissile;
+import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.probe.api.ProbeActions;
+import com.wf.wflib.recon.api.ReconBound;
+import com.wf.wflib.recon.api.ReconContent;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
+import com.wf.wflib.warhead.api.Warheads;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -89,7 +99,8 @@ public class AirDefenseGameTest {
         }));
     }
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400,
+            batch = "airdefence_intercept_missile")
     public static void unmannedItInterceptsAHostileMissile(GameTestHelper helper) {
         MissileEntity[] threat = new MissileEntity[1];
         int[] ticks = {0};
@@ -123,7 +134,8 @@ public class AirDefenseGameTest {
         }));
     }
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400,
+            batch = "airdefence_intercept_uav")
     public static void unmannedItInterceptsAHostileUav(GameTestHelper helper) {
         AbstractVehicle[] uav = new AbstractVehicle[1];
         int[] ticks = {0};
@@ -207,7 +219,7 @@ public class AirDefenseGameTest {
         }));
     }
 
-    /** Probe: claim stamps the player's side on the launcher; another side may not change settings. */
+    /** Probe: claim stamps the player's side on the launcher; another side may not change settings; fire mode is a setting. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void theProbeClaimsForTheSideAndLocksOthersOut(GameTestHelper helper) {
         onLane(helper, 4, (seq, v) -> seq.thenExecute(() -> {
@@ -223,6 +235,9 @@ public class AirDefenseGameTest {
             UUID redSide = ReconOwners.owningEntity(player);
             ProbeActions.performEntity(player, vehicle, AirDefenseActions.CLAIM, 1);
             UUID claimed = vehicle.getSide();
+            ProbeActions.performEntity(player, vehicle, AirDefenseActions.FIRE_MODE,
+                    AirDefenseActions.arg(launcher.getIndex(), AirDefense.FireMode.EARLY.ordinal()));
+            AirDefense.FireMode fireMode = launcher.airDefense().fireMode();
             scoreboard.addPlayerToTeam(player.getScoreboardName(), blue);
             ProbeActions.performEntity(player, vehicle, AirDefenseActions.MODE,
                     AirDefenseActions.arg(launcher.getIndex(), AirDefense.Mode.AUTO.ordinal()));
@@ -232,7 +247,167 @@ public class AirDefenseGameTest {
             scoreboard.removePlayerTeam(blue);
             helper.assertTrue(redSide != null && redSide.equals(claimed),
                     "claimed " + claimed + ", player's side " + redSide);
+            helper.assertTrue(fireMode == AirDefense.FireMode.EARLY, "the owner could not switch fire mode: " + fireMode);
             helper.assertTrue(mode == AirDefense.Mode.MANUAL, "another side switched the launcher to " + mode);
+        }));
+    }
+
+    /** Radar at 10km covers a 20km shot; EARLY engages from the network track before it enters the 2km close ring. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 2000,
+            batch = "airdefence_early")
+    public static void earlyModeFiresOnTheNetworkPictureBeforeCloseRange(GameTestHelper helper) {
+        UUID side = UUID.fromString("00000000-0000-0000-0000-00000000ad01");
+        UUID[] threatId = new UUID[1];
+        BlockPos[] radarPos = new BlockPos[1];
+        double[] firedDistance = {-1.0};
+        double[] firstTrackDistance = {-1.0};
+        int[] ticks = {0};
+        onLane(helper, 8, (seq, v) -> seq.thenExecute(() -> {
+            AbstractVehicle vehicle = v.get();
+            WeaponUnit launcher = launcher(helper, vehicle);
+            ServerLevel level = helper.getLevel();
+            vehicle.setSide(side);
+            BlockPos radar = vehicle.blockPosition().offset(0, 4, 0);
+            radarPos[0] = radar;
+            level.setBlockAndUpdate(radar, ReconContent.earlyWarningRadar().defaultBlockState());
+            helper.assertTrue(level.getBlockEntity(radar) instanceof ReconBound,
+                    "early warning radar has no block entity");
+            ((ReconBound) level.getBlockEntity(radar)).bindNet(side);
+            HimarsGameTest.seed(helper, rack(helper, vehicle), INTERCEPTOR);
+            launcher.airDefense().setMode(AirDefense.Mode.AUTO);
+            launcher.airDefense().setSource(AirDefense.Source.NETWORK);
+            launcher.airDefense().setFireMode(AirDefense.FireMode.EARLY);
+            SimMissile sm = new SimMissile();
+            sm.id = UUID.randomUUID();
+            sm.pos = new Vec3(vehicle.getX() + 20000.0, 300.0, vehicle.getZ());
+            sm.simY = 300.0;
+            sm.target = new Vec3(vehicle.getX(), vehicle.getY(), vehicle.getZ());
+            sm.speed = 12.0;
+            sm.cruiseMode = MissileEntity.CruiseMode.HIGH_ALTITUDE;
+            sm.cruiseAltitude = 300.0;
+            sm.modelId = MissileModels.defaultId();
+            sm.detonationId = Warheads.rl("inert");
+            sm.fuel = 3000;
+            sm.fuelCapacity = 3000;
+            sm.rcs = 1.0f;
+            sm.lastGameTime = level.getGameTime();
+            sm.role = SimMissile.Role.NORMAL;
+            SimMissileManager.tier(level).add(sm);
+            threatId[0] = sm.id;
+        }).thenWaitUntil(() -> {
+            AbstractVehicle vehicle = v.get();
+            ServerLevel level = helper.getLevel();
+            SimMissile threat = SimMissileManager.find(level, threatId[0]);
+            double dist = threat == null ? -1.0
+                    : Math.hypot(threat.pos.x - vehicle.getX(), threat.pos.z - vehicle.getZ());
+            if (threat != null && !ReconNet.picture(level, ReconNet.netId(side)).tracks().isEmpty()
+                    && firstTrackDistance[0] < 0.0) {
+                firstTrackDistance[0] = dist;
+                helper.assertTrue(dist <= 10_050.0,
+                        "radar saw the missile at " + dist + " blocks, past its 10km coverage");
+            }
+            SimMissile shot = null;
+            for (SimMissile rec : SimMissileManager.tier(level).view()) {
+                if (rec.role == SimMissile.Role.INTERCEPTOR) {
+                    shot = rec;
+                    break;
+                }
+            }
+            if (shot != null) {
+                firedDistance[0] = dist;
+            }
+            helper.assertTrue(shot != null || ++ticks[0] >= 1600,
+                    "waiting for early shot; state " + launcher(helper, vehicle).airDefense().state());
+        }).thenExecute(() -> {
+            AbstractVehicle vehicle = v.get();
+            ServerLevel level = helper.getLevel();
+            SimMissile shot = null;
+            for (SimMissile rec : SimMissileManager.tier(level).view()) {
+                if (rec.role == SimMissile.Role.INTERCEPTOR) {
+                    shot = rec;
+                    break;
+                }
+            }
+            InterceptBattery.State state = launcher(helper, vehicle).airDefense().state();
+            List<String> tracks = ReconNet.picture(level, ReconNet.netId(side)).tracks().stream()
+                    .map(t -> t.guess() + "/" + t.quality() + "@" + Math.round(t.distanceSqTo(
+                            vehicle.getX(), vehicle.getY(), vehicle.getZ()))).toList();
+            for (SimMissile rec : new ArrayList<>(SimMissileManager.tier(level).view())) {
+                if (rec.id.equals(threatId[0]) || rec.role == SimMissile.Role.INTERCEPTOR) {
+                    SimMissileManager.tier(level).remove(rec);
+                }
+            }
+            if (radarPos[0] != null) {
+                level.setBlockAndUpdate(radarPos[0], Blocks.AIR.defaultBlockState());
+            }
+            level.getEntitiesOfClass(MissileEntity.class, new AABB(vehicle.blockPosition()).inflate(128),
+                    m -> vehicle.getUUID().equals(m.getControlId())).forEach(Entity::discard);
+            helper.assertTrue(shot != null, "no early interceptor launched; state " + state + ", tracks " + tracks);
+            helper.assertTrue(threatId[0].equals(shot.interceptTarget), "interceptor targeted "
+                    + shot.interceptTarget + ", not the threat " + threatId[0]);
+            helper.assertTrue(firedDistance[0] > 2000.0, "fired at " + firedDistance[0] + " blocks, inside 2km");
+            helper.assertTrue(firedDistance[0] <= 10_050.0, "fired beyond radar coverage: " + firedDistance[0]);
+            helper.assertTrue(Math.abs(shot.speed - 18.0) < 1.0e-6,
+                    "interceptor speed " + shot.speed + ", not the hypersonic preset");
+        }));
+    }
+
+    /** CLOSE keeps to line-of-sight: a track 9km away stays unfired. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 1500,
+            batch = "airdefence_close")
+    public static void closeModeIgnoresTheDistantNetworkPicture(GameTestHelper helper) {
+        UUID side = UUID.fromString("00000000-0000-0000-0000-00000000ad02");
+        UUID[] threatId = new UUID[1];
+        BlockPos[] radarPos = new BlockPos[1];
+        onLane(helper, 9, (seq, v) -> seq.thenExecute(() -> {
+            AbstractVehicle vehicle = v.get();
+            WeaponUnit launcher = launcher(helper, vehicle);
+            ServerLevel level = helper.getLevel();
+            vehicle.setSide(side);
+            BlockPos radar = vehicle.blockPosition().offset(0, 4, 0);
+            radarPos[0] = radar;
+            level.setBlockAndUpdate(radar, ReconContent.earlyWarningRadar().defaultBlockState());
+            ((ReconBound) level.getBlockEntity(radar)).bindNet(side);
+            HimarsGameTest.seed(helper, rack(helper, vehicle), INTERCEPTOR);
+            launcher.airDefense().setMode(AirDefense.Mode.AUTO);
+            launcher.airDefense().setSource(AirDefense.Source.NETWORK);
+            launcher.airDefense().setFireMode(AirDefense.FireMode.CLOSE);
+            SimMissile sm = new SimMissile();
+            sm.id = UUID.randomUUID();
+            sm.pos = new Vec3(vehicle.getX() + 20000.0, 300.0, vehicle.getZ());
+            sm.simY = 300.0;
+            sm.target = new Vec3(vehicle.getX(), vehicle.getY(), vehicle.getZ());
+            sm.speed = 12.0;
+            sm.cruiseMode = MissileEntity.CruiseMode.HIGH_ALTITUDE;
+            sm.cruiseAltitude = 300.0;
+            sm.modelId = MissileModels.defaultId();
+            sm.detonationId = Warheads.rl("inert");
+            sm.fuel = 3000;
+            sm.fuelCapacity = 3000;
+            sm.rcs = 1.0f;
+            sm.lastGameTime = level.getGameTime();
+            sm.role = SimMissile.Role.NORMAL;
+            SimMissileManager.tier(level).add(sm);
+            threatId[0] = sm.id;
+        }).thenIdle(900).thenExecute(() -> {
+            AbstractVehicle vehicle = v.get();
+            ServerLevel level = helper.getLevel();
+            boolean tracked = !ReconNet.picture(level, ReconNet.netId(side)).tracks().isEmpty();
+            boolean launched = SimMissileManager.tier(level).view().stream()
+                    .anyMatch(rec -> rec.role == SimMissile.Role.INTERCEPTOR);
+            SimMissile threat = SimMissileManager.find(level, threatId[0]);
+            double dist = threat == null ? -1.0
+                    : Math.hypot(threat.pos.x - vehicle.getX(), threat.pos.z - vehicle.getZ());
+            for (SimMissile rec : new ArrayList<>(SimMissileManager.tier(level).view())) {
+                if (rec.id.equals(threatId[0]) || rec.role == SimMissile.Role.INTERCEPTOR) {
+                    SimMissileManager.tier(level).remove(rec);
+                }
+            }
+            if (radarPos[0] != null) {
+                level.setBlockAndUpdate(radarPos[0], Blocks.AIR.defaultBlockState());
+            }
+            helper.assertTrue(tracked, "radar had no track to test CLOSE against");
+            helper.assertTrue(!launched, "CLOSE launched at " + dist + " blocks from a network track");
         }));
     }
 

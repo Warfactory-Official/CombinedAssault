@@ -355,8 +355,10 @@ public final class VehicleNodes {
 
     private static void battery(ProbeInfo info, Player player, AbstractVehicle vehicle) {
         ItemStack battery = vehicle.batteryItem();
+        String charge = battery.isEmpty() ? null : EnergyProbe.batteryCharge(battery);
         info.entry(Component.translatable(PROBE + "battery"), battery.isEmpty()
-                ? Component.translatable(PROBE + "station_empty") : battery.getHoverName());
+                ? Component.translatable(PROBE + "station_empty")
+                : Component.empty().append(battery.getHoverName()).append(charge == null ? "" : charge));
         if (battery.isEmpty()) {
             ItemStack carried = ProbeInventory.find(player, VehicleBattery::isBattery);
             if (!carried.isEmpty()) {
@@ -438,6 +440,7 @@ public final class VehicleNodes {
                 info.action(vehicle.isVehicle() || vehicle.isPassenger()
                         ? pickUp.unavailable(Component.translatable(KEY + "pick_up.occupied")) : pickUp);
             }
+            EnergyProbe.append(info, vehicle);
             if (vehicle.hasBatterySlot() && !vehicle.ownScreen()) {
                 battery(info, ctx.player(), vehicle);
             }

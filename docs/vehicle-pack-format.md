@@ -1833,15 +1833,17 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 | `cooldown` | `40` | ticks after a salvo |
 | `dwell` | `40` | laser station: beam ticks per engagement (replaces salvo/spacing) |
 
-- Hull node: mode `MANUAL` / `AUTO`, target source (radar network / own radar), salvo 1 / 2, claim / release.
+- Hull node: mode `MANUAL` / `AUTO`, target source (radar network / own radar), fire control CLOSE / EARLY, salvo 1 / 2, claim / release.
 - Owner = claimed side (WarForge faction, else scoreboard team), else crew team. Settings, claim and UAV controller pairing: owner's allies only; anyone while unowned. Missiles carry the owner's side.
 - `MANUAL`: operator via UAV controller. `R` locks the engageable missile / drone nearest the sight line (3°) => launcher tracks it; fire => interceptor LOCKed on it, else NEAREST. Map fire missions ([§9.3](#93-fire-missions-from-the-map)) offer non-interceptor rounds only.
 - `AUTO`, station empty: WFLib `InterceptBattery`; launcher laid on the lead point's bearing, elevation clamped to the window; interceptors only.
+  - CLOSE: track inside the station's range that resolves to a loaded entity (line of sight by the net's own rules).
+  - EARLY: nearest hostile CONFIRMED track on the owner's net, range and LOS ignored; meet point from `Lead.time`, then the racked round's speed / fuel / intercept chance launch a sim interceptor locked on the tracked id. No track => "no radar coverage", holds.
   - radar network: owner's recon net picture; none => "no radar coverage", holds.
   - own radar: surveillance radar registered on the owner's net (feeds it too).
   - Unowned => private net: the shared unaffiliated net reads unaffiliated missiles as friendly.
 - Interceptor leaves along its canister (WFLib `intercept` ascent keeps a launch velocity).
-- `remote` vehicles = `InterceptTarget` class `DRONE` (side = claim, else operator faction). Gap: manned aircraft/vehicles are not => never engaged.
+- `remote` vehicles = `InterceptTarget` class: `remote.autonomy` (UAV body) => `DRONE`, else `VEHICLE` (side = claim, else operator faction). Gap: manned aircraft/vehicles are not => never engaged.
 
 ### 18.1 Fire control
 
@@ -1855,15 +1857,15 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 | `thermal` | `true` | sees invisible |
 | `indirect` | `false` | no sight line: target column open to sky (`MOTION_BLOCKING` <= target top); laid by `indirect_fire` on `arc` |
 | `arc` | `high` | `low` / `high`, indirect only |
-| `classes` | hostile, air | initial target classes |
+| `classes` | hostile, missiles, autonomous | initial target classes |
 | `direct` | absent | indirect station: second profile (same keys) for mode `AUTO_DIRECT`; its `indirect` / `classes` / `direct` ignored |
 
 - Runs while station empty, part intact, powered (`need_power`). Reload / pod swap proceed unmanned while mode != OFF.
 - Modes `OFF` / `AUTO` / `AUTO_DIRECT` (`direct` profile) / `QUEUE` (needs `indirect_fire`: fires listed points, oldest first).
 - AUTO: nearest acceptable in sight, kept until dead / refused / out of sight. Lead = target motion relative to the mount x flight time of `leadSpec` (3 passes); laser / homing missile => no lead, missile gets the target as lock.
-- Classes (`TargetClasses.CLASSES`, probe toggles): `players`, `passive` (animals, ambient, water, NPCs, golems), `hostile` (`Enemy`, dragon parts), `air` (engageable `InterceptTarget` MISSILE/DRONE), `vehicles`; other mods register more.
-- Always refused: creative / spectator players, own hull + riders, same recon side, whitelisted names (player / custom name, 64 x 25 chars), mob filter (entity type ids, 1024; blacklist / whitelist mode, not players), `FireControl.VETOES`.
-- Probe text rows: whitelist name, mob type, queue point `x y z`.
+- Classes (`TargetClasses.CLASSES`, wheel wedges, disjoint): `hostile` (`Enemy`, dragon parts), `passive` (animals, ambient, water, NPCs, golems), `players`, `aerial` (fixed / rotary wing, not autonomous), `ground` (every other vehicle: wheeled, tracked, ships, emplacements), `autonomous` (engageable `InterceptTarget` DRONE: `remote.autonomy` UAVs, wflib drones), `missiles` (engageable `InterceptTarget` MISSILE); other mods register more.
+- Always refused: creative / spectator players, own hull + riders, same recon side, `never` list, `FireControl.VETOES`. `always` list engages despite the classes; both lists take player names (case-insensitive) or entity type ids, 64 x 96 chars, an entry already listed removes it.
+- Probe: one `Targets` row opens the `ActionWheel` (server-built slots, clicks return as probe actions): class wedges toggle, the lists slot opens the two list slots, each opens its entries for removal (8 per wheel, over the cap from the probe row). Two text rows add/remove list entries (player names or entity type ids). Queue point row `x y z`.
 
 ---
 
@@ -1876,7 +1878,7 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 | `camera_seat` | `0` | seat whose sight is the lens |
 | `link_range` | config `defaultRange` (4000) | blocks; honoured iff config `perVehicle`; config `rangeCap` (> 0) clamps it |
 | `net_max_kg` | config `defaultNetKg` (25) | honoured iff config `perVehicle` |
-| `autonomy` | absent | below; absent => manual only |
+| `autonomy` | absent | below; absent => manual only, and `InterceptTarget` class `VEHICLE`, not `DRONE` |
 
 `remote.autonomy` => `VehicleDrone`: wflib `ControllableDrone` (missions, squads, telemetry, pads). Autopilot follows `AbstractVehicle.mobility()` (rotary, fixed wing, wheeled, tracked, ship); `NONE` (default) => spawn error.
 

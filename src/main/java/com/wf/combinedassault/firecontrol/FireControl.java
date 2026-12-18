@@ -8,6 +8,7 @@ import com.wf.combinedassault.indirect.GunLaying;
 import com.wf.combinedassault.indirect.IndirectFire;
 import com.wf.combinedassault.indirect.LayingMode;
 import com.wf.combinedassault.indirect.RoundSpec;
+import com.wf.combinedassault.vehicle.VehicleAnchors;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
@@ -63,13 +64,13 @@ public final class FireControl {
     public static final OrderedRegistry<BiPredicate<FireControl, Entity>> VETOES =
             OrderedRegistry.create("combinedassault:fire_control_veto");
 
-    public static final int MAX_WHITELIST = 64;
-    public static final int MAX_NAME = 25;
-    public static final int MAX_FILTER = 1024;
+    public static final int MAX_LIST = 64;
+    /** Longest entity type id. */
+    public static final int MAX_ENTRY = 96;
     public static final int MAX_QUEUE = 32;
     /** Lead iterations: flight time -> aim point -> flight time. */
     private static final int LEAD_PASSES = 3;
-    /** Held target may drift to this x range before it is dropped. */
+    /** Held target may drift this factor past either dial before it is dropped. */
     private static final double KEEP_RANGE = 1.1;
 
     private final WeaponUnit unit;
@@ -79,10 +80,10 @@ public final class FireControl {
     /** Enabled class ids (save / probe); {@link #engaged} = their resolved tests. */
     private final List<ResourceLocation> classes;
     private TargetClasses.TargetClass[] engaged;
-    private final List<String> whitelist = new ArrayList<>();
-    private final List<ResourceLocation> filter = new ArrayList<>();
-    /** true: {@link #filter} entries are refused; false: only they are engaged. */
-    private boolean blacklist = true;
+    /** Player names or entity type ids: always engaged, classes aside. */
+    private final List<String> always = new ArrayList<>();
+    /** Player names or entity type ids: never engaged, classes and always aside. */
+    private final List<String> never = new ArrayList<>();
     private final Deque<Vec3> queue = new ArrayDeque<>();
 
     @Nullable
@@ -107,10 +108,12 @@ public final class FireControl {
         return spec;
     }
 
-    /** Runtime range / draw over the pack spec (upgrades); not saved => re-apply on load. */
+    /** Runtime range / draw over the pack spec (upgrades); not saved => re-apply on load.
+     * The vertical dial keeps the base shape: scaled by the same factor as the horizontal. */
     public void tune(double range, float energyPerTick) {
-        spec = new FireControlSpec(range, base.minRange(), base.scanInterval(), base.aimTolerance(), energyPerTick,
-                base.thermal(), base.indirect(), base.arc(), base.classes(), base.direct(), base.placed());
+        spec = new FireControlSpec(range, base.verticalRange() * range / base.range(), base.minRange(),
+                base.scanInterval(), base.aimTolerance(), energyPerTick, base.thermal(), base.indirect(),
+                base.arc(), base.classes(), base.direct(), base.placed());
     }
 
     /** Pack spec, untuned. */
@@ -173,8 +176,8 @@ public final class FireControl {
         // spins while engaged, laid or not
         weapon.spunUp();
         Vec3 aim = profile().indirect() ? lead(weapon, centre(target)) : aimPoint(weapon, target);
-        boolean laid = profile().indirect() ? layIndirect(weapon, aim) : layDirect(aim);
-        if (laid) {
+        boolean ready = profile().indirect() ? layIndirect(weapon, aim) : layDirect(aim);
+        if (ready) {
             fire(weapon, aim, target);
         }
     }
@@ -184,7 +187,8 @@ public final class FireControl {
         Vec3 from = unit.aimPivot();
         Entity best = null;
         double bestSqr = Double.MAX_VALUE;
-        for (Entity e : level.getEntities(unit.getVehicle(), new AABB(from, from).inflate(profile().range()), this::accepts)) {
+        for (Entity e : level.getEntities(unit.getVehicle(),
+                new AABB(from, from).inflate(profile().range(), profile().verticalRange(), profile().range()), this::accepts)) {
             double d = e.distanceToSqr(from);
             if (d < bestSqr && visible(level, e, 1.0)) {
                 best = e;
@@ -196,7 +200,11 @@ public final class FireControl {
 
     /** Class + filters, no geometry. */
     public boolean accepts(Entity e) {
+
         if (!e.isAlive() || e.isSpectator() || e instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        if (e instanceof AbstractVehicle target && (target.isDestroyed() || target.isDisabled())) {
             return false;
         }
         AbstractVehicle vehicle = unit.getVehicle();
@@ -211,19 +219,16 @@ public final class FireControl {
                 return false;
             }
         }
-        String name = e instanceof Player p ? p.getGameProfile().getName()
-                : e.hasCustomName() ? e.getCustomName().getString() : null;
-        if (name != null && whitelist.contains(name)) {
-            return false;
-        }
-        if (!(e instanceof Player) && !filter.isEmpty()
-                && filter.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())) == blacklist) {
+        if (listed(never, e)) {
             return false;
         }
         for (BiPredicate<FireControl, Entity> veto : VETOES.values()) {
             if (veto.test(this, e)) {
                 return false;
             }
+        }
+        if (listed(always, e)) {
+            return true;
         }
         for (TargetClasses.TargetClass c : engaged) {
             if (c.test().test(e)) {
@@ -233,11 +238,26 @@ public final class FireControl {
         return false;
     }
 
+    /** Entry matches the entity's type id, or its player/custom name, case-insensitive. */
+    private static boolean listed(List<String> list, Entity e) {
+        if (list.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString())) {
+            return true;
+        }
+        String name = e instanceof Player p ? p.getGameProfile().getName()
+                : e.hasCustomName() ? e.getCustomName().getString() : null;
+        return name != null && list.stream().anyMatch(name::equalsIgnoreCase);
+    }
+
     private boolean visible(ServerLevel level, Entity e, double rangeScale) {
         Vec3 from = unit.aimPivot();
         Vec3 at = centre(e);
-        double d = at.distanceTo(from);
-        if (d < profile().minRange() || d > profile().range() * rangeScale || e.isInvisible() && !profile().thermal()) {
+        if (at.distanceTo(from) < profile().minRange()) {
+            return false;
+        }
+        Vec3 off = at.subtract(from);
+        if (off.horizontalDistance() > profile().range() * rangeScale
+                || Math.abs(off.y) > profile().verticalRange() * rangeScale
+                || e.isInvisible() && !profile().thermal()) {
             return false;
         }
         if (profile().indirect()) {
@@ -250,7 +270,7 @@ public final class FireControl {
     }
 
     private static Vec3 centre(Entity e) {
-        return e.getBoundingBox().getCenter();
+        return VehicleAnchors.of(e);
     }
 
     /** Point to lay on: lead for anything a {@link RoundSpec} describes, else the target itself. */
@@ -362,39 +382,44 @@ public final class FireControl {
         target = null;
     }
 
-    public List<String> whitelist() {
-        return whitelist;
+    public List<String> always() {
+        return always;
     }
 
-    public boolean whitelist(String name) {
-        if (name.length() > MAX_NAME || whitelist.size() >= MAX_WHITELIST || whitelist.contains(name)) {
+    public List<String> never() {
+        return never;
+    }
+
+    /** Adds the entry; an entry already listed removes it. */
+    public boolean always(String entry) {
+        return list(always, entry);
+    }
+
+    public boolean never(String entry) {
+        return list(never, entry);
+    }
+
+    private boolean list(List<String> to, String entry) {
+        if (entry.isBlank() || entry.length() > MAX_ENTRY) {
             return false;
         }
-        whitelist.add(name);
-        target = null;
-        return true;
-    }
-
-    public List<ResourceLocation> filter() {
-        return filter;
-    }
-
-    public boolean filter(ResourceLocation type) {
-        if (filter.size() >= MAX_FILTER || filter.contains(type) || !BuiltInRegistries.ENTITY_TYPE.containsKey(type)) {
-            return false;
+        int at = -1;
+        for (int i = 0; i < to.size(); i++) {
+            if (to.get(i).equalsIgnoreCase(entry)) {
+                at = i;
+                break;
+            }
         }
-        filter.add(type);
+        if (at < 0) {
+            if (to.size() >= MAX_LIST) {
+                return false;
+            }
+            to.add(entry);
+        } else {
+            to.remove(at);
+        }
         target = null;
         return true;
-    }
-
-    public boolean blacklist() {
-        return blacklist;
-    }
-
-    public void setBlacklist(boolean blacklist) {
-        this.blacklist = blacklist;
-        target = null;
     }
 
     public Deque<Vec3> queue() {
@@ -403,7 +428,9 @@ public final class FireControl {
 
     /** Server API: points for {@link Mode#QUEUE} (probe, other mods' designators). */
     public boolean enqueue(Vec3 point) {
-        if (queue.size() >= MAX_QUEUE || point.distanceTo(unit.aimPivot()) > spec.range()) {
+        Vec3 from = unit.aimPivot();
+        if (queue.size() >= MAX_QUEUE || point.subtract(from).horizontalDistance() > spec.range()
+                || Math.abs(point.y - from.y) > spec.verticalRange()) {
             return false;
         }
         queue.add(point);
@@ -425,13 +452,8 @@ public final class FireControl {
         ListTag on = new ListTag();
         classes.forEach(id -> on.add(StringTag.valueOf(id.toString())));
         tag.put("Classes", on);
-        ListTag names = new ListTag();
-        whitelist.forEach(n -> names.add(StringTag.valueOf(n)));
-        tag.put("Whitelist", names);
-        ListTag types = new ListTag();
-        filter.forEach(id -> types.add(StringTag.valueOf(id.toString())));
-        tag.put("Filter", types);
-        tag.putBoolean("Blacklist", blacklist);
+        tag.put("Always", strings(always));
+        tag.put("Never", strings(never));
         ListTag points = new ListTag();
         for (Vec3 p : queue) {
             CompoundTag point = new CompoundTag();
@@ -444,16 +466,21 @@ public final class FireControl {
         return tag;
     }
 
+    private static ListTag strings(List<String> values) {
+        ListTag out = new ListTag();
+        values.forEach(v -> out.add(StringTag.valueOf(v)));
+        return out;
+    }
+
     public void load(CompoundTag tag) {
         mode = Mode.valueOf(Nbt.getString(tag, "Mode"));
         classes.clear();
         Nbt.getList(tag, "Classes", Tag.TAG_STRING).forEach(t -> classes.add(Ids.parse(Nbt.getAsString(t))));
         engaged = TargetClasses.resolve(classes);
-        whitelist.clear();
-        Nbt.getList(tag, "Whitelist", Tag.TAG_STRING).forEach(t -> whitelist.add(Nbt.getAsString(t)));
-        filter.clear();
-        Nbt.getList(tag, "Filter", Tag.TAG_STRING).forEach(t -> filter.add(Ids.parse(Nbt.getAsString(t))));
-        blacklist = Nbt.getBoolean(tag, "Blacklist");
+        always.clear();
+        Nbt.getList(tag, "Always", Tag.TAG_STRING).forEach(t -> always.add(Nbt.getAsString(t)));
+        never.clear();
+        Nbt.getList(tag, "Never", Tag.TAG_STRING).forEach(t -> never.add(Nbt.getAsString(t)));
         queue.clear();
         Nbt.getList(tag, "Queue", Tag.TAG_COMPOUND).forEach(t -> {
             CompoundTag p = (CompoundTag) t;

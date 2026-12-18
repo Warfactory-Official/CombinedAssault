@@ -10,9 +10,13 @@ public class FireControlPojo {
     @SerializedName("mode")
     public String mode = "OFF";
 
-    /** Acquisition range, blocks. */
+    /** Horizontal acquisition range, blocks. */
     @SerializedName("range")
     public double range = 32;
+
+    /** Vertical acquisition range, blocks; negative => {@link #range}. */
+    @SerializedName("vertical_range")
+    public double verticalRange = -1;
 
     /** Nearer targets ignored, blocks. */
     @SerializedName("min_range")
@@ -48,5 +52,6 @@ public class FireControlPojo {
 
     /** Target class ids engaged when placed. */
     @SerializedName("classes")
-    public List<String> classes = List.of("combinedassault:hostile", "combinedassault:air");
+    public List<String> classes = List.of("combinedassault:hostile", "combinedassault:missiles",
+            "combinedassault:autonomous");
 }

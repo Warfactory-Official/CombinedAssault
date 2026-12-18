@@ -1,5 +1,7 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.ComponentLoss;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.vehicle.VehicleConfig;
 import com.wf.combinedassault.vehicle.control.ControlUnit;
@@ -34,6 +36,17 @@ public abstract class GroundVehicle extends AbstractVehicle {
     public static final float ENGINE_BRAKE = 0.15F;
     /** Free-revving rpm change per tick, fraction of the idle..max span. */
     private static final float REV_RATE = 0.1F;
+
+    /** Engine dead, or running gear mostly gone with the turret gone (or none fitted). */
+    @Override
+    public boolean isDisabled() {
+        ComponentLoss loss = ComponentLoss.of(this);
+        if (loss.allBroken(ComponentKind.ENGINE)) {
+            return true;
+        }
+        return loss.mostBroken(ComponentKind.TRACK, ComponentKind.WHEEL)
+                && (!loss.has(ComponentKind.TURRET) || loss.allBroken(ComponentKind.TURRET));
+    }
 
     @Override
     public boolean bodyDrag() {

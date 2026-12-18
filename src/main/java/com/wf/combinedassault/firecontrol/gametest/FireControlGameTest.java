@@ -17,6 +17,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.function.Consumer;
 import com.wf.wflib.platform.ids.Ids;
 
@@ -85,39 +86,75 @@ public class FireControlGameTest {
                 }));
     }
 
-    /** Whitelisted name, blacklisted type, class off: three lanes, no shot at the zombie in any. */
+    /** Never-list name live, never-list type, never beats always, always beats classes, class off. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 300)
     public static void refusedTargetsAreNotEngaged(GameTestHelper helper) {
         Zombie[] z = new Zombie[1];
         int[] ticks = {0};
         onLane(helper, 1, (seq, v) -> seq.thenExecute(() -> {
-            arm(v.get(), fc -> {
-                fc.whitelist("Friend");
-                fc.filter(Ids.withDefaultNamespace("husk"));
-                fc.setBlacklist(true);
-            });
+            arm(v.get(), fc -> fc.never("Friend"));
             z[0] = zombie(helper, v.get());
             z[0].setCustomName(Component.literal("Friend"));
         }).thenWaitUntil(() -> helper.assertTrue(++ticks[0] >= WATCH, "waiting")).thenExecute(() -> {
             FireControl fc = station(v.get()).fireControl();
             int fired = station(v.get()).currentWeapon().shotCount();
             boolean alive = z[0].isAlive();
-            // type filter: unnamed zombie, zombie type blacklisted
-            z[0].setCustomName(null);
-            fc.filter().clear();
-            fc.filter(Ids.withDefaultNamespace("zombie"));
+            boolean nameRefused = !fc.accepts(z[0]);
+            String zombie = Ids.withDefaultNamespace("zombie").toString();
+            fc.never("Friend");
+            fc.never(zombie);
             boolean typeRefused = !fc.accepts(z[0]);
-            // whitelist mode: only listed types engaged
-            fc.setBlacklist(false);
-            boolean typeOnly = fc.accepts(z[0]);
-            // class off
+            fc.always(zombie);
+            boolean neverBeatsAlways = !fc.accepts(z[0]);
+            fc.never(zombie);
             fc.toggle(TargetClasses.HOSTILE);
+            boolean alwaysBeatsClasses = fc.accepts(z[0]);
+            fc.always(zombie);
             boolean classOff = !fc.accepts(z[0]);
             z[0].discard();
-            helper.assertTrue(fired == 0 && alive, "fired " + fired + " at a whitelisted name");
-            helper.assertTrue(typeRefused, "blacklisted type accepted");
-            helper.assertTrue(typeOnly, "whitelist-mode listed type refused");
-            helper.assertTrue(classOff, "accepted with its class off");
+            helper.assertTrue(fired == 0 && alive, "fired " + fired + " at a never-listed name");
+            helper.assertTrue(nameRefused, "never-listed name accepted");
+            helper.assertTrue(typeRefused, "never-listed type accepted");
+            helper.assertTrue(neverBeatsAlways, "always beat the never list");
+            helper.assertTrue(alwaysBeatsClasses, "always-listed type refused with classes off");
+            helper.assertTrue(classOff, "accepted with its class off and unlisted");
+        }));
+    }
+
+    /** Disjoint classes: a remote ground station is ground, a UAV autonomous, a manned helicopter aerial;
+     * the CIWS default classes refuse both vehicle kinds. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void classesAreDisjointGroundAerialAutonomous(GameTestHelper helper) {
+        onLane(helper, 3, (seq, v) -> seq.thenExecute(() -> {
+            AbstractVehicle mk15 = v.get();
+            FireControl fc = station(mk15).fireControl();
+            boolean ciwsDefault = fc.classes().equals(List.of(TargetClasses.MISSILES, TargetClasses.AUTONOMOUS));
+            AbstractVehicle emplacement = TestLanes.spawn(helper, CombinedAssault.modLocation("laser_emplacement"),
+                    mk15.position().add(0, 0, 6));
+            AbstractVehicle drone = TestLanes.spawn(helper, CombinedAssault.modLocation("mavic"),
+                    mk15.position().add(0, 3, 6));
+            AbstractVehicle helicopter = TestLanes.spawn(helper, CombinedAssault.modLocation("w3"),
+                    mk15.position().add(0, 0, 12));
+            boolean stationRefused = !fc.accepts(emplacement);
+            boolean droneAccepted = fc.accepts(drone);
+            boolean aircraftRefused = !fc.accepts(helicopter);
+            fc.toggle(TargetClasses.GROUND);
+            boolean stationAccepted = fc.accepts(emplacement);
+            boolean groundIsNotAerial = !fc.accepts(helicopter);
+            fc.toggle(TargetClasses.AERIAL);
+            boolean aerialAccepted = fc.accepts(helicopter);
+            emplacement.discard();
+            drone.discard();
+            helicopter.discard();
+            fc.toggle(TargetClasses.GROUND);
+            fc.toggle(TargetClasses.AERIAL);
+            helper.assertTrue(ciwsDefault, "default classes " + fc.classes());
+            helper.assertTrue(stationRefused, "CIWS engaged a ground station with vehicles off");
+            helper.assertTrue(droneAccepted, "autonomous class refused a UAV");
+            helper.assertTrue(aircraftRefused, "CIWS engaged a manned aircraft with vehicles off");
+            helper.assertTrue(stationAccepted, "ground class on refused a ground station");
+            helper.assertTrue(groundIsNotAerial, "ground class engaged an aircraft");
+            helper.assertTrue(aerialAccepted, "aerial class refused an aircraft");
         }));
     }
 
@@ -128,15 +165,14 @@ public class FireControlGameTest {
             FireControl fc = station(v.get()).fireControl();
             fc.setMode(FireControl.Mode.AUTO);
             fc.toggle(TargetClasses.PLAYERS);
-            fc.whitelist("Alice");
-            fc.filter(Ids.withDefaultNamespace("creeper"));
-            fc.setBlacklist(false);
+            fc.always("Alice");
+            fc.never(Ids.withDefaultNamespace("zombie").toString());
             FireControl copy = new FireControl(station(v.get()), fc.spec());
             copy.load(fc.save());
             helper.assertTrue(copy.mode() == FireControl.Mode.AUTO, "mode " + copy.mode());
             helper.assertTrue(copy.classes().equals(fc.classes()), "classes " + copy.classes());
-            helper.assertTrue(copy.whitelist().equals(fc.whitelist()), "whitelist " + copy.whitelist());
-            helper.assertTrue(copy.filter().equals(fc.filter()) && !copy.blacklist(), "filter " + copy.filter());
+            helper.assertTrue(copy.always().equals(fc.always()), "always " + copy.always());
+            helper.assertTrue(copy.never().equals(fc.never()), "never " + copy.never());
             helper.assertTrue(!fc.modes().contains(FireControl.Mode.QUEUE), "CIWS offers QUEUE");
             fc.setMode(FireControl.Mode.OFF);
         }));

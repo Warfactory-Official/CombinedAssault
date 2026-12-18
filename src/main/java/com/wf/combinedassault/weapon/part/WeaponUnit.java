@@ -504,6 +504,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 airDefense.tick();
             }
             if (fireControl != null) {
+                wakeEngine();
                 fireControl.tick();
             }
             if (lockedEntity != null) {
@@ -517,6 +518,14 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             if (carries(weapon)) {
                 weapon.tick();
             }
+        }
+    }
+
+    /** Power only comes from the running engine: an enabled powered station starts it, once a second. */
+    private void wakeEngine() {
+        if (needPower && vehicle.tickCount % 20 == 0 && fireControl.mode() != FireControl.Mode.OFF
+                && !vehicle.isEngineOn() && !vehicle.hasPower() && vehicle.getEnergy() > 0) {
+            vehicle.toggleEngine(true);
         }
     }
 

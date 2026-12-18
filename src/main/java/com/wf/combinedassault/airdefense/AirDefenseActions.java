@@ -21,6 +21,7 @@ public final class AirDefenseActions {
 
     public static final ResourceLocation MODE = CombinedAssault.modLocation("air_defense_mode");
     public static final ResourceLocation SOURCE = CombinedAssault.modLocation("air_defense_source");
+    public static final ResourceLocation FIRE_MODE = CombinedAssault.modLocation("air_defense_fire_mode");
     public static final ResourceLocation SALVO = CombinedAssault.modLocation("air_defense_salvo");
     public static final ResourceLocation CLAIM = CombinedAssault.modLocation("air_defense_claim");
     public static final String DATA = "AirDefense";
@@ -33,6 +34,12 @@ public final class AirDefenseActions {
                 AirDefense.Mode.values().length, (ad, v) -> ad.setMode(AirDefense.Mode.values()[v])));
         ProbeActions.registerEntity(SOURCE, (player, entity, arg) -> set(player, entity, arg,
                 AirDefense.Source.values().length, (ad, v) -> ad.setSource(AirDefense.Source.values()[v])));
+        ProbeActions.registerEntity(FIRE_MODE, (player, entity, arg) -> set(player, entity, arg,
+                AirDefense.FireMode.values().length, (ad, v) -> {
+                    if (!ad.beam()) {
+                        ad.setFireMode(AirDefense.FireMode.values()[v]);
+                    }
+                }));
         ProbeActions.registerEntity(SALVO, (player, entity, arg) -> set(player, entity, arg,
                 AirDefense.MAX_SALVO + 1, (ad, v) -> {
                     if (!ad.beam()) {

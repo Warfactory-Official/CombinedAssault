@@ -38,14 +38,14 @@
             "with_thermal_imager": true,
             "zoom_max": 6,
             "rot_info": {
-                "x_rot_speed": 6,
-                "y_rot_speed": 6,
-                "need_power": false
+                "x_rot_speed": 8,
+                "y_rot_speed": 8,
+                "need_power": true
             },
             "fire_control": {
-                "range": 96,
+                "range": 600,
                 "aim_tolerance": 2,
-                "classes": ["combinedassault:air"]
+                "classes": ["combinedassault:missiles", "combinedassault:autonomous"]
             },
             "weapons": [
                 "combinedassault:m61a1"

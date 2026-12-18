@@ -19,6 +19,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.energy.ComponentEnergyStorage;
 
 public final class EnergySystem implements CombinedAssaultSystem {
 
@@ -45,6 +46,7 @@ public final class EnergySystem implements CombinedAssaultSystem {
         SprayPayloads.register(EnergyFluids.FUEL_SOURCE.getId(),
                 SprayPayload.INERT.asFlammable());
         VehicleTabs.addMisc(EnergyContent.FUEL_TANK);
+        EnergyContent.BATTERIES.forEach(battery -> VehicleTabs.addMiscStack(() -> BatteryItem.full(battery.get())));
         VehicleTabs.addMiscStack(() -> FuelTankItem.filled(EnergyContent.FUEL_TANK.get(), EnergyFluids.FUEL_SOURCE.get(), FuelTankItem.CAPACITY_MB));
         container.registerConfig(ModConfig.Type.COMMON, EnergyConfig.SPEC, "combinedassault/energy.toml");
         modBus.addListener(ModConfigEvent.Loading.class, EnergyConfig::onLoad);
@@ -62,6 +64,10 @@ public final class EnergySystem implements CombinedAssaultSystem {
                 },
                 EnergyContent.FUEL_TANK.get()
         );
+        for (var battery : EnergyContent.BATTERIES) {
+            event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> new ComponentEnergyStorage(stack,
+                    EnergyContent.CHARGE.get(), battery.get().capacity(), BatteryItem.RATE, BatteryItem.RATE), battery.get());
+        }
         for (EntityType<? extends AbstractVehicle> type : VehicleContent.vehicleTypes()) {
             registerVehicleEnergy(event, type);
         }

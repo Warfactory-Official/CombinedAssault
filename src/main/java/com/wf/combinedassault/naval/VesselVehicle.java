@@ -1,5 +1,7 @@
 package com.wf.combinedassault.naval;
 
+import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.ComponentLoss;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.naval.client.VesselVehicleContext;
 import com.wf.combinedassault.naval.client.VesselVehicleDisplay;
@@ -42,6 +44,13 @@ public class VesselVehicle extends AbstractVehicle implements IAnimationEntity<V
     @Override
     public Mobility mobility() {
         return Mobility.SURFACE;
+    }
+
+    /** Every engine or every propeller gone. */
+    @Override
+    public boolean isDisabled() {
+        ComponentLoss loss = ComponentLoss.of(this);
+        return loss.allBroken(ComponentKind.ENGINE) || loss.allBroken(ComponentKind.PROPELLER);
     }
 
     public VesselVehicle(EntityType<? extends AbstractVehicle> entityType, Level level) {
