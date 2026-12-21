@@ -298,6 +298,7 @@ public class DecorationSettingsScreen extends OreScreen {
     }
 
     private static UiLayout build() {
+        Ore.sync();
         if (layout != null) {
             return layout;
         }
@@ -332,7 +333,7 @@ public class DecorationSettingsScreen extends OreScreen {
                 new Navbar(Ore.tr("screen.decoration_settings.title"), 22, null),
                 at("7", "68", new Panel(leftW, bh, Ore.GOLD, Ore.tr("screen.decoration_settings.controls"), null,
                         pad, stack(rows))),
-                at(rightX, "68", new Panel(rightW, bh, Ore.PURPLE, Ore.tr("screen.decoration_settings.preview"), null,
+                at(rightX, "68", new Panel(rightW, bh, Ore.Tone.PURPLE.base, Ore.tr("screen.decoration_settings.preview"), null,
                         0, at("5", "5", new ModelPort(() -> current.preview, (g, p) -> current.paintPreview(g, p),
                         Panel.bodyW(rightW, 0) + " - 10", Panel.bodyH(bh, 0) + " - 10", false))))));
         return layout;

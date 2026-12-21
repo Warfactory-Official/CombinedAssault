@@ -193,6 +193,7 @@ public class DecorationSelectScreen extends OreScreen {
     }
 
     private static UiLayout build() {
+        Ore.sync();
         if (layout != null) {
             return layout;
         }
@@ -210,21 +211,21 @@ public class DecorationSelectScreen extends OreScreen {
 
         layout = Ore.layout("decoration_select", stack(
                 new Navbar(Ore.tr("screen.decoration_select.title"), 22, i -> current.onClose()),
-                at("7", "68", new Panel(leftW, bh, Ore.GREEN, Ore.tr("screen.decoration_select.catalog"),
+                at("7", "68", new Panel(leftW, bh, Ore.Tone.GREEN.base, Ore.tr("screen.decoration_select.catalog"),
                         new Badge(i -> current.count, Ore.BLUE, 14), pad, stack(
                         new Field(SEARCH, "Search", gridW, 42, 12, Ore.WHITE),
                         at("0", "48", new Grid(gridW, Panel.bodyH(bh, pad) + " - 48")),
                         when("ca_decoration_select.none", at("0", "48",
                                 Ore.note("screen.decoration_select.no_results", gridW)))))),
-                at(rightX, "68", new Panel(rightW, previewH, Ore.PURPLE, Ore.tr("screen.decoration_select.preview"),
-                        new Badge(Label.of("3D"), Ore.PURPLE, 14), 0,
+                at(rightX, "68", new Panel(rightW, previewH, Ore.Tone.PURPLE.base, Ore.tr("screen.decoration_select.preview"),
+                        new Badge(Label.of("3D"), Ore.Tone.PURPLE.base, 14), 0,
                         at("5", "5", new ModelPort(() -> current.preview, (g, p) -> current.paintPreview(g, p),
                                 Panel.bodyW(rightW, 0) + " - 10", Panel.bodyH(previewH, 0) + " - 10", true)))),
-                at(rightX, "(75 + " + previewH + ")", new Panel(rightW, profileH, Ore.PURPLE,
+                at(rightX, "(75 + " + previewH + ")", new Panel(rightW, profileH, Ore.Tone.PURPLE.base,
                         Ore.tr("screen.decoration_select.profile"), null, pad, stack(
                         Label.display(i -> current.name, Ore.WHITE, 22).clipped(profW + " * 0.55"),
                         new Place(profW, "-2", Point.TOP_RIGHT,
-                                new Badge(i -> current.namespace, Ore.PURPLE, 14, profW + " * 0.42 - 20")),
+                                new Badge(i -> current.namespace, Ore.Tone.PURPLE.base, 14, profW + " * 0.42 - 20")),
                         at("0", "40", stack(
                                 new Rect(profW, descH, "#C2343537", 0, 0),
                                 new Rect(profW, descH, "#FF1E1E1F", 0, 2),
@@ -274,7 +275,7 @@ public class DecorationSelectScreen extends OreScreen {
                 int rows = (list.size() + COLUMNS - 1) / COLUMNS;
                 content = rows == 0 ? 0 : rows * (tile + GAP) - GAP + 12;
                 scroll = Math.max(0, Math.min(scroll, content - height));
-                c.fill(x, y, x + width, y + height, 0xAD2D2E30);
+                c.fill(x, y, x + width, y + height, Ore.BACKDROP);
                 c.frame(x, y, x + width, y + height, 2, Ore.EDGE);
                 UiInput input = ev.input;
                 if (input != null) {
@@ -297,13 +298,13 @@ public class DecorationSelectScreen extends OreScreen {
                         input.hit(tx, ty, tx + tile, ty + tile, decor, decor);
                         hover = input.hovered(decor, decor);
                     }
-                    Pick.Look look = Pick.Look.TILE;
+                    Pick.Look look = Pick.Look.tile();
                     boolean on = decor == current.selected;
                     c.fill(tx, ty, tx + tile, ty + tile, on ? look.on() : hover ? look.hover() : look.back());
-                    c.fill(tx + 2, ty + 2, tx + tile - 2, ty + 4, on ? 0xFF302C20 : 0xFF292A2C);
-                    c.fill(tx + 2, ty + 4, tx + 4, ty + tile - 2, on ? 0xFF302C20 : 0xFF292A2C);
-                    c.fill(tx + 4, ty + tile - 4, tx + tile - 2, ty + tile - 2, on ? 0xFF6A6044 : 0xFF47494C);
-                    c.fill(tx + tile - 4, ty + 4, tx + tile - 2, ty + tile - 4, on ? 0xFF6A6044 : 0xFF47494C);
+                    c.fill(tx + 2, ty + 2, tx + tile - 2, ty + 4, on ? Ore.TILE_SHADE_ON : Ore.TILE_SHADE);
+                    c.fill(tx + 2, ty + 4, tx + 4, ty + tile - 2, on ? Ore.TILE_SHADE_ON : Ore.TILE_SHADE);
+                    c.fill(tx + 4, ty + tile - 4, tx + tile - 2, ty + tile - 2, on ? Ore.TILE_LIGHT_ON : Ore.TILE_LIGHT);
+                    c.fill(tx + tile - 4, ty + 4, tx + tile - 2, ty + tile - 4, on ? Ore.TILE_LIGHT_ON : Ore.TILE_LIGHT);
                     c.frame(tx, ty, tx + tile, ty + tile, 2, on ? look.edgeOn() : hover ? look.edgeHover()
                             : look.edgeBack());
                     if (decor.display != null && decor.display.getSlotTexture() != null) {
@@ -314,7 +315,7 @@ public class DecorationSelectScreen extends OreScreen {
                 if (content > height) {
                     float size = Math.max(24, height * height / content);
                     float at = y + (height - size) * scroll / (content - height);
-                    c.fill(x + width - 6, at, x + width - 2, at + size, 0xFF8A8C90);
+                    c.fill(x + width - 6, at, x + width - 2, at + size, Ore.SCROLL_THUMB);
                 }
                 GuiGraphics graphics = ev.graphics;
                 if (graphics != null) {

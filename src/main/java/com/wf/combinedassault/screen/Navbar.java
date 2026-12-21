@@ -11,7 +11,7 @@ public record Navbar(Ore.Str title, float px, UiAction close) implements WidgetD
     @Override
     public Widget create(Binder binder) {
         NumProp pw = binder.num(Ore.W);
-        Widget brand = binder.child(Label.display(title, Ore.INK_DARK, px));
+        Widget brand = binder.child(Label.display(title, Ore.INK, px));
         Widget x = close == null ? null
                 : binder.child(new OreButton(close, i -> true, Ore.Tone.RED, Label.of("X"), "34", 32, 17));
         return new Widget() {

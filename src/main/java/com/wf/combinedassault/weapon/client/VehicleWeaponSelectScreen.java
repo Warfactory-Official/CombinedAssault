@@ -182,6 +182,7 @@ public class VehicleWeaponSelectScreen extends OreScreen {
     }
 
     private static UiLayout build() {
+        Ore.sync();
         if (layout != null) {
             return layout;
         }
@@ -201,16 +202,16 @@ public class VehicleWeaponSelectScreen extends OreScreen {
         WidgetDef partRow = new Pick(i -> {
             current.select((Selection) i);
             click();
-        }, i -> i == current.selected, leftBody, "38", Pick.Look.ENTRY, 9, 0, stack(
+        }, i -> i == current.selected, leftBody, "38", Pick.Look.entry(), 9, 0, stack(
                 at("0", "10", Label.plain(i -> ((Selection) i).name, Ore.WHITE, 19).clipped(leftBody + " - 70")),
                 at(leftBody + " - 58", "12", Label.plain(i -> ((Selection) i).count(), Ore.INK_MUTED, 14))));
         WidgetDef weaponRow = new Pick(i -> current.pickWeapon(((WeaponRow) i).index),
-                i -> ((WeaponRow) i).index == current.selectedWeapon, midBody, "38", Pick.Look.ENTRY, 9, 10,
+                i -> ((WeaponRow) i).index == current.selectedWeapon, midBody, "38", Pick.Look.entry(), 9, 10,
                 Label.plain(i -> ((WeaponRow) i).name, Ore.WHITE, 19).clipped(midBody + " - 18"));
 
         layout = Ore.layout("vehicle_weapon_select", stack(
                 new Navbar(Ore.tr("screen.vehicle_weapon_select.title"), 22, i -> current.onClose()),
-                at("7", "68", new Panel(leftW, bh, Ore.GREEN, Ore.tr("screen.vehicle_weapon_select.weapon_selections"),
+                at("7", "68", new Panel(leftW, bh, Ore.Tone.GREEN.base, Ore.tr("screen.vehicle_weapon_select.weapon_selections"),
                         null, pad, stack(
                         new ListView("ca_weapon_select.parts", 38, 7, leftBody, Panel.bodyH(bh, pad), "#FF8A8C90",
                                 partRow),
@@ -219,11 +220,11 @@ public class VehicleWeaponSelectScreen extends OreScreen {
                         new ListView("ca_weapon_select.weapons", 38, 7, midBody, Panel.bodyH(bh, pad), "#FF8A8C90",
                                 weaponRow),
                         when("ca_weapon_select.no_weapons", Ore.note("screen.vehicle_weapon_select.no_weapons", midBody))))),
-                at(rightX, "68", new Panel(rightW, previewH, Ore.PURPLE, Ore.tr("screen.vehicle_weapon_select.preview"),
-                        new Badge(Label.of("3D"), Ore.PURPLE, 14), 0,
+                at(rightX, "68", new Panel(rightW, previewH, Ore.Tone.PURPLE.base, Ore.tr("screen.vehicle_weapon_select.preview"),
+                        new Badge(Label.of("3D"), Ore.Tone.PURPLE.base, 14), 0,
                         at("5", "5", new ModelPort(() -> current.preview, (g, p) -> current.paintPreview(g, p),
                                 Panel.bodyW(rightW, 0) + " - 10", Panel.bodyH(previewH, 0) + " - 10", false)))),
-                at(rightX, "(75 + " + previewH + ")", new Panel(rightW, descH, Ore.PURPLE,
+                at(rightX, "(75 + " + previewH + ")", new Panel(rightW, descH, Ore.Tone.PURPLE.base,
                         Ore.tr("screen.vehicle_weapon_select.description"), null, pad,
                         new Paragraph(i -> current.description, Panel.bodyW(rightW, pad), Panel.bodyH(descH, pad),
                                 Ore.INK_MUTED, 17, 23, Ore.BOLD)))));

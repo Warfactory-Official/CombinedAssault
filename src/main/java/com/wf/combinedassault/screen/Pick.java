@@ -12,14 +12,21 @@ public record Pick(UiAction action, Ore.Flag active, String w, String h, Look lo
     /** ARGB per state; {@code rule} > 0 => bottom rule instead of a frame (list-group-item). */
     public record Look(int back, int hover, int on, int edgeBack, int edgeHover, int edgeOn, float edge, float rule) {
         /** weapon / display entry. */
-        public static final Look ENTRY = new Look(Ore.ROW, Ore.ROW_HOVER, Ore.ROW_ACTIVE, 0, Ore.ROW_HOVER_EDGE,
-                Ore.GOLD, 2, 0);
+        public static Look entry() {
+            return new Look(Ore.ROW, Ore.ROW_HOVER, Ore.ROW_ACTIVE, 0, Ore.ROW_HOVER_EDGE, Ore.GOLD, 2, 0);
+        }
+
         /** list-group-item. */
-        public static final Look ITEM = new Look(Ore.LIST_ITEM, Ore.LIST_ITEM_HOVER, Ore.GREEN, Ore.EDGE_DARK,
-                Ore.EDGE_DARK, Ore.EDGE_DARK, 0, 2);
+        public static Look item() {
+            return new Look(Ore.LIST_ITEM, Ore.LIST_ITEM_HOVER, Ore.Tone.GREEN.base, Ore.EDGE_DARK, Ore.EDGE_DARK,
+                    Ore.EDGE_DARK, 0, 2);
+        }
+
         /** decoration tile. */
-        public static final Look TILE = new Look(0xCC3B3C3E, 0xE04B4C4F, 0xFF514A35, 0xFF55575A, 0xFFDDD3B1,
-                Ore.GOLD, 2, 0);
+        public static Look tile() {
+            return new Look(Ore.TILE_BACK, Ore.TILE_HOVER, Ore.TILE_ON, Ore.TILE_EDGE, Ore.TILE_EDGE_HOVER, Ore.GOLD,
+                    2, 0);
+        }
     }
 
     @Override

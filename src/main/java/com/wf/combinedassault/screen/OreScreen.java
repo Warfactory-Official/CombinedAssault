@@ -47,6 +47,7 @@ public abstract class OreScreen extends UiScreen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        Ore.sync();
         for (Port port : ports) {
             port.shown = false;
         }

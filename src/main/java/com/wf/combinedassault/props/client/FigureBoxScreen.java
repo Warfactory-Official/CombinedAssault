@@ -194,6 +194,7 @@ public class FigureBoxScreen extends OreScreen {
     }
 
     private static UiLayout build() {
+        Ore.sync();
         if (layout != null) {
             return layout;
         }
@@ -226,7 +227,7 @@ public class FigureBoxScreen extends OreScreen {
                 new Navbar(Ore.tr("screen.figure_box.title"), 22, null),
                 at("7", "68", new Panel(leftW, bh, Ore.GOLD, Ore.tr("screen.figure_box.settings"), null, pad,
                         stack(rows))),
-                at(rightX, "68", new Panel(rightW, bh, Ore.PURPLE, Ore.tr("screen.figure_box.preview"), null, 0,
+                at(rightX, "68", new Panel(rightW, bh, Ore.Tone.PURPLE.base, Ore.tr("screen.figure_box.preview"), null, 0,
                         at("5", "5", new ModelPort(() -> current.preview, (g, p) -> current.paintPreview(g, p),
                                 Panel.bodyW(rightW, 0) + " - 10", Panel.bodyH(bh, 0) + " - 10", false))))));
         return layout;

@@ -228,6 +228,7 @@ public class VehicleModdingToolScreen extends OreScreen {
     }
 
     private static UiLayout build() {
+        Ore.sync();
         if (layout != null) {
             return layout;
         }
@@ -246,7 +247,7 @@ public class VehicleModdingToolScreen extends OreScreen {
         String copyW = "(" + profileW + " - " + actionsW + " - 8)";
 
         WidgetDef displayRow = new Tooltip(i -> List.of(Component.literal(((Display) i).full)),
-                new Pick(i -> current.pick((Display) i), i -> i == current.selected, listW, "38", Pick.Look.ENTRY, 9,
+                new Pick(i -> current.pick((Display) i), i -> i == current.selected, listW, "38", Pick.Look.entry(), 9,
                         10, Label.plain(i -> ((Display) i).path, Ore.WHITE, 19).clipped(listW + " - 18")));
 
         WidgetDef[] rows = new WidgetDef[3];
@@ -266,21 +267,21 @@ public class VehicleModdingToolScreen extends OreScreen {
 
         layout = Ore.layout("vehicle_modding_tool", stack(
                 new Navbar(Ore.tr("screen.vehicle_modding_tool.title"), 22, i -> current.onClose()),
-                at("7", "68", new Panel(leftW, bh, Ore.GREEN, Ore.tr("screen.vehicle_modding_tool.catalog"), null, pad,
+                at("7", "68", new Panel(leftW, bh, Ore.Tone.GREEN.base, Ore.tr("screen.vehicle_modding_tool.catalog"), null, pad,
                         stack(new Field(SEARCH, "Search", listW, 42, 12, Ore.WHITE),
                                 at("0", "48", stack(
                                         new ListView("ca_modding_tool.displays", 38, 7, listW,
                                                 Panel.bodyH(bh, pad) + " - 48", "#FF8A8C90", displayRow),
                                         when("ca_modding_tool.none",
                                                 Ore.note("screen.vehicle_modding_tool.no_results", listW))))))),
-                at(rightX, "68", new Panel(rightW, previewH, Ore.PURPLE, Ore.tr("screen.vehicle_modding_tool.preview"),
-                        new Badge(Label.of("3D"), Ore.PURPLE, 14), 0,
+                at(rightX, "68", new Panel(rightW, previewH, Ore.Tone.PURPLE.base, Ore.tr("screen.vehicle_modding_tool.preview"),
+                        new Badge(Label.of("3D"), Ore.Tone.PURPLE.base, 14), 0,
                         at("5", "5", new ModelPort(() -> current.preview, (g, p) -> current.paintPreview(g, p),
                                 Panel.bodyW(rightW, 0) + " - 10", Panel.bodyH(previewH, 0) + " - 10", false)))),
                 at(rightX, "(75 + " + previewH + ")", new Panel(rightW, profileH, Ore.GOLD,
                         Ore.tr("screen.vehicle_modding_tool.profile"), null, pad, stack(
                         Label.display(i -> current.name, Ore.WHITE, 22).clipped(copyW),
-                        at("0", "30", new Badge(i -> current.namespace, Ore.PURPLE, 14)),
+                        at("0", "30", new Badge(i -> current.namespace, Ore.Tone.PURPLE.base, 14)),
                         at("0", "62", new Paragraph(i -> current.description, copyW, profileBodyH + " - 62",
                                 Ore.INK_MUTED, 17, 23, Ore.BOLD)),
                         at(copyW + " + 8", "0", column(6,
@@ -308,7 +309,7 @@ public class VehicleModdingToolScreen extends OreScreen {
                 @Override
                 public void draw(UiEval ev, float x, float y, float w, float h) {
                     ev.canvas.fill(x, y, x + 42, y + 42, current.swatch());
-                    ev.canvas.frame(x, y, x + 42, y + 42, 2, 0xFF56585B);
+                    ev.canvas.frame(x, y, x + 42, y + 42, 2, Ore.VIEWPORT_EDGE);
                 }
             };
         }

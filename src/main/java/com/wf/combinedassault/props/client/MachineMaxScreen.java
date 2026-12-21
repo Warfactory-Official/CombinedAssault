@@ -316,6 +316,7 @@ public class MachineMaxScreen extends OreScreen {
     }
 
     private static UiLayout build() {
+        Ore.sync();
         if (layout != null) {
             return layout;
         }
@@ -338,7 +339,7 @@ public class MachineMaxScreen extends OreScreen {
         String matW = "((" + fabW + " - 4) / 2)";
 
         WidgetDef vehicleRow = new Pick(i -> current.select((Entry) i, true), i -> i == current.selected, rowW,
-                Ore.f(ROW), Pick.Look.ITEM, 12, 12, stack(
+                "38", Pick.Look.item(), 12, 12, stack(
                 Label.plain(i -> ((Entry) i).name, Ore.WHITE, 19).styled(Ore.BOLD).clipped(rowW + " - 24"),
                 at("0", "26", Label.plain(i -> ((Entry) i).code, Ore.INK_MUTED, 14).clipped(rowW + " - 24"))));
 
@@ -353,7 +354,7 @@ public class MachineMaxScreen extends OreScreen {
 
         layout = Ore.layout("machine_max", stack(
                 new Navbar(Ore.tr("block.combinedassault.machine_max_block"), 19, i -> current.onClose()),
-                at("7", "68", new Panel(leftW, bh, Ore.GREEN, Ore.tr("screen.machine_max.catalog"),
+                at("7", "68", new Panel(leftW, bh, Ore.Tone.GREEN.base, Ore.tr("screen.machine_max.catalog"),
                         new Badge(i -> current.count, Ore.BLUE, 14), pad, stack(
                         new Field(SEARCH, "Search", listW, 42, 12, Ore.WHITE),
                         at("0", "48", new Box("#00000000", "#FF1E1E1F", 3, 0, 3, 3, 0, 0, Point.TOP_LEFT,
@@ -361,15 +362,15 @@ public class MachineMaxScreen extends OreScreen {
                                         vehicleRow))),
                         when("ca_machine_max.none", at("0", "48",
                                 Ore.note("screen.machine_max.no_results", listW)))))),
-                at(midX, "68", new Panel(midW, bh, Ore.PURPLE, Ore.tr("screen.machine_max.preview"),
-                        new Badge(Label.of("3D"), Ore.PURPLE, 14), 0,
+                at(midX, "68", new Panel(midW, bh, Ore.Tone.PURPLE.base, Ore.tr("screen.machine_max.preview"),
+                        new Badge(Label.of("3D"), Ore.Tone.PURPLE.base, 14), 0,
                         at("5", "5", new ModelPort(() -> current.preview, (g, p) -> current.paintPreview(g, p),
                                 Panel.bodyW(midW, 0) + " - 10", Panel.bodyH(bh, 0) + " - 10", true)))),
-                at(rightX, "68", new Panel(rightW, profileH, Ore.PURPLE, Ore.tr("screen.machine_max.profile"), null,
+                at(rightX, "68", new Panel(rightW, profileH, Ore.Tone.PURPLE.base, Ore.tr("screen.machine_max.profile"), null,
                         pad, stack(
                         Label.display(i -> current.name, Ore.WHITE, 22).clipped(profW + " * 0.5"),
                         new Place(profW, "-4", Point.TOP_RIGHT,
-                                new Badge(i -> current.code, Ore.PURPLE, 14, profW + " * 0.46 - 20")),
+                                new Badge(i -> current.code, Ore.Tone.PURPLE.base, 14, profW + " * 0.46 - 20")),
                         at("0", "34", new Paragraph(i -> current.description, profW,
                                 Panel.bodyH(profileH, pad) + " - 34", Ore.INK_MUTED, 17, 23, Ore.BOLD))))),
                 at(rightX, "(75 + " + profileH + ")", new Panel(rightW, fabH, Ore.GOLD,
@@ -406,11 +407,11 @@ public class MachineMaxScreen extends OreScreen {
 
                 @Override
                 public void draw(UiEval ev, float x, float y, float w, float h) {
-                    ev.canvas.fill(x, y, x + 34, y + 34, 0xFF8B8B8B);
-                    ev.canvas.fill(x, y, x + 33, y + 1, 0xFF373737);
-                    ev.canvas.fill(x, y, x + 1, y + 33, 0xFF373737);
-                    ev.canvas.fill(x + 1, y + 33, x + 34, y + 34, 0xFFFFFFFF);
-                    ev.canvas.fill(x + 33, y + 1, x + 34, y + 34, 0xFFFFFFFF);
+                    ev.canvas.fill(x, y, x + 34, y + 34, Ore.SLOT_FACE);
+                    ev.canvas.fill(x, y, x + 33, y + 1, Ore.SLOT_DARK);
+                    ev.canvas.fill(x, y, x + 1, y + 33, Ore.SLOT_DARK);
+                    ev.canvas.fill(x + 1, y + 33, x + 34, y + 34, Ore.SLOT_LIGHT);
+                    ev.canvas.fill(x + 33, y + 1, x + 34, y + 34, Ore.SLOT_LIGHT);
                     icon.draw(ev, x + 1, y + 1, 32, 32);
                 }
             };

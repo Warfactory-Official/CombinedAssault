@@ -12,15 +12,6 @@ import com.wf.wflib.ui.api.input.UiInput;
  */
 public record OreButton(UiAction action, Ore.Flag enabled, Ore.Tone tone, Ore.Str label, String w, float h, float px)
         implements WidgetDef {
-    private static final int SHADE = 0x1F000000;
-    private static final int PRESS_HI = 0x2EFFFFFF;
-    private static final int PRESS_LO = 0x2E000000;
-    private static final int TEXT_SHADOW = 0x59000000;
-    private static final int OFF_EDGE = 0xFF313233;
-    private static final int OFF_FILL = 0xFF55575A;
-    private static final int OFF_SHADOW = 0xFF3B3C3E;
-    private static final int OFF_HI = 0xFF696B6E;
-    private static final int OFF_INK = 0xFF8B8D91;
 
     @Override
     public Widget create(Binder binder) {
@@ -65,21 +56,21 @@ public record OreButton(UiAction action, Ore.Flag enabled, Ore.Tone tone, Ore.St
             float ih = height - 6;
             float lift;
             if (!on) {
-                OreDraw.fill(c, ix, iy, iw, ih, OFF_FILL);
-                OreDraw.fill(c, ix, iy + ih - 5, iw, 5, OFF_SHADOW);
-                OreDraw.insetTopLeft(c, ix, iy, iw, ih, 2, OFF_HI);
-                OreDraw.frame(c, x, y, width, height, 3, OFF_EDGE);
+                OreDraw.fill(c, ix, iy, iw, ih, Ore.OFF_FILL);
+                OreDraw.fill(c, ix, iy + ih - 5, iw, 5, Ore.OFF_SHADOW);
+                OreDraw.insetTopLeft(c, ix, iy, iw, ih, 2, Ore.OFF_HI);
+                OreDraw.frame(c, x, y, width, height, 3, Ore.OFF_EDGE);
                 lift = 3;
             } else if (down) {
                 OreDraw.fill(c, ix, iy, iw, ih, tone.hover);
-                OreDraw.insetTopLeft(c, ix, iy, iw, ih, 3, PRESS_HI);
-                OreDraw.insetBottomRight(c, ix, iy, iw, ih, 3, PRESS_LO);
+                OreDraw.insetTopLeft(c, ix, iy, iw, ih, 3, Ore.PRESS_HI);
+                OreDraw.insetBottomRight(c, ix, iy, iw, ih, 3, Ore.PRESS_LO);
                 OreDraw.frame(c, x, y, width, height, 3, Ore.EDGE);
                 lift = 1;
             } else {
                 OreDraw.fill(c, ix, iy, iw, ih, hover ? tone.hover : tone.base);
-                OreDraw.fill(c, ix + iw - 3, iy, 3, ih, SHADE);
-                OreDraw.fill(c, ix, iy + ih - 9, iw - 3, 9, SHADE);
+                OreDraw.fill(c, ix + iw - 3, iy, 3, ih, Ore.SHADE);
+                OreDraw.fill(c, ix, iy + ih - 9, iw - 3, 9, Ore.SHADE);
                 OreDraw.insetTopLeft(c, ix, iy, iw, ih, 3, tone.hi);
                 OreDraw.fill(c, ix, iy + ih - 6, iw, 6, tone.shadow);
                 OreDraw.frame(c, x, y, width, height, 3, Ore.EDGE);
@@ -92,11 +83,11 @@ public record OreButton(UiAction action, Ore.Flag enabled, Ore.Tone tone, Ore.St
             float ty = y + (height - px) / 2 - lift;
             if (on) {
                 c.push().translate(2, 2);
-                drawText(ev, tx, ty, TEXT_SHADOW);
+                drawText(ev, tx, ty, Ore.TEXT_SHADOW);
                 c.pop();
                 drawText(ev, tx, ty, Ore.WHITE);
             } else {
-                drawText(ev, tx, ty, OFF_INK);
+                drawText(ev, tx, ty, Ore.OFF_INK);
             }
         }
 
