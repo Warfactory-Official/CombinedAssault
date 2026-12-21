@@ -209,6 +209,8 @@ dependencies {
     // create
     implementation "curse.maven:create-328085:${create_file}"
     implementation "maven.modrinth:sable:${sable_version}"
+    // Sable JiJ Veil 4.3.2; Sodium >= 0.8.14 refuses Veil < 4.5.3. Drop once Sable bundles >= 4.5.3.
+    runtimeOnly "maven.modrinth:veil:${veil_version}"
     compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-${project.minecraft_version}:${project.sable_companion_version}")
     implementation "maven.modrinth:create-aeronautics:${create_aeronautics_version}"
     // WFLib: required. Its Flywheel/GemRender deps are side = "CLIENT"; installClientMods supplies them to
