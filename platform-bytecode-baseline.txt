@@ -1978,6 +1978,10 @@ com.wf.combinedassault.vehicle.part.gametest.PickupGameTest -> net.neoforged.bus
 com.wf.combinedassault.vehicle.part.gametest.PickupGameTest -> net.neoforged.neoforge.common.NeoForge
 com.wf.combinedassault.vehicle.part.gametest.PickupGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.vehicle.part.gametest.PickupGameTest -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.vehicle.part.gametest.RoadGradeBench -> net.minecraft.gametest.framework.GameTestGenerator
+com.wf.combinedassault.vehicle.part.gametest.RoadGradeBench -> net.minecraft.gametest.framework.TestFunction
+com.wf.combinedassault.vehicle.part.gametest.RoadGradeBench -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.vehicle.part.gametest.RoadGradeBench -> net.neoforged.neoforge.gametest.GameTestHolder
 com.wf.combinedassault.vehicle.part.gametest.RoughBench -> net.minecraft.gametest.framework.GameTestGenerator
 com.wf.combinedassault.vehicle.part.gametest.RoughBench -> net.minecraft.gametest.framework.TestFunction
 com.wf.combinedassault.vehicle.part.gametest.RoughBench -> net.minecraft.world.phys.Vec3#<init>

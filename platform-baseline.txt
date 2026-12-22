@@ -628,6 +628,9 @@ src/main/java/com/wf/combinedassault/vehicle/part/gametest/PickupGameTest.java:n
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/PickupGameTest.java:net.minecraft.world.item.component.CustomData
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/PickupGameTest.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/PickupGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/vehicle/part/gametest/RoadGradeBench.java:net.minecraft.gametest.framework.GameTestGenerator
+src/main/java/com/wf/combinedassault/vehicle/part/gametest/RoadGradeBench.java:net.minecraft.gametest.framework.TestFunction
+src/main/java/com/wf/combinedassault/vehicle/part/gametest/RoadGradeBench.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/RoughBench.java:net.minecraft.gametest.framework.GameTestGenerator
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/RoughBench.java:net.minecraft.gametest.framework.TestFunction
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/RoughBench.java:net.neoforged.neoforge.gametest.GameTestHolder

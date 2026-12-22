@@ -349,7 +349,8 @@ public final class VehicleCapture {
      * (drive, gravity, buoyancy). Lift rows push +y measured along the facet normal => ramp lifts without slowing
      * (greyhound 0.535 b/t into a washboard ridge left at 0.69, flew 6 blocks, rolled). Climb (m g dy, spring energy
      * since the last solve's end: wheel probes lift onto rising ground for free) paid from the same budget; below
-     * {@link #CRAWL} free (1:1 stairs). Excess off v and spin alike: on a lift ramp = the frictionless ramp's exit.
+     * {@link #CRAWL} free (1:1 stairs). Excess off the upward velocity first (off v alike => every hop over a 1-block
+     * road step paid out of forward speed: T-90 0.45 -> 0.22 b/t for one block), rest off v and spin alike.
      * TODO wflib: lift impulse along n, then drop the lift part.
      */
     private static void holdPassive(AbstractVehicle v, BodyState s, StepResult r) {
@@ -378,6 +379,16 @@ public final class VehicleCapture {
         float excess = after - before - PASSIVE_SLACK * Math.max(before, mass * PhysicsEngine.G * PhysicsEngine.G);
         if (!(excess > 0) || !(kinetic > 0)) {
             return;
+        }
+        if (climbs && r.velocity.y > 0) {
+            float rise = 0.5f * mass * r.velocity.y * r.velocity.y;
+            float paid = Math.min(rise, excess);
+            r.velocity.y = (float) Math.sqrt((rise - paid) * 2 / mass);
+            excess -= paid;
+            kinetic -= paid;
+            if (!(excess > 0)) {
+                return;
+            }
         }
         float scale = (float) Math.sqrt(Math.max(0, kinetic - excess) / kinetic);
         r.velocity.mul(scale);
