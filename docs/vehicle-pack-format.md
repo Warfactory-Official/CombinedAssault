@@ -1169,7 +1169,7 @@ Variant = `display.variants` entry, same model, own `paint`; modding tool lists 
 
 ### 6.10 Audio
 
-Played by WFLib (`com.wf.wflib.audio`): own distance curve, travel delay + Doppler at 343 m/s, air absorption, cabin low-pass. Guide §31a4.
+Played by WFLib (`com.wf.wflib.audio`): own distance curve, travel delay + Doppler at 343 m/s, air absorption, cabin low-pass: WFLib `docs/audio.md`. A weapon's `fire` also gets the muzzle report of its first `reload.ammo` calibre.
 
 Sound = event id string, or:
 
@@ -1181,6 +1181,7 @@ Sound = event id string, or:
 | `range` | `16` | blocks; gain 1 to `max(0.15 range, from)`, exponential to 0 at `range` |
 | `from` | `0` | > 0: silent below `from/2`, full at `from` (far layer) |
 | `delay` | `0` | s after the trigger, before travel time |
+| `tail` | `false` | echo: `event` + `.open` / `.forest` / `.urban` by the listener's surroundings, silent indoors |
 
 `engine`: `start` / `stop` sounds on the engine on/off edge; `loops`:
 

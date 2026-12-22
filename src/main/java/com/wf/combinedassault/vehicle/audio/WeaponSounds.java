@@ -5,6 +5,7 @@ import com.wf.combinedassault.weapon.data.BaseVehicleWeaponData;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.client.Emitter;
+import com.wf.wflib.audio.api.client.Reports;
 import com.wf.wflib.audio.api.client.SoundScheduler;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -20,7 +21,8 @@ public final class WeaponSounds {
     /** {@code fire} now; {@code shell} half a cycle later (single-round reload: half the reload, <= 1 s). */
     public static void fire(AbstractVehicleWeapon<?> weapon) {
         BaseVehicleWeaponData data = weapon.getData();
-        atPivot(weapon, data.sound("fire"), 0);
+        Reports.shot(weapon.soundOwner(), data.sound("fire"), data.report(), weapon.getWeaponUnit().worldPivotPosition(),
+                SoundScheduler.now(0));
         SoundSpec shell = data.sound("shell");
         if (shell != null) {
             double cycle = data.getMaxCapacity() == 1 && data.getReload() != null

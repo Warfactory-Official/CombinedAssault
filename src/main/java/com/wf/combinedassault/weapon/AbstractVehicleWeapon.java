@@ -284,6 +284,11 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         return true;
     }
 
+    /** WFLib shot voice key; negative: positive ones are entity ids. */
+    public int soundOwner() {
+        return -1 - (vehicle.getId() * 64 + index);
+    }
+
     public void onSwitchTo() {}
 
     public void onSwitchFrom() {}

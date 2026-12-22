@@ -879,11 +879,8 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 int operatorId = operator == null ? -1 : operator.getId();
                 ServerVehicleFire packet = new ServerVehicleFire(entityId, operatorId, index, weapon.getIndex());
                 PacketDistributor.sendToPlayersTrackingEntity(vehicle, packet);
-                SoundSpec fire = weapon.getData().sound("fire");
-                if (fire != null) {
-                    WfAudio.at((ServerLevel) vehicle.level(), worldPivotPosition(), AudioCategory.WEAPONS,
-                            WfAudio.trackers(vehicle), List.of(fire));
-                }
+                WfAudio.shot((ServerLevel) vehicle.level(), worldPivotPosition(), weapon.soundOwner(),
+                        weapon.getData().sound("fire"), weapon.getData().report(), WfAudio.trackers(vehicle));
             }
         }
     }

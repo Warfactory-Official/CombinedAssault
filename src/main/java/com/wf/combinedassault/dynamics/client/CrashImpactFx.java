@@ -3,6 +3,9 @@ package com.wf.combinedassault.dynamics.client;
 import com.wf.combinedassault.dynamics.message.ServerCrashImpact;
 import com.wf.combinedassault.hud.FirstPersonHandler;
 import com.wf.combinedassault.render.particle.SmokeCloudOption;
+import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.Blasts;
+import com.wf.wflib.audio.api.client.Sounds;
 import com.wf.wflib.explosion.api.client.BlastDebris;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -51,8 +54,8 @@ public final class CrashImpactFx {
             level.playLocalSound(msg.x(), msg.y(), msg.z(), SoundEvents.GRAVEL_BREAK, SoundSource.NEUTRAL, 2, 0.5f, true);
             return;
         }
-        level.playLocalSound(msg.x(), msg.y(), msg.z(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL,
-                Mth.clamp(size, 1, 6), 0.45f, true);
+        Sounds.at(Blasts.large(Mth.clamp(40 * size, 60, 200)), msg.x(), msg.y(), msg.z(), AudioCategory.EXPLOSIONS,
+                random.nextLong());
         FirstPersonHandler.addExplosionShake(new Vec3(msg.x(), msg.y(), msg.z()), Mth.clamp(size, 1, 8));
     }
 }

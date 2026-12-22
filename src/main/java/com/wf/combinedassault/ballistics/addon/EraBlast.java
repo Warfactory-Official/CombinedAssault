@@ -1,6 +1,9 @@
 package com.wf.combinedassault.ballistics.addon;
 
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.Blasts;
+import com.wf.wflib.audio.api.WfAudio;
 import com.wf.wflib.armor.api.hull.EraType;
 import com.wf.wflib.armor.api.hull.HullProfile;
 import com.wf.wflib.armor.api.hull.HullResolver;
@@ -9,8 +12,6 @@ import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.explosion.api.PlayerProcessorStandard;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +36,7 @@ final class EraBlast {
                 .setPlayerProcessor(new PlayerProcessorStandard())
                 .setSFX((explosion, l, x, y, z, size) -> {
                     ((ServerLevel) l).sendParticles(ParticleTypes.EXPLOSION, x, y, z, 1, 0, 0, 0, 0);
-                    l.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.6f, 1.6f);
+                    WfAudio.at((ServerLevel) l, at, AudioCategory.EXPLOSIONS, Blasts.pop(64, 1.6f));
                 })
                 .explode();
     }

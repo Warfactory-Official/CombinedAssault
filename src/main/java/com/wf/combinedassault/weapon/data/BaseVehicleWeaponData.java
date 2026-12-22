@@ -7,6 +7,7 @@ import com.wf.combinedassault.weapon.Backblast;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
+import com.wf.wflib.audio.api.Report;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.barrel.api.BarrelSpec;
 import com.wf.wflib.barrel.api.BarrelTypes;
@@ -76,6 +77,8 @@ public class BaseVehicleWeaponData {
 
     @Nullable
     private transient BarrelSpec barrel;
+    @Nullable
+    private transient Optional<Report> report;
 
     public static class Reload {
 
@@ -206,6 +209,16 @@ public class BaseVehicleWeaponData {
 
     public float getCasingDelay() {
         return casingDelay;
+    }
+
+    /** By the calibre of the first round it takes; null => none (missiles, countermeasures). */
+    @Nullable
+    public Report report() {
+        if (report == null) {
+            AmmoVariant v = reload == null ? null : AmmoItems.variantOf(reload.defaultRound());
+            report = Optional.ofNullable(v).map(a -> Report.of(Ammo.calibre(a.calibre())));
+        }
+        return report.orElse(null);
     }
 
     @Nullable
