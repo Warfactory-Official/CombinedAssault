@@ -28,7 +28,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
@@ -51,12 +51,12 @@ import java.util.Map;
 public final class VehicleLights {
 
     public static final KeyMapping TOGGLE = new KeyMapping("key.combinedassault.toggle_lights.desc",
-            KeyConflictContext.IN_GAME, KeyModifier.NONE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSLASH,
+            KeyContext.CREW, KeyModifier.NONE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSLASH,
             "key.category.combinedassault");
 
     /** Driver: {@code NAV}. */
     public static final KeyMapping TOGGLE_NAV = new KeyMapping("key.combinedassault.toggle_nav_lights.desc",
-            KeyConflictContext.IN_GAME, KeyModifier.NONE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_BRACKET,
+            KeyContext.CREW, KeyModifier.NONE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
             "key.category.combinedassault");
 
     private static final Map<ResourceLocation, LightCookie> COOKIES = new HashMap<>();

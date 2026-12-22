@@ -1,5 +1,6 @@
 package com.wf.combinedassault.uav.payload.client;
 
+import com.wf.combinedassault.vehicle.control.InputHandler;
 import com.wf.combinedassault.uav.payload.PayloadTypes;
 import com.wf.combinedassault.uav.payload.PayloadUnit;
 import com.wf.combinedassault.uav.payload.net.PayloadTriggerMessage;
@@ -43,7 +44,7 @@ public final class PayloadClientInput {
             return;
         }
         AbstractVehicle vehicle = LocalVehiclePlayer.instance().vehicle;
-        if (matches(PayloadKeys.RADIO_STATION, key, scanCode)) {
+        if (InputHandler.matchesKey(PayloadKeys.RADIO_STATION, key, scanCode)) {
             RadioClient.cycle(vehicle, 1);
             return;
         }
@@ -51,18 +52,14 @@ public final class PayloadClientInput {
         if (hardpoint == null || !hardpoint.isLoaded()) {
             return;
         }
-        if (matches(PayloadKeys.ARM_PAYLOAD, key, scanCode)) {
+        if (InputHandler.matchesKey(PayloadKeys.ARM_PAYLOAD, key, scanCode)) {
             ClientVehicleCommand.send(vehicle, new VehicleCommand.TogglePart(hardpoint.getIndex()));
-        } else if (hardpoint.isArmed() && matches(VehicleKeys.MAIN_WEAPON_SHOOT, key, scanCode)) {
+        } else if (hardpoint.isArmed() && InputHandler.matchesKey(VehicleKeys.MAIN_WEAPON_SHOOT, key, scanCode)) {
             PacketDistributor.sendToServer(new PayloadTriggerMessage(vehicle.getId(), false));
         } else if (hardpoint.isArmed() && hardpoint.payloadType() == PayloadTypes.WARHEAD
-                && matches(VehicleKeys.SECONDARY_WEAPON_SHOOT, key, scanCode)) {
+                && InputHandler.matchesKey(VehicleKeys.SECONDARY_WEAPON_SHOOT, key, scanCode)) {
             PacketDistributor.sendToServer(new PayloadTriggerMessage(vehicle.getId(), true));
         }
-    }
-
-    private static boolean matches(KeyMapping mapping, int key, int scanCode) {
-        return mapping.matches(key, scanCode) || mapping.matchesMouse(key);
     }
 
 }

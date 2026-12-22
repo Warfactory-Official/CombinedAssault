@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -13,7 +13,7 @@ public final class PayloadKeys {
 
     public static final KeyMapping ARM_PAYLOAD = new KeyMapping(
             "key.combinedassault.arm_payload.desc",
-            KeyConflictContext.IN_GAME,
+            KeyContext.CREW,
             KeyModifier.NONE,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_5,
@@ -21,7 +21,7 @@ public final class PayloadKeys {
 
     public static final KeyMapping RADIO_STATION = new KeyMapping(
             "key.combinedassault.radio_station.desc",
-            KeyConflictContext.IN_GAME,
+            KeyContext.CREW,
             KeyModifier.NONE,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_K,

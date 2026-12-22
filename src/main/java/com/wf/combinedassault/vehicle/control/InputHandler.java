@@ -1,5 +1,9 @@
 package com.wf.combinedassault.vehicle.control;
 
+import com.wf.wflib.core.api.client.KeyContext;
+import com.wf.combinedassault.tow.client.TowKeys;
+import com.wf.combinedassault.tow.net.TowCoupleMessage;
+import static com.wf.combinedassault.vehicle.client.VehicleKeys.seatOf;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.combinedassault.aircraft.AircraftConfig;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
@@ -63,8 +67,12 @@ public class InputHandler {
         handleMagnificationChange();
     }
 
-    private static boolean matchesKey(KeyMapping mapping, int key, int scanCode) {
-        return !mapping.isUnbound() && (mapping.matches(key, scanCode) || mapping.matchesMouse(key));
+    /** Keyboard or mouse event of {@code mapping}, in its context. */
+    public static boolean matchesKey(KeyMapping mapping, int key, int scanCode) {
+        InputConstants.Key pressed = key == GLFW.GLFW_KEY_UNKNOWN
+                ? InputConstants.Type.SCANCODE.getOrCreate(scanCode) : InputConstants.Type.KEYSYM.getOrCreate(key);
+        return mapping.isActiveAndMatches(pressed)
+                || mapping.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(key));
     }
 
     private static void handleVehicleAction(int key, int scanCode, int action) {
@@ -120,8 +128,6 @@ public class InputHandler {
                     send(vehicle, new VehicleCommand.Airbrake());
                 } else if (vehicle instanceof FixedWingVehicle plane && plane.hasAutopilot && matchesKey(TOGGLE_AUTOPILOT, key, scanCode)) {
                     send(vehicle, new VehicleCommand.Autopilot());
-                } else if (matchesKey(TOGGLE_CARGO_DOOR, key, scanCode)) {
-                    sendToggleCargoDoor(vehicle);
                 } else if (vehicle instanceof GroundVehicle ground && ground.transmission != null
                         && (matchesKey(SHIFT_UP, key, scanCode) || matchesKey(SHIFT_DOWN, key, scanCode))) {
                     if (!ground.automatic() && player.equals(vehicle.operatorChannel.get())) {
@@ -135,10 +141,6 @@ public class InputHandler {
                     if (weaponUnit != null) {
                         weaponUnit.fireControlLock();
                     }
-                } else if (matchesKey(PRESET_COORDINATE_INPUT, key, scanCode)) {
-                    if (weaponUnit != null) {
-                        weaponUnit.getCurrentWeapon().ifPresent(AbstractVehicleWeapon::openCoordinateInputScreen);
-                    }
                 } else if (vehicle instanceof RotaryWingVehicle && matchesKey(TOGGLE_HOVER_MODE, key, scanCode)) {
                     send(vehicle, new VehicleCommand.Hover());
                 } else if (matchesKey(TOGGLE_RADAR, key, scanCode)) {
@@ -151,20 +153,14 @@ public class InputHandler {
                     if (weaponUnit != null) {
                         PacketDistributor.sendToServer(new ClientVehicleSwitchWeapon(vehicle.getId(), ClientVehicleSwitchWeapon.WeaponSwitchType.SECONDARY, true));
                     }
-                } else if (matchesKey(DECOY_FLARE_LAUNCH, key, scanCode)) {
+                } else if (matchesKey(DECOY_FLARE_LAUNCH, key, scanCode) || matchesKey(SMOKE_GRENADE_LAUNCH, key, scanCode)) {
                     if (weaponUnit != null) {
+                        boolean flares = matchesKey(DECOY_FLARE_LAUNCH, key, scanCode);
                         weaponUnit.independentWeapons.stream()
-                                .filter(vehicleWeapon -> vehicleWeapon instanceof VehicleLoadedWeapon flare
-                                        && flare.isType(VehicleWeaponTypes.DECOY_FLARE))
-                                .forEach(AbstractVehicleWeapon::doClientShoot);
-                    }
-                } else if (matchesKey(SMOKE_GRENADE_LAUNCH, key, scanCode)) {
-                    if (weaponUnit != null) {
-                        weaponUnit.independentWeapons.stream()
-                                .filter(vehicleWeapon -> vehicleWeapon instanceof VehicleLoadedWeapon grenade
-                                        && grenade.isType(VehicleWeaponTypes.GRENADE)
-                                        && grenade.isAmmoForWeapon(new ItemStack(
-                                        Countermeasures.SMOKE_GRENADE_ITEM.get())))
+                                .filter(vehicleWeapon -> vehicleWeapon instanceof VehicleLoadedWeapon loaded
+                                        && (flares && loaded.isType(VehicleWeaponTypes.DECOY_FLARE)
+                                        || loaded.isType(VehicleWeaponTypes.GRENADE) && loaded.isAmmoForWeapon(
+                                        new ItemStack(Countermeasures.SMOKE_GRENADE_ITEM.get()))))
                                 .forEach(AbstractVehicleWeapon::doClientShoot);
                     }
                 } else if (matchesKey(TOGGLE_SEEKER, key, scanCode)) {
@@ -181,10 +177,6 @@ public class InputHandler {
                         weaponUnit.toggleCurrentWeaponBay();
                     } else {
                         sendToggleHandBays(vehicle);
-                    }
-                } else if (matchesKey(TOGGLE_AEROBATIC_SMOKE, key, scanCode)) {
-                    if (vehicle instanceof FixedWingVehicle) {
-                        send(vehicle, new VehicleCommand.Smoke(AircraftConfig.smokeR().get(), AircraftConfig.smokeG().get(), AircraftConfig.smokeB().get()));
                     }
                 } else if (matchesKey(SWITCH_AMMO, key, scanCode)) {
                     AmmoSelect.press();
@@ -250,7 +242,8 @@ public class InputHandler {
             return;
         }
         LocalVehiclePlayer instance = LocalVehiclePlayer.instance();
-        if (remoteOperating(player)) {
+        menuActions(player, instance);
+        if (remoteOperating(player) || seatOf(player) == KeyContext.Seat.CREW) {
             // Before vanilla's keybind pass; CA binds on these keys are separate mappings.
             for (KeyMapping hotbar : mc.options.keyHotbarSlots) {
                 while (hotbar.consumeClick()) {
@@ -258,7 +251,8 @@ public class InputHandler {
             }
             while (mc.options.keySwapOffhand.consumeClick()) {
             }
-        } else {
+        }
+        if (!remoteOperating(player)) {
             input().uavFreeLook = false;
         }
         input().freeCamera = FREE_CAMERA.isDown() || input().uavFreeLook;
@@ -402,6 +396,32 @@ public class InputHandler {
                 input().playerYRotO = player.getYRot();
             }
             handleShoot(vehicle, player);
+        }
+    }
+
+    /** Unbound by default: a click may come from a menu rather than a key event. */
+    private static void menuActions(LocalPlayer player, LocalVehiclePlayer instance) {
+        AbstractVehicle vehicle = player.getVehicle() instanceof AbstractVehicle ridden && instance.onVehicle()
+                ? ridden : null;
+        while (TOGGLE_CARGO_DOOR.consumeClick()) {
+            if (vehicle != null) {
+                sendToggleCargoDoor(vehicle);
+            }
+        }
+        while (PRESET_COORDINATE_INPUT.consumeClick()) {
+            if (vehicle != null && instance.getWeaponUnit() != null) {
+                instance.getWeaponUnit().getCurrentWeapon().ifPresent(AbstractVehicleWeapon::openCoordinateInputScreen);
+            }
+        }
+        while (TOGGLE_AEROBATIC_SMOKE.consumeClick()) {
+            if (vehicle instanceof FixedWingVehicle) {
+                send(vehicle, new VehicleCommand.Smoke(AircraftConfig.smokeR().get(), AircraftConfig.smokeG().get(), AircraftConfig.smokeB().get()));
+            }
+        }
+        while (TowKeys.TOGGLE_COUPLING.consumeClick()) {
+            if (vehicle != null && !vehicle.towing.hitches.isEmpty()) {
+                PacketDistributor.sendToServer(new TowCoupleMessage(vehicle.getId()));
+            }
         }
     }
 

@@ -836,8 +836,6 @@ com.wf.combinedassault.indirect.client.FireMissions -> net.neoforged.neoforge.ne
 com.wf.combinedassault.indirect.client.FireRequests -> net.minecraft.Util
 com.wf.combinedassault.indirect.client.FireRequests -> net.minecraft.client.player.LocalPlayer#displayClientMessage
 com.wf.combinedassault.indirect.client.GunComputer -> net.minecraft.util.Mth#clamp
-com.wf.combinedassault.indirect.client.IndirectFireInput -> net.minecraft.client.KeyMapping#matches
-com.wf.combinedassault.indirect.client.IndirectFireInput -> net.minecraft.client.KeyMapping#matchesMouse
 com.wf.combinedassault.indirect.client.IndirectFireInput -> net.minecraft.client.player.AbstractClientPlayer#isSpectator
 com.wf.combinedassault.indirect.client.IndirectFireInput -> net.minecraft.client.player.LocalPlayer#displayClientMessage
 com.wf.combinedassault.indirect.client.IndirectFireKeys -> net.minecraft.client.KeyMapping#<init>
@@ -1469,7 +1467,6 @@ com.wf.combinedassault.screen.ModelPort -> net.minecraft.client.gui.GuiGraphics
 com.wf.combinedassault.screen.Ore -> net.minecraft.network.chat.Style#withFont
 com.wf.combinedassault.screen.OreScreen -> net.minecraft.client.gui.GuiGraphics
 com.wf.combinedassault.screen.OreScreen -> net.minecraft.client.sounds.SoundManager#play
-com.wf.combinedassault.tow.TowClient -> net.neoforged.neoforge.common.NeoForge
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.world.level.ChunkPos#asLong
@@ -1481,9 +1478,6 @@ com.wf.combinedassault.tow.TowSystem -> net.neoforged.neoforge.network.event.Reg
 com.wf.combinedassault.tow.TowSystem -> net.neoforged.neoforge.network.registration.PayloadRegistrar
 com.wf.combinedassault.tow.client.TowCable -> net.minecraft.client.Camera#getPosition
 com.wf.combinedassault.tow.client.TowCable -> net.minecraft.world.phys.Vec3#<init>
-com.wf.combinedassault.tow.client.TowInput -> net.minecraft.client.KeyMapping#matches
-com.wf.combinedassault.tow.client.TowInput -> net.minecraft.client.player.AbstractClientPlayer#isSpectator
-com.wf.combinedassault.tow.client.TowInput -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.tow.client.TowKeys -> net.minecraft.client.KeyMapping#<init>
 com.wf.combinedassault.tow.gametest.TowGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.tow.gametest.TowGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
@@ -1579,8 +1573,6 @@ com.wf.combinedassault.uav.payload.StrappedPayload -> net.minecraft.nbt.ListTag#
 com.wf.combinedassault.uav.payload.StrappedPayload -> net.minecraft.world.item.ItemStack#parse
 com.wf.combinedassault.uav.payload.StrappedPayload -> net.minecraft.world.item.ItemStack#save
 com.wf.combinedassault.uav.payload.WarheadPayload -> net.minecraft.world.entity.Entity#hurt
-com.wf.combinedassault.uav.payload.client.PayloadClientInput -> net.minecraft.client.KeyMapping#matches
-com.wf.combinedassault.uav.payload.client.PayloadClientInput -> net.minecraft.client.KeyMapping#matchesMouse
 com.wf.combinedassault.uav.payload.client.PayloadClientInput -> net.minecraft.client.player.AbstractClientPlayer#isSpectator
 com.wf.combinedassault.uav.payload.client.PayloadClientInput -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.uav.payload.client.PayloadKeys -> net.minecraft.client.KeyMapping#<init>
@@ -1687,8 +1679,6 @@ com.wf.combinedassault.vehicle.control.ControlUnit -> net.minecraft.network.Frie
 com.wf.combinedassault.vehicle.control.ControlUnit -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.vehicle.control.InputHandler -> com.mojang.blaze3d.platform.InputConstants#isKeyDown
 com.wf.combinedassault.vehicle.control.InputHandler -> com.mojang.blaze3d.platform.Window#getWindow
-com.wf.combinedassault.vehicle.control.InputHandler -> net.minecraft.client.KeyMapping#matches
-com.wf.combinedassault.vehicle.control.InputHandler -> net.minecraft.client.KeyMapping#matchesMouse
 com.wf.combinedassault.vehicle.control.InputHandler -> net.minecraft.client.player.AbstractClientPlayer#isSpectator
 com.wf.combinedassault.vehicle.control.InputHandler -> net.minecraft.world.item.ItemStack#<init>
 com.wf.combinedassault.vehicle.control.InputHandler -> net.neoforged.fml.common.EventBusSubscriber
@@ -2140,7 +2130,6 @@ com.wf.combinedassault.weapon.client.BarrelFx -> net.minecraft.world.level.Level
 com.wf.combinedassault.weapon.client.BarrelHud -> net.minecraft.client.DeltaTracker
 com.wf.combinedassault.weapon.client.BarrelHud -> net.minecraft.client.Minecraft#getTimer
 com.wf.combinedassault.weapon.client.BarrelKeys -> net.minecraft.client.KeyMapping#<init>
-com.wf.combinedassault.weapon.client.BarrelKeys -> net.minecraft.client.KeyMapping#matches
 com.wf.combinedassault.weapon.client.BarrelKeys -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.weapon.client.ClientDelay -> net.neoforged.fml.common.EventBusSubscriber
 com.wf.combinedassault.weapon.client.CoordinateInputScreen -> net.minecraft.client.gui.GuiGraphics

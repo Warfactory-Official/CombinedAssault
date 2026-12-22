@@ -1,5 +1,6 @@
 package com.wf.combinedassault.indirect.client;
 
+import com.wf.combinedassault.vehicle.control.InputHandler;
 import com.wf.combinedassault.indirect.GunLaying;
 import com.wf.combinedassault.indirect.IndirectFire;
 import com.wf.combinedassault.indirect.LayingMode;
@@ -8,7 +9,6 @@ import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -44,18 +44,18 @@ public final class IndirectFireInput {
         int key = event.getKey();
         int scan = event.getScanCode();
 
-        if (action == GLFW.GLFW_PRESS && unit.rangefinder() != null && matches(IndirectFireKeys.RANGEFINDER, key, scan)) {
+        if (action == GLFW.GLFW_PRESS && unit.rangefinder() != null && InputHandler.matchesKey(IndirectFireKeys.RANGEFINDER, key, scan)) {
             lase(player, unit, laying);
             return;
         }
 
-        if (action == GLFW.GLFW_PRESS && matches(IndirectFireKeys.TOGGLE_INDIRECT, key, scan)) {
+        if (action == GLFW.GLFW_PRESS && InputHandler.matchesKey(IndirectFireKeys.TOGGLE_INDIRECT, key, scan)) {
             cycleMode(player, unit, laying);
             return;
         }
         if (!laying.isIndirect()) {
-            boolean up = matches(IndirectFireKeys.ELEVATION_UP, key, scan);
-            if (up || matches(IndirectFireKeys.ELEVATION_DOWN, key, scan)) {
+            boolean up = InputHandler.matchesKey(IndirectFireKeys.ELEVATION_UP, key, scan);
+            if (up || InputHandler.matchesKey(IndirectFireKeys.ELEVATION_DOWN, key, scan)) {
                 if (unit.stepZero(up ? 1 : -1)) {
                     int range = unit.zeroRange();
                     player.displayClientMessage(range == 0 ? Component.translatable("tips.zero.boresight")
@@ -68,17 +68,17 @@ public final class IndirectFireInput {
         }
         // success says nothing (board shows it; an action bar message would cover the sky); refusal is
         // said, since a stuck gun looks exactly like a key that didn't register.
-        if (matches(IndirectFireKeys.ELEVATION_UP, key, scan)) {
+        if (InputHandler.matchesKey(IndirectFireKeys.ELEVATION_UP, key, scan)) {
             correct(player, unit, laying.elevate(IndirectFire.specOf(unit), muzzle(unit, laying), 1));
-        } else if (matches(IndirectFireKeys.ELEVATION_DOWN, key, scan)) {
+        } else if (InputHandler.matchesKey(IndirectFireKeys.ELEVATION_DOWN, key, scan)) {
             correct(player, unit, laying.elevate(IndirectFire.specOf(unit), muzzle(unit, laying), -1));
-        } else if (matches(IndirectFireKeys.TRAVERSE_LEFT, key, scan)) {
+        } else if (InputHandler.matchesKey(IndirectFireKeys.TRAVERSE_LEFT, key, scan)) {
             correct(player, unit, laying.traverse(IndirectFire.specOf(unit), muzzle(unit, laying), -1));
-        } else if (matches(IndirectFireKeys.TRAVERSE_RIGHT, key, scan)) {
+        } else if (InputHandler.matchesKey(IndirectFireKeys.TRAVERSE_RIGHT, key, scan)) {
             correct(player, unit, laying.traverse(IndirectFire.specOf(unit), muzzle(unit, laying), 1));
-        } else if (action == GLFW.GLFW_PRESS && matches(IndirectFireKeys.CYCLE_STEP, key, scan)) {
+        } else if (action == GLFW.GLFW_PRESS && InputHandler.matchesKey(IndirectFireKeys.CYCLE_STEP, key, scan)) {
             laying.cycleStep();
-        } else if (action == GLFW.GLFW_PRESS && matches(IndirectFireKeys.TOGGLE_ARC, key, scan)) {
+        } else if (action == GLFW.GLFW_PRESS && InputHandler.matchesKey(IndirectFireKeys.TOGGLE_ARC, key, scan)) {
             RoundSpec spec = IndirectFire.specOf(unit);
             if (spec == null || !laying.toggleArc(spec, IndirectFire.muzzleOf(unit))) {
                 say(player, "tips.indirect.no_solution");
@@ -165,10 +165,6 @@ public final class IndirectFireInput {
 
     private static void say(LocalPlayer player, String key) {
         player.displayClientMessage(Component.translatable(key), true);
-    }
-
-    private static boolean matches(KeyMapping mapping, int key, int scanCode) {
-        return mapping.matches(key, scanCode) || mapping.matchesMouse(key);
     }
 
 }

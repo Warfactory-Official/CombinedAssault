@@ -58,7 +58,7 @@
       },
       {
         "type": "key_hint",
-        "if": "station.present && station.flares",
+        "if": "station.present && (station.flares || station.smoke)",
         "label": "{tr:hud.combinedassault.hint.flares}",
         "key": "key.combinedassault.decoy_flare_launch.desc",
         "right": true

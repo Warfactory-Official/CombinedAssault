@@ -1,5 +1,6 @@
 package com.wf.combinedassault.weapon.client;
 
+import com.wf.combinedassault.vehicle.control.InputHandler;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
@@ -11,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -26,7 +27,7 @@ public final class BarrelKeys {
     }
 
     private static KeyMapping key(String name, int key) {
-        return new KeyMapping("key.combinedassault." + name + ".desc", KeyConflictContext.IN_GAME, KeyModifier.NONE,
+        return new KeyMapping("key.combinedassault." + name + ".desc", KeyContext.CREW, KeyModifier.NONE,
                 InputConstants.Type.KEYSYM, key, "key.category.combinedassault");
     }
 
@@ -53,8 +54,8 @@ public final class BarrelKeys {
         if (event.getAction() != GLFW.GLFW_PRESS || mc.screen != null || mc.player == null) {
             return;
         }
-        BarrelPacket.Action action = RELOAD.matches(event.getKey(), event.getScanCode()) ? BarrelPacket.Action.RELOAD
-                : CHANGE.matches(event.getKey(), event.getScanCode()) ? BarrelPacket.Action.CHANGE : null;
+        BarrelPacket.Action action = InputHandler.matchesKey(RELOAD, event.getKey(), event.getScanCode()) ? BarrelPacket.Action.RELOAD
+                : InputHandler.matchesKey(CHANGE, event.getKey(), event.getScanCode()) ? BarrelPacket.Action.CHANGE : null;
         AbstractVehicleWeapon<?> weapon = action == null ? null : target();
         if (weapon == null) {
             return;

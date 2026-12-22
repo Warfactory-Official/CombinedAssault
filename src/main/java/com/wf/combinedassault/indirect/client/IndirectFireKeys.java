@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -18,14 +18,14 @@ public final class IndirectFireKeys {
     public static final KeyMapping TRAVERSE_RIGHT = key("indirect_traverse_right", GLFW.GLFW_KEY_PERIOD);
     public static final KeyMapping CYCLE_STEP = key("indirect_step", GLFW.GLFW_KEY_SEMICOLON);
     public static final KeyMapping TOGGLE_ARC = key("indirect_arc", GLFW.GLFW_KEY_APOSTROPHE);
-    public static final KeyMapping RANGEFINDER = key("rangefinder", GLFW.GLFW_KEY_SLASH);
+    public static final KeyMapping RANGEFINDER = key("rangefinder", GLFW.GLFW_KEY_N);
 
     private IndirectFireKeys() {
     }
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.combinedassault." + name + ".desc",
-                KeyConflictContext.IN_GAME, KeyModifier.NONE, InputConstants.Type.KEYSYM, code,
+                KeyContext.CREW, KeyModifier.NONE, InputConstants.Type.KEYSYM, code,
                 "key.category.combinedassault");
     }
 

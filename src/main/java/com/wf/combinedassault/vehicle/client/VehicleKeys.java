@@ -1,5 +1,14 @@
 package com.wf.combinedassault.vehicle.client;
 
+import com.wf.wflib.core.api.client.ScopedKeyContext;
+import com.wf.wflib.core.api.client.KeyContext;
+import com.wf.wflib.core.api.client.KeyClaims;
+import com.wf.combinedassault.pack.VehicleWeaponTypes;
+import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.weapon.VehicleLoadedWeapon;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
+import net.minecraft.client.player.LocalPlayer;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.api.distmarker.Dist;
@@ -30,7 +39,7 @@ public class VehicleKeys {
     public static final KeyMapping TOGGLE_LANDING_GEAR = key("toggle_landing_gear", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G);
     public static final KeyMapping TOGGLE_AIRBRAKE = key("toggle_airbrake", Domain.AIR, GLFW.GLFW_KEY_Z);
     public static final KeyMapping TOGGLE_AUTOPILOT = key("toggle_autopilot", Domain.AIR, GLFW.GLFW_KEY_P);
-    public static final KeyMapping TOGGLE_CARGO_DOOR = key("toggle_cargo_door", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y);
+    public static final KeyMapping TOGGLE_CARGO_DOOR = key("toggle_cargo_door", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
     public static final KeyMapping FLAPS_DOWN = key("flaps_down", Domain.AIR, GLFW.GLFW_KEY_UNKNOWN);
     public static final KeyMapping FLAPS_UP = key("flaps_up", Domain.AIR, GLFW.GLFW_KEY_UNKNOWN);
     public static final KeyMapping SHIFT_UP = key("shift_up", Domain.GROUND, GLFW.GLFW_KEY_UNKNOWN);
@@ -52,28 +61,28 @@ public class VehicleKeys {
     public static final KeyMapping SWITCH_AMMO = key("switch_ammo", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F);
     public static final KeyMapping MAGNIFICATION_CHANGE = key("magnification_change", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_RIGHT);
     public static final KeyMapping FIRE_CONTROL_LOCK = key("fire_control_lock", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R);
-    public static final KeyMapping PRESET_COORDINATE_INPUT = key("preset_coordinate_input", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N);
-    public static final KeyMapping DECOY_FLARE_LAUNCH = key("decoy_flare_launch", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_CAPS_LOCK);
-    public static final KeyMapping SMOKE_GRENADE_LAUNCH = key("smoke_grenade_launch", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H);
+    public static final KeyMapping PRESET_COORDINATE_INPUT = key("preset_coordinate_input", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
+    public static final KeyMapping DECOY_FLARE_LAUNCH = key("decoy_flare_launch", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H);
+    public static final KeyMapping SMOKE_GRENADE_LAUNCH = key("smoke_grenade_launch", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
     public static final KeyMapping TOGGLE_SEEKER = key("toggle_seeker", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
     public static final KeyMapping TOGGLE_WEAPON_BAY = key("toggle_weapon_bay", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U);
-    public static final KeyMapping TOGGLE_AEROBATIC_SMOKE = key("toggle_aerobatic_smoke", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L);
+    public static final KeyMapping TOGGLE_AEROBATIC_SMOKE = key("toggle_aerobatic_smoke", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
 
     public static final KeyMapping SWITCH_VIEW = key("switch_view", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V);
     public static final KeyMapping SWITCH_SCOPE = key("switch_scope", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X);
     public static final KeyMapping FREE_CAMERA = key("free_camera", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C);
     public static final KeyMapping OPEN_INVENTORY = key("open_inventory", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B);
-    public static final KeyMapping LEAVE_VEHICLE = key("leave_vehicle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J);
-    public static final KeyMapping INSPECT_VEHICLE = key("inspect_vehicle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O);
-    public static final KeyMapping OPEN_PARACHUTE = key("open_parachute", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SPACE);
+    public static final KeyMapping LEAVE_VEHICLE = key("leave_vehicle", KeyContext.RIDING, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J);
+    public static final KeyMapping INSPECT_VEHICLE = key("inspect_vehicle", KeyContext.NOT_ARMED, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O);
+    public static final KeyMapping OPEN_PARACHUTE = key("open_parachute", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SPACE);
 
-    public static final KeyMapping CHANGE_SEAT = key("change_seat", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT);
-    public static final KeyMapping TURN_OUT = key("turn_out", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD);
+    public static final KeyMapping CHANGE_SEAT = key("change_seat", KeyContext.RIDING, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT);
+    public static final KeyMapping TURN_OUT = key("turn_out", KeyContext.RIDING, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD);
     /** Next page of the vehicle screen looked at. */
     public static final KeyMapping CYCLE_DISPLAY = key("cycle_display", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA);
 
     /** {@code OPEN -> PLAYER -> FACTION}. */
-    public static final KeyMapping CYCLE_LOCK = key("cycle_lock", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_APOSTROPHE);
+    public static final KeyMapping CYCLE_LOCK = key("cycle_lock", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
 
     private static final KeyMapping[] ALL_KEYS = {
             FORWARD, BACKWARD, LEFT, RIGHT, UP, DOWN, LEFT_YAW, RIGHT_YAW, FUNCTIONAL_UP, FUNCTIONAL_DOWN, FUNCTIONAL_LEFT, FUNCTIONAL_RIGHT,
@@ -84,18 +93,19 @@ public class VehicleKeys {
             CHANGE_SEAT, TURN_OUT, CYCLE_DISPLAY, CYCLE_LOCK, TOGGLE_AEROBATIC_SMOKE
     };
 
-    /** In game; ground and air keys share defaults without a conflict between them. */
-    private enum Domain implements IKeyConflictContext {
+    /** {@link KeyContext#CREW}; ground and air keys share defaults without a conflict between them. */
+    private enum Domain implements ScopedKeyContext {
         GROUND, AIR, ROTARY;
 
         @Override
         public boolean isActive() {
-            return KeyConflictContext.IN_GAME.isActive();
+            return KeyContext.CREW.isActive();
         }
 
         @Override
         public boolean conflicts(IKeyConflictContext other) {
-            return other == this || other == KeyConflictContext.IN_GAME;
+            return other == this || other == KeyConflictContext.IN_GAME
+                    || other instanceof KeyContext context && KeyContext.CREW.conflicts(context);
         }
     }
 
@@ -105,12 +115,37 @@ public class VehicleKeys {
     }
 
     private static KeyMapping key(String name, InputConstants.Type type, int key) {
+        return key(name, KeyContext.CREW, type, key);
+    }
+
+    private static KeyMapping key(String name, IKeyConflictContext context, InputConstants.Type type, int key) {
         return new KeyMapping("key.combinedassault." + name + ".desc",
-                KeyConflictContext.IN_GAME,
+                context,
                 KeyModifier.NONE,
                 type,
                 key,
                 "key.category.combinedassault");
+    }
+
+    public static KeyContext.Seat seatOf(LocalPlayer player) {
+        if (!(player.getVehicle() instanceof AbstractVehicle vehicle)) {
+            return KeyContext.Seat.NONE;
+        }
+        AbstractVehicle.Seat seat = LocalVehiclePlayer.instance().seat;
+        return !vehicle.isRemote() && seat != null && seat.partUnit.getData().passengerCanUseItem()
+                ? KeyContext.Seat.PASSENGER : KeyContext.Seat.CREW;
+    }
+
+    private static boolean canTurnOut() {
+        LocalVehiclePlayer local = LocalVehiclePlayer.instance();
+        return local.onVehicle() && local.seat != null && local.vehicle.turnPartner(local.seat) != null;
+    }
+
+    /** The station has flares or smoke to launch. */
+    private static boolean hasCountermeasures() {
+        WeaponUnit unit = LocalVehiclePlayer.instance().onVehicle() ? LocalVehiclePlayer.instance().getWeaponUnit() : null;
+        return unit != null && unit.independentWeapons.stream().anyMatch(weapon -> weapon instanceof VehicleLoadedWeapon loaded
+                && (loaded.isType(VehicleWeaponTypes.DECOY_FLARE) || loaded.isType(VehicleWeaponTypes.GRENADE)));
     }
 
     @SubscribeEvent
@@ -118,6 +153,8 @@ public class VehicleKeys {
         for (KeyMapping mapping : ALL_KEYS) {
             event.register(mapping);
         }
+        KeyClaims.claim(DECOY_FLARE_LAUNCH, VehicleKeys::hasCountermeasures);
+        KeyClaims.claim(TURN_OUT, VehicleKeys::canTurnOut);
     }
 
 }
