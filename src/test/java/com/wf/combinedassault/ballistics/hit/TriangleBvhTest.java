@@ -1,5 +1,11 @@
 package com.wf.combinedassault.ballistics.hit;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import java.util.Random;
+import java.util.BitSet;
+import java.util.Arrays;
 import com.sun.management.ThreadMXBean;
 import org.junit.jupiter.api.Test;
 
@@ -91,5 +97,57 @@ class TriangleBvhTest {
         long bytes = mx.getThreadAllocatedBytes(thread) - before;
         assertTrue(sink > 0);
         assertTrue(bytes < 4096, bytes + " bytes over 20000 queries");
+    }
+
+    /** Height field, shared corners; 300 => past the 65536-corner index width. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 40, 300})
+    void weldedMeshKeepsEveryTriangleAndHit(int side) {
+        Random random = new Random(side);
+        float[] h = new float[(side + 1) * (side + 1)];
+        for (int i = 0; i < h.length; i++) {
+            h[i] = random.nextFloat();
+        }
+        float[] tris = new float[side * side * 18];
+        int at = 0;
+        for (int q = 0; q < side * side; q++) {
+            for (int c : new int[]{0, 1, 2, 2, 1, 3}) {
+                int x = q % side + (c & 1);
+                int z = q / side + (c >> 1);
+                tris[at++] = x;
+                tris[at++] = h[z * (side + 1) + x];
+                tris[at++] = z;
+            }
+        }
+        int n = side * side * 2;
+        short[] ids = new short[n];
+        for (int i = 0; i < n; i++) {
+            ids[i] = (short) i;
+        }
+        TriangleBvh bvh = new TriangleBvh(tris, ids, new byte[n]);
+        assertEquals(n, bvh.triangleCount());
+        float[] kept = bvh.triangles();
+        BitSet seen = new BitSet();
+        for (int t = 0; t < n; t++) {
+            int from = -1;
+            for (int s = bvh.plate(t) & 0xFFFF; s < n; s += 1 << 16) {
+                if (!seen.get(s) && Arrays.equals(tris, s * 9, s * 9 + 9, kept, t * 9, t * 9 + 9)) {
+                    from = s;
+                }
+            }
+            assertTrue(from >= 0);
+            seen.set(from);
+            assertArrayEquals(Arrays.copyOfRange(kept, t * 9, t * 9 + 9), bvh.triangle(t));
+        }
+        float[] out = new float[1];
+        for (int i = 0; i < 200; i++) {
+            float x = random.nextFloat() * side;
+            float z = random.nextFloat() * side;
+            int hit = bvh.trace(x, 5, z, 0, -1, 0, 100, out);
+            assertTrue(hit >= 0);
+            float[] t = bvh.triangle(hit);
+            float y = 5 - out[0];
+            assertTrue(y >= Math.min(t[1], Math.min(t[4], t[7])) - 1e-4 && y <= Math.max(t[1], Math.max(t[4], t[7])) + 1e-4);
+        }
     }
 }

@@ -206,10 +206,9 @@ public final class HullRenderer {
     /** {@link ArmorResolver#plate} KE LOS mm of triangle {@code t}, shot from {@code eye} to its centre. */
     private static float armor(AbstractVehicle vehicle, HullProfile profile, int node, TriangleBvh mesh, int t,
                                Matrix4f pose, Vec3 eye) {
-        float[] tri = mesh.triangles();
-        int i = t * 9;
-        Vector3f point = pose.transformPosition(new Vector3f((tri[i] + tri[i + 3] + tri[i + 6]) / 3,
-                (tri[i + 1] + tri[i + 4] + tri[i + 7]) / 3, (tri[i + 2] + tri[i + 5] + tri[i + 8]) / 3));
+        float[] tri = mesh.triangle(t);
+        Vector3f point = pose.transformPosition(new Vector3f((tri[0] + tri[3] + tri[6]) / 3,
+                (tri[1] + tri[4] + tri[7]) / 3, (tri[2] + tri[5] + tri[8]) / 3));
         float[] n = new float[3];
         mesh.normal(t, n);
         Vector3f normal = pose.transformDirection(new Vector3f(n[0], n[1], n[2])).normalize();

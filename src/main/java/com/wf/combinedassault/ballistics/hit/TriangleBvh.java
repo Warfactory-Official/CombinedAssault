@@ -1,5 +1,9 @@
 package com.wf.combinedassault.ballistics.hit;
 
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
+
 /**
  * Median-split BVH over one node's triangles, node frame; nearest ray hit (Moller-Trumbore, two-sided): exact point,
  * face normal, per-triangle plate index and surface material for effects.
@@ -8,17 +12,20 @@ public final class TriangleBvh {
 
     private static final int LEAF = 4;
 
-    /** 9 floats per triangle, in BVH order. */
-    private final float[] tris;
+    /** Distinct corners, bitwise. */
+    private final float[] points;
+    /** 3 {@link #points} indices per triangle, BVH order; one of the two is null. */
+    private final char @Nullable [] corners;
+    private final int @Nullable [] wideCorners;
     /** {@link HitMesh#plates} index + 1 per triangle ({@code armor:<id>} material), 0 = unbound; BVH order. */
     private final short[] plate;
     /** {@link SurfaceMaterial} ordinal per triangle; BVH order. */
     private final byte[] material;
     /** Per BVH node: 6 bounds. */
-    private final float[] bounds;
+    private float[] bounds;
     /** Per BVH node: leaf => {@code -(first + 1)}, count in {@link #count}; else right child (left = node + 1). */
-    private final int[] child;
-    private final int[] count;
+    private int[] child;
+    private byte[] count;
     private int nodes;
 
     public TriangleBvh(float[] triangles, short[] plates, byte[] materials) {
@@ -34,16 +41,67 @@ public final class TriangleBvh {
         int capacity = Math.max(1, 2 * n); // median split, leaves 2..LEAF => < 2n nodes
         bounds = new float[capacity * 6];
         child = new int[capacity];
-        count = new int[capacity];
+        count = new byte[capacity];
         build(triangles, centre, order, 0, n);
-        tris = new float[n * 9];
+        bounds = Arrays.copyOf(bounds, nodes * 6);
+        child = Arrays.copyOf(child, nodes);
+        count = Arrays.copyOf(count, nodes);
         plate = new short[n];
         material = new byte[n];
         for (int i = 0; i < n; i++) {
-            System.arraycopy(triangles, order[i] * 9, tris, i * 9, 9);
             plate[i] = plates[order[i]];
             material[i] = materials[order[i]];
         }
+        float[] distinct = new float[n * 9];
+        int[] index = new int[n * 3];
+        int found = weld(triangles, order, distinct, index);
+        points = Arrays.copyOf(distinct, found * 3);
+        if (found <= Character.MAX_VALUE + 1) {
+            corners = new char[index.length];
+            for (int i = 0; i < index.length; i++) {
+                corners[i] = (char) index[i];
+            }
+            wideCorners = null;
+        } else {
+            corners = null;
+            wideCorners = index;
+        }
+    }
+
+    /** Numbers corners in BVH order (traversal stays cache-local); returns the distinct count. */
+    private static int weld(float[] triangles, int[] order, float[] distinct, int[] index) {
+        int[] table = new int[Integer.highestOneBit(Math.max(1, index.length)) * 4];
+        int mask = table.length - 1;
+        int found = 0;
+        for (int i = 0; i < index.length; i++) {
+            int at = order[i / 3] * 9 + i % 3 * 3;
+            int x = Float.floatToRawIntBits(triangles[at]);
+            int y = Float.floatToRawIntBits(triangles[at + 1]);
+            int z = Float.floatToRawIntBits(triangles[at + 2]);
+            int h = ((x * 31 + y) * 31 + z) * 0x9E3779B9;
+            int slot = (h ^ h >>> 15) & mask;
+            while (true) {
+                int p = table[slot] - 1;
+                if (p < 0) {
+                    System.arraycopy(triangles, at, distinct, found * 3, 3);
+                    index[i] = found;
+                    table[slot] = ++found;
+                    break;
+                }
+                if (Float.floatToRawIntBits(distinct[p * 3]) == x && Float.floatToRawIntBits(distinct[p * 3 + 1]) == y
+                        && Float.floatToRawIntBits(distinct[p * 3 + 2]) == z) {
+                    index[i] = p;
+                    break;
+                }
+                slot = slot + 1 & mask;
+            }
+        }
+        return found;
+    }
+
+    /** Offset in {@link #points} of corner {@code c} of the mesh ({@code 3 t + 0..2}). */
+    private int point(int c) {
+        return (corners != null ? corners[c] : wideCorners[c]) * 3;
     }
 
     public int triangleCount() {
@@ -65,7 +123,7 @@ public final class TriangleBvh {
         System.arraycopy(b, 0, bounds, node * 6, 6);
         if (to - from <= LEAF) {
             child[node] = -(from + 1);
-            count[node] = to - from;
+            count[node] = (byte) (to - from);
             return node;
         }
         int axis = 0;
@@ -135,7 +193,7 @@ public final class TriangleBvh {
             if (c < 0) {
                 int first = -c - 1;
                 for (int t = first; t < first + count[node]; t++) {
-                    float d = intersect(t * 9, ox, oy, oz, dx, dy, dz);
+                    float d = intersect(t * 3, ox, oy, oz, dx, dy, dz);
                     if (d >= 0 && d < best) {
                         best = d;
                         hit = t;
@@ -174,7 +232,7 @@ public final class TriangleBvh {
             if (c < 0) {
                 int first = -c - 1;
                 for (int t = first; t < first + count[node]; t++) {
-                    float d = intersect(t * 9, ox, oy, oz, dx, dy, dz);
+                    float d = intersect(t * 3, ox, oy, oz, dx, dy, dz);
                     if (d < 0 || d >= reach) {
                         continue;
                     }
@@ -213,9 +271,10 @@ public final class TriangleBvh {
     }
 
     private float intersect(int t, float ox, float oy, float oz, float dx, float dy, float dz) {
-        float ax = tris[t], ay = tris[t + 1], az = tris[t + 2];
-        float e1x = tris[t + 3] - ax, e1y = tris[t + 4] - ay, e1z = tris[t + 5] - az;
-        float e2x = tris[t + 6] - ax, e2y = tris[t + 7] - ay, e2z = tris[t + 8] - az;
+        int a = point(t), b = point(t + 1), c = point(t + 2);
+        float ax = points[a], ay = points[a + 1], az = points[a + 2];
+        float e1x = points[b] - ax, e1y = points[b + 1] - ay, e1z = points[b + 2] - az;
+        float e2x = points[c] - ax, e2y = points[c + 1] - ay, e2z = points[c + 2] - az;
         float px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
         float det = e1x * px + e1y * py + e1z * pz;
         if (Math.abs(det) < 1.0e-12f) {
@@ -237,9 +296,9 @@ public final class TriangleBvh {
 
     /** Unit face normal of triangle {@code t}, node frame, into {@code out}; winding sign unspecified. */
     public void normal(int t, float[] out) {
-        int i = t * 9;
-        float e1x = tris[i + 3] - tris[i], e1y = tris[i + 4] - tris[i + 1], e1z = tris[i + 5] - tris[i + 2];
-        float e2x = tris[i + 6] - tris[i], e2y = tris[i + 7] - tris[i + 1], e2z = tris[i + 8] - tris[i + 2];
+        int a = point(t * 3), b = point(t * 3 + 1), c = point(t * 3 + 2);
+        float e1x = points[b] - points[a], e1y = points[b + 1] - points[a + 1], e1z = points[b + 2] - points[a + 2];
+        float e2x = points[c] - points[a], e2y = points[c + 1] - points[a + 1], e2z = points[c + 2] - points[a + 2];
         float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
         float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         out[0] = nx / l;
@@ -247,9 +306,22 @@ public final class TriangleBvh {
         out[2] = nz / l;
     }
 
-    /** 9 floats per triangle, node frame. */
+    /** 9 floats per triangle, node frame. Fresh copy per call. */
     public float[] triangles() {
-        return tris;
+        float[] out = new float[triangleCount() * 9];
+        for (int c = 0; c < triangleCount() * 3; c++) {
+            System.arraycopy(points, point(c), out, c * 3, 3);
+        }
+        return out;
+    }
+
+    /** 9 floats, node frame. */
+    public float[] triangle(int t) {
+        float[] out = new float[9];
+        for (int c = 0; c < 3; c++) {
+            System.arraycopy(points, point(t * 3 + c), out, c * 3, 3);
+        }
+        return out;
     }
 
     /** {@link HitMesh#plates} index + 1, 0 = unbound. */
