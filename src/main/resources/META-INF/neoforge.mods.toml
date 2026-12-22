@@ -6,8 +6,9 @@ license = "${mod_license}"
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
+logoFile = "combinedassault_logo.png"
 authors = "${mod_authors}"
-description = '''CombinedAssault (Open Beta). The current features and art assets are under development and do not represent the final quality of the game.''''
+description = '''CombinedAssault (Open Beta). The current features and art assets are under development and do not represent the final quality of the game.'''
 
 [[dependencies.${ mod_id }]]
 modId = "neoforge"
