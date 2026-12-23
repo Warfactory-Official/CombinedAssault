@@ -6,6 +6,7 @@ import com.wf.combinedassault.ballistics.hit.TriangleBvh;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
+import com.wf.wflib.armor.api.hull.HullProfile;
 import com.wf.wflib.armor.api.hull.HullResolver;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,9 +17,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Plate under the crosshair == bound id: every plate a vehicle declares is probed at faces the mesh binds to it, rays
@@ -33,8 +38,9 @@ public class PlateRegionsGameTest {
     private static final String BATCH = "plateregions";
     private static final int LANE_Z = -3000, LANE_PITCH = -64, FLOOR_X = 6, FLOOR_Z = 8;
     private static final int SAMPLES = 8;
-    private static final float REACHED = 0.03f;
-    private static final double STANDOFF = 3.0;
+    private static final float REACHED = 0.03f, COVERED = 0.002f;
+    private static final double STANDOFF = 3.0, CLEARANCE = 0.25;
+    private static final float[][] CENTRE = {{1 / 3f, 1 / 3f, 1 / 3f}}, SPREAD = spread();
 
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void humveePlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
@@ -56,6 +62,11 @@ public class PlateRegionsGameTest {
         probe(helper, 3, "t90");
     }
 
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void bobSemplePlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 4, "bob_semple");
+    }
+
     private static void probe(GameTestHelper helper, int lane, String vehicle) {
         ResourceLocation id = CombinedAssault.modLocation(vehicle);
         TestLanes.run(helper, LANE_Z + lane * LANE_PITCH, FLOOR_X, FLOOR_Z, id, (seq, v) -> seq
@@ -72,6 +83,24 @@ public class PlateRegionsGameTest {
         for (String id : profile.plates.keySet()) {
             reached.put(id, 0);
         }
+        for (float[][] at : new float[][][]{CENTRE, SPREAD}) {
+            if (!probe(helper, vehicle, profile, hits, reached, at)) {
+                return;
+            }
+        }
+        reached.forEach((plate, count) -> helper.assertTrue(count > 0, "plate '" + plate
+                + "': no bound face reachable from outside"));
+    }
+
+    /** False = failed. Plates already reached by an earlier pattern are skipped. */
+    private static boolean probe(GameTestHelper helper, AbstractVehicle vehicle, HullProfile profile, VehicleHits hits,
+                                 Map<String, Integer> reached, float[][] pattern) {
+        Set<String> done = new HashSet<>();
+        reached.forEach((plate, count) -> {
+            if (count > 0) {
+                done.add(plate);
+            }
+        });
         Matrix4f pose = new Matrix4f();
         Vector3f n = new Vector3f();
         float[] normal = new float[3];
@@ -85,38 +114,63 @@ public class PlateRegionsGameTest {
             float[] t = bvh.triangles();
             for (int tri = 0; tri < bvh.triangleCount(); tri++) {
                 String plate = hits.model().mesh().plateId(bvh.plate(tri));
-                if (plate == null || reached.get(plate) >= SAMPLES) {
+                if (plate == null || done.contains(plate)) {
                     continue;
                 }
-                int a = tri * 9;
-                Vector3f c = pose.transformPosition(new Vector3f((t[a] + t[a + 3] + t[a + 6]) / 3,
-                        (t[a + 1] + t[a + 4] + t[a + 7]) / 3, (t[a + 2] + t[a + 5] + t[a + 8]) / 3));
                 bvh.normal(tri, normal);
                 pose.transformDirection(n.set(normal[0], normal[1], normal[2])).normalize();
-                Vec3 centre = vehicle.position().add(c.x, c.y, c.z);
-                for (int side = -1; side <= 1; side += 2) {
-                    Vec3 dir = new Vec3(n.x, n.y, n.z).scale(-side);
-                    Vec3 from = centre.subtract(dir.scale(STANDOFF));
-                    VehicleHits.Hit hit = hits.surface(from, centre.add(dir.scale(0.05)));
-                    if (hit == null || hit.point().distanceTo(centre) > REACHED) {
-                        continue;
+                int a = tri * 9;
+                for (float[] w : pattern) {
+                    if (reached.get(plate) >= SAMPLES) {
+                        break;
                     }
-                    HullResolver.Plate resolved = HullResolver.plate(vehicle, profile, hit.node(), hit.point(),
-                            hit.normal(), hit.plate(), dir, false);
-                    if (!plate.equals(hit.plate()) || resolved == null || !plate.equals(resolved.plateId())) {
-                        helper.fail(String.format(Locale.ROOT, "%s: triangle %d of %s bound to '%s' read '%s' / resolver '%s'; "
-                                        + "centre %.3f %.3f %.3f, struck node %s",
-                                vehicle.getType(), tri, node.mesh().name(), plate, hit.plate(),
-                                resolved == null ? null : resolved.plateId(), c.x, c.y, c.z,
-                                hits.model().nodes().get(hit.node()).mesh().name()));
-                        return;
+                    Vector3f c = pose.transformPosition(new Vector3f(
+                            t[a] * w[0] + t[a + 3] * w[1] + t[a + 6] * w[2],
+                            t[a + 1] * w[0] + t[a + 4] * w[1] + t[a + 7] * w[2],
+                            t[a + 2] * w[0] + t[a + 5] * w[1] + t[a + 8] * w[2]));
+                    Vec3 centre = vehicle.position().add(c.x, c.y, c.z);
+                    for (int side = -1; side <= 1; side += 2) {
+                        Vec3 dir = new Vec3(n.x, n.y, n.z).scale(-side);
+                        Vec3 to = centre.add(dir.scale(0.05));
+                        VehicleHits.Hit hit = hits.surface(centre.subtract(dir.scale(STANDOFF)), to);
+                        // Another node in the way: traverse uncovers a turret plate the hull hides at rest.
+                        if (hit != null && hit.node() != i) {
+                            hit = hits.surface(centre.subtract(dir.scale(CLEARANCE)), to);
+                        }
+                        if (hit == null || hit.point().distanceTo(centre) > REACHED) {
+                            continue;
+                        }
+                        // A fitting standing off the plate, or a face crossing it, is what the ray meets.
+                        if (!plate.equals(hit.plate()) && (hit.point().distanceTo(centre) > COVERED
+                                || Math.abs(hit.normal().dot(dir.toVector3f())) < 0.99f)) {
+                            continue;
+                        }
+                        HullResolver.Plate resolved = HullResolver.plate(vehicle, profile, hit.node(), hit.point(),
+                                hit.normal(), hit.plate(), dir, false);
+                        if (!plate.equals(hit.plate()) || resolved == null || !plate.equals(resolved.plateId())) {
+                            helper.fail(String.format(Locale.ROOT, "%s: triangle %d of %s bound to '%s' read '%s' / resolver '%s'; "
+                                            + "centre %.3f %.3f %.3f, struck node %s",
+                                    vehicle.getType(), tri, node.mesh().name(), plate, hit.plate(),
+                                    resolved == null ? null : resolved.plateId(), c.x, c.y, c.z,
+                                    hits.model().nodes().get(hit.node()).mesh().name()));
+                            return false;
+                        }
+                        reached.merge(plate, 1, Integer::sum);
+                        break;
                     }
-                    reached.merge(plate, 1, Integer::sum);
-                    break;
                 }
             }
         }
-        reached.forEach((plate, count) -> helper.assertTrue(count > 0, "plate '" + plate
-                + "': no bound face reachable from outside"));
+        return true;
+    }
+
+    private static float[][] spread() {
+        List<float[]> out = new ArrayList<>();
+        for (int a = 1; a < 7; a++) {
+            for (int b = 1; b < 8 - a; b++) {
+                out.add(new float[]{a / 8f, b / 8f, (8 - a - b) / 8f});
+            }
+        }
+        return out.toArray(float[][]::new);
     }
 }

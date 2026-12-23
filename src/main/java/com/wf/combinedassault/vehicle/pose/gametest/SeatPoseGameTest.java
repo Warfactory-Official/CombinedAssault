@@ -308,6 +308,22 @@ public class SeatPoseGameTest {
                 part -> part.equals("sighting_system") || part.equals("seat2") ? MH60L_COCKPIT_ROOF : MH60L_ROOF);
     }
 
+    private static final double W3_FLOOR = 0.780, W3_ROOF = 2.800, W3_COCKPIT_ROOF = 2.635;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void w3CrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "w3", "cabin_door_r", W3_FLOOR,
+                part -> part.equals("sighting_system") || part.equals("nose_gun") ? W3_COCKPIT_ROOF : W3_ROOF);
+    }
+
+    /** Hanging feet of the unposed rig pass the floor; the drawn legs end on their contacts. */
+    private static final double HUMVEE_RIG_BOTTOM = 0.110, HUMVEE_ROOF = 1.800;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void humveeCrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "humvee", "door_rl", HUMVEE_RIG_BOTTOM, part -> HUMVEE_ROOF);
+    }
+
     private static void cabinSeatsFit(GameTestHelper helper, String vehicle, String entry, double belly, ToDoubleFunction<String> roofOf) {
         ResourceLocation id = CombinedAssault.modLocation(vehicle);
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));

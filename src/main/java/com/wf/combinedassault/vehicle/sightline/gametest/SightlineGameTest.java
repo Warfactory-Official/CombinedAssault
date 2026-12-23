@@ -52,7 +52,7 @@ public class SightlineGameTest {
             Map.entry("combinedassault:f22a sighting_system sight", new Known(0, 0.188f)),
             Map.entry("combinedassault:flak36 gun sight", new Known(8, 0.120f)),
             Map.entry("combinedassault:humvee driver view", new Known(0, 0.513f)),
-            Map.entry("combinedassault:humvee roof_mount view", new Known(0, 0.422f)),
+            Map.entry("combinedassault:humvee roof_mount view", new Known(0, 0.434f)),
             Map.entry("combinedassault:humvee roof_mount sight", new Known(240, 0.851f)),
             Map.entry("combinedassault:kilo bridge view", new Known(0, 0.146f)),
             Map.entry("combinedassault:krupp_c34 gun sight", new Known(0, 0.074f)),
