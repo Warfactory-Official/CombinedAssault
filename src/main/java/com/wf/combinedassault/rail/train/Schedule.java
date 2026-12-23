@@ -32,6 +32,45 @@ public record Schedule(List<Stop> stops) {
         stops = List.copyOf(stops);
     }
 
+    /** Where a train bound for stop {@code next} of {@code old} goes on: that stop, else the first later one kept, else 0. */
+    public int resume(Schedule old, int next) {
+        int n = old.stops.size();
+        for (int k = 0; k < n; k++) {
+            int found = find(old, (next + k) % n);
+            if (found >= 0) {
+                return found;
+            }
+        }
+        return 0;
+    }
+
+    /** A name may recur: unchanged up to the stop, then unchanged from it on, then the nearest. */
+    private int find(Schedule old, int stop) {
+        int shift = stops.size() - old.stops.size();
+        if (stop < stops.size() && same(old, 0, stop + 1, 0)) {
+            return stop;
+        }
+        if (stop + shift >= 0 && same(old, stop, old.stops.size(), shift)) {
+            return stop + shift;
+        }
+        int best = -1;
+        for (int i = 0; i < stops.size(); i++) {
+            if (stops.get(i).name.equals(old.stops.get(stop).name) && (best < 0 || Math.abs(i - stop) < Math.abs(best - stop))) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private boolean same(Schedule old, int from, int to, int shift) {
+        for (int i = from; i < to; i++) {
+            if (!stops.get(i + shift).name.equals(old.stops.get(i).name)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public void write(DataOutput out) throws IOException {
         out.writeInt(stops.size());
         for (Stop stop : stops) {

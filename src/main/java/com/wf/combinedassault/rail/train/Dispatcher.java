@@ -110,7 +110,7 @@ public final class Dispatcher {
         this.yard = yard;
     }
 
-    /** Null or empty takes the schedule away. */
+    /** Null or empty takes the schedule away; an edited one goes on from the stop it was at. */
     public void schedule(UUID car, Schedule schedule) {
         if (schedule != null && schedule.equals(schedule(car))) {
             return;
@@ -122,6 +122,16 @@ public final class Dispatcher {
         if (schedule != null && !schedule.stops().isEmpty()) {
             Run run = new Run();
             run.schedule = schedule;
+            if (old != null) {
+                run.next = schedule.resume(old.schedule, old.next);
+                if (old.waited >= 0 && schedule.stops().get(run.next).name().equals(old.schedule.stops().get(old.next).name())) {
+                    run.waited = old.waited;
+                    run.post = old.post;
+                    run.idle = old.idle;
+                    run.cargo = old.cargo;
+                    run.state = old.state;
+                }
+            }
             runs.put(car, run);
         }
     }

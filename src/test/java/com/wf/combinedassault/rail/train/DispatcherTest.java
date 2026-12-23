@@ -146,6 +146,33 @@ class DispatcherTest {
     }
 
     @Test
+    void anEditedScheduleGoesOnFromItsStop() {
+        Schedule round = stops(100, "A", "B", "A", "C");
+        assertEquals(2, stops(5, "A", "B", "A", "D").resume(round, 2));
+        assertEquals(3, stops(5, "X", "A", "B", "A", "C").resume(round, 2));
+        assertEquals(0, stops(5, "A", "C").resume(round, 1), "a deleted stop hands over to the next one kept");
+        assertEquals(0, stops(5, "A", "B").resume(round, 3));
+        assertEquals(0, stops(5, "X", "Y").resume(round, 2));
+    }
+
+    @Test
+    void anEditKeepsTheTimeStoodAtAStop() {
+        line(0, 1000, 0);
+        mark(Mark.Kind.STOP, 950, 0, true, "East");
+        mark(Mark.Kind.STOP, 30, 0, false, "West");
+        UUID loco = train(150, 0, 4);
+        dispatcher.schedule(loco, stops(100, "West", "East"));
+        run(6000, () -> waits(loco, 1));
+        for (int i = 0; i < 60; i++) {
+            tick();
+        }
+        dispatcher.schedule(loco, stops(100, "Depot", "West", "East"));
+        assertTrue(waits(loco, 2));
+        int stood = run(200, () -> !waits(loco, 2));
+        assertTrue(stood > 30 && stood < 45, "left after " + stood + " more");
+    }
+
+    @Test
     void waitsAtASignalForTheTrainAhead() {
         line(0, 1000, 0);
         mark(Mark.Kind.STOP, 900, 0, true, "A");
