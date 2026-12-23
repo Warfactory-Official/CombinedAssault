@@ -471,7 +471,9 @@ def wheel(n, c):
             t = np.cross((1, 0, 0), up)
             q = c + up * (R - 0.029) + v3((e * 0.104, 0, 0))
             # shoulder block, leaning over the edge, and the next one towards the middle
-            ring = lambda d, h: [q + up * d + v3((e * x, 0, 0)) + t * y for x, y in ((-0.052, -h), (0.078 - 0.006 * (d > 0), -h * 0.86), (0.078 - 0.006 * (d > 0), h * 0.86), (-0.052, h))]
+            edge = lambda d: 0.072 if d > 0 else 0.060
+            # outer foot ends inside the wall
+            ring = lambda d, h: [q + up * (d - sink * (d < 0)) + v3((e * x, 0, 0)) + t * y for x, y, sink in ((-0.052, -h, 0.0), (edge(d), -h * 0.86, 0.050), (edge(d), h * 0.86, 0.050), (-0.052, h, 0.0))]
             loft(n, [ring(-0.012, 0.074), ring(0.027, 0.064)], lug, caps=(False, True), smoothed=0.95)
     iron = part((52, 54, 48), [["wheel_ural"]], s="metal", density=1.5, dirt=0.9, **PLAIN)
     lathe(n, c, (1, 0, 0), [(0.112, 0.085), (0.166, 0.078), (0.176, 0.040), (0.236, 0.020), (0.262, 0.128), (0.288, 0.158), (0.302, 0.132)], iron, 20)

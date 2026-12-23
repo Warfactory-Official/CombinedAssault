@@ -36,7 +36,6 @@
             "rear": {"facing": "rear", "slope": -13, "layers": [{"mm": 10, "mat": "hha"}]},
             "roof": {"facing": "top", "layers": [{"mm": 6, "mat": "hha"}]},
             "belly": {"facing": "bottom", "layers": [{"mm": 8, "mat": "hha"}]},
-            "belly_rear": {"facing": "rear", "slope": -30, "layers": [{"mm": 8, "mat": "hha"}]},
             "hatch": {"facing": "top", "hull": 0.15, "layers": [{"mm": 6, "mat": "hha"}]},
             "ramp": {"facing": "rear", "slope": -6, "hull": 0.15, "layers": [{"mm": 8, "mat": "hha"}]}
         }
@@ -59,6 +58,88 @@
         "slots": 18,
         "max_payload": 400
     },
+    "entry": [
+        "ramp",
+        "driver_hatch",
+        "cupola_hatch"
+    ],
+    "interactions": {
+        "ramp": {
+            "node": [
+                "handle_ramp",
+                "handle_ramp_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "ramp"
+                }
+            ]
+        },
+        "hatches": {
+            "node": [
+                "handle_hatches",
+                "handle_hatches_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "hatches"
+                }
+            ]
+        },
+        "driver_hatch": {
+            "node": [
+                "handle_driver_hatch",
+                "handle_driver_hatch_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "driver_hatch"
+                }
+            ]
+        },
+        "cupola_hatch": {
+            "node": [
+                "handle_cupola_hatch",
+                "handle_cupola_hatch_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "cupola_hatch"
+                }
+            ]
+        },
+        "rear_entrance": {
+            "node": "enter_rear",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "ramp"
+                }
+            ]
+        },
+        "driver_entrance": {
+            "node": "enter_driver",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "driver_hatch"
+                }
+            ]
+        },
+        "cupola_entrance": {
+            "node": "enter_cupola",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "cupola_hatch"
+                }
+            ]
+        }
+    },
     "parts": [
         {
             "id": "mortar",
@@ -70,23 +151,18 @@
             "max_health": 200,
             "component": "barrel",
             "render_bone": "mortar",
-            "mounts": [
-                {
-                    "model": "combinedassault:models/weapon/m252/m252_tube.glb",
-                    "node": "mortar_m252"
-                }
-            ],
+            "pose": "sit",
             "operator_on_weapon_unit": false,
             "indirect_fire": {
                 "map": true
             },
-            "optical_sight_type": "operator",
+            "optical_sight_type": "crt",
             "crosshair_style": "cross",
             "zoom_max": 4,
             "rot_info": {
                 "x_rot_speed": 4,
                 "y_rot_speed": 5,
-                "x_rot": -62,
+                "x_rot": -45,
                 "need_power": false
             },
             "weapons": [
@@ -98,7 +174,7 @@
         },
         {
             "id": "hatches",
-            "name": "hatches",
+            "name": "part.combinedassault.m1129.hatches",
             "type": "combinedassault:weapon_bay",
             "is_seat": false,
             "need_power": false
@@ -110,34 +186,66 @@
             "is_seat": false
         },
         {
-            "id": "mg",
-            "name": "mg",
-            "type": "combinedassault:weapon",
-            "crew_roles": [
-                "commander"
-            ],
-            "max_health": 120,
-            "render_bone": "mg",
-            "operator_on_weapon_unit": false,
-            "optical_sight_type": "operator",
-            "zoom_max": 2,
-            "rot_info": {
-                "x_rot_speed": 4,
-                "y_rot_speed": 4,
-                "need_power": false
-            },
-            "weapons": [
-                "combinedassault:gun_7.62mm"
-            ]
-        },
-        {
             "id": "driver",
             "name": "driver",
             "type": "combinedassault:generic",
             "is_seat": true,
             "crew_roles": [
                 "driver"
-            ]
+            ],
+            "pose": "recline",
+            "turn_out": "driver_out"
+        },
+        {
+            "id": "driver_out",
+            "name": "part.combinedassault.m1129.driver_out",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "driver"
+            ],
+            "pose": "stand",
+            "hatch": "driver_hatch",
+            "protect_passenger": false
+        },
+        {
+            "id": "commander",
+            "name": "commander",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "commander"
+            ],
+            "pose": "sit",
+            "turn_out": "mg"
+        },
+        {
+            "id": "mg",
+            "name": "part.combinedassault.m1129.mg",
+            "type": "combinedassault:weapon",
+            "crew_roles": [
+                "commander",
+                "gunner"
+            ],
+            "handling": "manual",
+            "max_health": 150,
+            "render_bone": "mg",
+            "operator_on_weapon_unit": false,
+            "rot_info": {
+                "x_rot_speed": 4,
+                "y_rot_speed": 4,
+                "need_power": false
+            },
+            "hardpoint": {
+                "node": "mg_pitch",
+                "accepts": [
+                    "pintle"
+                ],
+                "fitted": "combinedassault:m240b"
+            },
+            "pose": "stand",
+            "protect_passenger": false,
+            "hatch": "cupola_hatch"
         },
         {
             "id": "loader",
@@ -146,7 +254,20 @@
             "is_seat": true,
             "crew_roles": [
                 "loader"
-            ]
+            ],
+            "pose": "sit"
+        },
+        {
+            "id": "driver_hatch",
+            "name": "driver_hatch",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "cupola_hatch",
+            "name": "cupola_hatch",
+            "type": "combinedassault:switchable",
+            "is_seat": false
         },
         {
             "id": "wheel_0_l",
@@ -278,5 +399,6 @@
                 "paint": "combinedassault:woodland"
             }
         }
-    }
+    },
+    "screens": {"dash": {"layout": "combinedassault:m1129_dash", "kind": "dash", "max_fps": 20}}
 }

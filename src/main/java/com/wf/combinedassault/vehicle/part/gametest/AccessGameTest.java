@@ -879,6 +879,11 @@ public class AccessGameTest {
                 .thenExecute(vehicle::discard)
                 .thenSucceed();
     }
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void m1129CrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "m1129");
+    }
+
 
     /** Centauro commander rides the turret frame: turret yawed 90 deg => seat swung 90 deg about the turret pivot. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)

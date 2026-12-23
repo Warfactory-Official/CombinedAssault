@@ -1,6 +1,7 @@
 {
   "model": "combinedassault:models/weapon/ma/ma_m240b.glb",
   "item": "ma_gpmg:m240b",
+  "replaces": "combinedassault:m240b",
   "weapons": ["combinedassault:ma_m240b"],
   "fits": ["door", "pintle"],
   "install_ticks": 80,
