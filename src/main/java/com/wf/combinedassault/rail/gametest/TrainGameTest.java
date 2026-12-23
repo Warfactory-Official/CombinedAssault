@@ -87,6 +87,13 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.combinedassault.rail.car.Rerail;
+import com.wf.combinedassault.ballistics.BallisticsContent;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.minecraft.server.level.ServerPlayer;
+import com.wf.wflib.probe.api.ProbeJobs;
+import com.wf.wflib.probe.api.ProbeActions;
 import org.joml.Vector3f;
 import java.util.stream.Stream;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1431,6 +1438,30 @@ public class TrainGameTest {
                 .thenExecute(() -> {
                     Vector3f up = car[0].rotYXZ().transform(new Vector3f(0, 1, 0));
                     helper.assertTrue(up.y < 0.5 && up.x < 0, "not on its outer side: " + up + ", least " + least[0]);
+                    TrackSample s = new TrackSample();
+                    rail.map().path(edge[0]).sample(20, s);
+                    Vec3 beside = new Vec3(s.x - 3, car[0].getY(), s.z);
+                    car[0].setPos(beside);
+                    ServerPlayer player = FakePlayerFactory.getMinecraft(level);
+                    player.setGameMode(GameType.SURVIVAL);
+                    player.getInventory().clearContent();
+                    player.setPos(beside.add(-3, 0, 0));
+                    ProbeActions.performEntity(player, car[0], Rerail.ACTION, 0);
+                    helper.assertTrue(!ProbeJobs.busy(player), "started with no tool");
+                    player.getInventory().setItem(20, new ItemStack(BallisticsContent.REPAIR_TOOL.get()));
+                    ProbeActions.performEntity(player, car[0], Rerail.ACTION, 0);
+                    helper.assertTrue(ProbeJobs.busy(player), "did not start with the tool");
+                    for (int i = 0; i <= Rerail.TICKS; i++) {
+                        ProbeJobs.tickAll();
+                    }
+                    helper.assertTrue(!ProbeJobs.busy(player), "never done");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed() && rail.trains().of(car[0].getUUID()) != null, "not back on the track"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    Vector3f up = car[0].rotYXZ().transform(new Vector3f(0, 1, 0));
+                    helper.assertTrue(car[0].isRailed() && up.y > 0.99 && car[0].railSpeed() == 0, "does not stand on the track: " + up);
+                    FakePlayerFactory.getMinecraft(level).getInventory().clearContent();
                     car[0].discard();
                 })
                 .thenWaitUntil(() -> helper.assertTrue(!rail.map().net().isLive(edge[0]) || rail.remove(edge[0]), "still on the track"))

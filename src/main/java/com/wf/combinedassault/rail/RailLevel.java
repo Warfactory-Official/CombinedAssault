@@ -61,8 +61,6 @@ public final class RailLevel extends SavedData {
     private static final double GAP = 0.75;
     /** Rail head above the track's line, as drawn. */
     private static final double RAIL_TOP = 0.36;
-    /** How far from the track a car may be set down. */
-    private static final double REACH = 2.5;
     private static final double SWITCH_REACH = 5;
     /** Bogie centres from the car's middle, share of its length. */
     private static final double BOGIES = 0.35;
@@ -597,16 +595,16 @@ public final class RailLevel extends SavedData {
         return !railed;
     }
 
-    /** A car set down at {@code at}: onto the track there, if it has room. */
-    public void board(RailCar car, double load, Vec3 at, double heading) {
-        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, REACH);
+    /** Onto the track within {@code reach} of {@code at}; false when there is none or it has no room. */
+    public boolean board(RailCar car, double load, Vec3 at, double heading, double reach) {
+        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, reach);
         if (hit == null || trains.of(car.getUUID()) != null) {
-            return;
+            return false;
         }
         TrackSample s = new TrackSample();
         map.path(hit.edge()).sample(hit.chainage(), s);
-        trains.place(car.getUUID(), car.spec(), load,
-                new TrackCursor(hit.edge(), hit.chainage(), Math.cos(s.heading - heading) >= 0));
+        return trains.place(car.getUUID(), car.spec(), load,
+                new TrackCursor(hit.edge(), hit.chainage(), Math.cos(s.heading - heading) >= 0)) != null;
     }
 
     /** Its entity went with its chunk. */
@@ -707,7 +705,7 @@ public final class RailLevel extends SavedData {
     }
 
     /** On the thread that may touch blocks and entities at {@code pos}. */
-    static void onOwner(ServerLevel level, BlockPos pos, Runnable work) {
+    public static void onOwner(ServerLevel level, BlockPos pos, Runnable work) {
         RegionHost regions = PhysicsStep.regionHost();
         if (regions == null) {
             work.run();

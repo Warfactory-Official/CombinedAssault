@@ -10,6 +10,7 @@ import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.rail.car.RailCarData;
 import com.wf.combinedassault.rail.car.RailCarDataPojo;
 import com.wf.combinedassault.rail.car.BuildAction;
+import com.wf.combinedassault.rail.car.Rerail;
 import com.wf.combinedassault.rail.car.ScheduleAction;
 import com.wf.combinedassault.rail.car.StrapAction;
 import com.wf.combinedassault.rail.car.UncoupleAction;
@@ -76,6 +77,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         InteractionTypes.register(CombinedAssault.modLocation("strap"), StrapAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("train_schedule"), ScheduleAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("track_build"), BuildAction::create);
+        Rerail.register();
         Rounds.addImpactSite(RailLevel::awaited);
         ServerTicks.LEVEL_POST.register(CombinedAssault.modLocation("rail"), TickOrder.RAIL, RailLevel::tick);
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {

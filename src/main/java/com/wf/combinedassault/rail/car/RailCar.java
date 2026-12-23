@@ -62,6 +62,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Float> BRAKE_PRESSURE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Byte> COUPLED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
 
+    /** How far from the track a car may be set down. */
+    private static final double SET_DOWN = 2.5;
+
     /** Lever travel per tick. */
     private static final float THROTTLE_STEP = 0.025F;
     private static final float BRAKE_STEP = 0.04F;
@@ -286,9 +289,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         if (seekTrack && spec != null) {
             seekTrack = false;
             Vec3 at = position();
-            double heading = Math.toRadians(getYRot() + 90);
+            double heading = trackHeading();
             double load = hauled();
-            traffic.ask(rail -> rail.board(this, load, at, heading));
+            traffic.ask(rail -> rail.board(this, load, at, heading, SET_DOWN));
         }
         RailTraffic.Place place = traffic.place(getUUID());
         if (place == null) {
@@ -323,6 +326,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         float output = boiler != null ? steam() : hasPower() ? getPower() / 100 : 0;
         traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
                 controlUnit.functionalRight, output, hauled(), fill(), wants()));
+    }
+
+    double trackHeading() {
+        return Math.toRadians(getYRot() + 90);
     }
 
     private void stand(RailTraffic.Place at) {
@@ -370,7 +377,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     }
 
     /** kg; a mB weighs as much as water. */
-    private double hauled() {
+    double hauled() {
         return cargoMass() + tankMb() + cradles.kilograms();
     }
 
