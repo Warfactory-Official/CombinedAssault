@@ -134,6 +134,7 @@ public final class Trains {
     public void tick(Function<Train, Controls> controls, double adhesion) {
         for (Train train : List.copyOf(trains.values())) {
             Controls set = controls.apply(train);
+            train.stepped = set != null;
             if (set == null) {
                 continue;
             }
@@ -150,6 +151,12 @@ public final class Trains {
                 // One join can bring the next train into reach.
             }
         }
+    }
+
+    /** Whether the train of {@code car} moved in the last tick; false off the track. */
+    public boolean stepped(UUID car) {
+        Train train = byCar.get(car);
+        return train != null && train.stepped;
     }
 
     /** Cars that tip, climb the rail or run onto broken track; they are still in their trains. */

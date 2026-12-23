@@ -2,6 +2,8 @@ package com.wf.combinedassault.rail;
 
 import com.wf.combinedassault.rail.car.RailCar;
 import net.minecraft.server.level.ServerLevel;
+import org.joml.Matrix3d;
+import org.joml.Vector3d;
 
 import java.util.Map;
 import java.util.Queue;
@@ -30,6 +32,28 @@ public final class RailTraffic {
         static final Order NONE = new Order(false, 0, 0, 1, 1, false, 0, 0, Double.NaN, 0);
     }
 
+    /** Couplers above the rail head, as modelled. */
+    public static final double COUPLER = 1.2;
+
+    /** How and where a car left the track: world frame, blocks and radians a tick. */
+    public record Throw(Place from, Vector3d velocity, Vector3d spin) {
+    }
+
+    /**
+     * A coupled car off the track as its tick found it, world frame, blocks and ticks. {@code front}, {@code rear}: its
+     * couplers; {@code age}: its ticks since it left.
+     */
+    public record Loose(RailCar car, int age, Vector3d front, Vector3d rear, Vector3d centre, Vector3d velocity, Vector3d spin,
+                        double inverseMass, Matrix3d inverseInertia) {
+    }
+
+    /** What its couplers add to a derailed car's motion. */
+    public record Pull(Vector3d velocity, Vector3d spin) {
+        Pull plus(Pull other) {
+            return new Pull(new Vector3d(velocity).add(other.velocity), new Vector3d(spin).add(other.spin));
+        }
+    }
+
     volatile Map<UUID, Place> places = Map.of();
     /** Cars of trains running by schedule and the throttle set there. */
     volatile Map<UUID, Double> automatic = Map.of();
@@ -37,8 +61,13 @@ public final class RailTraffic {
     final Map<UUID, RailCar> live = new ConcurrentHashMap<>();
     /** Steps a car's train has made less the car's own ticks: a region may tick slower than the railway. */
     final Map<UUID, Integer> ahead = new ConcurrentHashMap<>();
-    /** Speed a car left the track at, m/s; taken by the car. */
-    final Map<UUID, Double> thrown = new ConcurrentHashMap<>();
+    /** Taken by the car. */
+    final Map<UUID, Throw> thrown = new ConcurrentHashMap<>();
+    final Map<UUID, Loose> loose = new ConcurrentHashMap<>();
+    /** Taken by the car. */
+    final Map<UUID, Pull> pulls = new ConcurrentHashMap<>();
+    /** Ends of cars held by a coupler with a derailed car on it: 1 front, 2 rear. */
+    private volatile Map<UUID, Integer> dragging = Map.of();
     /** Drills at work on the ground. */
     public volatile Set<UUID> digging = Set.of();
     /** Drones each pylon car has out. */
@@ -71,8 +100,27 @@ public final class RailTraffic {
     }
 
     /** Null unless the car has just left the track. */
-    public Double thrown(UUID car) {
+    public Throw thrown(UUID car) {
         return thrown.remove(car);
+    }
+
+    /** Null when nothing pulled. */
+    public Pull pulled(UUID car) {
+        return pulls.remove(car);
+    }
+
+    public int dragging(UUID car) {
+        return dragging.getOrDefault(car, 0);
+    }
+
+    void dragging(Map<UUID, Integer> ends) {
+        dragging = ends;
+        loose.keySet().retainAll(ends.keySet());
+        pulls.keySet().retainAll(ends.keySet());
+    }
+
+    public void loose(Loose car) {
+        loose.put(car.car().getUUID(), car);
     }
 
     public void order(RailCar car, Order order) {

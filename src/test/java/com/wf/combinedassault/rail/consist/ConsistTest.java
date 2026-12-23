@@ -676,4 +676,16 @@ class ConsistTest {
         System.out.printf(Locale.ROOT, "50-car step benchmark: %.1f us/step, %.0f trains at 20 Hz per core%n",
                 microsPerStep, trainsAt20HzPerCore);
     }
+
+    @Test
+    void aSidePullTipsALightCarBeforeAHeavyOne() {
+        CarSpec spec = new CarSpec(14, 24000, 1.5, 1.435, 0, 0, 0, 50, 0);
+        Consist c = new Consist(new CarSpec[] {spec, spec}, 0, 0);
+        c.setLoad(1, 40000);
+        double tips = 24000 * G * 1.435 / 2 / 1.2;
+        assertTrue(c.stands(0, tips * 0.99, 0, 1.2));
+        assertFalse(c.stands(0, tips * 1.01, 0, 1.2));
+        assertFalse(c.stands(0, tips * 0.99, 24000 * G * 0.1, 1.2));
+        assertTrue(c.stands(1, tips * 1.01, 0, 1.2));
+    }
 }

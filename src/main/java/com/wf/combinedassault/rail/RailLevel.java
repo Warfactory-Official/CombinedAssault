@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail;
 
+import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.rail.car.Boiler;
 import com.wf.combinedassault.rail.car.Engine;
 import com.wf.combinedassault.rail.car.RailCar;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,6 +86,7 @@ public final class RailLevel extends SavedData {
     private final Dispatcher dispatcher;
     private final RailPower power;
     private final TrackBuilder builder;
+    private final Wreckage wreckage = new Wreckage();
     private final Map<Long, Boolean> shown = new HashMap<>();
     /** Game time of the last look that found a stop powered. */
     private final Map<Long, Long> powered = new HashMap<>();
@@ -233,6 +236,7 @@ public final class RailLevel extends SavedData {
         for (Consumer<RailLevel> work = traffic.inbox.poll(); work != null; work = traffic.inbox.poll()) {
             work.accept(this);
         }
+        wreckage.tick(traffic, trains);
         dispatcher.tick();
         power.fill(level);
         if (level.getGameTime() % 5 == 0) {
@@ -243,12 +247,14 @@ public final class RailLevel extends SavedData {
         }
         if (trains.all().isEmpty() && stored.isEmpty()) {
             traffic.places = Map.of();
+            traffic.dragging(wreckage.coupled());
             return;
         }
         setDirty();
         builder.tick(traffic);
         Map<UUID, Double> automatic = new HashMap<>();
         trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
+        wreckage.stepped(trains);
         traffic.automatic.forEach((car, throttle) -> {
             if (trains.of(car) != null && dispatcher.state(trains.of(car)) != null) {
                 automatic.putIfAbsent(car, throttle);
@@ -260,9 +266,14 @@ public final class RailLevel extends SavedData {
             Stored away = stored.get(car);
             if (away != null) {
                 away.at = traffic.place(car);
+                wreckage.forget(car);
             } else {
                 Train train = trains.of(car);
-                traffic.thrown.put(car, Math.abs(train.consist().speed(train.indexOf(car))));
+                int i = train.indexOf(car);
+                Map<UUID, RailTraffic.Place> from = new HashMap<>();
+                places(traffic, train, from);
+                traffic.thrown.put(car, thrown(train, i, from.get(car), wreckage.toppled(car), traffic.live.get(car)));
+                wreckage.derailed(train, i);
             }
             trains.remove(car);
         }
@@ -271,6 +282,7 @@ public final class RailLevel extends SavedData {
             places(traffic, train, places);
         }
         traffic.places = Collections.unmodifiableMap(places);
+        traffic.dragging(wreckage.coupled());
         traffic.ahead.keySet().removeIf(car -> !places.containsKey(car));
         traffic.live.values().removeIf(car -> car.isRemoved() || !places.containsKey(car.getUUID()));
         for (RailCar car : traffic.live.values()) {
@@ -283,6 +295,30 @@ public final class RailLevel extends SavedData {
         }
         stored.entrySet().removeIf(e -> bringBack(e.getValue(), places.getOrDefault(e.getKey(), e.getValue().at),
                 places.containsKey(e.getKey())));
+    }
+
+    /** Keeps the turn of the curve; a car that tipped goes over {@code toward}, or outward. */
+    private static RailTraffic.Throw thrown(Train train, int i, RailTraffic.Place from, Vector3d toward, RailCar car) {
+        Consist c = train.consist();
+        TrackSample s = new TrackSample();
+        train.path().sample(c.position(i), s);
+        Vector3d spin = new Vector3d(0, -c.speed(i) * s.curvature / 20, 0);
+        if (toward == null && c.tipRatio(i) > 1) {
+            toward = new Vector3d(-Math.sin(s.heading), 0, Math.cos(s.heading)).mul(-Math.signum(c.lateral(i)));
+        }
+        Vector3d velocity = new Vector3d(Math.cos(s.heading), 0, Math.sin(s.heading)).mul(Math.sqrt(1 - s.grade * s.grade))
+                .add(0, s.grade, 0).mul(c.speed(i) / 20);
+        if (toward != null) {
+            double half = car.getMainCubeOBB().obb().extents().x;
+            double turn = c.toppling(i, half) / 20;
+            // The rail holds it up until it stands on its edge; falling at once, that edge lands first and rights it.
+            double high = c.centreHeight(i);
+            double ticks = Math.atan2(half, high) / turn;
+            double lift = PhysicsEngine.G * ticks / 2 + (Math.hypot(half, high) - high) / ticks;
+            spin.add(new Vector3d(0, 1, 0).cross(toward).mul(turn));
+            velocity.add(new Vector3d(toward).mul(turn * high)).add(0, lift, 0);
+        }
+        return new RailTraffic.Throw(from, velocity, spin);
     }
 
     /** Power from the track to the locomotives on it. */
@@ -582,6 +618,7 @@ public final class RailLevel extends SavedData {
         dispatcher.schedule(car, null);
         trains.remove(car);
         stored.remove(car);
+        wreckage.forget(car);
         RailTraffic traffic = RailTraffic.of(level);
         traffic.orders.remove(car);
         traffic.thrown.remove(car);
@@ -590,6 +627,7 @@ public final class RailLevel extends SavedData {
     }
 
     public void uncouple(UUID car, boolean front) {
+        wreckage.uncouple(car, front);
         Train train = trains.of(car);
         if (train == null) {
             return;

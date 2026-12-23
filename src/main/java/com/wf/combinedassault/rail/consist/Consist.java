@@ -595,6 +595,34 @@ public final class Consist {
         vel[i] -= Math.copySign(Math.min(by, Math.abs(vel[i])), vel[i]);
     }
 
+    /** Adds {@code by} m/s, positive toward the head, to car {@code i}. */
+    public void nudge(int i, double by) {
+        vel[i] += by;
+    }
+
+    /** Whether car {@code i} neither tips nor climbs under a side pull {@code height} above the rail; N, {@code up} lifts it. */
+    public boolean stands(int i, double side, double up, double height) {
+        double weight = mass[i] * G - up;
+        return side * height < weight * 0.5 * gauge[i] && side < weight * NADAL_LIMIT;
+    }
+
+    /**
+     * rad/s about the rail it tips on that just carries car {@code i}, a uniform box, on over the edge of its hull,
+     * {@code half} from the middle: it lands on that edge and turns about it from there.
+     */
+    public double toppling(int i, double half) {
+        double high = effectiveCom[i] * effectiveCom[i];
+        double arm = half * half + high;
+        double own = arm / 3;
+        double kept = (own + 0.5 * gauge[i] * half + high) / (own + arm);
+        return Math.sqrt(2 * G * (Math.sqrt(arm) - effectiveCom[i]) / (own + arm)) / kept;
+    }
+
+    /** Of the car as loaded, above the rail. */
+    public double centreHeight(int i) {
+        return effectiveCom[i];
+    }
+
     /** Moves the whole train along the track. */
     public void shift(double by) {
         for (int i = 0; i < n; i++) {

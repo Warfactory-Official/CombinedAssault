@@ -18,6 +18,8 @@ public final class Train {
     List<Car> cars;
     /** Changes with the cars and with which end is the front. */
     int revision;
+    /** Not held back in the last tick. */
+    boolean stepped = true;
 
     Train(int id, Consist consist, TrainPath path, List<Car> cars) {
         this.id = id;

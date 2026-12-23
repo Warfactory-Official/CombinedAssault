@@ -8,6 +8,7 @@ import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.render.animation.context.VehicleContext;
+import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
@@ -34,6 +35,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3d;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.List;
@@ -97,6 +101,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private double rolledBefore;
     private final Exhaust exhaust = new Exhaust(this);
     private boolean seekTrack;
+    private int wreckAge;
     private boolean stored;
     private boolean reverserHeld;
     private boolean automatic;
@@ -247,6 +252,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             step.inverseMass = 0;
             step.inverseInertia.zero();
             step.acceleration.zero();
+        } else {
+            step.spinRetention = airSpinRetention();
         }
     }
 
@@ -287,22 +294,16 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         if (place == null) {
             entityData.set(RAILED, false);
             entityData.set(COLLECTING, false);
-            entityData.set(COUPLED, (byte) 0);
+            entityData.set(COUPLED, (byte) traffic.dragging(getUUID()));
             entityData.set(SPEED, 0F);
             entityData.set(DIGGING, false);
             entityData.set(AWAY, 0);
             entityData.set(PERMITTED, Float.POSITIVE_INFINITY);
-            Double speed = traffic.thrown(getUUID());
-            if (speed != null) {
-                setDeltaMovement(getDeltaMovement().normalize().scale(speed / 20));
-            }
+            wrecked(traffic);
             return;
         }
         double moved = isRailed() ? position().distanceTo(new Vec3(place.x(), place.y(), place.z())) : 0;
-        setPos(place.x(), place.y(), place.z());
-        setYRot(place.yaw());
-        setXRot(place.pitch());
-        setZRot(place.roll());
+        stand(place);
         setDeltaMovement(place.vx(), place.vy(), place.vz());
         entityData.set(RAILED, true);
         entityData.set(COLLECTING, traffic.collecting.contains(getUUID()));
@@ -316,12 +317,51 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         entityData.set(AWAY, Math.min(drones, traffic.away.getOrDefault(getUUID(), 0)));
         entityData.set(PERMITTED, (float) place.permitted());
         entityData.set(BRAKE_PRESSURE, (float) place.brake());
-        entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0)));
+        entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0) | traffic.dragging(getUUID())));
         drive(traffic.automatic(getUUID()));
         Ram.sweep(level, this, place, moved);
         float output = boiler != null ? steam() : hasPower() ? getPower() / 100 : 0;
         traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
                 controlUnit.functionalRight, output, hauled(), fill(), wants()));
+    }
+
+    private void stand(RailTraffic.Place at) {
+        setPos(at.x(), at.y(), at.z());
+        setYRot(at.yaw());
+        setXRot(at.pitch());
+        setZRot(at.roll());
+    }
+
+    private void wrecked(RailTraffic traffic) {
+        RailTraffic.Throw thrown = traffic.thrown(getUUID());
+        wreckAge++;
+        if (thrown != null) {
+            wreckAge = 0;
+            stand(thrown.from());
+            setDeltaMovement(thrown.velocity().x, thrown.velocity().y, thrown.velocity().z);
+            physicsEngine.angularVelocity.set(thrown.spin());
+        }
+        RailTraffic.Pull pull = traffic.pulled(getUUID());
+        if (pull != null) {
+            setDeltaMovement(getDeltaMovement().add(pull.velocity().x, pull.velocity().y, pull.velocity().z));
+            physicsEngine.angularVelocity.add((float) pull.spin().x, (float) pull.spin().y, (float) pull.spin().z);
+            holdAwake();
+        }
+        if (traffic.dragging(getUUID()) == 0) {
+            return;
+        }
+        // Zero until the first step off the track: no turning by the couplers for that tick.
+        Matrix3d inverseInertia = new Matrix3d(bodyState().inverseInertia);
+        Vec3 pivot = position().add(centerOffset);
+        Vector3d centre = new Vector3d(rotYXZ().transform(new Vector3f(bodyState().comLocal))).add(pivot.x, pivot.y, pivot.z);
+        Vec3 way = getDeltaMovement();
+        traffic.loose(new RailTraffic.Loose(this, wreckAge, coupler(1), coupler(-1), centre, new Vector3d(way.x, way.y, way.z),
+                new Vector3d(physicsEngine.angularVelocity), 1 / physicsEngine.mass, inverseInertia));
+    }
+
+    private Vector3d coupler(int end) {
+        Vec3 at = TowLinks.worldPoint(this, new Vec3(0, RailTraffic.COUPLER, end * spec.length() / 2));
+        return new Vector3d(at.x, at.y, at.z);
     }
 
     private int tankMb() {
