@@ -58,17 +58,17 @@ public class M777ArtilleryGameTest {
     private static final double DIVE_TOLERANCE = 1.5;
     private static final int TIMEOUT = 4000;
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = TIMEOUT)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = TIMEOUT, batch = "m777_far")
     public static void aFarShotOverUnloadedGroundLandsOnThePreloadedTarget(GameTestHelper helper) {
         mission(helper, 0.55, true, IMPACT_TOLERANCE, 0.5);
     }
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = TIMEOUT)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = TIMEOUT, batch = "m777_short")
     public static void aShortShotLandsAtTheSolvedDiveAngle(GameTestHelper helper) {
         mission(helper, 0.2, false, FLAT_ARC_TOLERANCE, 0.5);
     }
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = TIMEOUT)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = TIMEOUT, batch = "m777_max")
     public static void aNearMaximumRangeShotLandsOnThePreloadedTarget(GameTestHelper helper) {
         mission(helper, 0.9, true, IMPACT_TOLERANCE, -0.5);
     }
@@ -78,7 +78,7 @@ public class M777ArtilleryGameTest {
      * @param unloadedBetween true: the round must cross the midpoint with its chunk not loaded
      * @param tolerance       share of range, horizontal, impact vs target
      * @param bearingShare    share of the traverse stop, signed: tests sharing a world need disjoint corridors, a round
-     *                        holds the chunks it crosses
+     *                        holds the chunks it crosses; one batch each: neighbours' barrels overlap
      */
     private static void mission(GameTestHelper helper, double fraction, boolean unloadedBetween, double tolerance,
                                 double bearingShare) {
@@ -240,7 +240,7 @@ public class M777ArtilleryGameTest {
             helper.fail(M777 + " is not in the roster");
             return null;
         }
-        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos at = helper.absolutePos(new BlockPos(1, 6, 1));
         AbstractVehicle vehicle = data.construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
         vehicle.setDisplayId(M777);
         vehicle.setNoGravity(true);

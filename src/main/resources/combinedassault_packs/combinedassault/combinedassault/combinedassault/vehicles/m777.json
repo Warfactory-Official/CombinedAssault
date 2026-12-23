@@ -16,6 +16,22 @@
   "storage": {
     "slots": 18
   },
+  "interactions": {
+    "deploy": {
+      "node": [
+        "handle_deploy",
+        "handle_trail_l",
+        "handle_trail_r"
+      ],
+      "name": "part.combinedassault.m777_deploy",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "deploy"
+        }
+      ]
+    }
+  },
   "parts": [
     {
       "id": "gun",
@@ -38,7 +54,6 @@
       "rot_info": {
         "x_rot_speed": 1,
         "y_rot_speed": 2,
-        "x_rot": 4.4,
         "need_power": false
       },
       "weapons": [
@@ -149,6 +164,26 @@
     "icon": "combinedassault:textures/slot/m777.png",
     "controller": "combinedassault:m777_controller",
     "tab_index": 607,
+    "variants": {
+      "m777_black": {
+        "paint": "combinedassault:black"
+      },
+      "m777_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "m777_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "m777_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "m777_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "m777_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
     "description": ""
   }
 }

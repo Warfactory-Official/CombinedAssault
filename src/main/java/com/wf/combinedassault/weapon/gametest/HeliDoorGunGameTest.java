@@ -113,23 +113,30 @@ public class HeliDoorGunGameTest {
     /** Pilot boarding closes the doors, not one holding a gun open. */
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void pilotBoardingLeavesAGunDoorOpen(GameTestHelper helper) {
-        AbstractVehicle heli = spawn(helper, "w3");
+        AbstractVehicle heli = spawn(helper, "ch47");
         if (heli == null) {
             return;
         }
         helper.runAfterDelay(5, () -> {
-            SwitchableUnit<?> gunDoor = (SwitchableUnit<?>) heli.getPartUnit("cabin_door_r").orElseThrow();
-            SwitchableUnit<?> other = (SwitchableUnit<?>) heli.getPartUnit("cabin_door_l").orElseThrow();
-            other.setOn(true);
+            SwitchableUnit<?> door = (SwitchableUnit<?>) heli.getPartUnit("cargo_doors").orElseThrow();
             ArmorStand pilot = new ArmorStand(helper.getLevel(), heli.getX(), heli.getY(), heli.getZ());
             helper.getLevel().addFreshEntity(pilot);
             boolean boarded = heli.board(pilot, 0);
-            boolean gunDoorOpen = gunDoor.isOn();
-            boolean otherClosed = !other.isOn();
+            boolean gunHeldIt = door.isOn();
             heli.discard();
+            AbstractVehicle bare = spawn(helper, "ch47");
+            ((WeaponUnit) bare.getPartUnit("ramp_gun").orElseThrow()).fitKit(-1);
+            SwitchableUnit<?> bareDoor = (SwitchableUnit<?>) bare.getPartUnit("cargo_doors").orElseThrow();
+            bareDoor.setOn(true);
+            ArmorStand second = new ArmorStand(helper.getLevel(), bare.getX(), bare.getY(), bare.getZ());
+            helper.getLevel().addFreshEntity(second);
+            boolean again = bare.board(second, 0);
+            boolean closed = !bareDoor.isOn();
+            bare.discard();
             pilot.discard();
-            if (!boarded || !gunDoorOpen || !otherClosed) {
-                helper.fail("boarded " + boarded + ", gun door open " + gunDoorOpen + ", other closed " + otherClosed);
+            second.discard();
+            if (!boarded || !gunHeldIt || !again || !closed) {
+                helper.fail("boarded " + boarded + ", gun held the door open " + gunHeldIt + ", boarded again " + again + ", closed without the gun " + closed);
                 return;
             }
             helper.succeed();

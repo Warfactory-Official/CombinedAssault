@@ -115,8 +115,8 @@ public class M777GameTest {
         helper.succeed();
     }
 
-    private static final Quaternionf TRAIL_L_STOWED = new Quaternionf(0.0864f, 0.13f, -0.0114f, 0.9877f).normalize();
-    private static final Quaternionf TRAIL_L_DEPLOYED = new Quaternionf(0, 0.3255f, 0, 0.9456f).normalize();
+    private static final Quaternionf TRAIL_L_STOWED = new Quaternionf(0.6998f, 0, 0.3116f, 0.6428f).normalize();
+    private static final Quaternionf TRAIL_L_DEPLOYED = new Quaternionf();
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void deployedTrailsMoveTheirColliders(GameTestHelper helper) {
@@ -143,12 +143,12 @@ public class M777GameTest {
     private static float trailAngle(AbstractVehicle vehicle, Quaternionf expected) {
         for (var part : vehicle.getPartUnits()) {
             for (var cube : part.getPartCubeOBBs()) {
-                if (cube.group != null && cube.group.name.equals("04_REAR_TRAIL_L")) {
+                if (cube.group != null && cube.group.name.equals("trail_l")) {
                     return cube.group.globalTransform().rotation().difference(expected, new Quaternionf()).angle();
                 }
             }
         }
-        throw new IllegalStateException("no collider rides 04_REAR_TRAIL_L");
+        throw new IllegalStateException("no collider rides trail_l");
     }
 
     private static void deploy(AbstractVehicle vehicle, boolean on) {

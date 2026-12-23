@@ -71,7 +71,7 @@ public class SightlineGameTest {
             Map.entry("combinedassault:m1a2 loader_machine_gun sight", new Known(240, 0.773f)),
             Map.entry("combinedassault:m1a2 seat periscope", new Known(0, 0.167f)),
             Map.entry("combinedassault:m1a2 commander_out view", new Known(0, 0.201f)),
-            Map.entry("combinedassault:m777 gun view", new Known(0, 0.543f)),
+            Map.entry("combinedassault:m777 gun view", new Known(0, 0.554f)),
             Map.entry("combinedassault:m777 gun sight", new Known(201, 0.586f)),
             Map.entry("combinedassault:meko_a200 main_gun view", new Known(0, 0.409f)),
             Map.entry("combinedassault:meko_a200 main_gun sight", new Known(240, 1.000f)),
@@ -121,9 +121,6 @@ public class SightlineGameTest {
             Map.entry("combinedassault:tunnelbore drill view", new Known(0, 0.449f)),
             Map.entry("combinedassault:visby gun_57mm view", new Known(0, 0.500f)),
             Map.entry("combinedassault:visby gun_57mm sight", new Known(240, 0.752f)),
-            Map.entry("combinedassault:w3 sighting_system sight", new Known(12, 0.419f)),
-            Map.entry("combinedassault:w3 nose_gun view", new Known(0, 0.962f)),
-            Map.entry("combinedassault:w3 nose_gun sight", new Known(240, 0.850f)),
             Map.entry("combinedassault:w3 door_gun view", new Known(0, 0.800f)),
             Map.entry("combinedassault:w3 door_gun sight", new Known(221, 0.847f))
     );

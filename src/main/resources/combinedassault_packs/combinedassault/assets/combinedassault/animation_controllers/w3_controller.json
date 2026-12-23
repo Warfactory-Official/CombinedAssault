@@ -3,7 +3,60 @@
     "script": "combinedassault:w3",
     "parameters": {},
     "graph": {
-        "type": "script",
-        "function": "updateBones"
+        "type": "merge",
+        "inputs": [
+            {
+                "type": "script",
+                "function": "updateBones"
+            },
+            {
+                "type": "bone_binding",
+                "special_bindings": [
+                    {
+                        "bones": [
+                            "stick",
+                            "stick_2"
+                        ],
+                        "source": "stick_pitch",
+                        "axis": "x",
+                        "multiplier": 9.0
+                    },
+                    {
+                        "bones": [
+                            "stick",
+                            "stick_2"
+                        ],
+                        "source": "stick_roll",
+                        "axis": "z",
+                        "multiplier": 8.0
+                    },
+                    {
+                        "bones": [
+                            "collective",
+                            "collective_2"
+                        ],
+                        "source": "collective",
+                        "axis": "x",
+                        "multiplier": -22.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_l"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": 11.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_r"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": -11.0
+                    }
+                ]
+            }
+        ]
     }
 }

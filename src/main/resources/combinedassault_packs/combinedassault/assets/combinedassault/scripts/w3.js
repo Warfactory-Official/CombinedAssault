@@ -38,6 +38,7 @@ function updateBones(context) {
     }
     builder.setRotation("tail_rotor", spin * 5, 0, 0);
     builder.setRotation("sight", 0, -context.getPartYRot("sighting_system"), 0);
+    builder.setRotation("sight_up", context.getPartXRot("sighting_system"), 0, 0);
     var guns = ["nose_gun", "door_gun"];
     for (var i = 0; i < 2; i++) {
         builder.setRotation(guns[i], 0, -context.getPartYRot(guns[i]), 0);
