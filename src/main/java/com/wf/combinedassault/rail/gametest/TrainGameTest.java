@@ -28,6 +28,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
 import com.wf.wflib.testkit.api.ForcedChunks;
+import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.warhead.api.Warheads;
@@ -1329,6 +1330,8 @@ public class TrainGameTest {
                 .thenWaitUntil(() -> helper.assertTrue(car[1].dronesAboard() == 4, "aboard " + car[1].dronesAboard()))
                 .thenExecute(() -> {
                     helper.assertTrue(waited[0], "never waited for a pillar");
+                    int crates = level.getEntitiesOfClass(CrateEntity.class, new AABB(BlockPos.containing(from)).inflate(20, 60, 130)).size();
+                    helper.assertTrue(crates == 0 && car[1].countItem(Items.COBBLESTONE) > 1280, "crates left " + crates + ", stone " + car[1].countItem(Items.COBBLESTONE));
                     int pillars = 0;
                     int lamps = 0;
                     for (int z = 48; z < 105; z++) {
