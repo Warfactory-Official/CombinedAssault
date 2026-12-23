@@ -259,8 +259,8 @@ public class AccessGameTest {
                 unit.updateRot();
                 Vec3 turnedSeat = unit.worldSeatPosition();
                 Vec3 turned = unit.aimContext().from;
-                double arm = muzzle.subtract(pivot).horizontalDistance();
-                double turnedArm = turned.subtract(unit.worldPivotPosition()).horizontalDistance();
+                double arm = muzzle.distanceTo(pivot);
+                double turnedArm = turned.distanceTo(unit.worldPivotPosition());
                 if (turnedSeat.distanceTo(seat) > 1e-3 || Math.abs(arm - turnedArm) > 1e-3 || arm > 1.6
                         || turned.distanceTo(muzzle) < 0.1) {
                     log.append(String.format(" %s: seat moved %.3f, muzzle arm %.3f -> %.3f, muzzle moved %.3f;", id,
@@ -417,7 +417,7 @@ public class AccessGameTest {
 
     /** Doors worked from outside the hull by a player on the ground or the roof. */
     private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "m142",
-            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "merkava", "t90", "mim104", "ch47", "c5");
+            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "m1a2", "merkava", "t90", "mim104", "ch47", "c5");
 
     /**
      * Every door part of {@link #HAND_WORKED}: some {@link #standingEye} within 3 m of its probe node sees

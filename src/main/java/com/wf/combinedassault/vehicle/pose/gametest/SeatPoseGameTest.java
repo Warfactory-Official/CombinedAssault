@@ -446,6 +446,7 @@ public class SeatPoseGameTest {
             {"kamaz_tanker", "driver", false, "RLrl", 0.568}, {"kamaz_tanker", "rear_left", false, "rl", 0.0},
             {"ural_4320", "driver", false, "RLrl", 0.568}, {"ural_4320", "passenger", false, "rl", 0.0},
             {"m113", "driver", false, "RLrl", 0.60}, {"m113", "commander", false, "rl", 0.0},
+            {"m1a2", "seat", true, "RLrl", 0.65}, {"m1a2", "turret", false, "RLrl", 0.568},
             {"merkava", "seat", false, "RLrl", 0.568}, {"merkava", "turret", false, "RLrl", 0.63},
             {"ch47", "pilot", false, "RLrl", 0.68}, {"ch47", "copilot", false, "RLrl", 0.68},
             {"ch47", "door_gun_r", false, "rl", 0.0}, {"ch47", "troop_7", false, "rl", 0.0},

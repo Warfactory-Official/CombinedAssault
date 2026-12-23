@@ -122,7 +122,7 @@ public class SmallArmsArmorGameTest {
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public static void heavyMachineGunDoesNothingToTankFront(GameTestHelper helper) {
         onLane(helper, 2, M1A2, (seq, v) -> seq
-                .thenExecute(() -> fire(helper, v.get(), R50, 1, 0, HullFace.FRONT, 2.2))
+                .thenExecute(() -> firePlate(helper, v.get(), R50, "turret_cheek_a"))
                 .thenIdle(3)
                 .thenExecute(() -> {
                     float lost = expect(helper, v.get(), "absorbed");
@@ -166,7 +166,7 @@ public class SmallArmsArmorGameTest {
         onLane(helper, 4, M1A2, (seq, v) -> seq
                 .thenExecute(() -> fire(helper, v.get(), PG7V, 1, 0, HullFace.SIDE, 1.2))
                 .thenIdle(6).thenExecute(() -> expect(helper, v.get(), "overmatch"))
-                .thenExecute(() -> fire(helper, v.get(), PG7V, 1, 0, HullFace.FRONT, 2.2))
+                .thenExecute(() -> firePlate(helper, v.get(), PG7V, "turret_cheek_a"))
                 .thenIdle(6).thenExecute(() -> expect(helper, v.get(), "absorbed")));
     }
 
@@ -384,7 +384,7 @@ public class SmallArmsArmorGameTest {
                 Vec3 centre = vehicle.position().add(c.x, c.y, c.z);
                 for (int side = -1; side <= 1; side += 2) {
                     Vec3 dir = new Vec3(n.x, n.y, n.z).scale(-side);
-                    VehicleHits.Hit hit = hits.surface(centre.subtract(dir.scale(3)), centre.add(dir.scale(0.05)));
+                    VehicleHits.Hit hit = hits.surface(centre.subtract(dir.scale(8)), centre.add(dir.scale(0.05)));
                     if (hit != null && plate.equals(hit.plate()) && hit.point().distanceTo(centre) < 0.03) {
                         bestArea = area;
                         bestPoint = hit.point();
