@@ -73,14 +73,19 @@ def cab(n):
     P = U.plan()
     full = dense(P + [(-x, z) for x, z in P[-2:0:-1]], 0.14)           # the roof is domed: rim and skin share these points
     levels = [(0.0, GUTTER), (-0.002, GUTTER + 0.014), (-0.020, 2.612), (-0.050, 2.655), (-0.098, None)]
+    us = [s * c + e for c in U.RIBS for s in ((1, -1) if c else (1,)) for e in (-0.030, -0.014, 0.014, 0.030)]
+    vs = [1.05, 1.07, 1.45, 1.78, 1.82]
+    top = grown(full, levels[-1][0])
+    cuts = [[0.0] + sorted((c - a[k]) / (b[k] - a[k]) for k, at in enumerate((us, vs)) for c in at if min(a[k], b[k]) + 1e-6 < c < max(a[k], b[k]) - 1e-6)
+            for a, b in zip(top, top[1:] + top[:1])]
+    cut = lambda q: [tuple(np.add(a, np.subtract(b, a) * t)) for a, b, ts in zip(q, q[1:] + q[:1], cuts) for t in ts]
     rings = []
     for d, y in levels:
-        q = grown(full, d)
+        q = cut(grown(full, d))
         rings.append([v3(roof(*p)) if y is None else v3((p[0], y + 0.010 * (1 - (p[0] / 0.92) ** 2) * (y > 2.60), p[1])) for p in q])
     loft(n, rings, hull([["roof_edge"]], density=0.9), caps=(False, False), smoothed=0.35, out=lambda p: (p[0], 0.25, (p[2] - 1.45) * 1.2))
-    top = grown(full, -0.098)
-    skin(n, roof, top, hull([["roof_top"]], density=0.9), (0, 1, 0), us=[s * c + e for c in U.RIBS for s in ((1, -1) if c else (1,)) for e in (-0.030, -0.014, 0.014, 0.030)], vs=[1.05, 1.07, 1.45, 1.78, 1.82])
-    inner = grown(full, -0.062)
+    skin(n, roof, top, hull([["roof_top"]], density=0.9), (0, 1, 0), us=us, vs=vs)
+    inner = cut(grown(full, -0.062))
     band(n, rings[0], [v3((x, GUTTER, z)) for x, z in inner], hull(density=0.6), closed=True, out=(0, -1, 0))
     asm("marker_lamps")
     for x in (-0.295, 0.0, 0.295):

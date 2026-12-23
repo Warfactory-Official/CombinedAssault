@@ -55,7 +55,7 @@ def back_z(y):
 
 
 def rear(x, y, d=0.0):
-    return v3((x, y, back_z(y))) + norm((0, 0.15, -1)) * d
+    return v3((x, y, back_z(y))) + norm((0, -0.14, -1)) * d
 
 
 def lower(x, s, d=0.0):
@@ -112,7 +112,7 @@ def shell(n):
     skin(n, top, [(-x, z) for x, z in q[::-1]] + q, hull([["deck_front"]], density=0.95), (0, 1, 0.2), holes=[ring(DRIVER, DRIVER_R)], us=[-0.6, 0.0, 0.9], vs=CREASES)
     asm("nose")
     skin(n, lower, [(-0.96, 0), (0.96, 0), (1.05, 0.646), (1.05, 0.912), (TUB, 1.257), (-TUB, 1.257), (-1.05, 0.912), (-1.05, 0.646)], hull([["nose_low"]], density=0.8), (0, -0.7, 1), vs=[0.646, 0.912])
-    prof = [(1.190, NOSE_Z - 0.01), (1.215, 3.500), (1.245, 3.525), (1.385, 3.525), (1.425, 3.490), (1.432, NOSE_Z - 0.03)]
+    prof = [(1.180, NOSE_Z - 0.04), (1.215, 3.500), (1.245, 3.525), (1.385, 3.525), (1.425, 3.490), (1.432, NOSE_Z - 0.03)]
     loft(n, [[v3((x * k, y, z)) for y, z in prof] for x, k in ((-1, 0.962), (1, 0.962))], hull([["nose_bar"]]), closed=True, smoothed=0.8)
     asm("tub")
     tub = [(-2.96, SILL), (2.35, SILL), (2.65, 0.67), (2.22, WAIST), (-3.08, WAIST)]
@@ -122,7 +122,7 @@ def shell(n):
     asm("rear")
     hole = opening()
     skin(n, rear, [(-TUB, SILL), (TUB, SILL), (TUB, WAIST), (WIDE, WAIST), (1.20, 2.16), (-1.20, 2.16), (-WIDE, WAIST), (-TUB, WAIST)], hull([["rear_face"]], density=0.95), (0, 0.1, -1), holes=[hole], vs=[WAIST])
-    rim(n, rear, hole, 0.070, hull(density=0.6), (0, 0, -1), facing=-1)
+    rim(n, rear, hole, lambda x, y: rear(x, y, -0.072), hull(density=0.6), (0, 0, -1), vs=[WAIST], facing=-1)
     stop = opening(0.045)
     skin(n, lambda x, y: rear(x, y, -0.072), hole, RUBBERP, (0, 0, -1), holes=[stop], vs=[WAIST])
 
@@ -319,6 +319,8 @@ def roof(n):
         box(n, (x, 2.172, (z0 + z1) / 2), (0.036, 0.024, z1 - z0 + 0.09), GREENP, skip=("-y",))
     for z in (z0 - 0.030, z1 + 0.030):
         box(n, (0, 2.172, z), (2 * w + 0.024, 0.024, 0.036), GREENP, skip=("-y",))
+    seal = rect(-w, z0, w, z1)
+    band(n, [v3((x, TOP(z) - 0.004, z)) for x, z in seal], [v3((x, 2.186, z)) for x, z in seal], RUBBERP, closed=True, out=lambda p: p - v3((0, p[1], (z0 + z1) / 2)))
     for sx, name in ((1, "hatch_l"), (-1, "hatch_r")):
         asm("mortar_hatches")
         for leaf, x0, x1 in ((name, FOLD + 0.002, w + 0.010), (name + "_fold", 0.004, FOLD - 0.002)):
@@ -426,9 +428,9 @@ def stern(n):
         box(n, (0.985, 1.140, -3.090), (0.440, 0.270, 0.016), RUBBERP)
     T.both(half, n)
     asm("rear_bins")
-    plate(n, rear, rect(0.730, 1.420, 1.185, 2.080, 0.03), 0.200, hull([["bin"]], density=1.1), (0, 0.1, -1), ch=0.022)
+    plate(n, rear, rect(0.730, 1.478, 1.185, 2.138, 0.03), 0.200, hull([["bin"]], density=1.1), (0, 0.1, -1), ch=0.022)
     for x in (0.820, 1.095):
-        box(n, rear(x, 1.985, 0.210), (0.040, 0.090, 0.022), STEELP)
+        box(n, rear(x, 2.043, 0.210), (0.040, 0.090, 0.022), STEELP)
     asm("ramp")
     r = "ramp_door"
     q = opening(0.006)

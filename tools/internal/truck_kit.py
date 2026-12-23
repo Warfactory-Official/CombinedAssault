@@ -430,8 +430,61 @@ def reset():
     K.MaxRects = Free
 
 
+def stitch(reach=0.006):
+    """Open edges of one node take in the corners of its other open edges that lie on or beside them: no cracks between panels cut apart."""
+    from mathutils.kdtree import KDTree
+    count = 0
+    for polys in K.NODES.values():
+        key = lambda p: tuple(np.round(p / 1e-4).astype(int))
+        sides, face = {}, [K.newell(p["p"]) for p in polys]
+        face = [f / max(np.linalg.norm(f), 1e-12) for f in face]
+        for i, p in enumerate(polys):
+            q = [key(v) for v in p["p"]]
+            for k, a in enumerate(q):
+                b = q[(k + 1) % len(q)]
+                if a != b:
+                    sides.setdefault((min(a, b), max(a, b)), []).append((i, k))
+        free = [(e, s[0]) for e, s in sides.items() if len(s) == 1]
+        corners = {}
+        for e, (i, k) in free:
+            for c, j in ((key(polys[i]["p"][k]), k), (key(polys[i]["p"][(k + 1) % len(polys[i]["p"])]), (k + 1) % len(polys[i]["p"]))):
+                corners.setdefault(c, (polys[i]["p"][j], []))[1].append(face[i])
+        names = list(corners)
+        tree = KDTree(len(names))
+        for j, c in enumerate(names):
+            tree.insert(corners[c][0], j)
+        tree.balance()
+        cuts = {}
+        for e, (i, k) in free:
+            a, b = polys[i]["p"][k], polys[i]["p"][(k + 1) % len(polys[i]["p"])]
+            d = b - a
+            size = float(np.linalg.norm(d))
+            own = {key(v) for v in polys[i]["p"]}
+            for _, j, _ in tree.find_range((a + b) / 2, size / 2 + reach):
+                c, (at, near) = names[j], corners[names[j]]
+                s = float(np.dot(at - a, d)) / size ** 2
+                if c in own or not 0.002 < s * size < size - 0.002 or np.linalg.norm(a + d * s - at) > reach or max(np.dot(f, face[i]) for f in near) < 0.8:
+                    continue
+                cuts.setdefault(i, {}).setdefault(k, []).append((s, at))
+        for i, at in cuts.items():
+            p, P, N, U = polys[i], [], [], []
+            m = len(p["p"])
+            for k in range(m):
+                n0, n1, u0, u1 = p["n"][k], p["n"][(k + 1) % m], np.array(p["uv"][k]), np.array(p["uv"][(k + 1) % m])
+                P, N, U = P + [p["p"][k]], N + [n0], U + [tuple(u0)]
+                for s, v in sorted(at.get(k, []), key=lambda q: q[0]):
+                    P, N, U = P + [v], N + [norm(n0 * (1 - s) + n1 * s)], U + [tuple(u0 * (1 - s) + u1 * s)]
+                    count += 1
+            c, n, u = sum(p["p"]) / m, norm(sum(p["n"])), tuple(np.mean(p["uv"], axis=0))
+            new = [{**p, "p": [c, P[k], P[(k + 1) % len(P)]], "n": [n, N[k], N[(k + 1) % len(P)]], "uv": [u, U[k], U[(k + 1) % len(P)]]} for k in range(len(P))]
+            polys[i] = new[0]
+            polys += new[1:]
+    print("stitched %d corners" % count)
+
+
 def finish(work, rects, extra, samples=48, distance=0.55):
     """Pack, bake and write what the painter needs."""
+    stitch()
     Free.RECTS = rects
     full = K.extents()
     scale, placed, bounds, alias, polys_of = K.layout(full)

@@ -6,12 +6,13 @@ import numpy as np
 import truck_kit as T
 import ural_cab as UC
 import m1129_outer as O
-from m1129_outer import CUPOLA, CUPOLA_R, DRIVER, DRIVER_R, NOSE_Z, TOP, WELL, opening, rear, rect, ring, side, top
+from m1129_outer import CUPOLA, CUPOLA_R, DRIVER, DRIVER_R, NOSE_Z, TOP, WAIST, WELL, back_z, opening, rear, rect, ring, side, top
 from truck_kit import K, asm, band, box, cyl, disc, lathe, loft, norm, pipe, rim, rot, section, skin, v3
 from ural_outer import BLACKP, CHASSISP, DARKP, RUBBERP, STEELP, dense, part, turned
 
 N = "interior"
-FLOOR, WALL, SHELF = 0.520, 0.720, 1.270
+FLOOR, WALL, SHELF = 0.520, 0.720, 1.292
+FOOT = -2.945                                  # rear end of the floor, inside the leaning rear plate
 ENGINE_Z, ENGINE_X = 0.380, -0.040                                # the engine room's rear and port walls
 FRONT = 3.050
 DRIVER_EYE = v3((0.460, 1.450, 1.150))
@@ -42,13 +43,13 @@ def shell():
     n = N
     asm("liner")
     floor = in_([["tread"]], c=(92, 95, 90), s="metal", density=0.75, dirt=0.6)
-    skin(n, lambda x, z: v3((x, FLOOR, z)), [(-WALL, -3.000), (WALL, -3.000), (WALL, 2.300), (ENGINE_X, 2.300), (ENGINE_X, ENGINE_Z), (-WALL, ENGINE_Z)], floor, (0, 1, 0))
+    skin(n, lambda x, z: v3((x, FLOOR, z)), [(-WALL, FOOT), (WALL, FOOT), (WALL, 2.300), (ENGINE_X, 2.300), (ENGINE_X, ENGINE_Z), (-WALL, ENGINE_Z)], floor, (0, 1, 0))
     ys = T.linear(SLOPE)
     skin(n, lambda x, z: v3((x, ys(z), z)), [(ENGINE_X, 2.300), (WALL, 2.300), (WALL, FRONT), (ENGINE_X, FRONT)], floor, (0, 1, -0.4), vs=[2.650, 2.870])
     up = [(FRONT, lap(FRONT)), (2.240, lap(2.240)), (2.150, lap(2.150))]
     wall = in_([["liner"]])
-    skin(n, lambda z, y: v3((WALL, y, z)), [(-3.000, FLOOR)] + SLOPE + up + [(2.150, SHELF), (-3.000, SHELF)], wall, (-1, 0, 0))
-    skin(n, lambda z, y: v3((-WALL, y, z)), [(-3.000, FLOOR), (ENGINE_Z, FLOOR), (ENGINE_Z, SHELF), (-3.000, SHELF)], wall, (1, 0, 0))
+    skin(n, lambda z, y: v3((WALL, y, z)), [(FOOT, FLOOR)] + SLOPE + up + [(2.150, SHELF), (-3.000, SHELF)], wall, (-1, 0, 0))
+    skin(n, lambda z, y: v3((-WALL, y, z)), [(FOOT, FLOOR), (ENGINE_Z, FLOOR), (ENGINE_Z, SHELF), (-3.000, SHELF)], wall, (1, 0, 0))
     wide = lambda y: side(0, y, -0.050)[0]
     roof = [(2.150, lap(2.150)), (1.180, lap(1.180)), (1.120, lap(1.120)), (0.440, lap(0.440)), (0.330, lap(0.330))]
     for s, z1 in ((1, 2.150), (-1, ENGINE_Z)):
@@ -81,9 +82,10 @@ def shell():
     asm("rear_wall")
     q = [(-WALL, FLOOR), (WALL, FLOOR), (WALL, lap(-3)), (-WALL, lap(-3))]
     hole = opening(0.045)
-    B = lambda x, y: v3((x, y, -2.985))
-    skin(n, B, q, WHITEP, (0, 0, 1), holes=[hole])
-    band(n, [B(*p) for p in hole], [rear(*p, -0.072) for p in hole], WHITEP, closed=True, out=lambda p: v3((0, 1.25, p[2])) - p)
+    B = lambda x, y: v3((x, y, max(-2.985, back_z(y) + 0.018)))
+    skin(n, B, q, WHITEP, (0, 0, 1), holes=[hole], vs=[0.670, WAIST])
+    edge = T.split(hole, (), [WAIST])
+    band(n, [B(*p) for p in edge], [rear(*p, -0.072) for p in edge], WHITEP, closed=True, out=lambda p: v3((0, 1.25, p[2])) - p)
     asm("ribs")
     for z in (-0.62, 0.10, 0.86):
         for s in (1, -1) if z < ENGINE_Z else (1,):

@@ -14,6 +14,7 @@ import com.wf.combinedassault.vehicle.interact.InteractionContext;
 import com.wf.combinedassault.vehicle.part.AccessActions;
 import com.wf.combinedassault.vehicle.part.DoorUnit;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.part.RotatableUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -23,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -152,6 +154,24 @@ public class AccessGameTest {
             String log = entrance(helper, apc, player, "rear_entrance", "rear_door", "rear_door", "ramp");
             apc.ejectPassengers();
             apc.discard();
+            if (log != null) {
+                helper.fail(log);
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void bobSempleEntranceNeedsItsHatch(GameTestHelper helper) {
+        AbstractVehicle tank = spawn(helper, "bob_semple");
+        if (tank == null) {
+            return;
+        }
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            String log = entrance(helper, tank, player(helper), "rear_entrance", "rear_hatch", "rear_hatch", null);
+            tank.ejectPassengers();
+            tank.discard();
             if (log != null) {
                 helper.fail(log);
                 return;
@@ -376,7 +396,8 @@ public class AccessGameTest {
         Vec3 eye = null;
         for (int index : seats) {
             AbstractVehicle.Seat seat = vehicle.seats.get(index);
-            Vec3 seatEye = seat.partUnit.worldPositionWithSelfRot(seat.partUnit.getSeatOffset(), 1);
+            Vec3 seatEye = seat.partUnit instanceof WeaponUnit gun && !gun.isOperatorOnWeaponUnit()
+                    ? gun.worldPositionWithBaseRot(gun.getSeatOffset()) : seat.partUnit.worldPositionWithSelfRot(seat.partUnit.getSeatOffset());
             eye = eye == null || seatEye.distanceTo(handle) < eye.distanceTo(handle) ? seatEye : eye;
         }
         stand(rider, eye == null ? at : eye);
@@ -825,9 +846,52 @@ public class AccessGameTest {
         crewThroughHatches(helper, "merkava");
     }
 
+    /** Unmanned ball mounts settle square to their plate and swing the same both ways. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void bobSempleGunsRestSquareToTheirPlates(GameTestHelper helper) {
+        AbstractVehicle tank = spawn(helper, "bob_semple");
+        if (tank == null) {
+            return;
+        }
+        helper.startSequence().thenIdle(60).thenExecute(() -> {
+            StringBuilder log = new StringBuilder();
+            for (String id : new String[]{"mg_front_a", "mg_front_b", "mg_side_l", "mg_side_r", "mg_rear"}) {
+                RotatableUnit<?> gun = (RotatableUnit<?>) tank.getPartUnit(id).orElseThrow();
+                float left = RotatableUnit.clampYaw(-90, gun.yRotMin - gun.ySelfRot, gun.yRotMax - gun.ySelfRot);
+                float right = RotatableUnit.clampYaw(90, gun.yRotMin - gun.ySelfRot, gun.yRotMax - gun.ySelfRot);
+                if (Math.abs(Mth.wrapDegrees(gun.getYRot())) > 0.1 || Math.abs(Mth.wrapDegrees(left) + 35) > 0.1
+                        || Math.abs(Mth.wrapDegrees(right) - 35) > 0.1) {
+                    log.append(id).append(" yaw ").append(gun.getYRot()).append(" arc ").append(left).append(" .. ").append(right).append("; ");
+                }
+            }
+            tank.discard();
+            helper.assertTrue(log.isEmpty(), log.toString());
+        }).thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void bobSempleCrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "bob_semple");
+    }
+
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void m113CrewBoardsThroughItsHatches(GameTestHelper helper) {
         crewThroughHatches(helper, "m113");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void m1129CrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "m1129");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void ka52CrewBoardsThroughItsDoors(GameTestHelper helper) {
+        crewThroughHatches(helper, "ka52");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void mi24CrewBoardsThroughItsDoors(GameTestHelper helper) {
+        crewThroughHatches(helper, "mi24");
     }
 
     /**
@@ -879,11 +943,6 @@ public class AccessGameTest {
                 .thenExecute(vehicle::discard)
                 .thenSucceed();
     }
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
-    public static void m1129CrewBoardsThroughItsHatches(GameTestHelper helper) {
-        crewThroughHatches(helper, "m1129");
-    }
-
 
     /** Centauro commander rides the turret frame: turret yawed 90 deg => seat swung 90 deg about the turret pivot. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)

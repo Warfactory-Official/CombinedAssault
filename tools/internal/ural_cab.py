@@ -91,12 +91,13 @@ def shell():
     x = lambda z: float(side(z, FLOOR, WALL)[0]) - 0.002
     zz = (2.000, 1.80, 1.50, 1.20, 1.08)
     mat = p_(MAT, [["ribmat_fine"]], s="rubber", density=1.0, **PLAIN)
-    skin(N, lambda a, z: v3((a, FLOOR + 0.004, z)), [(float(q[0]), float(q[2])) for q in (rear(u, FLOOR, WALL - 0.004) for u in (0.0, 0.40, U.U_FLAT, U.U_FLAT + 0.067, U.U_FLAT + 0.133, U.U_FLAT + U.U_TURN))] + [(x(z) + 0.004, z) for z in (1.08, 1.20, 1.50, 1.80)] + [(0, 1.800)], mat, (0, 1, 0), mirror=N)
+    skin(N, lambda a, z: v3((a, FLOOR + 0.004, z)), [(float(q[0]), float(q[2])) for q in (rear(u, FLOOR, WALL - 0.004) for u in (0.0, 0.40, U.U_FLAT, U.U_FLAT + 0.067, U.U_FLAT + 0.133, U.U_FLAT + U.U_TURN))] + [(x(z) + 0.004, z) for z in (1.08, 1.20, 1.50, 1.80)] + [(0, 1.800)], mat, (0, 1, 0), mirror=N, both=True)
     toe = [(1.800, FLOOR + 0.004), (1.900, FLOOR + 0.080), (2.030, FLOOR + 0.300)]
     loft(N, [[v3((a * x(z), y, z)) for a in (0.0, 0.5, 1.0)] for z, y in toe], mat, closed=False, mirror=N, smoothed=0.2, out=(0, 1, -1))
+    loft(N, [[v3((a * x(z), y - 0.004, z)) for a in (0.0, 0.5, 1.0)] for z, y in toe], mat, closed=False, mirror=N, smoothed=0.2, out=(0, -1, 1))
     crown = [U.hood(q, 2.034, 0.020) for q in np.linspace(0, U.S_TOP, 9)]
     wall = [(0.0, FLOOR + 0.300), (x(2.0), FLOOR + 0.300), (0.900, 1.600)] + [(min(0.900, float(p[0])), float(p[1])) for p in crown[::-1]]
-    skin(N, lambda a, y: v3((a, y, 2.034)), wall, p_((40, 42, 34), s="metal", density=0.35), (0, 0, -1), mirror=N)
+    skin(N, lambda a, y: v3((a, y, 2.034)), wall, p_((40, 42, 34), s="metal", density=0.35), (0, 0, -1), mirror=N, both=True)
     box(N, (0.905, FLOOR + 0.008, 1.490), (0.060, 0.016, 0.800), STEELP, skip=("-y",))
     box(N, (-0.905, FLOOR + 0.008, 1.490), (0.060, 0.016, 0.800), STEELP, skip=("-y",))
 

@@ -28,6 +28,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 
 /** Server rig (AHF {@code computeServer}) of a riverine rider: seat pose set per seat, hull pitch carried. */
 @PrefixGameTestTemplate(false)
@@ -262,7 +263,53 @@ public class SeatPoseGameTest {
      */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void m113CabinSeatsFitUnderTheRoof(GameTestHelper helper) {
-        ResourceLocation id = CombinedAssault.modLocation("m113");
+        cabinSeatsFit(helper, "m113", "rear_door", M113_BELLY, part -> part.equals("driver") ? M113_DRIVER_LID : M113_ROOF);
+    }
+
+    /** Lined floor / roof / turret roof, vehicle frame. */
+    private static final double SEMPLE_FLOOR = 1.045, SEMPLE_ROOF = 2.76, SEMPLE_TURRET = 3.374;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void bobSempleCrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "bob_semple", "rear_hatch", SEMPLE_FLOOR, part -> part.equals("turret") ? SEMPLE_TURRET : SEMPLE_ROOF);
+    }
+
+    /** Floor / underside of the roof lids over the crew / ceiling over the driver, vehicle frame. */
+    private static final double M1129_FLOOR = 0.520, M1129_ROOF = 2.162, M1129_DRIVER_ROOF = 1.960;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void m1129CrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "m1129", "ramp", M1129_FLOOR, part -> part.equals("driver") ? M1129_DRIVER_ROOF : M1129_ROOF);
+    }
+
+    /** Floor / lined roof over the seats, vehicle frame. */
+    private static final double KA52_FLOOR = 0.750, KA52_ROOF = 2.560;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void ka52CrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "ka52", "pilot_door", KA52_FLOOR, part -> KA52_ROOF);
+    }
+
+    /** Gunner's floor / pilot's, gunner's and cabin's roof over the seats, vehicle frame. */
+    private static final double MI24_FLOOR = 0.675, MI24_PILOT_ROOF = 2.850, MI24_GUNNER_ROOF = 2.355, MI24_CABIN_ROOF = 2.680;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void mi24CrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "mi24", "cabin_door_l", MI24_FLOOR, part -> part.equals("sighting_system") ? MI24_PILOT_ROOF
+                : part.equals("seat2") ? MI24_GUNNER_ROOF : MI24_CABIN_ROOF);
+    }
+
+    /** Floor / lined roof over the cabin seats / over the outer edge of the pilots' heads, vehicle frame. */
+    private static final double MH60L_FLOOR = 0.705, MH60L_ROOF = 2.440, MH60L_COCKPIT_ROOF = 2.354;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void mh60lCrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "mh60l", "cabin_door_r", MH60L_FLOOR,
+                part -> part.equals("sighting_system") || part.equals("seat2") ? MH60L_COCKPIT_ROOF : MH60L_ROOF);
+    }
+
+    private static void cabinSeatsFit(GameTestHelper helper, String vehicle, String entry, double belly, ToDoubleFunction<String> roofOf) {
+        ResourceLocation id = CombinedAssault.modLocation(vehicle);
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         AbstractVehicle apc = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                 .construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
@@ -283,9 +330,9 @@ public class SeatPoseGameTest {
             StringBuilder log = new StringBuilder();
             boolean ok = true;
             try {
-                SwitchableUnit<?> door = (SwitchableUnit<?>) apc.getPartUnit("rear_door").orElseThrow();
+                SwitchableUnit<?> door = (SwitchableUnit<?>) apc.getPartUnit(entry).orElseThrow();
                 door.setOn(true);
-                for (int t = 0; t < 40; t++) {
+                for (int t = 0; t < 60; t++) {
                     apc.clipTracks().tick();
                 }
                 for (AbstractVehicle.Seat seat : apc.seats) {
@@ -318,8 +365,8 @@ public class SeatPoseGameTest {
                     Vec3 head = local(apc, rider, rig.head.center());
                     double rot = Math.toRadians(seat.partUnit.getSeatRot() - apc.getYRot());
                     boolean aisle = !part.startsWith("troop_") || -Math.sin(rot) * eye.x < 0;
-                    double roof = part.equals("driver") ? M113_DRIVER_LID : M113_ROOF;
-                    boolean fits = top < roof - 0.01 && bottom > M113_BELLY && head.distanceTo(eye) < 0.2 && aisle;
+                    double roof = roofOf.applyAsDouble(part);
+                    boolean fits = top < roof - 0.01 && bottom > belly && head.distanceTo(eye) < 0.2 && aisle;
                     log.append(String.format("%s%s top %.3f bottom %.3f head-eye %.3f rot %.0f; ", fits ? "" : "FAIL ",
                             part, top, bottom, head.distanceTo(eye), Math.toDegrees(rot)));
                     ok &= fits;
@@ -328,7 +375,7 @@ public class SeatPoseGameTest {
             } finally {
                 apc.discard();
             }
-            CombinedAssault.LOGGER.info("m113 cabin: {}", log);
+            CombinedAssault.LOGGER.info("{} cabin: {}", vehicle, log);
             helper.assertTrue(ok, log.toString());
         }).thenSucceed();
     }
