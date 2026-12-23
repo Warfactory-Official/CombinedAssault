@@ -240,6 +240,23 @@
             "track_width": 0.623
         }
     ],
+    "interactions": {
+        "driver_hatch": {
+            "node": ["handle_driver_hatch", "handle_driver_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "driver_hatch"},
+                        {"type": "combinedassault:board", "via": "driver_hatch"}]
+        },
+        "commander_hatch": {
+            "node": ["handle_commander_hatch", "handle_commander_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "commander_hatch"},
+                        {"type": "combinedassault:board", "via": "commander_hatch"}]
+        },
+        "gunner_hatch": {
+            "node": ["handle_gunner_hatch", "handle_gunner_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "gunner_hatch"},
+                        {"type": "combinedassault:board", "via": "gunner_hatch"}]
+        }
+    },
     "model": "combinedassault:models/ground/t90/t90.glb",
     "display": {
         "icon": "combinedassault:textures/slot/t90.png",

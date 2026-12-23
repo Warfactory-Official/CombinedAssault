@@ -195,8 +195,26 @@
             "type": "combinedassault:airbrake",
             "is_seat": false,
             "drag_k": 2
+        },
+        {
+            "id": "crew_door",
+            "name": "part.combinedassault.c5.crew_door",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "opens_on_dismount": false
         }
     ],
+    "interactions": {
+        "crew_door": {
+            "node": ["handle_crew_door", "handle_crew_door_in"],
+            "name": "part.combinedassault.c5.crew_door",
+            "actions": [{"type": "combinedassault:toggle", "part": "crew_door"}]
+        },
+        "enter_crew_door": {
+            "node": "enter_crew_door",
+            "actions": [{"type": "combinedassault:board"}]
+        }
+    },
     "model": "combinedassault:models/aircraft/c5/c5.glb",
     "display": {
         "icon": "combinedassault:textures/slot/c5.png",

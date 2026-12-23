@@ -171,8 +171,58 @@
             "accepts": [
                 "LARGE"
             ]
+        },
+        {
+            "id": "locker_front_l",
+            "name": "part.combinedassault.mim104.locker_front_l",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "opens_on_dismount": false
+        },
+        {
+            "id": "locker_rear_l",
+            "name": "part.combinedassault.mim104.locker_rear_l",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "opens_on_dismount": false
+        },
+        {
+            "id": "locker_front_r",
+            "name": "part.combinedassault.mim104.locker_front_r",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "opens_on_dismount": false
+        },
+        {
+            "id": "locker_rear_r",
+            "name": "part.combinedassault.mim104.locker_rear_r",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "opens_on_dismount": false
         }
     ],
+    "interactions": {
+        "locker_front_l": {
+            "node": "handle_locker_front_l",
+            "name": "part.combinedassault.mim104.locker_front_l",
+            "actions": [{"type": "combinedassault:toggle", "part": "locker_front_l"}]
+        },
+        "locker_rear_l": {
+            "node": "handle_locker_rear_l",
+            "name": "part.combinedassault.mim104.locker_rear_l",
+            "actions": [{"type": "combinedassault:toggle", "part": "locker_rear_l"}]
+        },
+        "locker_front_r": {
+            "node": "handle_locker_front_r",
+            "name": "part.combinedassault.mim104.locker_front_r",
+            "actions": [{"type": "combinedassault:toggle", "part": "locker_front_r"}]
+        },
+        "locker_rear_r": {
+            "node": "handle_locker_rear_r",
+            "name": "part.combinedassault.mim104.locker_rear_r",
+            "actions": [{"type": "combinedassault:toggle", "part": "locker_rear_r"}]
+        }
+    },
     "model": "combinedassault:models/ground/mim104/mim104.glb",
     "display": {
         "icon": "combinedassault:textures/slot/mim104.png",

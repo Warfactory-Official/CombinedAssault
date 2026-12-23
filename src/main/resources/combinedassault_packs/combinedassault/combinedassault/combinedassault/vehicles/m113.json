@@ -127,7 +127,7 @@
             ]
         },
         "front_panel": {
-            "node": "handle_front_panel",
+            "node": ["handle_front_panel", "handle_front_panel_in"],
             "actions": [
                 {
                     "type": "combinedassault:toggle",

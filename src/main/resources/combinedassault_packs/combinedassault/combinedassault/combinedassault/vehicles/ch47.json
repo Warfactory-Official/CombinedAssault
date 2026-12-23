@@ -96,6 +96,7 @@
         },
         {
             "id": "door_gun_r",
+            "pose": "stand",
             "crew_roles": [
                 "gunner"
             ],
@@ -122,6 +123,7 @@
         },
         {
             "id": "door_gun_l",
+            "pose": "stand",
             "crew_roles": [
                 "gunner"
             ],
@@ -148,6 +150,7 @@
         },
         {
             "id": "ramp_gun",
+            "pose": "stand",
             "crew_roles": [
                 "gunner"
             ],
@@ -250,6 +253,12 @@
             "name": "part.combinedassault.gun_window_l",
             "type": "combinedassault:switchable",
             "is_seat": false
+        },
+        {
+            "id": "crew_door",
+            "name": "part.combinedassault.ch47.crew_door",
+            "type": "combinedassault:door",
+            "is_seat": false
         }
     ],
     "screens": {
@@ -327,6 +336,17 @@
             "layout": "combinedassault:ch47_avionics",
             "kind": "mfd",
             "max_fps": 15
+        }
+    },
+    "interactions": {
+        "crew_door": {
+            "node": ["handle_crew_door", "handle_crew_door_in"],
+            "name": "part.combinedassault.ch47.crew_door",
+            "actions": [{"type": "combinedassault:toggle", "part": "crew_door"}]
+        },
+        "enter_crew_door": {
+            "node": "enter_crew_door",
+            "actions": [{"type": "combinedassault:board"}]
         }
     },
     "model": "combinedassault:models/aircraft/ch47/ch47.glb",

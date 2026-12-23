@@ -385,6 +385,16 @@
         "tab_index": 209
     },
     "interactions": {
+        "door_l": {
+            "node": ["handle_door_l", "handle_door_l_in"],
+            "name": "part.combinedassault.kamaz4310.door_l",
+            "actions": [{"type": "combinedassault:toggle", "part": "door_l"}]
+        },
+        "door_r": {
+            "node": ["handle_door_r", "handle_door_r_in"],
+            "name": "part.combinedassault.kamaz4310.door_r",
+            "actions": [{"type": "combinedassault:toggle", "part": "door_r"}]
+        },
         "fuel_cap": {
             "node": "fuel_cap",
             "actions": [

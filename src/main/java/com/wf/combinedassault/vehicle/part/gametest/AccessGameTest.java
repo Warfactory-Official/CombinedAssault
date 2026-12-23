@@ -17,6 +17,7 @@ import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
+import com.wf.combinedassault.weapon.kit.Hardpoints;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -414,6 +415,84 @@ public class AccessGameTest {
         return null;
     }
 
+    /** Doors worked from outside the hull by a player on the ground or the roof. */
+    private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "m142",
+            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "merkava", "t90", "mim104", "ch47", "c5");
+
+    /**
+     * Every door part of {@link #HAND_WORKED}: some {@link #standingEye} within 3 m of its probe node sees
+     * it shut and the packet path opens it; open, some eye sees it again and shuts it.
+     */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void everyHandWorkedDoorIsReached(GameTestHelper helper) {
+        StringBuilder log = new StringBuilder();
+        for (String id : HAND_WORKED) {
+            AbstractVehicle vehicle = spawn(helper, id);
+            if (vehicle == null) {
+                return;
+            }
+            FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "door_hand"));
+            for (PartUnit<?> part : vehicle.getPartUnits()) {
+                if (!AccessActions.isDoor(part)) {
+                    continue;
+                }
+                SwitchableUnit<?> door = (SwitchableUnit<?>) part;
+                if (Hardpoints.doorRefusal(vehicle, door) != null) {
+                    continue; // held open by its fitted gun: aDoorAndItsGunInterlock
+                }
+                door.setOn(false);
+                settle(vehicle);
+                boolean opened = workDoor(vehicle, player, door) && door.isOn();
+                door.setOn(true);
+                settle(vehicle);
+                boolean shut = workDoor(vehicle, player, door) && !door.isOn();
+                door.setOn(false);
+                if (!opened || !shut) {
+                    log.append(id).append(' ').append(door.getId()).append(" opened ").append(opened).append(" shut ")
+                            .append(shut).append("; ");
+                }
+            }
+            vehicle.discard();
+        }
+        helper.assertTrue(log.isEmpty(), log.toString());
+        helper.succeed();
+    }
+
+    /** {@code door} flipped through its own interaction, else its generated node, from the first eye that sees the node. */
+    private static boolean workDoor(AbstractVehicle vehicle, FakePlayer player, SwitchableUnit<?> door) {
+        VehicleHits hits = vehicle.hits();
+        boolean was = door.isOn();
+        boolean claimed = vehicle.interactionClaims(door.getId());
+        List<Vec3> nodes = new ArrayList<>();
+        if (claimed) {
+            for (Interaction entry : vehicle.interactions()) {
+                if (entry.id().equals(door.getId())) {
+                    entry.nodes().forEach(node -> nodes.add(hits.origin(node)));
+                }
+            }
+        } else {
+            nodes.add(VehicleHits.anchor(hits, door));
+        }
+        for (Vec3 at : nodes) {
+            for (double off = 0.75; off < 2.9; off += 0.25) {
+                for (int turn = 0; turn < 24; turn++) {
+                    Vec3 eye = standingEye(vehicle, at.x + off * Math.cos(turn * Math.PI / 12), at.y + 0.5, at.z + off * Math.sin(turn * Math.PI / 12));
+                    if (eye == null || eye.distanceTo(at) > 3 || !hits.probeReaches(eye, at, claimed ? VehicleHits.NONE : hits.ofPart(door))) {
+                        continue;
+                    }
+                    stand(player, eye);
+                    boolean done = claimed
+                            ? InteractionActions.perform(player, vehicle, InteractionActions.arg(interaction(vehicle, door.getId()), 0, 0))
+                            : AccessActions.sees(player, vehicle, door.getIndex()) && AccessActions.toggle(player, vehicle, door.getIndex());
+                    if (done && door.isOn() != was) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private static int interaction(AbstractVehicle vehicle, String id) {
         for (int i = 0; i < vehicle.interactions().size(); i++) {
             if (vehicle.interactions().get(i).id().equals(id)) {
@@ -421,6 +500,22 @@ public class AccessGameTest {
             }
         }
         throw new IllegalStateException(vehicle.getVehicleId() + " has no interaction " + id);
+    }
+
+    /** Eye of a 0.6 m wide player on the ground, else on the highest drawn surface under its box up to {@code top}; null = no headroom. */
+    private static Vec3 standingEye(AbstractVehicle vehicle, double x, double top, double z) {
+        double[][] feet = {{0, 0}, {0.3, 0.3}, {-0.3, 0.3}, {0.3, -0.3}, {-0.3, -0.3}};
+        double floor = vehicle.getY();
+        for (double[] foot : feet) {
+            VehicleHits.Hit hit = vehicle.hits().surface(new Vec3(x + foot[0], top, z + foot[1]), new Vec3(x + foot[0], vehicle.getY(), z + foot[1]));
+            floor = hit == null ? floor : Math.max(floor, hit.point().y);
+        }
+        for (double[] foot : feet) {
+            if (vehicle.hits().surface(new Vec3(x + foot[0], floor + 0.05, z + foot[1]), new Vec3(x + foot[0], floor + 1.8, z + foot[1])) != null) {
+                return null;
+            }
+        }
+        return new Vec3(x, floor + 1.62, z);
     }
 
     /** Eye at {@code eye}. */

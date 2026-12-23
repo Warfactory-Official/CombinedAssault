@@ -26,6 +26,7 @@ import org.joml.Vector3f;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.ToDoubleFunction;
@@ -435,6 +436,59 @@ public class SeatPoseGameTest {
             log.append(String.format("%s %.3f; ", found.name(), reach));
         }
         helper.assertTrue(ok, log.toString());
+        helper.succeed();
+    }
+
+    /** Vehicle, seat, lying pose, rest limbs (R / L hand, r / l foot), hand reach (m). */
+    private static final Object[][] CREW_CONTACTS = {
+            {"m983", "seat0", false, "RLrl", 0.568}, {"m983", "seat1", false, "rl", 0.0}, {"m983", "seat2", false, "rl", 0.0},
+            {"kamaz4310", "driver", false, "RLrl", 0.568}, {"kamaz4310", "passenger", false, "rl", 0.0},
+            {"kamaz_tanker", "driver", false, "RLrl", 0.568}, {"kamaz_tanker", "rear_left", false, "rl", 0.0},
+            {"ural_4320", "driver", false, "RLrl", 0.568}, {"ural_4320", "passenger", false, "rl", 0.0},
+            {"m113", "driver", false, "RLrl", 0.60}, {"m113", "commander", false, "rl", 0.0},
+            {"merkava", "seat", false, "RLrl", 0.568}, {"merkava", "turret", false, "RLrl", 0.63},
+            {"ch47", "pilot", false, "RLrl", 0.68}, {"ch47", "copilot", false, "RLrl", 0.68},
+            {"ch47", "door_gun_r", false, "rl", 0.0}, {"ch47", "troop_7", false, "rl", 0.0},
+            {"c5", "pilot", false, "RLrl", 0.568}, {"c5", "copilot", false, "RLrl", 0.568},
+            {"toyota_technical", "driver", false, "RLrl", 0.568}, {"toyota_technical_bmp1", "driver", false, "RLrl", 0.568},
+            {"toyota_land_cruiser_79", "driver", false, "RLrl", 0.568},
+            {"t90", "seat", true, "RLrl", 0.568}, {"t90", "turret", false, "RLrl", 0.63}};
+
+    /** Rest contacts present, once each; soles within a stretched leg (0.885 m) of the hip. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 20)
+    public static void crewContactsLoadWithinReach(GameTestHelper helper) {
+        StringBuilder log = new StringBuilder();
+        for (Object[] row : CREW_CONTACTS) {
+            ModelData model = CommonAssetsManager.modelData(CombinedAssault.modLocation((String) row[0])).orElseThrow();
+            Vector3f eye = null;
+            for (ModelMounts.Link link : model.mounts().links()) {
+                if (link.name().equals("socket_seat_" + row[1])) {
+                    eye = link.origin();
+                }
+            }
+            String limbs = (String) row[3];
+            for (int i = 0; i < limbs.length(); i++) {
+                char limb = limbs.charAt(i);
+                boolean foot = Character.isLowerCase(limb);
+                boolean left = Character.toLowerCase(limb) == 'l';
+                List<RiderHand> found = model.hands().stream().filter(hand -> hand.kit() == null && hand.action() == null
+                        && hand.part().equals(row[1]) && hand.foot() == foot && hand.left() == left).toList();
+                if (found.size() != 1) {
+                    log.append(row[0]).append('/').append(row[1]).append(' ').append(limb).append(": ").append(found.size())
+                            .append(" contacts; ");
+                    continue;
+                }
+                float side = left ? 1 : -1;
+                boolean lying = (boolean) row[2];
+                Vector3f joint = foot ? new Vector3f(0.119f * side, lying ? -0.47f : -0.95f, lying ? 0.70f : 0)
+                        : new Vector3f(0.3125f * side, lying ? -0.20f : -0.245f, lying ? 0.08f : 0);
+                float reach = joint.add(eye).distance(model.mounts().links().get(found.getFirst().node()).origin());
+                if (reach > (foot ? 0.885 : (double) row[4])) {
+                    log.append(String.format("%s/%s %s %.3f m; ", row[0], row[1], limb, reach));
+                }
+            }
+        }
+        helper.assertTrue(log.isEmpty(), log.toString());
         helper.succeed();
     }
 

@@ -73,6 +73,7 @@ public class SightlineGameTest {
             Map.entry("combinedassault:m1a2 commander_out view", new Known(0, 0.201f)),
             Map.entry("combinedassault:m777 gun view", new Known(0, 0.554f)),
             Map.entry("combinedassault:m777 gun sight", new Known(201, 0.586f)),
+            Map.entry("combinedassault:m983 seat0 view", new Known(0, 0.154f)),
             Map.entry("combinedassault:meko_a200 main_gun view", new Known(0, 0.409f)),
             Map.entry("combinedassault:meko_a200 main_gun sight", new Known(240, 1.000f)),
             Map.entry("combinedassault:merkava turret sight", new Known(3, 0.079f)),
