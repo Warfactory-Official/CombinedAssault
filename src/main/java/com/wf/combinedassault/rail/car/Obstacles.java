@@ -101,7 +101,7 @@ final class Obstacles {
         }
         if (speed > Trains.JOLT) {
             // Keeps its speed: off the track the hull meets the block itself.
-            traffic.ask(rail -> rail.trains().derail(car.getUUID()));
+            car.leave(traffic);
             return true;
         }
         return false;

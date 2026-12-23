@@ -286,12 +286,18 @@ public class TrainGameTest {
                 .thenWaitUntil(() -> {
                     if (rail.trains().of(car[0].getUUID()) != null) {
                         rail.trains().of(car[0].getUUID()).consist().push(12);
+                        // A region may tick it again before the railway hears of the blow.
+                        car[0].tick();
+                        car[0].tick();
                     }
                     helper.assertTrue(!car[0].isRailed(), "took obsidian at 12 m/s");
                 })
                 .thenIdle(40)
                 .thenExecute(() -> {
-                    helper.assertTrue(car[0].getHealth() < car[0].getMaxHealth(), "no damage");
+                    // 0.125 a tonne and (m/s)^2, once.
+                    double blow = 0.125 * car[0].laserMassKg() / 1000 * 12 * 12;
+                    double took = car[0].getMaxHealth() - car[0].getHealth();
+                    helper.assertTrue(!car[0].isRemoved() && !car[0].isDestroyed() && took > 0.5 * blow && took < 1.5 * blow, "took " + took + ", one blow is " + blow);
                     helper.assertTrue(level.getBlockState(BlockPos.containing(from.add(0, 1, 50))).is(Blocks.OBSIDIAN) && ahead(car[0], from) < 5 && ahead(car[0], from) > -3, "went through: " + ahead(car[0], from));
                     car[0].discard();
                     helper.assertTrue(rail.remove(edge[0]), "track still held");

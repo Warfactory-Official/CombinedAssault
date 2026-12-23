@@ -2,6 +2,7 @@ package com.wf.combinedassault.rail.car;
 
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.rail.RailTraffic;
+import com.wf.combinedassault.rail.train.Trains;
 import com.wf.combinedassault.vehicle.VehicleDamageTypes;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.core.api.HitRouter;
@@ -105,6 +106,10 @@ final class Ram {
             other.hurt(source(level, car), damage);
             HitRouter.apply(level, car, () -> car.hurt(source(level, other), damage));
         }
-        RailTraffic.of(level).ask(rail -> rail.trains().jolt(car.getUUID(), lost));
+        RailTraffic traffic = RailTraffic.of(level);
+        traffic.ask(rail -> rail.trains().jolt(car.getUUID(), lost));
+        if (lost > Trains.JOLT) {
+            car.leave(traffic);
+        }
     }
 }

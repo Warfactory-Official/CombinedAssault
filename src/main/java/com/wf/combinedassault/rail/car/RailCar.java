@@ -104,6 +104,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private double rolledBefore;
     private final Exhaust exhaust = new Exhaust(this);
     private boolean seekTrack;
+    /** Asked off the track; its place is stale until the railway has heard. */
+    private volatile boolean leaving;
     private int wreckAge;
     private boolean stored;
     private boolean reverserHeld;
@@ -242,9 +244,14 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         float before = getHealth();
         boolean hurt = super.hurt(source, amount);
         if (isRailed() && level() instanceof ServerLevel level && (isDestroyed() || before - getHealth() > DERAILING)) {
-            RailTraffic.of(level).ask(rail -> rail.trains().derail(getUUID()));
+            leave(RailTraffic.of(level));
         }
         return hurt;
+    }
+
+    void leave(RailTraffic traffic) {
+        leaving = true;
+        traffic.ask(rail -> rail.trains().derail(getUUID()));
     }
 
     /** On the track it is met, not moved. */
@@ -295,6 +302,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         }
         RailTraffic.Place place = traffic.place(getUUID());
         if (place == null) {
+            leaving = false;
             entityData.set(RAILED, false);
             entityData.set(COLLECTING, false);
             entityData.set(COUPLED, (byte) traffic.dragging(getUUID()));
@@ -323,8 +331,12 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         entityData.set(BRAKE_PRESSURE, (float) place.brake());
         entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0) | traffic.dragging(getUUID())));
         drive(traffic.automatic(getUUID()));
-        Ram.sweep(level, this, place, moved);
-        Obstacles.sweep(level, this, traffic, place, moved);
+        if (!leaving) {
+            Ram.sweep(level, this, place, moved);
+        }
+        if (!leaving) {
+            Obstacles.sweep(level, this, traffic, place, moved);
+        }
         float output = boiler != null ? steam() : hasPower() ? getPower() / 100 : 0;
         traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
                 controlUnit.functionalRight, output, hauled(), fill(), wants()));
