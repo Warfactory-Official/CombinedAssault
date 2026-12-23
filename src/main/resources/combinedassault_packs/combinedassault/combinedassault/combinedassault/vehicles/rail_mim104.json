@@ -6,9 +6,13 @@
     "brake_force": 170000,
     "start_traction": 0,
     "engine_power": 0,
-    "max_speed": 1.67
+    "max_speed": 1.67,
+    "wire_elevation": 20
   },
   "max_health": 900,
+  "remote": {
+    "crewed": true
+  },
   "energy_info": {
     "energy_capacity": 1000,
     "energy_consumption_per_tick": 0.01

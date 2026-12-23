@@ -26,6 +26,11 @@ public interface RemoteRole {
         return false;
     }
 
+    /** Takes a PDA link; {@link #operated} may still be false. */
+    default boolean linkable() {
+        return operated();
+    }
+
     @Nullable
     default ControllableDrone drone() {
         return null;

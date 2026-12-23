@@ -295,6 +295,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().rolled(partialTick);
     }
 
+    /** On track with an overhead wire. */
+    public boolean isUnderWire() {
+        return getEntity().underWire();
+    }
+
     /** Construction drones on a rail car's racks. */
     public int getDronesAboard() {
         return getEntity().dronesAboard();

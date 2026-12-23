@@ -5,6 +5,7 @@ import com.wf.combinedassault.airdefense.AirDefense;
 import com.wf.combinedassault.airdefense.AirDefenseActions;
 import com.wf.combinedassault.indirect.gametest.HimarsGameTest;
 import com.wf.combinedassault.rail.RailLevel;
+import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -508,13 +509,25 @@ public class AirDefenseGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800,
             batch = "airdefence_rail_launcher")
     public static void aRailLauncherInterceptsFromTheTrack(GameTestHelper helper) {
+        railIntercept(helper, 30, false);
+    }
+
+    /** Never higher than the wire, and still intercepts. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800,
+            batch = "airdefence_rail_launcher_wire")
+    public static void aRailLauncherInterceptsUnderTheWire(GameTestHelper helper) {
+        railIntercept(helper, 40, true);
+    }
+
+    private static void railIntercept(GameTestHelper helper, int lane, boolean wire) {
         ServerLevel level = helper.getLevel();
         RailLevel rail = RailLevel.get(level);
-        Vec3 from = TrainGameTest.lane(helper, 30);
+        Vec3 from = TrainGameTest.lane(helper, lane);
         List<ChunkPos> chunks = ForcedChunks.along(from, from.add(0, 0, 60));
         ForcedChunks.set(level, chunks, true);
         int[] edge = new int[1];
         int[] ticks = {0};
+        float[] highest = {0};
         RailCar[] car = new RailCar[1];
         MissileEntity[] threat = new MissileEntity[1];
         helper.startSequence()
@@ -522,6 +535,9 @@ public class AirDefenseGameTest {
                 .thenExecute(() -> {
                     edge[0] = TrainGameTest.lay(helper, from, 60);
                     car[0] = TrainGameTest.car(helper, "rail_mim104", from.add(0, 0.5, 30));
+                    if (wire) {
+                        helper.assertTrue(rail.electrify(edge[0], Supply.OVERHEAD, true) == null, "no room for the wire");
+                    }
                 })
                 .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
                 .thenExecute(() -> {
@@ -535,6 +551,8 @@ public class AirDefenseGameTest {
                     threat[0] = threat(helper, car[0]);
                 })
                 .thenWaitUntil(() -> {
+                    float raised = -launcher(helper, car[0]).getXRot();
+                    highest[0] = Math.max(highest[0], raised);
                     Vec3 hold = car[0].position().add(THREAT_FROM);
                     threat[0].moveTo(hold.x, hold.y, hold.z, 0.0f, 0.0f);
                     threat[0].setDeltaMovement(Vec3.ZERO);
@@ -550,6 +568,7 @@ public class AirDefenseGameTest {
                     car[0].discard();
                     helper.assertTrue(interceptor != null, "no interceptor fired; " + seen);
                     helper.assertTrue(threat[0].getUUID().equals(lock), "locked on " + lock);
+                    helper.assertTrue(wire ? highest[0] < 20.1 : highest[0] > 40, "raised to " + highest[0]);
                     helper.assertTrue(railed && left == 3, "railed " + railed + ", interceptors left " + left);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))

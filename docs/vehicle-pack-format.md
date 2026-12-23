@@ -79,7 +79,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `combinedassault:rotary_wing_vehicle` | helicopter / multirotor |
 | `combinedassault:fixed_wing_vehicle` | aeroplane, with an aerodynamic model |
 | `combinedassault:ship` | surface ship or submarine; held up by the water, steered by a rudder. See [§13](#13-ships) |
-| `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |, `collector` (`overhead`, `third_rail`; absent = none: electric only, takes power from track with it), `steam` (burns furnace fuel from `storage`, boils water from `cargo_tank`; `energy_capacity` 16 = bar)
+| `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |, `collector` (`overhead`, `third_rail`; absent = none: electric only, takes power from track with it), `steam` (burns furnace fuel from `storage`, boils water from `cargo_tank`; `energy_capacity` 16 = bar), `wire_elevation` (degrees; weapons rise no further on track with an overhead wire, 5.86 m; absent = no limit)
 | `combinedassault:vessel_vehicle` | upstream's small boat: buoyancy + forward/backward force in water. `density > 1` forced to `0.3` |
 
 ### 3.2 Common fields
@@ -1881,6 +1881,7 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 
 | field | default | notes |
 | --- | --- | --- |
+| `crewed` | `false` | `true` => seats boardable too; remote only while a PDA operator is connected |
 | `camera_seat` | `0` | seat whose sight is the lens |
 | `link_range` | config `defaultRange` (4000) | blocks; honoured iff config `perVehicle`; config `rangeCap` (> 0) clamps it |
 | `net_max_kg` | config `defaultNetKg` (25) | honoured iff config `perVehicle` |

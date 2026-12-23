@@ -10,6 +10,7 @@ import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.render.animation.context.VehicleContext;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.audio.api.EngineSound;
@@ -19,10 +20,12 @@ import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -72,6 +75,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Byte> RIDING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
 
     private static final EntityDataAccessor<Boolean> COLLECTING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> UNDER_WIRE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     /** Steps of pressure clients are told, bar. */
     private static final float SHOWN = 0.05F;
     /** Ticks a collector takes to rise. */
@@ -95,6 +99,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private int owedWater;
     boolean drill;
     int drones;
+    float wireElevation = 90;
     private float turnSpeed;
     private float turned;
     private float turnedBefore;
@@ -137,6 +142,36 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     @Override
     public int dronesAboard() {
         return drones - entityData.get(AWAY);
+    }
+
+    @Override
+    public boolean underWire() {
+        return entityData.get(UNDER_WIRE);
+    }
+
+    /** Weapons come down at their own pace. */
+    private void clearWire() {
+        for (PartUnit<?> part : getPartUnits()) {
+            if (part instanceof WeaponUnit weapon) {
+                float highest = weapon.getData().getRotInfo().xRotMin;
+                if (!underWire()) {
+                    weapon.xRotMin = highest;
+                } else if (-wireElevation > highest) {
+                    weapon.xRotMin = Mth.approach(Math.max(weapon.xRotMin, Math.min(weapon.getXRot(), -wireElevation)), -wireElevation, weapon.xRotSpeed);
+                }
+            }
+        }
+    }
+
+    private void underWire(boolean under) {
+        if (under && !underWire() && wireElevation < 90) {
+            for (Entity rider : getPassengers()) {
+                if (rider instanceof ServerPlayer player) {
+                    player.displayClientMessage(Component.translatable("rail.combinedassault.under_wire", Math.round(wireElevation)), true);
+                }
+            }
+        }
+        entityData.set(UNDER_WIRE, under);
     }
 
     public boolean isLocomotive() {
@@ -203,6 +238,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(COUPLED, (byte) 0);
         builder.define(RIDING, (byte) 0);
         builder.define(COLLECTING, false);
+        builder.define(UNDER_WIRE, false);
     }
 
     @Override
@@ -277,6 +313,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     @Override
     protected void tickPosAndRot() {
         super.tickPosAndRot();
+        clearWire();
         if (!(level() instanceof ServerLevel level)) {
             turnSpeed = Mth.approach(turnSpeed, entityData.get(DIGGING) ? DRILL_SPEED : 0, DRILL_SPEED / 40);
             turnedBefore = turned;
@@ -305,6 +342,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             leaving = false;
             entityData.set(RAILED, false);
             entityData.set(COLLECTING, false);
+            underWire(false);
             entityData.set(COUPLED, (byte) traffic.dragging(getUUID()));
             entityData.set(SPEED, 0F);
             entityData.set(DIGGING, false);
@@ -319,6 +357,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         setDeltaMovement(place.vx(), place.vy(), place.vz());
         entityData.set(RAILED, true);
         entityData.set(COLLECTING, traffic.collecting.contains(getUUID()));
+        underWire(place.underWire());
         Integer granted = traffic.granted.remove(getUUID());
         if (granted != null) {
             addCharge(granted);

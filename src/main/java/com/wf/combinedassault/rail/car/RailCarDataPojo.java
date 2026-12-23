@@ -46,6 +46,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("collector")
         public String collector;
 
+        /** Under an overhead wire weapons rise no further, degrees; null => they clear it anyway. */
+        @SerializedName("wire_elevation")
+        public Float wireElevation;
+
         /** Blocks/tick. */
         @SerializedName("max_speed")
         public double maxSpeed;

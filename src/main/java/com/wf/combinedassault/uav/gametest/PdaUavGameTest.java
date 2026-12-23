@@ -11,13 +11,18 @@ import com.wf.wflib.cam.api.CameraNet;
 import com.wf.wflib.cam.api.FeedTarget;
 import com.wf.wflib.drone.api.DroneStatus;
 import com.wf.wflib.drone.api.PdaDrones;
+import com.wf.wflib.drone.api.RemoteBody;
 import com.wf.wflib.pda.api.PdaContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -99,6 +104,59 @@ public class PdaUavGameTest {
         helper.succeed();
     }
 
+    /** Crewed + remote: taken from the PDA or boarded by hand, never both. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aCrewedLauncherIsBoardedOrConnected(GameTestHelper helper) {
+        AbstractVehicle car = spawn(helper, CombinedAssault.modLocation("rail_mim104"));
+        if (car == null) {
+            return;
+        }
+        // Never joined: FakePlayer refuses every ride.
+        ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "pda_operator"), ClientInformation.createDefault());
+        player.connection = operator(helper, "pda_silent").connection;
+        Vec3 body = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+        player.moveTo(body.x, body.y, body.z);
+        ItemStack pda = new ItemStack(PdaContent.PDA.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, pda);
+        ArmorStand crew = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(1, 1, 1));
+        // Vanilla boarding cooldown after a ride.
+        ArmorStand relief = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(1, 1, 1));
+        RemoteBody[] remote = new RemoteBody[1];
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertTrue(!car.isRemote(), "remote with nobody connected");
+                    helper.assertTrue(UavTablet.interact(pda, player, car).consumesAction(), "PDA does not link it");
+                    remote[0] = RemoteBody.of(car);
+                    helper.assertTrue(remote[0] != null, "no PDA entry");
+                    helper.assertTrue(car.board(crew, 0), "seat not boardable");
+                    helper.assertTrue(car.getDetachedBodyAnchor(crew) == null && !car.isRemote(), "crew counts as remote");
+                    helper.assertTrue("in use".equals(remote[0].connectRefusal(player)), "crewed: " + remote[0].connectRefusal(player));
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(!car.linkLost(), "crew has no link to lose");
+                    crew.stopRiding();
+                    helper.assertTrue(remote[0].connectRefusal(player) == null, "free: " + remote[0].connectRefusal(player));
+                    remote[0].connect(player);
+                    helper.assertTrue(player.getVehicle() == car && car.isRemote(), "not connected");
+                    helper.assertTrue(!car.board(relief, 0), "boarded while connected");
+                    // Left in the same tick: DetachedBodyStream needs a joined player.
+                    helper.assertTrue(player.getVehicle() == car && player.position().distanceTo(body) < 0.1,
+                            "body moved to " + player.position());
+                    player.stopRiding();
+                    helper.assertTrue(!car.isRemote(), "still remote after leaving");
+                    helper.assertTrue(player.position().distanceTo(body) < 1, "left at " + player.position());
+                    helper.assertTrue(car.board(relief, 0), "not boardable again");
+                    crew.discard();
+                    relief.discard();
+                    car.discard();
+                    player.discard();
+                })
+                .thenSucceed();
+    }
+
     private static FakePlayer operator(GameTestHelper helper, String name) {
         FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
@@ -109,15 +167,20 @@ public class PdaUavGameTest {
 
     @Nullable
     private static AbstractVehicle spawnDrone(GameTestHelper helper) {
-        Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(DRONE);
+        return spawn(helper, DRONE);
+    }
+
+    @Nullable
+    private static AbstractVehicle spawn(GameTestHelper helper, ResourceLocation id) {
+        Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         if (data.isEmpty()) {
-            helper.fail("the fpv drone is not in the vehicle roster");
+            helper.fail(id + " is not in the vehicle roster");
             return null;
         }
         BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
         AbstractVehicle drone = data.get().construct(helper.getLevel(),
                 new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
-        drone.setDisplayId(DRONE);
+        drone.setDisplayId(id);
         if (!helper.getLevel().addFreshEntity(drone)) {
             helper.fail("the drone could not be added to the world");
             return null;

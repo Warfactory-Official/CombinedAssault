@@ -713,7 +713,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             setLoadout(Nbt.getInt(compound, "Loadout"));
         }
         if (Nbt.contains(compound, "Remote")) {
-            if (remoteRole.operated()) {
+            if (remoteRole != RemoteRole.MANNED) {
                 remoteRole.load(Nbt.getCompound(compound, "Remote"));
             } else {
                 remoteTag = Nbt.getCompound(compound, "Remote");
@@ -1051,7 +1051,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         vehicleData.injectInto(this);
         if (vehicleData.remote() == null) {
             this.remoteRole = RemoteRole.MANNED;
-        } else if (!this.remoteRole.operated()) {
+        } else if (this.remoteRole == RemoteRole.MANNED) {
             this.remoteRole = RemoteRoles.create(this, vehicleData.remote());
             if (remoteTag != null) {
                 this.remoteRole.load(remoteTag);
@@ -2448,6 +2448,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return 0;
     }
 
+    /** Rail car on track with an overhead wire. */
+    public boolean underWire() {
+        return false;
+    }
+
     /** Construction drones on a rail car's racks. */
     public int dronesAboard() {
         return 0;
@@ -2878,7 +2883,7 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     @Override
     public boolean isDetachedBodyActive() {
-        return remoteRole.operated() && !anchors.isEmpty();
+        return !anchors.isEmpty();
     }
 
     @Nullable

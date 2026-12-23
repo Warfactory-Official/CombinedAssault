@@ -143,7 +143,7 @@ public final class AirDefense implements InterceptBattery.Mount {
         double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
         Vec3 bearing = horizontal > 1.0e-3 ? new Vec3(d.x / horizontal, 0.0, d.z / horizontal)
                 : new Vec3(this.unit.worldVec().x, 0.0, this.unit.worldVec().z).normalize();
-        double elevation = Math.toRadians(Math.max(this.spec.minElevation(), Math.min(this.spec.maxElevation(),
+        double elevation = Math.toRadians(Math.max(this.spec.minElevation(), Math.min(Math.min(this.spec.maxElevation(), -this.unit.getXRotMin()),
                 Math.toDegrees(Math.atan2(d.y, horizontal)))));
         Vec3 dir = bearing.scale(Math.cos(elevation)).add(0.0, Math.sin(elevation), 0.0);
         this.unit.aimAlong(dir, LAY_DISTANCE);

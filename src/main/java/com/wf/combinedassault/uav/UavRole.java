@@ -61,6 +61,11 @@ public final class UavRole implements RemoteRole {
 
     @Override
     public boolean operated() {
+        return !info.crewed || vehicle.isDetachedBodyActive();
+    }
+
+    @Override
+    public boolean linkable() {
         return true;
     }
 
@@ -77,6 +82,9 @@ public final class UavRole implements RemoteRole {
 
     @Override
     public void tick() {
+        if (info.crewed && vehicle.isDetachedBodyActive() && vehicle.getDetachedOperators().isEmpty()) {
+            vehicle.clearDetachedBodyAnchors();
+        }
         tickLink();
         if (drone != null) {
             drone.tick();
@@ -87,7 +95,7 @@ public final class UavRole implements RemoteRole {
     private void tickLink() {
         float link = StationSupport.link(vehicle);
         Entity driver = vehicle.getDriver();
-        if (driver != null && vehicle.seats.size() > info.cameraSeat) {
+        if (operated() && driver != null && vehicle.seats.size() > info.cameraSeat) {
             UavCamera camera = new UavCamera(vehicle, this);
             link = Math.min(link, Datalink.quality((ServerLevel) vehicle.level(), camera.spec(),
                     Datalink.operatorAt(driver), vehicle, camera.eye()));
@@ -100,7 +108,7 @@ public final class UavRole implements RemoteRole {
 
     @Override
     public boolean linkLost() {
-        return !Datalink.usable(vehicle.link());
+        return operated() && !Datalink.usable(vehicle.link());
     }
 
     @Override
@@ -124,7 +132,7 @@ public final class UavRole implements RemoteRole {
 
     @Override
     public boolean engageable() {
-        return !vehicle.isDestroyed() && !vehicle.isRemoved();
+        return operated() && !vehicle.isDestroyed() && !vehicle.isRemoved();
     }
 
     @Override
@@ -146,7 +154,7 @@ public final class UavRole implements RemoteRole {
     /** Ride is always remote: the real position is recorded before tick 1, or a fresh drone has no anchor to return them to. */
     @Override
     public void entered(LivingEntity rider) {
-        if (rider instanceof ServerPlayer player) {
+        if (operated() && rider instanceof ServerPlayer player) {
             vehicle.setDetachedBodyAnchor(player, player.position());
             operator = player.getUUID();
         }

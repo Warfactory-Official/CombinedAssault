@@ -170,6 +170,7 @@
   "rail.combinedassault.buffered": "A buffer stop closes that end",
   "rail.combinedassault.buffer_up": "Buffer stop set up",
   "rail.combinedassault.buffer_down": "Buffer stop taken down",
+  "rail.combinedassault.under_wire": "Under the overhead wire: the launcher rises no further than %s°",
   "rail.combinedassault.no_end": "No end of track near enough",
   "rail.combinedassault.no_ground": "Nothing to stand on past the end of the track",
   "block.combinedassault.fuel": "Fuel",

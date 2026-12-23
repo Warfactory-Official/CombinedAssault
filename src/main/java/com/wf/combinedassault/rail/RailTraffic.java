@@ -24,7 +24,8 @@ public final class RailTraffic {
      * {@code time} game time: a region may miss some.
      */
     public record Place(long time, double x, double y, double z, float yaw, float pitch, float roll, double vx, double vy, double vz,
-                        double speed, double aside, double permitted, double brake, boolean coupledFront, boolean coupledRear) {
+                        double speed, double aside, double permitted, double brake, boolean coupledFront, boolean coupledRear,
+                        boolean underWire) {
     }
 
     /** What a car asks of its train, in the car's own direction. {@code output}: share of full traction it can give; {@code fill}: 0..1, NaN without a hold; {@code wants}: FE from the track. */

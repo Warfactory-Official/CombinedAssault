@@ -93,6 +93,8 @@ public class LocalVehiclePlayer {
     public ViewType viewType = ViewType.THIRD_PERSON;
     /** {@link ScreenSensor} written by this view; other owners (wflib drone pilot) keep it otherwise. */
     private boolean sensing;
+    /** Connected at any time of this ride: the anchor goes before the seat does. */
+    private boolean connected;
     public int onVehicleTickCount;
     public final Overload overload = new Overload();
     public final CockpitInput cockpit = new CockpitInput();
@@ -123,6 +125,7 @@ public class LocalVehiclePlayer {
 
     public void tick() {
         ClientTracking.get().tick(getPlayer(), onVehicle() && viewType != ViewType.SCOPE ? CAMERA_UPWARD_ANGLE : 0);
+        connected |= vehicle != null && vehicle.getDetachedBodyAnchor(getPlayer()) != null;
         tickOverload();
         tickLerp();
         float headX = playerLocalXRot;
@@ -390,9 +393,10 @@ public class LocalVehiclePlayer {
         }
         if (seat == null) {
             AbstractVehicle left = this.vehicle;
+            boolean remote = connected;
             toLeave = false;
             clear();
-            if (left != null && left.isRemote()) {
+            if (left != null && remote) {
                 PdaClient.watch(left.getId());
             }
             return;
@@ -869,6 +873,7 @@ public class LocalVehiclePlayer {
 
     public void clear() {
         seat = null;
+        connected = false;
         periscopeOn = false;
         periscopeStep = 0;
         vehicle = null;

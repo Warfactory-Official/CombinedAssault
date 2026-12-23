@@ -5,6 +5,10 @@ import com.google.gson.annotations.SerializedName;
 /** Role: operated from a parked body over a datalink. Absent => manned. */
 public class RemoteInfo {
 
+    /** Seats are boarded too: remote only while an operator is connected. */
+    @SerializedName("crewed")
+    public boolean crewed;
+
     /** Seat whose sight is the feed lens. */
     @SerializedName("camera_seat")
     public int cameraSeat = 0;

@@ -40,8 +40,8 @@ function updateBones(context) {
     var passed = clamp(now - context.getFloat("rig_time", now), 0, 4);
     context.setFloat("rig_time", now);
 
-    // up at a stand only: 8 blocks, the overhead wire hangs at 5.9
-    var mast = eased(context, "mast", context.getSpeed() < 0.01 && context.getPartXRot("launcher") < -5 ? 1 : 0, passed / 90);
+    // 8 blocks up; the overhead wire hangs at 5.9
+    var mast = eased(context, "mast", context.getSpeed() < 0.01 && !context.isUnderWire() && context.getPartXRot("launcher") < -5 ? 1 : 0, passed / 90);
     builder.setRotation("MAST", -90 * smooth(clamp(mast / 0.45, 0, 1)), 0, 0);
     builder.setTranslation("MAST_2", 0, 0, SECTIONS[0] * smooth(clamp((mast - 0.4) / 0.35, 0, 1)) * 16);
     builder.setTranslation("MAST_3", 0, 0, SECTIONS[1] * smooth(clamp((mast - 0.7) / 0.3, 0, 1)) * 16);
