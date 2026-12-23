@@ -17,6 +17,7 @@
     "third_person_distance": 14
   },
   "energy_info": {
+    "energy_capacity": 0,
     "cargo_tank": {
       "capacity": 60000,
       "fluids": [

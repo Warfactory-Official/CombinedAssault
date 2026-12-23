@@ -102,6 +102,7 @@ public final class HudSignals {
             float capacity = v.energyInfo.capacityUnits();
             return capacity > 0 ? v.getEnergy() / capacity * 100 : 0;
         });
+        Signals.bool(VEHICLE, "powered", v -> v.energyInfo.capacityUnits() > 0);
         Signals.num(VEHICLE, "power", AbstractVehicle::getPower);
         Signals.num(VEHICLE, "engine_speed", v -> v.getEngineSpeed() / 100);
         Signals.bool(VEHICLE, "radio", v -> v.radioVoice() != null);

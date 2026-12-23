@@ -12,6 +12,9 @@
     "mass": 21000,
     "can_destroy_block": false
   },
+  "energy_info": {
+    "energy_capacity": 0
+  },
   "max_health": 900,
   "view_info": {
     "third_person_distance": 16

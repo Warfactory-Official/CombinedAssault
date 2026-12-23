@@ -46,7 +46,7 @@ public final class VehicleTooltips {
         long seats = data.getParts().stream().filter(e -> e.data().isSeat()).count();
         stat(out, "seats", Long.toString(seats));
         EnergyInfo energy = data.getEnergyInfo();
-        if (energy != null) {
+        if (energy != null && energy.capacityUnits() > 0) {
             stat(out, energy.isElectric() ? "battery" : "fuel", String.format(Locale.ROOT, "%.0f", energy.capacityUnits()));
         }
         if (data.getCargo().enabled()) {

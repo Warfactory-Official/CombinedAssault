@@ -48,7 +48,7 @@
       },
       {
         "type": "key_hint",
-        "if": "local.driver && !vehicle.none",
+        "if": "local.driver && vehicle.powered && !vehicle.none",
         "label": "{tr:hud.combinedassault.hint.engine}",
         "key": "key.combinedassault.toggle_engine.desc",
         "icon": "combinedassault:vector/hud/engine.svg"

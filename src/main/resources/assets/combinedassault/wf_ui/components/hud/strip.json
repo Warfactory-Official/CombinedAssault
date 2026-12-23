@@ -86,7 +86,7 @@
             },
             {
               "type": "when",
-              "if": "(station.present && station.weapon_count > 0)",
+              "if": "(station.present && station.weapon_count > 0) && vehicle.powered",
               "then": {
                 "type": "row",
                 "gap": 2,
@@ -184,18 +184,22 @@
             ]
           },
           "else": {
-            "type": "row",
-            "gap": 2,
-            "align": "center",
-            "children": [
-              {"type": "icon", "svg": "combinedassault:vector/hud/fuel.svg", "w": 8, "h": 8, "color": "$gray"},
-              {
-                "type": "hud_text",
-                "text": "{vehicle.fuel|.0}%",
-                "color": "vehicle.fuel < 5 && !blink(0.5) ? $off : $white",
-                "scale": 0.85
-              }
-            ]
+            "type": "when",
+            "if": "vehicle.powered",
+            "then": {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {"type": "icon", "svg": "combinedassault:vector/hud/fuel.svg", "w": 8, "h": 8, "color": "$gray"},
+                {
+                  "type": "hud_text",
+                  "text": "{vehicle.fuel|.0}%",
+                  "color": "vehicle.fuel < 5 && !blink(0.5) ? $off : $white",
+                  "scale": 0.85
+                }
+              ]
+            }
           }
         }
       },
@@ -240,7 +244,7 @@
           "children": [
             {
               "type": "when",
-              "if": "!vehicle.none && !vehicle.engine",
+              "if": "vehicle.powered && !vehicle.none && !vehicle.engine",
               "then": {"type": "icon", "svg": "combinedassault:vector/hud/engine.svg", "w": 9, "h": 9, "color": "$off"}
             },
             {

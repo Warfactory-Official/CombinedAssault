@@ -140,7 +140,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | field | type | default | notes |
 | --- | --- | --- | --- |
 | `energy_type` | string | `"fuel"` | `"fuel"` burns a fluid; `"electric"` holds a charge. Also accepts `electricity`, `battery`, `ev`, `fe` |
-| `energy_capacity` | float | `80` | energy units. 1 unit = 1 kg fuel = 1 mB, and adds 1 kg of mass |
+| `energy_capacity` | float | `80` | energy units. 0 = unpowered: no fuel / engine on the HUD. 1 unit = 1 kg fuel = 1 mB, and adds 1 kg of mass |
 | `energy_consumption_per_tick` | float | `0.001` | units per tick at full power, before fuel efficiency |
 | `fuels` | array | `[]` | which fluids burn and how well — [§10.2](#102-declaring-fuels). Empty inherits the default fuels (`fuel`, `gas`, `lava`) |
 | `tank_capacity` | int | — | tank size in mB, if you would rather say it that way. Overrides `energy_capacity` |
