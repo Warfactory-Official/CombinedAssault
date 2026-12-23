@@ -1,0 +1,96 @@
+{
+  "type": "combinedassault:rail_car",
+  "attributes": {
+    "length": 18,
+    "com_height": 1.3,
+    "brake_force": 170000,
+    "start_traction": 0,
+    "engine_power": 0,
+    "max_speed": 1.67
+  },
+  "max_health": 900,
+  "remote": {},
+  "energy_info": {
+    "energy_capacity": 1000,
+    "energy_consumption_per_tick": 0.01
+  },
+  "physics_info": {
+    "mass": 46000,
+    "can_destroy_block": false
+  },
+  "view_info": {
+    "third_person_distance": 16
+  },
+  "storage": {
+    "slots": 9
+  },
+  "parts": [
+    {
+      "id": "launcher",
+      "name": "part.combinedassault.launcher",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 120,
+      "detachable": false,
+      "operator_on_weapon_unit": false,
+      "optical_sight_type": "operator",
+      "crosshair_style": "cross",
+      "zoom_max": 6,
+      "indirect_fire": {
+        "map": true,
+        "launch_elevation": 45
+      },
+      "air_defense": {
+        "range": 384,
+        "min_elevation": 20,
+        "max_elevation": 80
+      },
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 4,
+        "x_rot": 0,
+        "need_power": false
+      },
+      "weapons": [
+        "combinedassault:mim104_launcher"
+      ]
+    },
+    {
+      "id": "canisters",
+      "name": "part.combinedassault.canisters",
+      "type": "combinedassault:missile_holder",
+      "is_seat": false,
+      "detachable": false,
+      "accepts": [
+        "LARGE"
+      ]
+    }
+  ],
+  "interactions": {
+    "coupler_front": {
+      "node": "coupler_front",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "front"
+        }
+      ]
+    },
+    "coupler_rear": {
+      "node": "coupler_rear",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "rear"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/rail_mim104/rail_mim104.glb",
+  "display": {
+    "controller": "combinedassault:rail_mim104_controller",
+    "tab_index": 956
+  }
+}

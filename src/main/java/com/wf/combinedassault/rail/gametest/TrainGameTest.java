@@ -103,23 +103,23 @@ public class TrainGameTest {
     private static final int HEIGHT = 24;
 
     /** Clear of every arena and its forced chunks: a derailed car lands on what is below. */
-    private static Vec3 lane(GameTestHelper helper, int lane) {
+    public static Vec3 lane(GameTestHelper helper, int lane) {
         BlockPos arena = helper.absolutePos(BlockPos.ZERO);
         return new Vec3(((arena.getX() - 800 - 200 * lane) & ~15) + 8.5, arena.getY() + HEIGHT, (arena.getZ() & ~15) + 0.5);
     }
 
-    private static int lay(GameTestHelper helper, Vec3 from, double length) {
+    public static int lay(GameTestHelper helper, Vec3 from, double length) {
         RailLevel rail = RailLevel.get(helper.getLevel());
         var refusal = rail.lay(RailMap.toPoint(new Pose(from.x, from.y, from.z, Math.PI / 2, 0), from.x, from.y, from.z + length).orElseThrow());
         helper.assertTrue(refusal == null, "not laid: " + refusal);
         return rail.map().nearest(from.x, from.y, from.z + 1, 1).edge();
     }
 
-    private static RailCar car(GameTestHelper helper, String id, Vec3 at) {
+    public static RailCar car(GameTestHelper helper, String id, Vec3 at) {
         return car(helper, id, at, 0);
     }
 
-    private static RailCar car(GameTestHelper helper, String id, Vec3 at, float yaw) {
+    public static RailCar car(GameTestHelper helper, String id, Vec3 at, float yaw) {
         ServerLevel level = helper.getLevel();
         RailCar car = (RailCar) CommonAssetsManager.vehicleDataManager().getVehicleData(CombinedAssault.modLocation(id)).orElseThrow()
                 .construct(level, at, 0, yaw);

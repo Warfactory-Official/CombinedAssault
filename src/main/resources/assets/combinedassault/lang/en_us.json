@@ -35,6 +35,8 @@
   "entity.combinedassault.rail_transporter": "Missile Transporter",
   "part.combinedassault.rail_transporter.end_cradles": "End cradle",
   "part.combinedassault.rail_transporter.long_cradle": "Long cradle",
+  "combinedassault.rail_mim104": "MIM-104 Rail Launcher",
+  "entity.combinedassault.rail_mim104": "MIM-104 Rail Launcher",
   "part.combinedassault.rail_coach.place_1": "Seat 1",
   "part.combinedassault.rail_coach.place_2": "Seat 2",
   "part.combinedassault.rail_coach.place_3": "Seat 3",

@@ -1,0 +1,9 @@
+{
+    "name": "rail_mim104_controller",
+    "script": "combinedassault:rail_mim104",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

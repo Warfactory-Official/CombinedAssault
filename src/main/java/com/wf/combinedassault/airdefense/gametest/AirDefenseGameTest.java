@@ -4,6 +4,9 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.airdefense.AirDefense;
 import com.wf.combinedassault.airdefense.AirDefenseActions;
 import com.wf.combinedassault.indirect.gametest.HimarsGameTest;
+import com.wf.combinedassault.rail.RailLevel;
+import com.wf.combinedassault.rail.car.RailCar;
+import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.weapon.VehicleMissile;
@@ -22,6 +25,7 @@ import com.wf.wflib.recon.api.ReconBound;
 import com.wf.wflib.recon.api.ReconContent;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
+import com.wf.wflib.testkit.api.ForcedChunks;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,6 +38,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -498,6 +503,61 @@ public class AirDefenseGameTest {
 
     private static Vector3f forward(MissileHolderUnit.StationPose station) {
         return station.forward();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800,
+            batch = "airdefence_rail_launcher")
+    public static void aRailLauncherInterceptsFromTheTrack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = TrainGameTest.lane(helper, 30);
+        List<ChunkPos> chunks = ForcedChunks.along(from, from.add(0, 0, 60));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        int[] ticks = {0};
+        RailCar[] car = new RailCar[1];
+        MissileEntity[] threat = new MissileEntity[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = TrainGameTest.lay(helper, from, 60);
+                    car[0] = TrainGameTest.car(helper, "rail_mim104", from.add(0, 0.5, 30));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    int taken = 0;
+                    for (int i = 0; i < 5; i++) {
+                        taken += MissileHolderUnit.tryLoad(car[0], new ItemStack(INTERCEPTOR)) ? 1 : 0;
+                    }
+                    helper.assertTrue(taken == 4, "took " + taken + " of 5 interceptors");
+                    launcher(helper, car[0]).airDefense().setMode(AirDefense.Mode.AUTO);
+                    launcher(helper, car[0]).airDefense().setSource(AirDefense.Source.ORGANIC);
+                    threat[0] = threat(helper, car[0]);
+                })
+                .thenWaitUntil(() -> {
+                    Vec3 hold = car[0].position().add(THREAT_FROM);
+                    threat[0].moveTo(hold.x, hold.y, hold.z, 0.0f, 0.0f);
+                    threat[0].setDeltaMovement(Vec3.ZERO);
+                    helper.assertTrue(fired(helper, car[0]) != null || ++ticks[0] >= DEADLINE, "waiting");
+                })
+                .thenExecute(() -> {
+                    MissileEntity interceptor = fired(helper, car[0]);
+                    UUID lock = interceptor == null ? null : interceptor.interceptor().lockTarget();
+                    String seen = launcher(helper, car[0]).airDefense().state() + ", " + picture(helper, launcher(helper, car[0]));
+                    boolean railed = car[0].isRailed();
+                    int left = rack(helper, car[0]).count(INTERCEPTOR);
+                    cleanUp(helper, car[0], threat[0]);
+                    car[0].discard();
+                    helper.assertTrue(interceptor != null, "no interceptor fired; " + seen);
+                    helper.assertTrue(threat[0].getUUID().equals(lock), "locked on " + lock);
+                    helper.assertTrue(railed && left == 3, "railed " + railed + ", interceptors left " + left);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
     }
 
     private static MissileHolderUnit rack(GameTestHelper helper, AbstractVehicle vehicle) {
