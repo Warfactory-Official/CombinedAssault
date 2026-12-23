@@ -1378,6 +1378,9 @@ com.wf.combinedassault.rail.car.Boiler -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.car.Boiler -> net.minecraft.nbt.CompoundTag#getInt
 com.wf.combinedassault.rail.car.Exhaust -> net.minecraft.world.level.Level#playLocalSound
 com.wf.combinedassault.rail.car.Exhaust -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.rail.car.Obstacles -> net.minecraft.server.level.ServerPlayer#displayClientMessage
+com.wf.combinedassault.rail.car.Obstacles -> net.minecraft.world.phys.AABB#move
+com.wf.combinedassault.rail.car.Obstacles -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.car.RailCar -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.car.RailCar -> net.minecraft.nbt.CompoundTag#getInt
 com.wf.combinedassault.rail.car.RailCar -> net.minecraft.nbt.ListTag#<init>

@@ -69,6 +69,8 @@ public final class RailTraffic {
     final Map<UUID, Pull> pulls = new ConcurrentHashMap<>();
     /** Ends of cars held by a coupler with a derailed car on it: 1 front, 2 rear. */
     private volatile Map<UUID, Integer> dragging = Map.of();
+    /** Free ends of cars with a block before them they cannot break: 1 front, 2 rear. */
+    final Map<UUID, Integer> blocked = new ConcurrentHashMap<>();
     /** Drills at work on the ground. */
     public volatile Set<UUID> digging = Set.of();
     /** Drones each pylon car has out. */
@@ -112,6 +114,18 @@ public final class RailTraffic {
 
     public int dragging(UUID car) {
         return dragging.getOrDefault(car, 0);
+    }
+
+    public int blocked(UUID car) {
+        return blocked.getOrDefault(car, 0);
+    }
+
+    public void blocked(UUID car, int ends) {
+        if (ends == 0) {
+            blocked.remove(car);
+        } else {
+            blocked.put(car, ends);
+        }
     }
 
     void dragging(Map<UUID, Integer> ends) {

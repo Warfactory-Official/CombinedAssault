@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail.gametest;
 
+import com.wf.combinedassault.dynamics.VehicleSettings;
 import com.wf.wflib.rail.api.DesignClass;
 import com.wf.wflib.rail.api.Routes;
 import com.wf.wflib.rail.api.Alignment;
@@ -214,6 +215,88 @@ public class TrainGameTest {
                     helper.assertTrue(rail.remove(edge[0]), "track still held");
                     BlockPos.betweenClosed(BlockPos.containing(end.add(-2, -1, 0)), BlockPos.containing(end.add(2, -1, 3)))
                             .forEach(pos -> level.removeBlock(pos, false));
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    /** A row across the track, {@code high} blocks; {@code from} the lane, {@code z} along it. */
+    private static void across(ServerLevel level, Vec3 from, double z, int high, BlockState state) {
+        BlockPos.betweenClosed(BlockPos.containing(from.add(-1, 1, z)), BlockPos.containing(from.add(1, high, z)))
+                .forEach(pos -> level.setBlock(pos, state, 2));
+    }
+
+    /** From the front of {@code car} to the row at 50. */
+    private static double ahead(RailCar car, Vec3 from) {
+        return BlockPos.containing(from.add(0, 1, 50)).getZ() - car.getZ() - car.spec().length() / 2;
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 700)
+    public static void blocksOnTheTrackBreakHoldOrDerail(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 32);
+        List<ChunkPos> chunks = ForcedChunks.along(from, from.add(0, 0, 110));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        // Speed last tick, most lost in one.
+        double[] speed = new double[2];
+        RailCar[] car = new RailCar[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    car[0] = car(helper, "rail_wagon", from.add(0, 0.5, 8));
+                    BlockPos.betweenClosed(BlockPos.containing(from.add(-6, -1, 0)), BlockPos.containing(from.add(6, -1, 110)))
+                            .forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2));
+                    edge[0] = lay(helper, from, 108);
+                    // A platform and a carpet are no obstacle.
+                    BlockPos.betweenClosed(BlockPos.containing(from.add(2, 0, 0)), BlockPos.containing(from.add(2, 1, 60)))
+                            .forEach(pos -> level.setBlock(pos, Blocks.OBSIDIAN.defaultBlockState(), 2));
+                    across(level, from, 18, 1, Blocks.STONE.defaultBlockState());
+                    across(level, from, 50, 1, Blocks.OBSIDIAN.defaultBlockState());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    speed[0] = 6;
+                    rail.trains().of(car[0].getUUID()).consist().push(6);
+                })
+                .thenExecuteFor(20, () -> {
+                    double now = rail.trains().of(car[0].getUUID()).consist().speed(0);
+                    speed[1] = Math.max(speed[1], speed[0] - now);
+                    speed[0] = now;
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].isRailed() && level.getBlockState(BlockPos.containing(from.add(0, 1, 18))).isAir(), "held by stone");
+                    // Its brakes are on: up to 0.15 a tick more.
+                    double cost = 3 * 1.5 * VehicleSettings.current().ramBreakMomentum() / car[0].laserMassKg() * 20;
+                    helper.assertTrue(speed[1] > cost && speed[1] < cost + 0.15, "lost " + speed[1] + " m/s, not " + cost);
+                })
+                .thenWaitUntil(() -> {
+                    rail.trains().of(car[0].getUUID()).consist().push(2);
+                    helper.assertTrue(ahead(car[0], from) < 0.6, "still " + ahead(car[0], from) + " from the obsidian");
+                })
+                .thenExecuteFor(30, () -> {
+                    rail.trains().of(car[0].getUUID()).consist().push(2);
+                    helper.assertTrue(car[0].isRailed() && ahead(car[0], from) > -0.05, "pushed into the obsidian: " + ahead(car[0], from));
+                })
+                .thenWaitUntil(() -> {
+                    rail.trains().of(car[0].getUUID()).consist().push(-2);
+                    helper.assertTrue(ahead(car[0], from) > 8, "does not back away");
+                })
+                .thenWaitUntil(() -> {
+                    if (rail.trains().of(car[0].getUUID()) != null) {
+                        rail.trains().of(car[0].getUUID()).consist().push(12);
+                    }
+                    helper.assertTrue(!car[0].isRailed(), "took obsidian at 12 m/s");
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].getHealth() < car[0].getMaxHealth(), "no damage");
+                    helper.assertTrue(level.getBlockState(BlockPos.containing(from.add(0, 1, 50))).is(Blocks.OBSIDIAN) && ahead(car[0], from) < 5 && ahead(car[0], from) > -3, "went through: " + ahead(car[0], from));
+                    car[0].discard();
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    BlockPos.betweenClosed(BlockPos.containing(from.add(-6, -1, 0)), BlockPos.containing(from.add(6, 1, 110)))
+                            .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();

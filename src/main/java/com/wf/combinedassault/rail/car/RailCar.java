@@ -324,6 +324,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0) | traffic.dragging(getUUID())));
         drive(traffic.automatic(getUUID()));
         Ram.sweep(level, this, place, moved);
+        Obstacles.sweep(level, this, traffic, place, moved);
         float output = boiler != null ? steam() : hasPower() ? getPower() / 100 : 0;
         traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
                 controlUnit.functionalRight, output, hauled(), fill(), wants()));

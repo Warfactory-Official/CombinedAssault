@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 
@@ -38,7 +39,7 @@ public final class Trains {
     private static final double ROLLS_OVER_GAP = 0.5;
 
     /** Speed a car can lose in one blow and stay on the track, m/s. */
-    private static final double JOLT = 3;
+    public static final double JOLT = 3;
 
     /** What a buffer stop takes before it gives way, J: 200 t at 5 m/s. */
     public static final double BUFFER = 2.5e6;
@@ -50,9 +51,15 @@ public final class Trains {
     private final Set<UUID> thrown = new HashSet<>();
     private final Set<Integer> rammed = new TreeSet<>();
     private IntPredicate buffered = end -> false;
+    private BiPredicate<UUID, Boolean> blocked = (car, front) -> false;
 
     public Trains(RailNetwork net) {
         this.net = net;
+    }
+
+    /** Whether something on the track holds a car's front, or its rear. */
+    public void blocked(BiPredicate<UUID, Boolean> end) {
+        blocked = end;
     }
 
     /** Whether a buffer stop closes an edge end. */
@@ -157,7 +164,10 @@ public final class Trains {
             if (set == null) {
                 continue;
             }
+            double head = train.consist.head();
+            double tail = train.consist.tail();
             train.consist.step(train.path, set, adhesion, TICK);
+            hold(train, head, tail);
             for (int gap = train.consist.partedAt(); gap != -1; gap = train.consist.partedAt()) {
                 split(train, gap);
             }
@@ -169,6 +179,18 @@ public final class Trains {
             while (trains.get(train.id) == train && meet(train)) {
                 // One join can bring the next train into reach.
             }
+        }
+    }
+
+    /** Undoes a step into something on the track. */
+    private void hold(Train train, double head, double tail) {
+        Consist c = train.consist;
+        Train.Car first = train.cars.getFirst();
+        Train.Car last = train.cars.getLast();
+        if (c.head() > head && blocked.test(first.id(), !first.turned())) {
+            c.stopShifted(head - c.head());
+        } else if (c.tail() < tail && blocked.test(last.id(), last.turned())) {
+            c.stopShifted(tail - c.tail());
         }
     }
 

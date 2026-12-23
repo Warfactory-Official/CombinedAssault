@@ -254,6 +254,8 @@ public final class RailLevel extends SavedData {
         setDirty();
         builder.tick(traffic);
         Map<UUID, Double> automatic = new HashMap<>();
+        traffic.blocked.keySet().retainAll(traffic.live.keySet());
+        trains.blocked((car, front) -> (traffic.blocked(car) & (front ? 1 : 2)) != 0);
         trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
         for (int end : trains.rammed()) {
             change(RailChange.unmark(map.buffer(end).id()));

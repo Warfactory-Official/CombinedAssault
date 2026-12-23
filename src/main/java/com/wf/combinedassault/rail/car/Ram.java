@@ -82,6 +82,13 @@ final class Ram {
         living.hurtMarked = true;
     }
 
+    /** Damage of {@code lost} m/s taken by something that stays where it is. */
+    static void crumple(ServerLevel level, RailCar car, double lost, double speed) {
+        if (speed > HARMLESS) {
+            car.hurt(source(level, car), (float) (WRECK * lost * car.laserMassKg() / 1000 * speed));
+        }
+    }
+
     /** Inelastic: both leave at one speed. */
     private static void hit(ServerLevel level, RailCar car, AbstractVehicle other, Vec3 way, double speed) {
         double closing = speed - other.getDeltaMovement().dot(way) * 20;
