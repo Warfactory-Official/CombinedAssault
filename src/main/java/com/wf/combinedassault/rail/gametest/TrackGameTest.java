@@ -6,6 +6,7 @@ import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.TrackItem;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.wflib.rail.api.RailTags;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -46,6 +47,8 @@ public class TrackGameTest {
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getBlockState(middle).is(RailContent.TRACK), "no bed under the track"))
+                .thenExecute(() -> helper.assertTrue(helper.getLevel().getBlockState(middle).is(RailTags.RAILWAY),
+                        "tunnelling machines would dig through the track"))
                 .thenExecute(() -> helper.getLevel().removeBlock(middle, false))
                 .thenWaitUntil(() -> helper.assertTrue(broken(rail.map(), middle), "lost bed must break the track"))
                 .thenExecute(() -> {

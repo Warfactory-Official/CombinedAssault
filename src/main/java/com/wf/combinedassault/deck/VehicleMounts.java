@@ -465,7 +465,7 @@ public final class VehicleMounts {
                     .orElse(null);
             carrier = hull;
         } else {
-            carrier = DeckCarriers.of(found);
+            carrier = found instanceof HarnessCarrier other ? other : null;
         }
         if (carrier == null || point == null) {
             vehicle.setPendingMount(null);

@@ -1,6 +1,6 @@
 # Architecture
 
-NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib (all wflib access via `api`, `WflibApiBoundaryTest`), AHF, GemRender (client), Sable/Create/IR/GTCEu/UltimateWeight optional.
+NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib (all wflib access via `api`, `WflibApiBoundaryTest`), AHF, GemRender (client), Sable/Create/GTCEu/UltimateWeight optional.
 
 ## Systems
 `combinedassault/systems.toml` (STARTUP); `ArchitectureDocTest` == `CombinedAssault.SYSTEMS`. Package root == system id (`mixin.<sys>` for mixins); `CombinedAssault` ctor = `SYSTEMS` + `packs()` host.
@@ -64,6 +64,6 @@ Core/leaf references onto a switchable system it does not require; inert while t
 `vehicle.api.VehicleCatalogue` {`ids`, `isKnown`, `name`, `footprint`, `summon`, `DEF_PATCHES`}; `vehicle.api.client.VehicleSlots` {`texture`, `renderQuad`}. Everything else internal.
 
 ## Testing
-- Gametests: `./gradlew runGameTestServer` (`-PwithRail` + IR for flatcar); leaf off => set `<sys> = false` in `run/gametest/config/combinedassault/systems.toml`.
+- Gametests: `./gradlew runGameTestServer`; leaf off => set `<sys> = false` in `run/gametest/config/combinedassault/systems.toml`.
 - Headless client: mc-harness `scenarios/ca_systems_off.mjs <repo> <sys,sys|all|none>`.
 - `/combinedassault naval spawn <id> <pos>` spawns any vehicle (path shared with `naval`; harness scripts use it).

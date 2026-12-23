@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** {@link HarnessCarrier} must not assume an {@link AbstractVehicle} or an entity (e.g. an IR flatcar). */
+/** {@link HarnessCarrier} must not assume an {@link AbstractVehicle} or an entity. */
 @PrefixGameTestTemplate(false)
 public class NonVehicleCarrierGameTest {
 

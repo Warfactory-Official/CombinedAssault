@@ -569,12 +569,6 @@ com.wf.combinedassault.deck.gametest.VehicleMountGameTest -> net.neoforged.neofo
 com.wf.combinedassault.deck.gametest.VehicleMountGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.deck.pojo.MountZoneInfo -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.deck.pojo.MountZoneInfo -> net.minecraft.world.phys.Vec3#<init>
-com.wf.combinedassault.deck.rail.FlatcarCarrier -> net.minecraft.world.phys.Vec3#<init>
-com.wf.combinedassault.deck.rail.RailStock -> net.minecraft.world.phys.Vec3#<init>
-com.wf.combinedassault.deck.rail.gametest.FlatcarCarryGameTest -> net.minecraft.gametest.framework.GameTest
-com.wf.combinedassault.deck.rail.gametest.FlatcarCarryGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
-com.wf.combinedassault.deck.rail.gametest.FlatcarCarryGameTest -> net.minecraft.world.phys.Vec3#<init>
-com.wf.combinedassault.deck.rail.gametest.FlatcarCarryGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.dynamics.CrashCrater -> net.minecraft.world.phys.AABB#move
 com.wf.combinedassault.dynamics.CrashCrater -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
 com.wf.combinedassault.dynamics.DynamicsConfig -> net.neoforged.fml.config.ModConfig#getSpec

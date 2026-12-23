@@ -242,19 +242,6 @@ dependencies {
         localRuntime "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
     }
 
-    // Immersive Railroading, so a vehicle can be strapped to a flatcar. compileOnly only:
-    // com.wf.combinedassault.deck.rail is the only package that names an IR type and every entry point is
-    // behind ModList. UniversalModCore comes with it because IR stopped shading it at 1.11.0.
-    // -PwithRail puts both on the run classpath, which is the only way the carriage path can be
-    // exercised; with them absent the compat correctly does nothing.
-    compileOnly "maven.modrinth:immersive-railroading:${project.immersive_railroading_version}"
-    compileOnly "maven.modrinth:universal-mod-core:${project.universal_mod_core_version}"
-    if (project.hasProperty('withRail')) {
-        runtimeOnly "maven.modrinth:immersive-railroading:${project.immersive_railroading_version}"
-        runtimeOnly "maven.modrinth:universal-mod-core:${project.universal_mod_core_version}"
-        runtimeOnly "maven.modrinth:track-api:${project.track_api_version}"
-    }
-
     additionalRuntimeClasspath 'org.ywzj:rhino:1.8.1'
     additionalRuntimeClasspath('com.maydaymemory:mae:1.1.2') { transitive = false }
 }
