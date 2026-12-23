@@ -89,6 +89,23 @@
         "slots": 18,
         "max_payload": 1500
     },
+    "entry": [
+        "rear_hatch"
+    ],
+    "interactions": {
+        "rear_hatch": {
+            "node": ["handle_rear_hatch", "handle_rear_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "rear_hatch"}]
+        },
+        "driver_shutter": {
+            "node": ["handle_shutter", "handle_shutter_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "driver_shutter"}]
+        },
+        "rear_entrance": {
+            "node": "enter_rear",
+            "actions": [{"type": "combinedassault:board", "via": "rear_hatch"}]
+        }
+    },
     "parts": [
         {
             "id": "turret",
@@ -99,6 +116,7 @@
             "type": "combinedassault:weapon",
             "max_health": 150,
             "render_bone": "turret",
+            "pose": "stand",
             "rot_info": {
                 "x_rot_speed": 3,
                 "y_rot_speed": 3,
@@ -115,12 +133,13 @@
             "crew_roles": [
                 "driver"
             ],
-            "name": "seat",
+            "name": "driver",
             "type": "combinedassault:generic"
         },
         {
             "id": "commander",
-            "name": "commander",
+            "name": "gears_man",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "crew_roles": [
                 "commander"
@@ -135,6 +154,7 @@
             ],
             "max_health": 60,
             "render_bone": "mg_front_a",
+            "pose": "prone",
             "operator_on_weapon_unit": false,
             "rot_info": {
                 "x_rot_speed": 4,
@@ -156,6 +176,7 @@
             ],
             "max_health": 60,
             "render_bone": "mg_front_b",
+            "pose": "sit",
             "operator_on_weapon_unit": false,
             "rot_info": {
                 "x_rot_speed": 4,
@@ -177,6 +198,7 @@
             ],
             "max_health": 60,
             "render_bone": "mg_side_l",
+            "pose": "sit",
             "operator_on_weapon_unit": false,
             "rot_info": {
                 "x_rot_speed": 4,
@@ -198,6 +220,7 @@
             ],
             "max_health": 60,
             "render_bone": "mg_side_r",
+            "pose": "sit",
             "operator_on_weapon_unit": false,
             "rot_info": {
                 "x_rot_speed": 4,
@@ -219,6 +242,7 @@
             ],
             "max_health": 60,
             "render_bone": "mg_rear",
+            "pose": "sit",
             "operator_on_weapon_unit": false,
             "rot_info": {
                 "x_rot_speed": 4,
@@ -230,6 +254,18 @@
             "weapons": [
                 "combinedassault:gun_7.62mm"
             ]
+        },
+        {
+            "id": "rear_hatch",
+            "name": "rear_hatch",
+            "type": "combinedassault:door",
+            "is_seat": false
+        },
+        {
+            "id": "driver_shutter",
+            "name": "driver_shutter",
+            "type": "combinedassault:switchable",
+            "is_seat": false
         },
         {
             "id": "suspension_left",

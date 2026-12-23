@@ -30,7 +30,7 @@ NAME = "ural_4320"
 Z.D = ural_dash.D                           # the dial faces at rest are drawn from the Ural's own tables
 PANE = (104, 122, 116, 74)
 INK, PALE = (28, 28, 28), (208, 206, 194)
-DUST, MUD, RUST = np.array((146, 130, 102), np.float32), np.array((88, 74, 56), np.float32), np.array((112, 68, 42), np.float32)
+DUST, RUST = np.array((128, 118, 96), np.float32), np.array((112, 72, 48), np.float32)
 AO_FLOOR = 0.40
 
 
@@ -116,9 +116,6 @@ class Canvas(C.Canvas):
             x, y = self.at([((lo + hi) / 2 + 0.05, z)])[0]
             self.circle(x, y, 0.007, fill=shade(c, 0.6))
 
-    def d_rhombus(self):
-        self.text(0, 0, 0.026, "У", (176, 178, 172))
-
     def d_grille(self):
         c = self.spec["c"]
         self.line(self.at([(0.0, 1.183), (0.46, 1.183)]), shade(c, 0.66), S * 1.2)
@@ -175,14 +172,7 @@ class Canvas(C.Canvas):
         self.line([(-r, 0), (r, 0)], (60, 40, 30), S * 1.6)
 
     def d_bumper(self):
-        self.scuffs(90, 0.10, 2.2, 0.6)
-
-    def d_plate_ru(self):
-        self.rect(0, 0, self.W, self.H, fill=(24, 24, 24))
-        self.rect(0, 0, self.W * 0.96, self.H * 0.88, outline=(224, 224, 218), width=S * 1.6)
-        self.text(-self.W * 0.14, -self.H * 0.02, self.H * 0.56, "0245 ОК", (230, 230, 224))
-        self.line([(self.W * 0.23, -self.H * 0.42), (self.W * 0.23, self.H * 0.42)], (224, 224, 218), S * 1.2)
-        self.text(self.W * 0.355, self.H * 0.06, self.H * 0.46, "43", (230, 230, 224))
+        self.scuffs(10, 0.06, 1.5, 0.75)
 
     def d_capribs(self):
         for u, _ in self.around(0.055):
@@ -280,8 +270,7 @@ class Canvas(C.Canvas):
                 a, b = self.at([(s * 0.74, z), (s * 1.24, z)])
                 self.line([a, b], shade(c, 0.66), S * 2.0)
                 self.line([(a[0], a[1] + 0.012), (b[0], b[1] + 0.012)], shade(c, 1.2), S * 1.2)
-        self.scuffs(420, 0.26, 1.4, 0.72)
-        for _ in range(70):
+        for _ in range(30):
             u, v = (self.rng.random(2) - 0.5) * (self.W, self.H)
             self.circle(u, v, 0.012 + 0.03 * self.rng.random(), fill=mix(c, (120, 112, 98), 0.35 + 0.3 * self.rng.random()))
 
@@ -310,7 +299,7 @@ class Canvas(C.Canvas):
             q = ((k + self.rng.random()) / max(n, 1) - 0.5) * b
             p = [(-a / 2, q), (a / 2, q)]
             self.line(p if long else [(y, x) for x, y in p], shade(c, 0.86 + 0.26 * self.rng.random()), S * 0.8)
-        for _ in range(int(a * 7)):
+        for _ in range(int(a * 0.8)):
             x, y, w = (self.rng.random() - 0.5) * a, (self.rng.random() - 0.5) * b, 0.03 + 0.10 * self.rng.random()
             p = [(x, y), (x + w, y)]
             self.line(p if long else [(v, u) for u, v in p], (136, 112, 80), S * (0.8 + 1.4 * self.rng.random()))
@@ -548,7 +537,7 @@ def painted(work, fontfile, info):
     W_, H_ = info["sheet"]
     img = Image.new("RGB", (W_, H_), (40, 40, 40))
     hull, dirt, glass = np.zeros((H_, W_), bool), np.zeros((H_, W_), np.float32), np.zeros((H_, W_), bool)
-    P.EDGES["flat2"] = (0.24, 0.10, 3.0)
+    P.EDGES["flat2"] = (0.40, 0.16, 5.0)
     lint = []
     for isl in layout["islands"]:
         spec = isl["paint"]
@@ -581,14 +570,9 @@ def painted(work, fontfile, info):
     low = 1 - step(y, 0.60, 1.60)
     lying = np.clip(n[:, 1], 0, 1) ** 2
     spray = sum(np.exp(-((z - a + 0.60) / 0.55) ** 2 - ((y - 0.85) / 0.42) ** 2) for a in info["axles"])
-    dust = d * np.clip(0.42 * low * (0.4 + 0.8 * patch) + 0.16 * lying * (0.25 + patch) + 0.26 * spray * (0.3 + run) + 0.07 * run, 0, 0.72)
+    dust = d * np.clip(0.14 * low * (0.4 + 0.8 * patch) + 0.07 * lying * (0.25 + patch) + 0.08 * spray * (0.3 + run) + 0.03 * run, 0, 0.30)
     col = col * (1 - dust[:, None]) + DUST * dust[:, None]
-    splash = d * step(noise3(p, 12.0, 41) + 0.55 * noise3(p, 29.0, 42) + 1.15 * spray + 0.65 * low, 1.00, 1.42) * 0.55 * (y < 1.50) * (n[:, 1] < 0.7)
-    col = col * (1 - splash[:, None]) + MUD * splash[:, None]
-    # chips to primer along edges and low panels, rust streaks under them
-    chip = k & (noise3(p, 44.0, 51) + 0.30 * noise3(p, 10.0, 52) + 0.22 * low > 1.04)
-    col[chip] = col[chip] * 0.45 + RUST * 0.55
-    streak = k * step(noise3(p * (1, 0.14, 1), 9.0, 61) + 0.30 * noise3(p, 21.0, 62), 0.66, 0.96) * 0.22 * (np.abs(n[:, 1]) < 0.5)
+    streak = k * step(noise3(p * (1, 0.14, 1), 9.0, 61) + 0.30 * noise3(p, 21.0, 62), 0.66, 0.96) * 0.16 * (np.abs(n[:, 1]) < 0.5)
     col = col * (1 - streak[:, None]) + RUST * streak[:, None]
     rgb[at] = col
     ao = np.asarray(Image.open(os.path.join(work, "ao.png")).convert("L"), np.float32)[:H_] / 255

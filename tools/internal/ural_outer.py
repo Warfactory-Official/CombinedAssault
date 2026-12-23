@@ -11,15 +11,15 @@ from truck_kit import K, asm, band, box, cyl, disc, drum, grown, lathe, loft, no
 from ural_shape import (AXLES, BACK, BED_F, BED_R, BED_X, BED_Y, BELT, DOOR_F, DOOR_R, GUTTER, HOOD_F, HOOD_R, NOSE_X, NOSE_Y, S_FOOT, S_TOP, SHOULDER, SKIRT,
                         TRACK, WHEEL_R, door_front, hood, nose, out_hood, out_screen, rear, roof, s_x, screen, side)
 
-GREEN = (98, 103, 66)
-BLACK, CHASSIS, STEEL, BOARD = (34, 35, 34), (46, 47, 44), (122, 122, 118), (92, 96, 64)
+GREEN = (86, 94, 64)
+BLACK, CHASSIS, STEEL, BOARD = (34, 35, 34), (46, 47, 44), (122, 122, 118), (84, 90, 62)
 PLAIN = dict(noedge=True)
 H = "hull"
 
 
 def hull(d=(), density=1.0, **kw):
     """Painted sheet steel: panel lines, dust and wear are laid on by place."""
-    return paint(GREEN, "flat2", list(d), density=density, body=True, **{**PLAIN, "dirt": 1.0, **kw})
+    return paint(GREEN, "flat2", list(d), density=density, body=True, **{"dirt": 1.0, **kw})
 
 
 def part(c, d=(), s="vinyl", density=1.0, dirt=0.7, **kw):
@@ -252,7 +252,7 @@ def bonnet(n):
     c = v3((U.hood_half(3.40) + 0.002, 1.640, 3.400))             # the works' rhombus
     ax = norm((U.hood_half(3.44) - U.hood_half(3.36), 0, 0.08))
     loft(n, [[c + norm(np.cross((0, 1, 0), ax)) * o + ax * (a * k) + v3((0, b * k, 0)) for a, b in ((0.062, 0), (0, 0.036), (-0.062, 0), (0, -0.036))] for o, k in ((-0.002, 1.0), (0.008, 1.0), (0.010, 0.86))],
-         part((40, 41, 40), s="metal", density=1.4), caps=(False, part((52, 53, 52), [["rhombus"]], s="metal", density=3.0, unique=True)), smoothed=0.9, out=lambda p: p - c)
+         part((40, 41, 40), s="metal", density=1.4), caps=(False, part((52, 53, 52), s="metal", density=1.4)), smoothed=0.9, out=lambda p: p - c)
     cyl(n, hood(S_TOP + 0.020, 3.300) + (0.002, -0.012, 0), hood(S_TOP + 0.020, 3.300) + (0.010, 0.070, 0), 0.011, BLACKP, n=8)
     T.twin(n, before)
 
@@ -330,7 +330,6 @@ def wings(n):
     prof = rounded([(0.0, 0.912), (0.0, 1.128), (-0.110, 1.128), (-0.110, 0.912)], [0.014, 0.014, 0.006, 0.006], 2)
     st = [(-1.065, -0.062), (-0.965, 0.0), (-0.5, 0.0), (0.0, 0.0), (0.5, 0.0), (0.965, 0.0), (1.065, -0.062)]
     loft(n, [[v3((x, y, 3.807 + z + dz)) for z, y in prof] for x, dz in st], part(BLACK, [["bumper"]], s="paint", density=0.9, dirt=0.9, **PLAIN), smoothed=0.7)
-    box(n, (0.0, 1.022, 3.811), (0.300, 0.100, 0.008), part((232, 232, 228), [["plate_ru"]], s="flat2", density=3.0, unique=True, dirt=0.6, **PLAIN), skip=("-z",))
     for s in (1, -1):
         box(n, (s * 0.655, 1.124, 3.600), (0.270, 0.012, 0.210), part((46, 47, 44), [["mesh_grille", 0.030]], s="metal", density=1.0))
         pipe(n, [(s * 0.41, 1.120, 3.700), (s * 0.41, 1.165, 3.700), (s * 0.41, 1.205, 3.730), (s * 0.41, 1.215, 3.780), (s * 0.41, 1.180, 3.815), (s * 0.41, 1.150, 3.800)], 0.017, BLACKP, sides=7)
@@ -452,7 +451,6 @@ def chassis(n):
     box(n, (0, 0.985, -3.415), (0.920, 0.240, 0.050), CHASSISP)
     cyl(n, (0, 0.880, -3.36), (0, 0.880, -3.49), 0.075, CHASSISP, n=14)
     pipe(n, [(0, 0.880, -3.480), (0, 0.880, -3.560), (0, 0.845, -3.625), (0, 0.790, -3.630), (0, 0.760, -3.585), (0, 0.775, -3.545)], 0.026, BLACKP, sides=8)
-    box(n, (-0.480, 1.262, -3.5955), (0.300, 0.100, 0.010), part((232, 232, 228), [["plate_ru"]], s="flat2", density=3.0, unique=True, dirt=0.6, **PLAIN))
 
 
 # ------------------------------------------------------------------ wheels
@@ -465,7 +463,7 @@ def wheel(n, c):
     rubber = part((40, 39, 37), [["sidewall", R, bead]], s="flat2", density=1.25, dirt=1.0, **PLAIN)
     T.tyre(n, c, R - 0.022, w, bead, rubber, part((24, 24, 23), [["grooves"]], s="flat2", density=0.7, dirt=1.0, **PLAIN), steps=24)
     lug = part((44, 43, 40), [["lug"]], s="rubber", density=1.0, dirt=1.1)
-    m = 22
+    m = 16
     for k in range(m):
         for e in (1, -1):
             a = 2 * math.pi * (k + (0.5 if e < 0 else 0.0)) / m
@@ -474,13 +472,10 @@ def wheel(n, c):
             q = c + up * (R - 0.029) + v3((e * 0.104, 0, 0))
             # shoulder block, leaning over the edge, and the next one towards the middle
             ring = lambda d, h: [q + up * d + v3((e * x, 0, 0)) + t * y for x, y in ((-0.052, -h), (0.078 - 0.006 * (d > 0), -h * 0.86), (0.078 - 0.006 * (d > 0), h * 0.86), (-0.052, h))]
-            loft(n, [ring(-0.012, 0.056), ring(0.027, 0.048)], lug, smoothed=0.95)
-        a = 2 * math.pi * (k + 0.25) / m
-        up = v3((0, math.cos(a), math.sin(a)))
-        box(n, c + up * (R - 0.012), (0.070, 0.030, 0.112), lug, r=np.column_stack([v3((1, 0, 0)), up, np.cross((1, 0, 0), up)]), skip=("-y",))
+            loft(n, [ring(-0.012, 0.074), ring(0.027, 0.064)], lug, caps=(False, True), smoothed=0.95)
     iron = part((52, 54, 48), [["wheel_ural"]], s="metal", density=1.5, dirt=0.9, **PLAIN)
-    lathe(n, c, (1, 0, 0), [(0.112, 0.085), (0.166, 0.078), (0.176, 0.040), (0.236, 0.020), (0.252, 0.060), (0.262, 0.128), (0.288, 0.158), (0.302, 0.132)], iron, 24)
-    lathe(n, c, (1, 0, 0), [(0.0, 0.196), (0.050, 0.194), (0.066, 0.184), (0.082, 0.178), (0.090, 0.160), (0.094, 0.118), (0.118, 0.114), (0.118, 0.080)], part((60, 61, 54), [["hub_ural"]], s="metal", density=2.0, dirt=0.8, **PLAIN), 18)
+    lathe(n, c, (1, 0, 0), [(0.112, 0.085), (0.166, 0.078), (0.176, 0.040), (0.236, 0.020), (0.262, 0.128), (0.288, 0.158), (0.302, 0.132)], iron, 20)
+    lathe(n, c, (1, 0, 0), [(0.0, 0.196), (0.062, 0.190), (0.088, 0.168), (0.094, 0.116), (0.118, 0.112), (0.118, 0.080)], part((60, 61, 54), [["hub_ural"]], s="metal", density=2.0, dirt=0.8, **PLAIN), 14)
     for k in range(10):
         a = 2 * math.pi * k / 10
         q = c + (0.078, 0.146 * math.cos(a), 0.146 * math.sin(a))
