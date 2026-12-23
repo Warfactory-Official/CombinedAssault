@@ -1,0 +1,53 @@
+{
+ "scaling": "absolute",
+ "size": [
+  256.0,
+  80.0
+ ],
+ "use": [
+  "combinedassault:hud"
+ ],
+ "root": {
+  "type": "lit",
+  "child": {
+   "type": "sized",
+   "w": 256.0,
+   "h": 80.0,
+   "child": {
+    "type": "stack",
+    "children": [
+     {
+      "type": "rect",
+      "w": 256.0,
+      "h": 80.0,
+      "color": "#ff0b1016"
+     },
+     {
+      "type": "place",
+      "x": 128,
+      "y": 28,
+      "pivot": "center",
+      "child": {
+       "type": "text",
+       "text": "{round(rail_car.speed)} km/h",
+       "color": "#ffffb428",
+       "scale": "3.6"
+      }
+     },
+     {
+      "type": "place",
+      "x": 128,
+      "y": 62,
+      "pivot": "center",
+      "child": {
+       "type": "text",
+       "text": "CR 7204",
+       "color": "#ff7f8b96",
+       "scale": "1.8"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

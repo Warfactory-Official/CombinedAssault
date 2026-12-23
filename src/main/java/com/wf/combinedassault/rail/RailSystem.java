@@ -1,0 +1,99 @@
+package com.wf.combinedassault.rail;
+
+import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.CombinedAssaultSystem;
+import com.wf.combinedassault.pack.VehicleDataTypes;
+import com.wf.combinedassault.pack.client.DisplayTypes;
+import com.wf.combinedassault.pack.client.vehicle.SimpleVehicleDisplay;
+import com.wf.combinedassault.pack.client.vehicle.VehicleDisplayPojo;
+import com.wf.combinedassault.pack.serialize.GsonUtil;
+import com.wf.combinedassault.rail.car.RailCarData;
+import com.wf.combinedassault.rail.car.RailCarDataPojo;
+import com.wf.combinedassault.rail.car.ScheduleAction;
+import com.wf.combinedassault.rail.car.StrapAction;
+import com.wf.combinedassault.rail.car.UncoupleAction;
+import com.wf.combinedassault.rail.client.RailHud;
+import com.wf.combinedassault.rail.client.TrackGhost;
+import com.wf.combinedassault.rail.client.TrackRenderer;
+import com.wf.combinedassault.rail.gametest.TrackGameTest;
+import com.wf.combinedassault.rail.gametest.TrainGameTest;
+import com.wf.combinedassault.render.animation.context.AnimationContextFactory;
+import com.wf.combinedassault.vehicle.VehicleTabs;
+import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
+import com.wf.combinedassault.vehicle.interact.InteractionTypes;
+import com.wf.wflib.core.api.ServerTicks;
+import com.wf.wflib.core.api.TickOrder;
+import com.wf.wflib.round.api.Rounds;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
+
+import java.util.Set;
+
+public final class RailSystem implements CombinedAssaultSystem {
+
+    @Override
+    public String id() {
+        return "rail";
+    }
+
+    @Override
+    public Set<String> requires() {
+        return Set.of("wflib:physics");
+    }
+
+    @Override
+    public void register(IEventBus modBus, ModContainer container) {
+        RailContent.BLOCKS.register(modBus);
+        RailContent.ITEMS.register(modBus);
+        RailContent.ENTITIES.register(modBus);
+        VehicleTabs.addMisc(RailContent.TRACK_ITEM);
+        RailContent.BLOCK_ITEMS.forEach(VehicleTabs::addMisc);
+        VehicleDataTypes.register("rail_car", json -> {
+            RailCarData data = new RailCarData();
+            data.build(GsonUtil.GSON.fromJson(json, RailCarDataPojo.class));
+            return data;
+        });
+        DisplayTypes.register("rail_car", json -> new SimpleVehicleDisplay(GsonUtil.GSON.fromJson(json, VehicleDisplayPojo.class)),
+                AnimationContextFactory.vehicle());
+        InteractionTypes.register(CombinedAssault.modLocation("uncouple"), UncoupleAction::create);
+        InteractionTypes.register(CombinedAssault.modLocation("strap"), StrapAction::create);
+        InteractionTypes.register(CombinedAssault.modLocation("train_schedule"), ScheduleAction::create);
+        Rounds.addImpactSite(RailLevel::awaited);
+        ServerTicks.LEVEL_POST.register(CombinedAssault.modLocation("rail"), TickOrder.RAIL, RailLevel::tick);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                RailTraffic.forget(level);
+            }
+        });
+        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("rail-1")
+                .playToClient(RailMessage.TYPE, RailMessage.STREAM_CODEC, RailMessage::handle)
+                .playBidirectional(ScheduleMessage.TYPE, ScheduleMessage.STREAM_CODEC,
+                        new DirectionalPayloadHandler<>(ScheduleMessage::show, ScheduleMessage::set)));
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> send(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> send(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> send(event.getEntity()));
+        GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class);
+    }
+
+    @Override
+    public void registerClient(IEventBus modBus) {
+        modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(RailHud::register));
+        NeoForge.EVENT_BUS.addListener(TrackRenderer::render);
+        NeoForge.EVENT_BUS.addListener(TrackGhost::render);
+    }
+
+    private static void send(Player player) {
+        if (player instanceof ServerPlayer server) {
+            RailLevel.sendAll(server);
+        }
+    }
+}

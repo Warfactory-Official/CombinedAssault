@@ -1,0 +1,485 @@
+package com.wf.combinedassault.rail.car;
+
+import com.wf.combinedassault.pack.IAnimationEntity;
+import com.wf.combinedassault.pack.IAnimationInstance;
+import com.wf.combinedassault.pack.client.vehicle.SimpleVehicleDisplay;
+import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
+import com.wf.combinedassault.rail.RailTraffic;
+import com.wf.combinedassault.rail.consist.CarSpec;
+import com.wf.combinedassault.render.animation.context.VehicleContext;
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.audio.api.EngineSound;
+import com.wf.wflib.physics.api.BodyState;
+import com.wf.wflib.physics.api.StepResult;
+import com.wf.wflib.platform.nbt.Nbt;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** On the track: goes where the rail tick puts it, and lives in the railway's save. Off it: a vehicle like any other. */
+public class RailCar extends AbstractVehicle implements IAnimationEntity<AbstractVehicle, VehicleContext<AbstractVehicle>> {
+
+    /** Health one hit must cost to throw a car off the track; a missile on a wagon: 105. */
+    private static final float DERAILING = 75;
+
+    private static final EntityDataAccessor<Boolean> RAILED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> THROTTLE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> REVERSER = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> TRAIN_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> LOCO_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> PERMITTED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> BRAKE_PRESSURE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Byte> COUPLED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
+
+    /** Lever travel per tick. */
+    private static final float THROTTLE_STEP = 0.025F;
+    private static final float BRAKE_STEP = 0.04F;
+
+    private static final EntityDataAccessor<Byte> RIDING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
+
+    private final Riding riding = new Riding(this);
+    private final Cradles cradles = new Cradles(this);
+    /** Who sat where when the railway put the car away. */
+    private final Map<UUID, Integer> places = new HashMap<>();
+    private boolean broughtBack;
+    CarSpec spec;
+    private boolean seekTrack;
+    private boolean stored;
+    private boolean reverserHeld;
+    private boolean automatic;
+    private double fill = Double.NaN;
+    private long tickedAt;
+    private IAnimationInstance<VehicleContext<AbstractVehicle>> animationInstance;
+
+    public RailCar(EntityType<? extends AbstractVehicle> type, Level level) {
+        super(type, level);
+    }
+
+    void seekTrack() {
+        seekTrack = true;
+    }
+
+    public CarSpec spec() {
+        return spec;
+    }
+
+    public boolean isLocomotive() {
+        return spec != null && spec.startTraction() > 0;
+    }
+
+    @Override
+    public boolean isRailed() {
+        return entityData.get(RAILED);
+    }
+
+    public float throttle() {
+        return entityData.get(THROTTLE);
+    }
+
+    /** -1 back, 0 neutral, 1 forward. */
+    public int reverser() {
+        return entityData.get(REVERSER);
+    }
+
+    public float trainBrake() {
+        return entityData.get(TRAIN_BRAKE);
+    }
+
+    public float locoBrake() {
+        return entityData.get(LOCO_BRAKE);
+    }
+
+    /** Toward the car's front, m/s. */
+    public float railSpeed() {
+        return entityData.get(SPEED);
+    }
+
+    /** What the track ahead allows, m/s; infinite when it does not limit. */
+    public float permitted() {
+        return entityData.get(PERMITTED);
+    }
+
+    public boolean overspeed() {
+        return Math.abs(railSpeed()) > permitted();
+    }
+
+    public float brakePressure() {
+        return entityData.get(BRAKE_PRESSURE);
+    }
+
+    public boolean coupled(boolean front) {
+        return (entityData.get(COUPLED) & (front ? 1 : 2)) != 0;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(RAILED, false);
+        builder.define(THROTTLE, 0F);
+        builder.define(REVERSER, 0);
+        builder.define(TRAIN_BRAKE, 1F);
+        builder.define(LOCO_BRAKE, 1F);
+        builder.define(SPEED, 0F);
+        builder.define(PERMITTED, Float.POSITIVE_INFINITY);
+        builder.define(BRAKE_PRESSURE, 0F);
+        builder.define(COUPLED, (byte) 0);
+        builder.define(RIDING, (byte) 0);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Reverser", reverser());
+        riding.save(tag);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(REVERSER, Mth.clamp(Nbt.getInt(tag, "Reverser"), -1, 1));
+        riding.load(tag);
+        broughtBack = Nbt.contains(tag, "Places");
+        for (Tag entry : Nbt.getList(tag, "Places", Tag.TAG_COMPOUND)) {
+            CompoundTag place = (CompoundTag) entry;
+            places.put(Nbt.getUUID(place, "rider"), place.getInt("seat"));
+        }
+    }
+
+    /** The railway's save holds it while it is on the track. */
+    @Override
+    public boolean shouldBeSaved() {
+        return !isRailed() && super.shouldBeSaved();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float before = getHealth();
+        boolean hurt = super.hurt(source, amount);
+        if (isRailed() && level() instanceof ServerLevel level && (isDestroyed() || before - getHealth() > DERAILING)) {
+            RailTraffic.of(level).ask(rail -> rail.trains().derail(getUUID()));
+        }
+        return hurt;
+    }
+
+    /** On the track it is met, not moved. */
+    @Override
+    public void capture(BodyState step, boolean async) {
+        super.capture(step, async);
+        if (isRailed()) {
+            step.inverseMass = 0;
+            step.inverseInertia.zero();
+            step.acceleration.zero();
+        }
+    }
+
+    @Override
+    public void complete(StepResult step) {
+        if (!isRailed()) {
+            super.complete(step);
+        }
+    }
+
+    @Override
+    protected void tickPosAndRot() {
+        super.tickPosAndRot();
+        if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        RailTraffic traffic = RailTraffic.of(level);
+        tickedAt = level.getGameTime();
+        entityData.set(RIDING, riding.tick(level));
+        if (seekTrack && spec != null) {
+            seekTrack = false;
+            Vec3 at = position();
+            double heading = Math.toRadians(getYRot() + 90);
+            double load = hauled();
+            traffic.ask(rail -> rail.board(this, load, at, heading));
+        }
+        RailTraffic.Place place = traffic.place(getUUID());
+        if (place == null) {
+            entityData.set(RAILED, false);
+            entityData.set(COUPLED, (byte) 0);
+            entityData.set(SPEED, 0F);
+            entityData.set(PERMITTED, Float.POSITIVE_INFINITY);
+            Double speed = traffic.thrown(getUUID());
+            if (speed != null) {
+                setDeltaMovement(getDeltaMovement().normalize().scale(speed / 20));
+            }
+            return;
+        }
+        double moved = isRailed() ? position().distanceTo(new Vec3(place.x(), place.y(), place.z())) : 0;
+        setPos(place.x(), place.y(), place.z());
+        setYRot(place.yaw());
+        setXRot(place.pitch());
+        setZRot(place.roll());
+        setDeltaMovement(place.vx(), place.vy(), place.vz());
+        entityData.set(RAILED, true);
+        physicsEngine.angularVelocity.set(0);
+        entityData.set(SPEED, (float) place.speed());
+        entityData.set(PERMITTED, (float) place.permitted());
+        entityData.set(BRAKE_PRESSURE, (float) place.brake());
+        entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0)));
+        drive(traffic.automatic(getUUID()));
+        Ram.sweep(level, this, place, moved);
+        float output = hasPower() ? getPower() / 100 : 0;
+        traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
+                controlUnit.functionalRight, output, hauled(), fill()));
+    }
+
+    private int tankMb() {
+        IFluidHandler tank = cargoTank();
+        return tank == null ? 0 : tank.getFluidInTank(0).getAmount();
+    }
+
+    /** kg; a mB weighs as much as water. */
+    private double hauled() {
+        return cargoMass() + tankMb() + cradles.kilograms();
+    }
+
+    private double fill() {
+        if (cradles.any()) {
+            return cradles.fill();
+        }
+        if (tickCount % 5 == 0 || Double.isNaN(fill)) {
+            int slots = getContainerSize();
+            double sum = 0;
+            for (int i = 0; i < getContainerSize(); i++) {
+                ItemStack stack = getItem(i);
+                sum += stack.isEmpty() ? 0 : (double) stack.getCount() / stack.getMaxStackSize();
+            }
+            IFluidHandler tank = cargoTank();
+            if (tank != null) {
+                sum += (double) tankMb() / tank.getTankCapacity(0);
+                slots++;
+            }
+            fill = slots == 0 ? Double.NaN : sum / slots;
+        }
+        return fill;
+    }
+
+    /** Energy a tick at full power. */
+    public float burn() {
+        return freeEnergy() ? 0 : burnPerTick();
+    }
+
+    private void drive(@Nullable Double schedule) {
+        if (getDriver() == null) {
+            controlUnit.reset();
+            if (isLocomotive() && (schedule != null) != automatic) {
+                toggleEngine(schedule != null);
+                automatic = isEngineOn();
+            }
+            entityData.set(THROTTLE, schedule == null ? 0F : schedule.floatValue());
+            entityData.set(TRAIN_BRAKE, 1F);
+            entityData.set(LOCO_BRAKE, 1F);
+            return;
+        }
+        automatic = false;
+        move(THROTTLE, controlUnit.forward, controlUnit.backward, THROTTLE_STEP);
+        move(TRAIN_BRAKE, controlUnit.up, controlUnit.down, BRAKE_STEP);
+        move(LOCO_BRAKE, controlUnit.right, controlUnit.left, BRAKE_STEP);
+        int turn = (controlUnit.functionalUp ? 1 : 0) - (controlUnit.functionalDown ? 1 : 0);
+        if (turn != 0 && !reverserHeld && throttle() == 0 && railSpeed() == 0) {
+            entityData.set(REVERSER, Mth.clamp(reverser() + turn, -1, 1));
+        }
+        reverserHeld = turn != 0;
+    }
+
+    private void move(EntityDataAccessor<Float> lever, boolean more, boolean less, float step) {
+        float to = entityData.get(lever) + (more ? step : 0) - (less ? step : 0);
+        entityData.set(lever, Mth.clamp(to, 0, 1));
+    }
+
+    /** Main thread: stands in a chunk whose entities stopped ticking. */
+    public boolean leftBehind(ServerLevel level) {
+        return level.getGameTime() - tickedAt > 5 && !level.isPositionEntityTicking(blockPosition());
+    }
+
+    @Override
+    public int getContainerSize() {
+        return cradles.any() ? cradles.size() : super.getContainerSize();
+    }
+
+    /** Cradles load by hand at the cradle: no menu. */
+    @Override
+    public boolean hasContainer() {
+        return !cradles.any() && super.hasContainer();
+    }
+
+    @Override
+    public boolean holdsItems() {
+        return super.holdsItems() || cradles.fill() > 0;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return !holdsItems();
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        return cradles.any() ? cradles.get(slot) : super.getItem(slot);
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int count) {
+        return cradles.any() ? count > 0 ? cradles.take(slot) : ItemStack.EMPTY : super.removeItem(slot, count);
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        return cradles.any() ? cradles.take(slot) : super.removeItemNoUpdate(slot);
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        if (cradles.any()) {
+            cradles.set(slot, stack);
+        } else {
+            super.setItem(slot, stack);
+        }
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return cradles.any() ? cradles.takes(slot, stack) : super.canPlaceItem(slot, stack);
+    }
+
+    @Override
+    public int getMaxStackSize() {
+        return cradles.any() ? 1 : super.getMaxStackSize();
+    }
+
+    /** With all that rides on it. */
+    public CompoundTag stow() {
+        CompoundTag tag = Riding.snapshot(this);
+        riding.store(tag);
+        ListTag seated = new ListTag();
+        for (Entity rider : getPassengers()) {
+            for (int i = 0; i < seats.size(); i++) {
+                if (seats.get(i).passengerId == rider.getId()) {
+                    CompoundTag place = new CompoundTag();
+                    Nbt.putUUID(place, "rider", rider.getUUID());
+                    place.putInt("seat", i);
+                    seated.add(place);
+                }
+            }
+        }
+        tag.put("Places", seated);
+        return tag;
+    }
+
+    @Override
+    protected boolean keepsRiders() {
+        return broughtBack;
+    }
+
+    @Override
+    public void onEnterVehicle(LivingEntity rider) {
+        Integer place = places.remove(rider.getUUID());
+        if (place != null) {
+            requestedSeat = place;
+        }
+        super.onEnterVehicle(rider);
+        requestedSeat = -1;
+    }
+
+    /** Any of the {@link Riding} flags. */
+    boolean carries(int flags) {
+        return (entityData.get(RIDING) & flags) != 0;
+    }
+
+    public void strap(boolean on) {
+        if (on) {
+            riding.strap();
+        } else {
+            riding.release();
+        }
+    }
+
+    /** The railway keeps the car from here on; this entity goes. */
+    public void store() {
+        stored = true;
+        riding.discard();
+        Riding.clear(this);
+        discard();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!stored && reason.shouldDestroy() && level() instanceof ServerLevel level) {
+            RailTraffic.of(level).ask(rail -> rail.lost(getUUID()));
+        }
+        if (!stored && !reason.shouldDestroy() && isRailed() && level() instanceof ServerLevel level) {
+            stored = true;
+            CompoundTag tag = stow();
+            float burn = burn();
+            RailTraffic.of(level).ask(rail -> rail.away(getUUID(), tag, burn));
+            riding.discard();
+        }
+        super.remove(reason);
+    }
+
+    @Override
+    protected Vec3 tickMove() {
+        return Vec3.ZERO;
+    }
+
+    @Override
+    protected void tickEngineSpeed() {
+        super.tickEngineSpeed();
+        if (hasPower() && getEngineSpeed() >= 60) {
+            setEngineSpeed(Mth.clamp(Mth.approach(getEngineSpeed(), 60 + 40 * throttle(), 1), 60, 100));
+        }
+    }
+
+    @Override
+    public float audioInput(EngineSound.Input input) {
+        if (input == EngineSound.Input.SPEED && spec != null) {
+            return (float) (Math.abs(railSpeed()) / spec.maxSpeed());
+        }
+        return super.audioInput(input);
+    }
+
+    @Override
+    public void shoot(int partUnitIndex, int weaponIndex, List<AimContext> aimContexts, @Nullable LivingEntity operator) {
+        if (partUnits.get(partUnitIndex) instanceof WeaponUnit weaponUnit) {
+            weaponUnit.shoot(weaponIndex, aimContexts, operator);
+        }
+    }
+
+    @Override
+    public IAnimationInstance<VehicleContext<AbstractVehicle>> getAnimationInstance() {
+        return animationInstance;
+    }
+
+    @Override
+    public void initDisplayData(VehicleDisplay<?, ?> display) {
+        super.initDisplayData(display);
+        if (display instanceof SimpleVehicleDisplay simple) {
+            animationInstance = simple.createAnimationInstance(this);
+        }
+    }
+}

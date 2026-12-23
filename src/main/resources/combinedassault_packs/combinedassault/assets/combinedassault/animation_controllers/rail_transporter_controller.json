@@ -1,0 +1,9 @@
+{
+    "name": "rail_transporter_controller",
+    "script": "combinedassault:rail_transporter",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

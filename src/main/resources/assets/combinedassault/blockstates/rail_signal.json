@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "clear=true": {
+      "model": "combinedassault:block/rail/rail_signal_clear"
+    },
+    "clear=false": {
+      "model": "combinedassault:block/rail/rail_signal_stop"
+    }
+  }
+}

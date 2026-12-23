@@ -3,7 +3,6 @@ package com.wf.combinedassault.vehicle.screen;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.ComponentState;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
-import com.wf.combinedassault.hud.HudSubjects;
 import com.wf.combinedassault.vehicle.drive.Transmission;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.GroundVehicle;
@@ -71,7 +70,7 @@ public final class DashView implements ScreenView {
         if (subject == SUBJECT) {
             return this;
         }
-        return subject == HudSubjects.VEHICLE ? vehicle : null;
+        return subject.type().isInstance(vehicle) ? vehicle : null;
     }
 
     public static void register() {

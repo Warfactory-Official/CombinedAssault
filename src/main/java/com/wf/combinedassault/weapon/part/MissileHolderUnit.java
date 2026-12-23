@@ -14,6 +14,8 @@ import com.wf.combinedassault.weapon.pojo.Station;
 import com.wf.wflib.magazine.api.MagazineItems;
 import com.wf.wflib.magazine.api.PodItem;
 import com.wf.wflib.magazine.api.PodTubes;
+import com.wf.wflib.missile.api.MissileModels;
+import com.wf.wflib.missile.api.ModelledItem;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -185,12 +187,13 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
     }
 
     public boolean canLoad(ItemStack stack) {
-        return firstEmpty() >= 0 && fits(stack);
+        return firstFor(stack) >= 0;
     }
 
     /** Slot {@code slot} empty, its station not on a spent wing, and {@code stack} fits. */
     public boolean canLoad(int slot, ItemStack stack) {
-        return slot < getCapacity() && slots[slot].isEmpty() && fits(stack) && !onSpentWing(slot);
+        return slot < getCapacity() && slots[slot].isEmpty() && fits(stack) && !onSpentWing(slot)
+                && fitsLength(slot, stack) && !excluded();
     }
 
     /** Station {@code slot} hangs on a spent wing pool. */
@@ -217,7 +220,7 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
         if (!canLoad(stack)) {
             return false;
         }
-        slots[firstEmpty()] = stack.split(1);
+        slots[firstFor(stack)] = stack.split(1);
         return true;
     }
 
@@ -275,13 +278,27 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
         return count;
     }
 
-    private int firstEmpty() {
+    private int firstFor(ItemStack stack) {
         for (int i = 0; i < getCapacity(); i++) {
-            if (slots[i].isEmpty() && !onSpentWing(i)) {
+            if (canLoad(i, stack)) {
                 return i;
             }
         }
         return -1;
+    }
+
+    private boolean fitsLength(int slot, ItemStack stack) {
+        return !data.isTrueSize() || slot >= data.getStations().size() || !(stack.getItem() instanceof ModelledItem round)
+                || MissileModels.length(round.modelId()) <= stationLength(slot);
+    }
+
+    private boolean excluded() {
+        for (String id : data.getExcludes()) {
+            if (getVehicle().getPartUnit(id).orElseThrow() instanceof MissileHolderUnit other && other.loaded() > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public ItemStack round(int slot) {

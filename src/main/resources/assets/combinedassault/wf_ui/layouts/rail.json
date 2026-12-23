@@ -1,0 +1,242 @@
+{
+  "use": [
+    "combinedassault:hud"
+  ],
+  "root": {
+    "type": "when",
+    "if": "rail_car.present",
+    "then": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "place",
+          "x": "ui.width - 132",
+          "y": 6,
+          "child": {
+            "type": "stack",
+            "children": [
+              {
+                "type": "rect",
+                "w": 126,
+                "h": 78,
+                "color": "$shade"
+              },
+              {
+                "type": "place",
+                "x": 5,
+                "y": 5,
+                "child": {
+                  "type": "text",
+                  "text": "{round(rail_car.speed)} km/h",
+                  "color": "$white",
+                  "shadow": true
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 5,
+                "child": {
+                  "type": "when",
+                  "if": "rail_car.reverser > 0",
+                  "then": {
+                    "type": "text",
+                    "text": "{tr:ui.combinedassault.rail.forward}",
+                    "color": "$white",
+                    "shadow": true
+                  },
+                  "else": {
+                    "type": "when",
+                    "if": "rail_car.reverser < 0",
+                    "then": {
+                      "type": "text",
+                      "text": "{tr:ui.combinedassault.rail.reverse}",
+                      "color": "$white",
+                      "shadow": true
+                    },
+                    "else": {
+                      "type": "text",
+                      "text": "{tr:ui.combinedassault.rail.neutral}",
+                      "color": "$amber",
+                      "shadow": true
+                    }
+                  }
+                }
+              },
+              {
+                "type": "place",
+                "x": 5,
+                "y": 17,
+                "child": {
+                  "type": "when",
+                  "if": "rail_car.limited",
+                  "then": {
+                    "type": "text",
+                    "text": "max {round(rail_car.limit)} km/h",
+                    "color": "$amber",
+                    "shadow": true
+                  }
+                }
+              },
+              {
+                "type": "place",
+                "x": 5,
+                "y": 29,
+                "child": {
+                  "type": "text",
+                  "text": "{tr:ui.combinedassault.rail.throttle}",
+                  "color": "$label",
+                  "shadow": true
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 30,
+                "child": {
+                  "type": "rect",
+                  "w": 52,
+                  "h": 6,
+                  "color": "$track"
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 30,
+                "child": {
+                  "type": "rect",
+                  "w": "round(rail_car.throttle * 52)",
+                  "h": 6,
+                  "color": "$white"
+                }
+              },
+              {
+                "type": "place",
+                "x": 5,
+                "y": 41,
+                "child": {
+                  "type": "text",
+                  "text": "{tr:ui.combinedassault.rail.train_brake}",
+                  "color": "$label",
+                  "shadow": true
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 42,
+                "child": {
+                  "type": "rect",
+                  "w": 52,
+                  "h": 6,
+                  "color": "$track"
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 42,
+                "child": {
+                  "type": "rect",
+                  "w": "round(rail_car.train_brake * 52)",
+                  "h": 6,
+                  "color": "$white"
+                }
+              },
+              {
+                "type": "place",
+                "x": 5,
+                "y": 53,
+                "child": {
+                  "type": "text",
+                  "text": "{tr:ui.combinedassault.rail.loco_brake}",
+                  "color": "$label",
+                  "shadow": true
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 54,
+                "child": {
+                  "type": "rect",
+                  "w": 52,
+                  "h": 6,
+                  "color": "$track"
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 54,
+                "child": {
+                  "type": "rect",
+                  "w": "round(rail_car.loco_brake * 52)",
+                  "h": 6,
+                  "color": "$white"
+                }
+              },
+              {
+                "type": "place",
+                "x": 5,
+                "y": 65,
+                "child": {
+                  "type": "text",
+                  "text": "{tr:ui.combinedassault.rail.pressure}",
+                  "color": "$label",
+                  "shadow": true
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 66,
+                "child": {
+                  "type": "rect",
+                  "w": 52,
+                  "h": 6,
+                  "color": "$track"
+                }
+              },
+              {
+                "type": "place",
+                "x": 68,
+                "y": 66,
+                "child": {
+                  "type": "rect",
+                  "w": "round(rail_car.brake_pressure * 52)",
+                  "h": 6,
+                  "color": "$white"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "place",
+          "x": "floor(ui.width / 2)",
+          "y": "floor(ui.height / 2) + 44",
+          "pivot": "top",
+          "child": {
+            "type": "column",
+            "gap": 1,
+            "align": "center",
+            "children": [
+              {
+                "type": "when",
+                "if": "rail_car.overspeed",
+                "then": {
+                  "type": "combinedassault:hud/warning",
+                  "key": "ui.combinedassault.rail.slow_down",
+                  "color": "$red",
+                  "shown": "blink(0.8)"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "unloads=false": {
+      "model": "combinedassault:block/rail/rail_pump_loads"
+    },
+    "unloads=true": {
+      "model": "combinedassault:block/rail/rail_pump_unloads"
+    }
+  }
+}

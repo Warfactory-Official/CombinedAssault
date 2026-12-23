@@ -15,6 +15,7 @@ import com.wf.combinedassault.naval.NavalSystem;
 import com.wf.combinedassault.pack.PackSystem;
 import com.wf.combinedassault.props.PropsSystem;
 import com.wf.combinedassault.radar.RadarSystem;
+import com.wf.combinedassault.rail.RailSystem;
 import com.wf.combinedassault.render.RenderSystem;
 import com.wf.combinedassault.tow.TowSystem;
 import com.wf.combinedassault.uav.UavSystem;
@@ -53,6 +54,7 @@ public class CombinedAssault {
             new RadarSystem(),
             new AirDefenseSystem(),
             new TowSystem(),
+            new RailSystem(),
             new NavalSystem(),
             new AircraftSystem(),
             new DeckSystem(),

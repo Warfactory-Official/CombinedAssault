@@ -1,0 +1,60 @@
+package com.wf.combinedassault.rail.map;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
+/** A signal or a stop beside the track, for trains going toward higher chainage ({@code rising}) or lower; {@code post} is its packed block position. */
+public record Mark(int id, Kind kind, int edge, double at, boolean rising, String name, long post) {
+
+    /** {@code CHAIN}: opens only with the way through to the next plain signal. */
+    public enum Kind { STOP, SIGNAL, CHAIN }
+
+    public boolean signal() {
+        return kind != Kind.STOP;
+    }
+
+    Mark on(int newEdge, double newAt) {
+        return new Mark(id, kind, newEdge, newAt, rising, name, post);
+    }
+
+    Mark withId(int newId) {
+        return new Mark(newId, kind, edge, at, rising, name, post);
+    }
+
+    void write(DataOutputStream out) throws IOException {
+        out.writeInt(id);
+        out.writeByte(kind.ordinal());
+        out.writeInt(edge);
+        out.writeDouble(at);
+        out.writeBoolean(rising);
+        out.writeUTF(name);
+        out.writeLong(post);
+    }
+
+    static Mark read(DataInputStream in) throws IOException {
+        return new Mark(in.readInt(), Kind.values()[in.readUnsignedByte()], in.readInt(), in.readDouble(), in.readBoolean(), in.readUTF(),
+                in.readLong());
+    }
+
+    byte[] toBytes() {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try {
+            write(new DataOutputStream(bytes));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
+    }
+
+    static Mark fromBytes(byte[] data) {
+        try {
+            return read(new DataInputStream(new ByteArrayInputStream(data)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

@@ -489,7 +489,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Nullable
     private CompoundTag remoteTag;
     /** {@link #board} -> {@link #onEnterVehicle}; -1 = default pick. */
-    private int requestedSeat = -1;
+    protected int requestedSeat = -1;
     /** Server: passenger id -> seat index, moved once every seat {@code hatch} involved is open. */
     private final Map<Integer, Integer> pendingSeats = new HashMap<>();
     /** Claimed side (WarForge faction / team UUID), server only; null = crew's team. */
@@ -1177,7 +1177,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
             parachute.tick(this);
             tickLanding();
-            if (tickCount == 1) {
+            if (tickCount == 1 && !keepsRiders()) {
                 boolean keptOperator = false;
                 for (Entity passenger : new ArrayList<>(getPassengers())) {
                     // A remotely connected operator has an anchor recorded the moment they connect; anyone
@@ -1211,8 +1211,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         TrialProfile.stop(TrialProfile.Stage.UPKEEP, upkeepAt);
         boolean stepped = false;
-        boolean harnessed = VehicleHarness.isHarnessed(this);
-        boolean mounted = VehicleHarness.isMounted(this);
+        boolean railed = isRailed();
+        boolean harnessed = VehicleHarness.isHarnessed(this) || railed;
+        boolean mounted = VehicleHarness.isMounted(this) || railed;
         // A mount waiting for its carrier holds still rather than falling off where the carrier will be.
         boolean resting = !level().isClientSide() && (pendingMount != null || skipRestingSolve());
         if (level().isClientSide()) {
@@ -1248,6 +1249,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (!stepped) {
             finishTick(trace, false);
         }
+    }
+
+    /** A railway sets the pose: no solve, on either side. */
+    public boolean isRailed() {
+        return false;
     }
 
     private double stillX, stillY, stillZ;
@@ -2433,6 +2439,11 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     /** A free seat with its hatch open that {@code entity} {@link #mayBoard}. */
+    /** Riders loaded with this vehicle stay aboard. */
+    protected boolean keepsRiders() {
+        return false;
+    }
+
     public boolean mayBoard(Entity entity) {
         return seats.stream().anyMatch(seat -> seat.passengerId == -1 && hatchOpen(seat) && mayBoard(entity, seat));
     }
@@ -3163,10 +3174,15 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public float getEnergy() {
         float amount = entityData.get(ENERGY);
-        if (amount == 0 && (!EnergySystem.active() || EnergyConfig.get().infiniteFuel())) {
+        if (amount == 0 && freeEnergy()) {
             amount = Float.MIN_VALUE;
         }
         return amount;
+    }
+
+    /** An empty tank or battery still drives it. */
+    protected final boolean freeEnergy() {
+        return !EnergySystem.active() || EnergyConfig.get().infiniteFuel();
     }
 
     public void setEnergy(float amount) {
@@ -4145,6 +4161,17 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (blocked) {
             parachute.armStaticLine();
         }
+    }
+
+    /** On a car on the track: saved with it. */
+    @Override
+    public boolean shouldBeSaved() {
+        for (HarnessCarrier carrier = VehicleHarness.carrierOf(this); carrier instanceof AbstractVehicle hull; carrier = VehicleHarness.carrierOf(hull)) {
+            if (hull.isRailed()) {
+                return false;
+            }
+        }
+        return super.shouldBeSaved();
     }
 
     @Override

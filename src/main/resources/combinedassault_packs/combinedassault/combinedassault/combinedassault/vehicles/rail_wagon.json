@@ -1,0 +1,47 @@
+{
+  "type": "combinedassault:rail_car",
+  "attributes": {
+    "length": 14,
+    "com_height": 1.5,
+    "brake_force": 150000,
+    "start_traction": 0,
+    "engine_power": 0,
+    "max_speed": 1.67
+  },
+  "physics_info": {
+    "mass": 24000,
+    "can_destroy_block": false
+  },
+  "max_health": 900,
+  "view_info": {
+    "third_person_distance": 14
+  },
+  "storage": {
+    "slots": 54
+  },
+  "parts": [],
+  "interactions": {
+    "coupler_front": {
+      "node": "coupler_front",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "front"
+        }
+      ]
+    },
+    "coupler_rear": {
+      "node": "coupler_rear",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "rear"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/rail_wagon/rail_wagon.glb",
+  "display": {
+    "tab_index": 951
+  }
+}

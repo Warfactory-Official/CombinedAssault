@@ -1,0 +1,291 @@
+{
+  "type": "combinedassault:rail_car",
+  "attributes": {
+    "length": 18,
+    "com_height": 1.6,
+    "brake_force": 230000,
+    "start_traction": 0,
+    "engine_power": 0,
+    "max_speed": 1.67
+  },
+  "physics_info": {
+    "mass": 42000,
+    "can_destroy_block": false
+  },
+  "max_health": 1200,
+  "view_info": {
+    "third_person_distance": 18
+  },
+  "parts": [
+    {
+      "id": "place_1",
+      "name": "part.combinedassault.rail_coach.place_1",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_2",
+      "name": "part.combinedassault.rail_coach.place_2",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_3",
+      "name": "part.combinedassault.rail_coach.place_3",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_4",
+      "name": "part.combinedassault.rail_coach.place_4",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_5",
+      "name": "part.combinedassault.rail_coach.place_5",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_6",
+      "name": "part.combinedassault.rail_coach.place_6",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_7",
+      "name": "part.combinedassault.rail_coach.place_7",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_8",
+      "name": "part.combinedassault.rail_coach.place_8",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_9",
+      "name": "part.combinedassault.rail_coach.place_9",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_10",
+      "name": "part.combinedassault.rail_coach.place_10",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_11",
+      "name": "part.combinedassault.rail_coach.place_11",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_12",
+      "name": "part.combinedassault.rail_coach.place_12",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_13",
+      "name": "part.combinedassault.rail_coach.place_13",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_14",
+      "name": "part.combinedassault.rail_coach.place_14",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_15",
+      "name": "part.combinedassault.rail_coach.place_15",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_16",
+      "name": "part.combinedassault.rail_coach.place_16",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_17",
+      "name": "part.combinedassault.rail_coach.place_17",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_18",
+      "name": "part.combinedassault.rail_coach.place_18",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_19",
+      "name": "part.combinedassault.rail_coach.place_19",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_20",
+      "name": "part.combinedassault.rail_coach.place_20",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_21",
+      "name": "part.combinedassault.rail_coach.place_21",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_22",
+      "name": "part.combinedassault.rail_coach.place_22",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_23",
+      "name": "part.combinedassault.rail_coach.place_23",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_24",
+      "name": "part.combinedassault.rail_coach.place_24",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    }
+  ],
+  "interactions": {
+    "coupler_front": {
+      "node": "coupler_front",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "front"
+        }
+      ]
+    },
+    "coupler_rear": {
+      "node": "coupler_rear",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "rear"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/rail_coach/rail_coach.glb",
+  "display": {
+    "tab_index": 954
+  },
+  "screens": {
+    "info": {
+      "layout": "combinedassault:rail_info",
+      "kind": "dash"
+    }
+  }
+}

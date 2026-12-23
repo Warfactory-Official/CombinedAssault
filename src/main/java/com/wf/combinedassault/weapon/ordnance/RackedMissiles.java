@@ -2,6 +2,7 @@ package com.wf.combinedassault.weapon.ordnance;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.missile.api.ModelledItem;
 import com.wf.wflib.missile.api.client.ModModels;
 import net.minecraft.client.Minecraft;
@@ -14,10 +15,15 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
+import java.util.HashMap;
+import java.util.Map;
 
 /** A racked WFLib round drawn as its own airframe at true size, centred on the pose, nose +Z. */
 @OnlyIn(Dist.CLIENT)
 public final class RackedMissiles {
+
+    private static final double PAD = 0.3;
+    private static final Map<Cut, Float> UNDERSIDES = new HashMap<>();
 
     private RackedMissiles() {
     }
@@ -51,6 +57,15 @@ public final class RackedMissiles {
                 OverlayTexture.NO_OVERLAY, poseStack, bufferSource.getBuffer(Sheets.cutoutBlockSheet()));
         poseStack.popPose();
         return true;
+    }
+
+    /** Racked airframe's depth below its centre line, {@code along} toward the nose, across a pad {@link #PAD} wide each way; 0 = none there. */
+    public static float underside(ItemStack round, float along) {
+        ResourceLocation id = baked(round);
+        return id == null ? 0 : UNDERSIDES.computeIfAbsent(new Cut(id, Math.round(along * 100)), cut -> (float) MissileModels.underside(cut.id, cut.cm / 100.0, PAD));
+    }
+
+    private record Cut(ResourceLocation id, int cm) {
     }
 
 }

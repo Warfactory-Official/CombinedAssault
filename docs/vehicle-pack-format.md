@@ -79,6 +79,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `combinedassault:rotary_wing_vehicle` | helicopter / multirotor |
 | `combinedassault:fixed_wing_vehicle` | aeroplane, with an aerodynamic model |
 | `combinedassault:ship` | surface ship or submarine; held up by the water, steered by a rudder. See [§13](#13-ships) |
+| `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |
 | `combinedassault:vessel_vehicle` | upstream's small boat: buoyancy + forward/backward force in water. `density > 1` forced to `0.3` |
 
 ### 3.2 Common fields
@@ -720,6 +721,8 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | `door` | `door_for_seat_id` | string | — | exit: door's `dismount_offset` (feet) else pivot − eye/2; nearest door serves seats without their own |
 | `landing_gear`, `airbrake` | `drag_k` | float | `0.5` |
 | `missile_holder` | `accepts` | enum[] | all | any of `SMALL`, `MEDIUM`, `LARGE`, `HUGE`, `POD` (MLRS cell), `POD_LARGE` (ATACMS) — upper case; item tags `wflib:missile/<size>`; `[]` = loads nothing |
+| `missile_holder` | `excludes` | string[] | `[]` | holders sharing its room: loads only while they are empty |
+| `missile_holder` | `true_size` | bool | `false` | refuses a WFLib round longer than the station (else drawn shrunk to it) |
 | | `capacity` | int | station count | slots; slot i = `station` socket i ([§6.7](#67-sockets)); slots past the last station: internal (no draw, launch from the shot). < station count => load error |
 | | `pods` | ingredient | — | WFLib pod items it seats; set => `accepts` unused, slots = seated pod's tubes ([§15](#15-pylon-missiles)) |
 | | `hide_loaded` | string[][] | `[]` | slot i: model nodes hidden while it holds a round (client). Unknown node => load error; slots past `capacity` never hide |
@@ -887,7 +890,7 @@ Vehicle def `display` block; client only.
 | `variants` | `{"<id>": {"paint": …, "reskin": …, "tab_index": …, "replaces": former id}}`: extra spawn items, same model, own paint / reskin |
 
 
-Any vehicle's script context: `getLegDeploy(part)` (`stow_when_towed` leg, 0 stowed .. 1 down), `getLegTravel(part)` (suspension travel from bind, blocks, + up), `isStationLoaded(part, slot)` (`missile_holder`). `setTranslation` takes 1/16 block.
+Any vehicle's script context: `getLegDeploy(part)` (`stow_when_towed` leg, 0 stowed .. 1 down), `getLegTravel(part)` (suspension travel from bind, blocks, + up), `isStationLoaded(part, slot)` (`missile_holder`), `getRoundUnderside(part, slot, along)` (centre line -> skin below, blocks, `along` toward the nose; 0 = none there). `setTranslation` takes 1/16 block.
 
 Ship script context: `getShaft()` (telegraph summed per powered tick, lerped), `getThrottle()`, `getRudder()`.
 
@@ -1082,6 +1085,9 @@ Def `interactions` actions: `{"type": <id>, ...params}`; unknown type / key => l
 | `combinedassault:toggle` | `part` (door-like) | Open / Close (Stow / Deploy for `stowed_by`), refusals as door nodes | `AccessActions.toggle`; replaces the part's generated door node |
 | `combinedassault:board` | `via` (entry id or ids, optional), `seats` (seat part ids, optional) | Enter per free seat (in `seats`) with open hatch that an open `via` in reach leads to; no `via`: every seat `mayBoard` | `board` |
 | `combinedassault:storage` | — | Open storage (container only) | storage screen |
+| `combinedassault:uncouple` | `end`: `front` / `rear` | "Uncouple", hidden while that end is free | splits the train there |
+| `combinedassault:strap` | | "Strap down" / "Release straps", rail car with vehicles standing on it, stopped | locks them where they stand / lets them go |
+| `combinedassault:train_schedule` | | "Schedule", locomotives on the track only | opens the schedule screen |
 | `combinedassault:hose` | — | Tanker hose node, hidden without `energy_info.cargo_tank`: "Extend hose" / "Retract hose" | extend: caller holds the free end; retract: held or plugged hose removed ([§10.7](#107-cargo-tank-and-hose)) |
 | `combinedassault:refuel` | — | Fuel cap node, hidden on electric vehicles: "Plug in hose from <tanker>" while holding one, else "Unplug hose" when one is plugged | plug: refusals in action bar; unplug: hose returns to caller's hand |
 | `combinedassault:fill_port` | — | Tanker intake node, hidden without `energy_info.cargo_tank`: "Plug in hose from <tanker>" while holding one / "Unplug hose"; "Fill with <item> (<fluid> <n> mB)" per carried fluid storage, refused rows greyed; >= 3 storages => one "Open fill wheel" row ([§10.7](#107-cargo-tank-and-hose)) | row arg = 0 plug, 1 unplug, 2 wheel, 0x100 + storage slot |

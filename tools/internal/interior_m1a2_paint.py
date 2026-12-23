@@ -521,6 +521,9 @@ def outline_segments(isl):
     return np.array(segments)[~internal]
 
 
+CAST = (78, 66, 46)     # panel outlines lean to this
+
+
 def edge_shade(img, isl):
     seg = outline_segments(isl)
     if not len(seg):
@@ -554,9 +557,8 @@ def edge_shade(img, isl):
     factor = 1 - soft * np.clip(1 - dist / width, 0, 1) ** 1.4
     factor = np.where(hard < 1.1, factor * (1 - line), factor)
     arr *= factor[..., None]
-    # outlines keep the warm cast of the hull's panel lines
     warm = np.clip(1 - hard / 2.0, 0, 1)[..., None] * line
-    arr = arr * (1 - warm * 0.22) + np.array((78, 66, 46), np.float32) * warm * 0.22
+    arr = arr * (1 - warm * 0.22) + np.array(CAST, np.float32) * warm * 0.22
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
 
 

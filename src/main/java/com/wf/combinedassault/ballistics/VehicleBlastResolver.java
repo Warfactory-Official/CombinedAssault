@@ -461,6 +461,7 @@ public final class VehicleBlastResolver {
             }
             float incoming = incoming(1.0f);
             damage.hull += incoming * INTERIOR_HULL_SHARE;
+            legacy = damage.hull;
             damage.at = centre;
             damage.incoming = 0;
             if (hits != null && !systems.isEmpty()) {

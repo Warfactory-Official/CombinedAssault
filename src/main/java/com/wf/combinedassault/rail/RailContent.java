@@ -1,0 +1,60 @@
+package com.wf.combinedassault.rail;
+
+import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.rail.car.RailCar;
+import com.wf.combinedassault.rail.map.Mark;
+import com.wf.combinedassault.vehicle.VehicleContent;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class RailContent {
+
+    static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, CombinedAssault.MOD_ID);
+    static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, CombinedAssault.MOD_ID);
+
+    public static final DeferredHolder<Block, TrackBlock> TRACK = BLOCKS.register("track", () -> new TrackBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(1.5F, 6).sound(SoundType.GRAVEL)
+                    .pushReaction(PushReaction.BLOCK).noOcclusion().noLootTable()));
+    static final List<DeferredHolder<Item, BlockItem>> BLOCK_ITEMS = new ArrayList<>();
+    public static final DeferredHolder<Item, TrackItem> TRACK_ITEM = ITEMS.register("track",
+            () -> new TrackItem(new Item.Properties()));
+
+    public static final DeferredHolder<Block, PostBlock> SIGNAL = post("rail_signal", Mark.Kind.SIGNAL);
+    public static final DeferredHolder<Block, PostBlock> CHAIN_SIGNAL = post("rail_chain_signal", Mark.Kind.CHAIN);
+    public static final DeferredHolder<Block, PostBlock> STOP = post("rail_stop", Mark.Kind.STOP);
+
+    public static final DeferredHolder<Block, PumpBlock> PUMP = BLOCKS.register("rail_pump", () -> new PumpBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.METAL)));
+
+    static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, CombinedAssault.MOD_ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RailCar>> RAIL_CAR =
+            VehicleContent.registerVehicle(ENTITIES, "rail_car", RailCar::new, false);
+
+    static {
+        BLOCK_ITEMS.add(ITEMS.register("rail_pump", () -> new BlockItem(PUMP.get(), new Item.Properties())));
+    }
+
+    private RailContent() {
+    }
+
+    private static DeferredHolder<Block, PostBlock> post(String name, Mark.Kind kind) {
+        DeferredHolder<Block, PostBlock> block = BLOCKS.register(name, () -> new PostBlock(kind,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.METAL)
+                        .pushReaction(PushReaction.BLOCK).noOcclusion()));
+        BLOCK_ITEMS.add(ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        return block;
+    }
+}

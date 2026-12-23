@@ -1,0 +1,45 @@
+package com.wf.combinedassault.rail.car;
+
+import com.wf.combinedassault.rail.RailContent;
+import com.wf.combinedassault.rail.consist.CarSpec;
+import com.wf.combinedassault.vehicle.data.BaseVehicleData;
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+public class RailCarData extends BaseVehicleData<RailCar> {
+
+    private static final double GAUGE = 1.435;
+
+    private CarSpec spec;
+
+    public void build(RailCarDataPojo pojo) {
+        super.build(pojo);
+        RailCarDataPojo.Attributes a = pojo.attributes;
+        double mass = getPhysicsInfo().mass;
+        spec = new CarSpec(a.length, mass, a.comHeight, GAUGE, a.brakeForce, a.startTraction, a.enginePower * 1000,
+                a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
+    }
+
+    public CarSpec spec() {
+        return spec;
+    }
+
+    @Override
+    public AbstractVehicle fromCustom(Level level) {
+        return new RailCar(RailContent.RAIL_CAR.get(), level);
+    }
+
+    /** A car set down by hand goes on the track it is set down on. */
+    @Override
+    public AbstractVehicle construct(Level level, Vec3 position, float xRot, float yRot) {
+        AbstractVehicle vehicle = super.construct(level, position, xRot, yRot);
+        ((RailCar) vehicle).seekTrack();
+        return vehicle;
+    }
+
+    @Override
+    public void inject(RailCar car) {
+        car.spec = spec;
+    }
+}

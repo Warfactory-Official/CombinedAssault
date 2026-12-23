@@ -1,0 +1,37 @@
+package com.wf.combinedassault.rail.car;
+
+import com.google.gson.annotations.SerializedName;
+import com.wf.combinedassault.vehicle.data.BaseVehicleDataPojo;
+
+public class RailCarDataPojo extends BaseVehicleDataPojo {
+
+    @SerializedName("attributes")
+    public Attributes attributes;
+
+    public static class Attributes {
+
+        /** Over the couplers, m. */
+        @SerializedName("length")
+        public double length;
+
+        /** Empty car, above the rails, m. */
+        @SerializedName("com_height")
+        public double comHeight;
+
+        /** N. */
+        @SerializedName("brake_force")
+        public double brakeForce;
+
+        /** N; 0 => no locomotive. */
+        @SerializedName("start_traction")
+        public double startTraction;
+
+        /** kW at the wheels. */
+        @SerializedName("engine_power")
+        public double enginePower;
+
+        /** Blocks/tick. */
+        @SerializedName("max_speed")
+        public double maxSpeed;
+    }
+}

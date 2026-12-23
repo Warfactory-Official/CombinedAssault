@@ -29,6 +29,14 @@ public class MissileHolderUnitPojo extends PartUnitPojo {
     @Nullable
     public ResourceLocation defaultPod = null;
 
+    /** Holders sharing this one's room: loads only while they are empty. */
+    @SerializedName("excludes")
+    public List<String> excludes = List.of();
+
+    /** Refuses a WFLib round longer than the station instead of drawing it shrunk. */
+    @SerializedName("true_size")
+    public boolean trueSize = false;
+
     /** Slot i: model nodes hidden while it holds a round. */
     @SerializedName("hide_loaded")
     public List<List<String>> hideLoaded = List.of();

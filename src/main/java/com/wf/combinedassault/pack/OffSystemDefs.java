@@ -17,7 +17,7 @@ public final class OffSystemDefs {
 
     /** Type id (path in {@code combinedassault:}) -> owning system. */
     private static final Map<String, String> OWNER = Map.ofEntries(
-            Map.entry("radar", "radar"), Map.entry("payload", "uav"));
+            Map.entry("radar", "radar"), Map.entry("payload", "uav"), Map.entry("rail_car", "rail"));
 
     private OffSystemDefs() {
     }

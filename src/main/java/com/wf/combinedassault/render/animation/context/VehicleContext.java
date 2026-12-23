@@ -13,6 +13,7 @@ import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.VehicleTool;
 import com.wf.combinedassault.weapon.VehicleWeaponAgent;
+import com.wf.combinedassault.weapon.ordnance.RackedMissiles;
 import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.ammo.api.AmmoItems;
@@ -281,6 +282,12 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     public String getStationRound(String id, int slot) {
         return getEntity().getPartUnit(id).map(part -> part instanceof MissileHolderUnit rack && rack.loaded(slot)
                 ? BuiltInRegistries.ITEM.getKey(rack.round(slot).getItem()).toString() : "").orElse("");
+    }
+
+    /** Blocks from the centre line of the round in {@code missile_holder} part {@code id}'s slot down to its skin, {@code along} toward its nose; 0 = none there. */
+    public float getRoundUnderside(String id, int slot, float along) {
+        return getEntity().getPartUnit(id).map(part -> part instanceof MissileHolderUnit rack && rack.loaded(slot)
+                ? RackedMissiles.underside(rack.round(slot), along) : 0f).orElse(0f);
     }
 
     /** [0,1] through the current reload; 0 when not reloading. */

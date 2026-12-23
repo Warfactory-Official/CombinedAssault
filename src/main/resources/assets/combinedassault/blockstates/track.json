@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "combinedassault:block/track/height1"
+    },
+    "layers=2": {
+      "model": "combinedassault:block/track/height2"
+    },
+    "layers=3": {
+      "model": "combinedassault:block/track/height3"
+    },
+    "layers=4": {
+      "model": "combinedassault:block/track/height4"
+    },
+    "layers=5": {
+      "model": "combinedassault:block/track/height5"
+    },
+    "layers=6": {
+      "model": "combinedassault:block/track/height6"
+    },
+    "layers=7": {
+      "model": "combinedassault:block/track/height7"
+    },
+    "layers=8": {
+      "model": "combinedassault:block/track/height8"
+    }
+  }
+}

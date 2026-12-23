@@ -24,6 +24,8 @@ public class MissileHolderUnitData extends PartUnitData {
     protected PodItem defaultPod;
     protected int podSwapTime;
     protected List<List<String>> hideLoaded = List.of();
+    protected List<String> excludes = List.of();
+    protected boolean trueSize;
 
     public MissileHolderUnitData(String id) {
         super(id);
@@ -44,6 +46,8 @@ public class MissileHolderUnitData extends PartUnitData {
         this.capacity = Math.max(0, pojo.capacity);
         this.pods = pojo.pods;
         this.podSwapTime = pojo.podSwapTime;
+        this.excludes = List.copyOf(pojo.excludes);
+        this.trueSize = pojo.trueSize;
         this.hideLoaded = pojo.hideLoaded.stream().map(List::copyOf).toList();
         if (pojo.defaultPod != null) {
             if (!(BuiltInRegistries.ITEM.get(pojo.defaultPod) instanceof PodItem pod)) {
@@ -92,6 +96,14 @@ public class MissileHolderUnitData extends PartUnitData {
 
     public List<List<String>> getHideLoaded() {
         return hideLoaded;
+    }
+
+    public List<String> getExcludes() {
+        return excludes;
+    }
+
+    public boolean isTrueSize() {
+        return trueSize;
     }
 
     public int getPodSwapTime() {

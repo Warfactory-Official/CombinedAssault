@@ -1,0 +1,112 @@
+package com.wf.combinedassault.rail;
+
+import com.wf.combinedassault.rail.geom.TrackPath;
+import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.map.Pose;
+import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.wflib.platform.nbt.Nbt;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+
+/** Click to start or to continue existing track, click again to lay up to there, sneak-click to start over. */
+public class TrackItem extends Item {
+
+    private static final double REACH = 1.5;
+    private static final double HEADING_STEP = Math.PI / 12;
+    private static final String START = "track_start";
+
+    public TrackItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        if (context.getLevel() instanceof ServerLevel level && context.getPlayer() instanceof ServerPlayer player) {
+            Vec3 at = context.getClickLocation();
+            ItemStack stack = context.getItemInHand();
+            double heading = Math.toRadians(player.getYRot() + 90);
+            boolean clear = player.isSecondaryUseActive();
+            Pose start = start(stack);
+            level.getServer().execute(() -> {
+                Click click = clear ? new Click(null, Component.translatable("rail.combinedassault.cleared"))
+                        : click(RailLevel.get(level), start, at, heading);
+                RailLevel.onOwner(level, player.blockPosition(), () -> {
+                    setStart(stack, click.next());
+                    player.displayClientMessage(click.message(), true);
+                });
+            });
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    public record Click(Pose next, Component message) {
+    }
+
+    /** Main thread. */
+    public static Click click(RailLevel rail, Pose start, Vec3 at, double heading) {
+        if (start == null) {
+            if (rail.repair(at.x, at.y, at.z, REACH)) {
+                return new Click(null, Component.translatable("rail.combinedassault.repaired"));
+            }
+            Pose snapped = rail.map().snap(at.x, at.y, at.z, heading, REACH);
+            return new Click(snapped != null ? snapped : new Pose(Math.floor(at.x) + 0.5, at.y, Math.floor(at.z) + 0.5,
+                    Math.round(heading / HEADING_STEP) * HEADING_STEP, 0), Component.translatable("rail.combinedassault.start"));
+        }
+        Optional<TrackPath> path = plan(rail.map(), start, at);
+        if (path.isEmpty()) {
+            return new Click(start, Component.translatable("rail.combinedassault.no_curve"));
+        }
+        Component refusal = rail.lay(path.get());
+        if (refusal != null) {
+            return new Click(start, refusal);
+        }
+        TrackSample end = new TrackSample();
+        path.get().sample(path.get().length(), end);
+        return new Click(new Pose(end.x, end.y, end.z, end.heading, end.grade),
+                Component.translatable("rail.combinedassault.laid", Math.round(path.get().length())));
+    }
+
+    public static Optional<TrackPath> plan(RailMap map, Pose start, Vec3 at) {
+        Pose target = map.snapTarget(at.x, at.y, at.z, Math.atan2(at.z - start.z(), at.x - start.x()), REACH);
+        if (target != null) {
+            return RailMap.toPose(start, target);
+        }
+        return RailMap.toPoint(start, Math.floor(at.x) + 0.5, at.y, Math.floor(at.z) + 0.5);
+    }
+
+    public static Pose start(ItemStack stack) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (!Nbt.contains(tag, START)) {
+            return null;
+        }
+        CompoundTag s = Nbt.getCompound(tag, START);
+        return new Pose(Nbt.getDouble(s, "x"), Nbt.getDouble(s, "y"), Nbt.getDouble(s, "z"), Nbt.getDouble(s, "heading"),
+                Nbt.getDouble(s, "grade"));
+    }
+
+    private static void setStart(ItemStack stack, Pose pose) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.remove(START);
+            if (pose != null) {
+                CompoundTag s = new CompoundTag();
+                s.putDouble("x", pose.x());
+                s.putDouble("y", pose.y());
+                s.putDouble("z", pose.z());
+                s.putDouble("heading", pose.heading());
+                s.putDouble("grade", pose.grade());
+                tag.put(START, s);
+            }
+        });
+    }
+}

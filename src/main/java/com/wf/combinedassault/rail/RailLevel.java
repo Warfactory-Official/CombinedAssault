@@ -1,0 +1,631 @@
+package com.wf.combinedassault.rail;
+
+import com.wf.combinedassault.rail.car.RailCar;
+import com.wf.combinedassault.rail.consist.Consist;
+import com.wf.combinedassault.rail.consist.Controls;
+import com.wf.combinedassault.rail.geom.TrackPath;
+import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.map.Mark;
+import com.wf.combinedassault.rail.map.RailChange;
+import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.net.TrackCursor;
+import com.wf.combinedassault.rail.train.Dispatcher;
+import com.wf.combinedassault.rail.train.Train;
+import com.wf.combinedassault.rail.train.Trains;
+import com.wf.wflib.physics.api.PhysicsStep;
+import com.wf.wflib.physics.api.RegionHost;
+import com.wf.wflib.platform.nbt.Nbt;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** A dimension's railway. Main thread only; blocks are written on the thread that owns them. */
+public final class RailLevel extends SavedData {
+
+    private static final String NAME = "combinedassault_rail";
+    /** Track lost with one bed block, either side of it. */
+    private static final double GAP = 0.75;
+    /** Rail head above the track's line, as drawn. */
+    private static final double RAIL_TOP = 0.36;
+    /** How far from the track a car may be set down. */
+    private static final double REACH = 2.5;
+    private static final double SWITCH_REACH = 5;
+    /** Bogie centres from the car's middle, share of its length. */
+    private static final double BOGIES = 0.35;
+    /** Steps a train may be ahead of the regions its cars are in. */
+    private static final int LEAD = 2;
+    /** How far from its track a signal or stop may stand. */
+    private static final double POST_REACH = 3.5;
+    /** Entity ticking around a car: at its stop, or about to be hit. */
+    private static final TicketType<ChunkPos> KEPT = TicketType.create("combinedassault_rail",
+            Comparator.comparingLong(ChunkPos::toLong), 60);
+    private static final int TICKET_REFRESH = 20;
+    private static final double HALF_CAR = 10;
+    /** Adhesion of wet rail against dry. */
+    private static final double WET = 0.65;
+
+    private final ServerLevel level;
+    private final RailMap map;
+    private final Trains trains;
+    private final Dispatcher dispatcher;
+    private final Map<Long, Boolean> shown = new HashMap<>();
+    /** Game time of the last look that found a stop powered. */
+    private final Map<Long, Long> powered = new HashMap<>();
+    private final Map<UUID, Stored> stored = new HashMap<>();
+
+    /** A car without an entity: its save, and where it lies when it is on no track. */
+    private static final class Stored {
+        final CompoundTag tag;
+        RailTraffic.Place at;
+        /** Energy a tick at full power. */
+        final float burn;
+        long askedAt = Long.MIN_VALUE / 2;
+
+        Stored(CompoundTag tag, RailTraffic.Place at, float burn) {
+            this.tag = tag;
+            this.at = at;
+            this.burn = burn;
+        }
+
+        /** One tick of its engine; share of full traction. */
+        double run() {
+            float energy = Nbt.getFloat(tag, "Energy");
+            float power = energy > 0 ? Math.min(100, Nbt.getFloat(tag, "Power") + 1) : 0;
+            tag.putFloat("Power", power);
+            tag.putFloat("Energy", Math.max(0, energy - burn * power / 100));
+            return power > 20 ? power / 100 : 0;
+        }
+    }
+
+    private RailLevel(ServerLevel level, RailMap map, Trains trains) {
+        this.level = level;
+        this.map = map;
+        this.trains = trains;
+        this.dispatcher = new Dispatcher(map, trains, this::change, new Dispatcher.Yard() {
+            @Override
+            public double fill(UUID car) {
+                return RailTraffic.of(level).orders.getOrDefault(car, RailTraffic.Order.NONE).fill();
+            }
+
+            @Override
+            public boolean powered(long post) {
+                return RailLevel.this.powered(post);
+            }
+        });
+        map.onCut(trains::edgeCut);
+    }
+
+    public static RailLevel get(ServerLevel level) {
+        if (!level.getServer().isSameThread()) {
+            throw new IllegalStateException("rail network off the main thread");
+        }
+        return level.getDataStorage().computeIfAbsent(new Factory<>(() -> fresh(level),
+                (tag, registries) -> load(level, tag)), NAME);
+    }
+
+    public static RailLevel load(ServerLevel level, CompoundTag tag) {
+        RailMap map = RailMap.fromBytes(Nbt.getByteArray(tag, "network"));
+        RailLevel rail = new RailLevel(level, map, Trains.fromBytes(Nbt.getByteArray(tag, "trains"), map.net()));
+        rail.dispatcher.read(Nbt.getByteArray(tag, "schedules"));
+        for (Tag each : tag.getList("cars", Tag.TAG_COMPOUND)) {
+            CompoundTag car = (CompoundTag) each;
+            CompoundTag at = Nbt.contains(car, "at") ? Nbt.getCompound(car, "at") : null;
+            rail.stored.put(car.getUUID("id"), new Stored(Nbt.getCompound(car, "entity"), at == null ? null
+                    : new RailTraffic.Place(Nbt.getDouble(at, "x"), Nbt.getDouble(at, "y"), Nbt.getDouble(at, "z"),
+                    Nbt.getFloat(at, "yaw"), Nbt.getFloat(at, "pitch"), 0, 0, 0, 0, 0, 0, 0, false, false),
+                    Nbt.getFloat(car, "burn")));
+        }
+        return rail;
+    }
+
+    private static RailLevel fresh(ServerLevel level) {
+        RailMap map = new RailMap();
+        return new RailLevel(level, map, new Trains(map.net()));
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putByteArray("network", map.toBytes());
+        tag.putByteArray("trains", trains.toBytes());
+        tag.putByteArray("schedules", dispatcher.toBytes());
+        RailTraffic traffic = RailTraffic.of(level);
+        ListTag cars = new ListTag();
+        for (Train train : trains.all()) {
+            for (Train.Car car : train.cars()) {
+                RailCar entity = traffic.live.get(car.id());
+                if (entity != null && !entity.isRemoved()) {
+                    cars.add(saved(car.id(), new Stored(entity.stow(), null, entity.burn())));
+                } else if (stored.containsKey(car.id())) {
+                    cars.add(saved(car.id(), stored.get(car.id())));
+                }
+            }
+        }
+        stored.forEach((id, s) -> {
+            if (trains.of(id) == null) {
+                cars.add(saved(id, s));
+            }
+        });
+        tag.put("cars", cars);
+        return tag;
+    }
+
+    private static CompoundTag saved(UUID id, Stored stored) {
+        RailTraffic.Place at = stored.at;
+        CompoundTag car = new CompoundTag();
+        car.putUUID("id", id);
+        car.put("entity", stored.tag);
+        car.putFloat("burn", stored.burn);
+        if (at != null) {
+            CompoundTag place = new CompoundTag();
+            place.putDouble("x", at.x());
+            place.putDouble("y", at.y());
+            place.putDouble("z", at.z());
+            place.putFloat("yaw", at.yaw());
+            place.putFloat("pitch", at.pitch());
+            car.put("at", place);
+        }
+        return car;
+    }
+
+    public Trains trains() {
+        return trains;
+    }
+
+    static void tick(ServerLevel level) {
+        if (level.tickRateManager().runsNormally()) {
+            get(level).tick(RailTraffic.of(level));
+        }
+    }
+
+    private void tick(RailTraffic traffic) {
+        for (Consumer<RailLevel> work = traffic.inbox.poll(); work != null; work = traffic.inbox.poll()) {
+            work.accept(this);
+        }
+        dispatcher.tick();
+        if (level.getGameTime() % 5 == 0) {
+            lamps();
+        }
+        if (level.getGameTime() % TICKET_REFRESH == 0) {
+            loadStops(traffic);
+        }
+        if (trains.all().isEmpty() && stored.isEmpty()) {
+            traffic.places = Map.of();
+            return;
+        }
+        setDirty();
+        Map<UUID, Double> automatic = new HashMap<>();
+        trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
+        traffic.automatic.forEach((car, throttle) -> {
+            if (trains.of(car) != null && dispatcher.state(trains.of(car)) != null) {
+                automatic.putIfAbsent(car, throttle);
+            }
+        });
+        traffic.automatic = Collections.unmodifiableMap(automatic);
+        for (UUID car : trains.derailing()) {
+            Stored away = stored.get(car);
+            if (away != null) {
+                away.at = traffic.place(car);
+            } else {
+                Train train = trains.of(car);
+                traffic.thrown.put(car, Math.abs(train.consist().speed(train.indexOf(car))));
+            }
+            trains.remove(car);
+        }
+        Map<UUID, RailTraffic.Place> places = new HashMap<>();
+        for (Train train : trains.all()) {
+            places(traffic, train, places);
+        }
+        traffic.places = Collections.unmodifiableMap(places);
+        traffic.ahead.keySet().removeIf(car -> !places.containsKey(car));
+        traffic.live.values().removeIf(car -> car.isRemoved() || !places.containsKey(car.getUUID()));
+        for (RailCar car : traffic.live.values()) {
+            if (car.leftBehind(level)) {
+                away(car.getUUID(), car.stow(), car.burn());
+                car.store();
+            } else {
+                stored.remove(car.getUUID());
+            }
+        }
+        stored.entrySet().removeIf(e -> bringBack(e.getValue(), places.getOrDefault(e.getKey(), e.getValue().at),
+                places.containsKey(e.getKey())));
+    }
+
+    /** Counts the step when there is one. */
+    private boolean waits(RailTraffic traffic, Train train) {
+        for (Train.Car car : train.cars()) {
+            RailCar entity = traffic.live.get(car.id());
+            if (entity != null && traffic.ahead.getOrDefault(car.id(), 0) >= LEAD && level.isPositionEntityTicking(entity.blockPosition())) {
+                return true;
+            }
+        }
+        for (Train.Car car : train.cars()) {
+            if (traffic.live.containsKey(car.id())) {
+                traffic.ahead.merge(car.id(), 1, Integer::sum);
+            }
+        }
+        return false;
+    }
+
+    private Controls controls(RailTraffic traffic, Train train, Map<UUID, Double> running) {
+        Controls controls = new Controls();
+        controls.trainBrake = 1;
+        controls.locoBrake = 1;
+        int n = train.cars().size();
+        controls.output = new double[n];
+        boolean driven = false;
+        for (int i = 0; i < n; i++) {
+            Train.Car car = train.cars().get(i);
+            RailTraffic.Order order = traffic.orders.getOrDefault(car.id(), RailTraffic.Order.NONE);
+            controls.output[i] = order.output();
+            if (order != RailTraffic.Order.NONE) {
+                train.consist().setLoad(i, order.load());
+            }
+            if (order.driven() && !driven) {
+                driven = true;
+                controls.lead = i;
+                controls.throttle = order.throttle();
+                controls.reverser = car.turned() ? -order.reverser() : order.reverser();
+                controls.trainBrake = order.trainBrake();
+                controls.locoBrake = order.locoBrake();
+                controls.sand = order.sand();
+            }
+        }
+        if (driven) {
+            dispatcher.suspend(train);
+            return controls;
+        }
+        Controls automatic = dispatcher.drive(train);
+        if (automatic == null) {
+            return controls;
+        }
+        automatic.output = controls.output;
+        for (int i = 0; i < n; i++) {
+            UUID car = train.cars().get(i).id();
+            running.put(car, automatic.throttle);
+            Stored away = stored.get(car);
+            if (away != null) {
+                automatic.output[i] = away.run();
+            }
+        }
+        return automatic;
+    }
+
+    private boolean powered(long post) {
+        BlockPos pos = BlockPos.of(post);
+        long now = level.getGameTime();
+        if (now % 5 == 0 && level.isPositionEntityTicking(pos)) {
+            onOwner(level, pos, () -> {
+                if (level.hasNeighborSignal(pos)) {
+                    RailTraffic.of(level).ask(rail -> rail.powered.put(post, now));
+                }
+            });
+        }
+        return now - powered.getOrDefault(post, now - 100) < 12;
+    }
+
+    private void keep(RailTraffic.Place at) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(at.x(), at.y(), at.z()));
+        level.getChunkSource().addRegionTicket(KEPT, chunk, 2, chunk, true);
+    }
+
+    /** A blast at {@code at} waits: cars there are not back in the world, or the track is not loaded. */
+    static boolean awaited(ServerLevel level, Vec3 at, float blast) {
+        RailLevel rail = get(level);
+        Map<UUID, RailTraffic.Place> places = RailTraffic.of(level).places;
+        boolean waits = false;
+        for (Map.Entry<UUID, Stored> car : rail.stored.entrySet()) {
+            RailTraffic.Place place = places.getOrDefault(car.getKey(), car.getValue().at);
+            if (place != null && at.distanceToSqr(place.x(), place.y(), place.z()) < (blast + HALF_CAR) * (blast + HALF_CAR)) {
+                rail.keep(place);
+                waits = true;
+            }
+        }
+        return waits || !level.isLoaded(BlockPos.containing(at)) && rail.map.nearest(at.x, at.y, at.z, blast) != null;
+    }
+
+    private void loadStops(RailTraffic traffic) {
+        for (Train train : trains.all()) {
+            if (dispatcher.state(train) == Dispatcher.State.WAITING) {
+                for (Train.Car car : train.cars()) {
+                    RailTraffic.Place at = traffic.places.get(car.id());
+                    if (at != null) {
+                        keep(at);
+                    }
+                }
+            }
+        }
+    }
+
+    private void lamps() {
+        boolean all = level.getGameTime() % 100 == 0;
+        for (Mark mark : map.marks()) {
+            if (!mark.signal()) {
+                continue;
+            }
+            boolean clear = dispatcher.clear(mark);
+            Boolean before = shown.put(mark.post(), clear);
+            BlockPos pos = BlockPos.of(mark.post());
+            if ((all || before == null || before != clear) && level.isPositionEntityTicking(pos)) {
+                onOwner(level, pos, () -> {
+                    BlockState state = level.getBlockState(pos);
+                    if (state.getBlock() instanceof PostBlock && state.getValue(PostBlock.CLEAR) != clear) {
+                        level.setBlock(pos, state.setValue(PostBlock.CLEAR, clear), Block.UPDATE_CLIENTS);
+                    }
+                });
+            }
+        }
+    }
+
+    public Dispatcher dispatcher() {
+        return dispatcher;
+    }
+
+    /** Sets up the signal or stop at {@code pos}, in place of the one there; false when no track is near. */
+    boolean post(BlockPos pos, Mark.Kind kind, String name) {
+        Vec3 at = Vec3.atBottomCenterOf(pos);
+        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, POST_REACH);
+        if (hit == null) {
+            return false;
+        }
+        unpost(pos);
+        TrackSample s = new TrackSample();
+        map.path(hit.edge()).sample(hit.chainage(), s);
+        boolean onRight = (at.z - s.z) * Math.cos(s.heading) - (at.x - s.x) * Math.sin(s.heading) > 0;
+        change(RailChange.mark(new Mark(0, kind, hit.edge(), hit.chainage(), onRight, name, pos.asLong())));
+        return true;
+    }
+
+    void unpost(BlockPos pos) {
+        Mark mark = markAt(pos);
+        if (mark != null) {
+            shown.remove(mark.post());
+            powered.remove(mark.post());
+            change(RailChange.unmark(mark.id()));
+        }
+    }
+
+    Mark markAt(BlockPos pos) {
+        return map.marks().stream().filter(m -> m.post() == pos.asLong()).findFirst().orElse(null);
+    }
+
+    private void places(RailTraffic traffic, Train train, Map<UUID, RailTraffic.Place> out) {
+        Consist c = train.consist();
+        List<Train.Car> cars = train.cars();
+        boolean driven = cars.stream().anyMatch(car -> traffic.orders.getOrDefault(car.id(), RailTraffic.Order.NONE).driven());
+        double permitted = driven ? trains.permitted(train) : Double.POSITIVE_INFINITY;
+        TrackSample front = new TrackSample();
+        TrackSample rear = new TrackSample();
+        for (int i = 0; i < cars.size(); i++) {
+            Train.Car car = cars.get(i);
+            double reach = c.length(i) * BOGIES;
+            train.path().sample(c.position(i) + reach, front);
+            train.path().sample(c.position(i) - reach, rear);
+            double sign = car.turned() ? -1 : 1;
+            double dx = (front.x - rear.x) * sign;
+            double dy = (front.y - rear.y) * sign;
+            double dz = (front.z - rear.z) * sign;
+            double span = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double speed = c.speed(i) * sign;
+            double step = speed / 20 / span;
+            boolean ahead = i > 0;
+            boolean behind = i + 1 < cars.size();
+            out.put(car.id(), new RailTraffic.Place((front.x + rear.x) / 2, (front.y + rear.y) / 2 + RAIL_TOP, (front.z + rear.z) / 2,
+                    (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.asin(dy / span)),
+                    (float) Math.toDegrees((front.cant + rear.cant) / 2 * sign), dx * step, dy * step, dz * step, speed, permitted,
+                    c.brakePressure(i), car.turned() ? behind : ahead, car.turned() ? ahead : behind));
+        }
+    }
+
+    /** True when there is nothing left to bring back. */
+    private boolean bringBack(Stored car, RailTraffic.Place at, boolean railed) {
+        BlockPos pos = BlockPos.containing(at.x(), at.y(), at.z());
+        if (!level.isPositionEntityTicking(pos) || level.getGameTime() - car.askedAt < 20) {
+            return false;
+        }
+        car.askedAt = level.getGameTime();
+        onOwner(level, pos, () -> {
+            Entity entity = EntityType.loadEntityRecursive(car.tag, level, e -> e);
+            if (entity != null) {
+                entity.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+                entity.setDeltaMovement(at.vx(), at.vy(), at.vz());
+                level.tryAddFreshEntityWithPassengers(entity);
+            }
+        });
+        return !railed;
+    }
+
+    /** A car set down at {@code at}: onto the track there, if it has room. */
+    public void board(RailCar car, double load, Vec3 at, double heading) {
+        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, REACH);
+        if (hit == null || trains.of(car.getUUID()) != null) {
+            return;
+        }
+        TrackSample s = new TrackSample();
+        map.path(hit.edge()).sample(hit.chainage(), s);
+        trains.place(car.getUUID(), car.spec(), load,
+                new TrackCursor(hit.edge(), hit.chainage(), Math.cos(s.heading - heading) >= 0));
+    }
+
+    /** Its entity went with its chunk. */
+    public void away(UUID car, CompoundTag tag, float burn) {
+        stored.put(car, new Stored(tag, null, burn));
+    }
+
+    public void lost(UUID car) {
+        dispatcher.schedule(car, null);
+        trains.remove(car);
+        stored.remove(car);
+        RailTraffic traffic = RailTraffic.of(level);
+        traffic.orders.remove(car);
+        traffic.thrown.remove(car);
+        traffic.live.remove(car);
+    }
+
+    public void uncouple(UUID car, boolean front) {
+        Train train = trains.of(car);
+        if (train == null) {
+            return;
+        }
+        int i = train.indexOf(car);
+        int gap = front == train.cars().get(i).turned() ? i : i - 1;
+        if (gap >= 0 && gap + 1 < train.cars().size()) {
+            trains.split(train, gap);
+        }
+    }
+
+    /** What the switch at {@code at} is set to now; null when there is none. */
+    public Component throwSwitch(Vec3 at) {
+        int node = map.switchNear(at.x, at.y, at.z, SWITCH_REACH);
+        if (node == -1) {
+            return null;
+        }
+        change(RailChange.throwSwitch(node));
+        double turn = map.switchTurn(node);
+        return Component.translatable("rail.combinedassault.switch_" + (Math.abs(turn) < 0.02 ? "straight" : turn > 0 ? "right" : "left"));
+    }
+
+    public RailMap map() {
+        return map;
+    }
+
+    /** Lays a piece and its bed; null on success, else why not. */
+    public MutableComponent lay(TrackPath path) {
+        List<RailMap.Bed> bed = RailMap.bed(path);
+        MutableComponent refusal = refusal(level, map, path, bed);
+        if (refusal != null) {
+            return refusal;
+        }
+        change(RailChange.lay(path));
+        place(bed);
+        return null;
+    }
+
+    /** Null when the piece can be laid. Either side. */
+    public static MutableComponent refusal(Level level, RailMap map, TrackPath path, List<RailMap.Bed> bed) {
+        RailMap.Refusal refusal = map.check(path);
+        if (refusal != null) {
+            return Component.translatable("rail.combinedassault." + refusal.name().toLowerCase(Locale.ROOT));
+        }
+        for (RailMap.Bed b : bed) {
+            BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
+            if (!level.isLoaded(pos)) {
+                return Component.translatable("rail.combinedassault.unloaded");
+            }
+            BlockState there = level.getBlockState(pos);
+            if (!there.is(RailContent.TRACK) && !(there.canBeReplaced() && there.getFluidState().isEmpty())) {
+                return Component.translatable("rail.combinedassault.obstructed", there.getBlock().getName(), b.x(), b.y(), b.z());
+            }
+        }
+        return null;
+    }
+
+    /** The only way the network changes: clients replay the same change. */
+    private void change(RailChange change) {
+        change.apply(map);
+        setDirty();
+        PacketDistributor.sendToPlayersInDimension(level, new RailMessage(change));
+    }
+
+    /** False while a train stands on it. */
+    public boolean remove(int edge) {
+        if (trains.holds(edge)) {
+            return false;
+        }
+        change(RailChange.remove(edge));
+        return true;
+    }
+
+    static void sendAll(ServerPlayer player) {
+        player.server.execute(() -> PacketDistributor.sendToPlayer(player,
+                new RailMessage(RailChange.all(get(player.serverLevel()).map))));
+    }
+
+    /** On the thread that may touch blocks and entities at {@code pos}. */
+    static void onOwner(ServerLevel level, BlockPos pos, Runnable work) {
+        RegionHost regions = PhysicsStep.regionHost();
+        if (regions == null) {
+            work.run();
+        } else {
+            regions.runOnOwner(level, pos, work);
+        }
+    }
+
+    private void place(List<RailMap.Bed> bed) {
+        Map<Long, List<RailMap.Bed>> chunks = new HashMap<>();
+        for (RailMap.Bed b : bed) {
+            chunks.computeIfAbsent(SectionPos.asLong(b.x() >> 4, 0, b.z() >> 4), c -> new ArrayList<>()).add(b);
+        }
+        chunks.forEach((chunk, blocks) -> {
+            RailMap.Bed first = blocks.getFirst();
+            onOwner(level, new BlockPos(first.x(), first.y(), first.z()), () -> {
+                for (RailMap.Bed b : blocks) {
+                    BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
+                    BlockState there = level.getBlockState(pos);
+                    int layers = there.is(RailContent.TRACK) ? Math.max(b.layer(), there.getValue(TrackBlock.LAYERS)) : b.layer();
+                    level.setBlock(pos, RailContent.TRACK.get().defaultBlockState().setValue(TrackBlock.LAYERS, layers),
+                            Block.UPDATE_ALL);
+                }
+            });
+        });
+    }
+
+    void bedLost(BlockPos pos, int layers) {
+        RailMap.Hit hit = map.nearest(pos.getX() + 0.5, pos.getY() + (layers - 0.5) / 8, pos.getZ() + 0.5,
+                RailMap.HALF_WIDTH + 0.75);
+        if (hit != null) {
+            change(RailChange.damage(hit.edge(), Math.max(0, hit.chainage() - GAP),
+                    Math.min(map.path(hit.edge()).length(), hit.chainage() + GAP)));
+        }
+    }
+
+    /** Closes the broken stretch within {@code reach}; false when there is none. */
+    public boolean repair(double x, double y, double z, double reach) {
+        RailMap.Hit hit = map.nearest(x, y, z, reach);
+        if (hit == null) {
+            return false;
+        }
+        TrackPath path = map.path(hit.edge());
+        double from = Math.max(0, hit.chainage() - reach);
+        double to = Math.min(path.length(), hit.chainage() + reach);
+        boolean broken = false;
+        for (double s = from; s < to; s += GAP) {
+            broken |= map.net().broken(hit.edge(), s);
+        }
+        if (!broken) {
+            return false;
+        }
+        change(RailChange.repair(hit.edge(), from, to));
+        TrackSample at = new TrackSample();
+        path.sample(hit.chainage(), at);
+        double range = reach + RailMap.HALF_WIDTH + 1;
+        place(RailMap.bed(path).stream().filter(b -> Math.hypot(b.x() + 0.5 - at.x, b.z() + 0.5 - at.z) <= range).toList());
+        return true;
+    }
+}
