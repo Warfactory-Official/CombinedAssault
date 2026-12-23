@@ -5,6 +5,7 @@ import com.wf.ahf.client.body.AhfBody;
 import com.wf.ahf.client.body.BodyRenderer;
 import com.wf.ahf.rig.ArmSolver;
 import com.wf.combinedassault.ballistics.hit.ModelData;
+import com.wf.combinedassault.ballistics.hit.ModelMounts;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.render.animation.context.DriverControls;
@@ -12,6 +13,7 @@ import com.wf.combinedassault.render.model.GraftedNodes;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.hands.RiderHand;
+import com.wf.combinedassault.vehicle.hands.WheelGrip;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
@@ -62,8 +64,12 @@ public final class RiderHands {
     private static final Map<Player, Weights> WEIGHTS = new WeakHashMap<>();
     private static final Matrix4f ENTITY_INVERSE = new Matrix4f();
     private static final Matrix4f NODE = new Matrix4f();
+    private static final Matrix4f WHEEL = new Matrix4f();
     private static final Matrix4f ARM = new Matrix4f();
     private static final Quaternionf ROTATION = new Quaternionf();
+    private static final Quaternionf TURNED = new Quaternionf();
+    private static final Vector3f RIGHT_GRIP = new Vector3f();
+    private static final Vector3f LEFT_GRIP = new Vector3f();
     private static final Vector3f REST = new Vector3f();
     private static final Vector3f ACTION = new Vector3f();
     private static final Vector3f TARGET = new Vector3f();
@@ -110,6 +116,11 @@ public final class RiderHands {
         @Nullable
         final RiderHand[] action = new RiderHand[4];
         final long[] nanos = new long[4];
+        WheelGrip wheel = new WheelGrip();
+        int wheelVehicle = -1;
+        @Nullable
+        RiderHand wheelRight;
+        long wheelNanos;
     }
 
     private static final class Side {
@@ -376,7 +387,9 @@ public final class RiderHands {
                 && applies(weights.action[s], partId, kit) ? weights.action[s] : null;
         int out = 0;
         if (rest != null) {
-            worldPoint(vehicle, rest, camera, pt, REST);
+            if (foot || !wheel(player, weights, vehicle, part, rest, camera, pt)) {
+                worldPoint(vehicle, rest, camera, pt, REST);
+            }
             out |= HAS_REST;
         }
         if (action != null) {
@@ -384,6 +397,57 @@ public final class RiderHands {
             out |= HAS_ACTION;
         }
         return out;
+    }
+
+    /** {@link WheelGrip} contact -> {@code REST}; false => {@code rest} is not one of two hands on one turning node. */
+    private static boolean wheel(Player player, Weights weights, AbstractVehicle vehicle, PartUnit<?> part,
+                                 RiderHand rest, Vec3 camera, float pt) {
+        if (rest.kit() != null || part instanceof WeaponUnit) {
+            return false;
+        }
+        ModelData model = CommonAssetsManager.modelData(vehicle.getVehicleId()).orElseThrow();
+        List<ModelMounts.Link> links = model.mounts().links();
+        int wheel = links.get(rest.node()).parent();
+        RiderHand other = null;
+        for (RiderHand hand : model.hands()) {
+            if (!hand.foot() && hand.action() == null && hand.kit() == null && hand.left() != rest.left()
+                    && hand.part().equals(rest.part()) && links.get(hand.node()).parent() == wheel) {
+                other = hand;
+                break;
+            }
+        }
+        if (other == null || wheel < 0 || links.get(wheel).parent() < 0) {
+            return false;
+        }
+        RiderHand right = rest.left() ? other : rest;
+        if (weights.wheelVehicle != vehicle.getId() || !right.equals(weights.wheelRight)) {
+            weights.wheel = new WheelGrip();
+            weights.wheelVehicle = vehicle.getId();
+            weights.wheelRight = right;
+            weights.wheelNanos = 0;
+        }
+        int mount = links.get(wheel).parent();
+        links.get(mount).world().invertAffine(WHEEL).mul(links.get(wheel).world()).getNormalizedRotation(TURNED).conjugate();
+        GraftedNodes.node(vehicle, model, mount, false, pt, NODE).invertAffine();
+        GraftedNodes.node(vehicle, model, wheel, false, pt, WHEEL);
+        TURNED.mul(NODE.mul(WHEEL).getNormalizedRotation(ROTATION));
+        links.get(wheel).world().invertAffine(NODE);
+        NODE.transformPosition(links.get(right.node()).origin(), RIGHT_GRIP);
+        NODE.transformPosition(links.get((rest.left() ? rest : other).node()).origin(), LEFT_GRIP);
+        long now = System.nanoTime();
+        weights.wheel.update(TURNED, RIGHT_GRIP, LEFT_GRIP,
+                weights.wheelNanos == 0 ? 0 : Mth.clamp((now - weights.wheelNanos) * 1e-9f, 0, 0.1f));
+        weights.wheelNanos = now;
+        int hand = rest.left() ? 1 : 0;
+        WHEEL.transformPosition(weights.wheel.place(hand, rest.left() ? LEFT_GRIP : RIGHT_GRIP), REST);
+        world(vehicle, camera, pt, REST);
+        float lift = weights.wheel.lift(hand);
+        if (lift > 0) {
+            Vec3 eye = player.getEyePosition(pt).subtract(camera);
+            TARGET.set((float) eye.x, (float) eye.y, (float) eye.z).sub(REST).normalize(lift);
+            REST.add(TARGET);
+        }
+        return true;
     }
 
     private static float weight(Player player, int s) {
@@ -487,6 +551,11 @@ public final class RiderHands {
                                    Vector3f out) {
         ModelData model = CommonAssetsManager.modelData(vehicle.getVehicleId()).orElseThrow();
         GraftedNodes.node(vehicle, model, hand.node(), hand.action() != null, partialTick, NODE).getTranslation(out);
+        world(vehicle, camera, partialTick, out);
+    }
+
+    /** Model space -> camera-relative world. */
+    private static void world(AbstractVehicle vehicle, Vec3 camera, float partialTick, Vector3f out) {
         Vec3 c = vehicle.centerOffset;
         vehicle.rotYXZ(partialTick).get(ROTATION);
         out.sub((float) c.x, (float) c.y, (float) c.z).rotate(ROTATION);
