@@ -1359,8 +1359,10 @@ com.wf.combinedassault.rail.TrackBlock -> net.minecraft.server.level.ServerPlaye
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.Util
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.nbt.CompoundTag#getUUID
+com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.nbt.CompoundTag#hasUUID
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.nbt.CompoundTag#putUUID
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.nbt.ListTag#<init>
+com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.world.item.ItemStack#isSameItemSameComponents
 com.wf.combinedassault.rail.TrackBuilder -> net.minecraft.world.level.ChunkPos#<init>

@@ -18,7 +18,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,8 +44,8 @@ public class BuildScreen extends OreScreen {
     private BuildScreen(BuildMessage message) {
         super(build(), Component.translatable("screen.track_build.title"));
         this.message = message;
-        state = Component.translatable("screen.track_build.state." + (message.state() < 0 ? "none"
-                : TrackBuilder.State.values()[message.state()].name().toLowerCase(Locale.ROOT))).getString();
+        state = (message.state() < 0 ? Component.translatable("screen.track_build.state.none")
+                : TrackBuilder.State.values()[message.state()].text()).getString();
         current = this;
     }
 

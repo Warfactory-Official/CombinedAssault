@@ -119,6 +119,22 @@ final class HeightProfile {
         return sum;
     }
 
+    /** The gentlest rise a sample that joins the fixed heights. */
+    static double least(double[] fixed) {
+        double out = 0;
+        int last = -1;
+        for (int i = 0; i < fixed.length; i++) {
+            if (Double.isNaN(fixed[i])) {
+                continue;
+            }
+            if (last != -1) {
+                out = Math.max(out, Math.abs(fixed[i] - fixed[last]) / (i - last));
+            }
+            last = i;
+        }
+        return out;
+    }
+
     /** Nothing fixed. */
     static double[] free(int n) {
         double[] out = new double[n];

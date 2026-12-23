@@ -8,8 +8,11 @@ import com.wf.wflib.rail.api.AlignElement;
 import com.wf.wflib.rail.api.Centreline;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** A planned route as the pieces of track that make it. */
 public final class RoutePieces {
@@ -22,8 +25,8 @@ public final class RoutePieces {
     private RoutePieces() {
     }
 
-    /** Chainages the pieces meet at: every end of a straight or an arc, and evenly in between. */
-    private static double[] joints(Centreline line) {
+    /** Chainages the pieces meet at: every end of a straight or an arc, evenly in between, and each fixed height. */
+    private static double[] joints(Centreline line, double[] fixed) {
         List<Double> out = new ArrayList<>();
         out.add(0.0);
         double from = 0;
@@ -38,8 +41,20 @@ public final class RoutePieces {
             }
             from += length;
         }
+        Set<Double> kept = new HashSet<>();
+        for (int i = 1; i < fixed.length && i < from; i++) {
+            if (!Double.isNaN(fixed[i])) {
+                kept.add((double) i);
+            }
+        }
+        out.removeAll(kept);
+        out.addAll(kept);
+        Collections.sort(out);
         // A sliver between two joints is no piece of track.
         for (int i = out.size() - 2; i > 0; i--) {
+            if (kept.contains(out.get(i))) {
+                continue;
+            }
             if (out.get(i + 1) - out.get(i) < PIECE / 4 || out.get(i) - out.get(i - 1) < PIECE / 4) {
                 out.remove(i);
             }
@@ -54,9 +69,11 @@ public final class RoutePieces {
      */
     public static List<TrackPath> plan(Centreline line, double[] ground, double[] fixed, double grade) {
         double steepest = Math.min(grade, RailMap.MAX_GRADE);
-        double[] joints = joints(line);
+        double[] joints = joints(line, fixed);
+        double least = HeightProfile.least(fixed);
         for (double eased : EASED) {
-            double[] heights = HeightProfile.solve(ground, fixed, steepest * eased);
+            double rise = Math.max(steepest * eased, least);
+            double[] heights = HeightProfile.solve(ground, fixed, rise);
             if (heights == null) {
                 return null;
             }
@@ -68,6 +85,9 @@ public final class RoutePieces {
             List<TrackPath> pieces = lay(line, joints, at);
             if (pieces == null || pieces.stream().allMatch(piece -> steepest(piece) <= steepest)) {
                 return pieces;
+            }
+            if (rise == least) {
+                return null;
             }
         }
         return null;
@@ -95,14 +115,42 @@ public final class RoutePieces {
         Pose start = pose(line, joints[0], heights[0], slopes[0]);
         for (int i = 1; i < n; i++) {
             Pose end = pose(line, joints[i], heights[i], slopes[i]);
-            Optional<TrackPath> piece = RailMap.toPose(start, end);
-            if (piece.isEmpty()) {
+            List<TrackPath> piece = join(start, end);
+            if (piece == null) {
                 return null;
             }
-            out.add(piece.get());
+            out.addAll(piece);
             start = end;
         }
         return out;
+    }
+
+    /** One bend, else two opposite ones; null when neither fits. */
+    static List<TrackPath> join(Pose from, Pose to) {
+        Optional<TrackPath> bend = RailMap.toPose(from, to);
+        if (bend.isPresent()) {
+            return List.of(bend.get());
+        }
+        double dx = to.x() - from.x();
+        double dz = to.z() - from.z();
+        double ax = Math.cos(from.heading());
+        double az = Math.sin(from.heading());
+        double bx = Math.cos(to.heading());
+        double bz = Math.sin(to.heading());
+        // Biarc, all four tangents equal: 2(1 - a.b) t^2 + 2 d.(a + b) t - d.d = 0.
+        double square = 2 * (1 - ax * bx - az * bz);
+        double half = dx * (ax + bx) + dz * (az + bz);
+        double tangent = (dx * dx + dz * dz) / (half + Math.sqrt(half * half + square * (dx * dx + dz * dz)));
+        if (!(tangent > 0)) {
+            return null;
+        }
+        double wayX = dx - tangent * (ax + bx);
+        double wayZ = dz - tangent * (az + bz);
+        Pose middle = new Pose(from.x() + tangent * ax + wayX / 2, (from.y() + to.y()) / 2, from.z() + tangent * az + wayZ / 2,
+                Math.atan2(wayZ, wayX), (to.y() - from.y()) / Math.hypot(dx, dz));
+        Optional<TrackPath> first = RailMap.toPose(from, middle);
+        Optional<TrackPath> second = RailMap.toPose(middle, to);
+        return first.isPresent() && second.isPresent() ? List.of(first.get(), second.get()) : null;
     }
 
     private static Pose pose(Centreline line, double chainage, double y, double slope) {

@@ -10,7 +10,6 @@ import com.wf.wflib.rail.api.Centreline;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.DoubleBinaryOperator;
 
 /** The track from an open end onto a route and along what is left of it. */
@@ -68,12 +67,12 @@ public final class RoutePlan {
                 wanted = Double.isNaN(set[s]) ? wanted : set[s];
             }
             double y = Math.clamp(wanted, end.y() - away * EASY, end.y() + away * EASY);
-            Optional<TrackPath> onto = RailMap.toPose(end, new Pose(at.x(), y, at.z(), at.heading(), 0));
-            if (onto.isEmpty() || onto.get().length() > Math.min(RailMap.MAX_LENGTH, away * 1.5) || new RailMap().check(onto.get()) != null) {
+            List<TrackPath> onto = RoutePieces.join(end, new Pose(at.x(), y, at.z(), at.heading(), 0));
+            if (onto == null || onto.stream().mapToDouble(TrackPath::length).sum() > Math.min(RailMap.MAX_LENGTH, away * 1.5)
+                    || onto.stream().anyMatch(piece -> new RailMap().check(piece) != null)) {
                 continue;
             }
-            List<TrackPath> out = new ArrayList<>();
-            out.add(onto.get());
+            List<TrackPath> out = new ArrayList<>(onto);
             Centreline rest = line.part(from, line.length());
             if (rest.length() >= SEARCH) {
                 double[] heights = new double[(int) Math.ceil(rest.length()) + 1];

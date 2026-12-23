@@ -8,6 +8,7 @@ import com.wf.combinedassault.rail.consist.Controls;
 import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.Pose;
+import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.combinedassault.rail.net.TrackCursor;
 import com.wf.combinedassault.rail.train.Train;
@@ -21,7 +22,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +40,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -49,7 +53,18 @@ import java.util.stream.Collectors;
 public final class TrackBuilder {
 
     /** {@code NO_WAY}: no track fits the route from here; {@code BARRED}: someone else's ground. */
-    public enum State { PLANNING, MOVING, WORKING, NO_TRACK, NO_BLOCKS, NO_POWER, OBSTRUCTED, BARRED, NO_WAY, PIERS }
+    public enum State {
+        PLANNING, MOVING, WORKING, NO_TRACK, NO_BLOCKS, NO_POWER, OBSTRUCTED, BARRED, NO_WAY, PIERS;
+
+        public Component text() {
+            return Component.translatable("screen.track_build.state." + name().toLowerCase(Locale.ROOT), Math.round(RailMap.MAX_GRADE * 100));
+        }
+
+        /** Goes on by itself. */
+        private boolean busy() {
+            return this == PLANNING || this == MOVING || this == WORKING || this == PIERS;
+        }
+    }
 
     public static final TagKey<net.minecraft.world.item.Item> FILL = TagKey.create(Registries.ITEM, CombinedAssault.modLocation("track_fill"));
     /** Set into a tunnel's roof when carried. */
@@ -74,6 +89,9 @@ public final class TrackBuilder {
 
     private static final class Job {
         final UUID route;
+        final UUID asker;
+        /** Told the asker since the last piece laid. */
+        State told;
         State state = State.PLANNING;
         /** Null until planned. */
         List<TrackPath> pieces;
@@ -84,8 +102,9 @@ public final class TrackBuilder {
         boolean busy;
         long notBefore;
 
-        Job(UUID route) {
+        Job(UUID route, UUID asker) {
             this.route = route;
+            this.asker = asker;
         }
     }
 
@@ -94,8 +113,8 @@ public final class TrackBuilder {
         this.level = level;
     }
 
-    /** Null stops it. */
-    public void build(UUID car, UUID route) {
+    /** {@code route} null stops it; {@code asker}: player told why it halts, or null. */
+    public void build(UUID car, UUID route, UUID asker) {
         DroneCrew crew = crew(car);
         if (crew != null) {
             crew.dismiss(level);
@@ -103,7 +122,7 @@ public final class TrackBuilder {
         if (route == null) {
             jobs.remove(car);
         } else {
-            jobs.put(car, new Job(route));
+            jobs.put(car, new Job(route, asker));
         }
     }
 
@@ -178,8 +197,20 @@ public final class TrackBuilder {
         long now = level.getGameTime();
         crews(traffic, now);
         jobs.entrySet().removeIf(e -> rail.trains().of(e.getKey()) == null || !step(traffic, e.getKey(), e.getValue(), now));
+        jobs.values().forEach(this::tell);
         traffic.digging = jobs.entrySet().stream().filter(e -> e.getValue().state == State.WORKING).map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private void tell(Job job) {
+        if (job.asker == null || job.state.busy() || job.state == job.told) {
+            return;
+        }
+        job.told = job.state;
+        ServerPlayer asker = level.getServer().getPlayerList().getPlayer(job.asker);
+        if (asker != null) {
+            asker.displayClientMessage(Component.translatable("rail.combinedassault.drill", job.state.text()), false);
+        }
     }
 
     /** False when there is nothing left to do. */
@@ -276,6 +307,7 @@ public final class TrackBuilder {
             Routes.laid(level, job.route, s.x, s.z);
         }
         job.next++;
+        job.told = null;
         job.cells = null;
         job.state = State.MOVING;
     }
@@ -491,6 +523,9 @@ public final class TrackBuilder {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("car", car);
             tag.putUUID("route", job.route);
+            if (job.asker != null) {
+                tag.putUUID("asker", job.asker);
+            }
             out.add(tag);
         });
         return out;
@@ -499,7 +534,7 @@ public final class TrackBuilder {
     void load(ListTag list) {
         for (Tag each : list) {
             CompoundTag tag = (CompoundTag) each;
-            build(tag.getUUID("car"), tag.getUUID("route"));
+            build(tag.getUUID("car"), tag.getUUID("route"), tag.hasUUID("asker") ? tag.getUUID("asker") : null);
         }
     }
 }

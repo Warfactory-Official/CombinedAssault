@@ -807,7 +807,7 @@ public class TrainGameTest {
                 .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
                 .thenExecute(() -> {
                     car[0].setEnergy(1000);
-                    rail.builder().build(car[0].getUUID(), route.id());
+                    rail.builder().build(car[0].getUUID(), route.id(), null);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rail.builder().state(car[0].getUUID()) == TrackBuilder.State.NO_BLOCKS, "state " + rail.builder().state(car[0].getUUID())))
                 .thenExecute(() -> {
@@ -1457,7 +1457,7 @@ public class TrainGameTest {
                     }
                     car[0].setItem(0, new ItemStack(RailContent.TRACK_ITEM.get(), 64));
                     car[0].setItem(1, new ItemStack(Items.SEA_LANTERN, 8));
-                    rail.builder().build(car[0].getUUID(), route.id());
+                    rail.builder().build(car[0].getUUID(), route.id(), null);
                 })
                 .thenWaitUntil(() -> {
                     TrackBuilder.State state = rail.builder().state(car[0].getUUID());

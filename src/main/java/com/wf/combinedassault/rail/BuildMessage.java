@@ -44,7 +44,7 @@ public record BuildMessage(int car, Optional<UUID> building, int state, List<Ent
                     && drill.getBoundingBox().distanceToSqr(player.getEyePosition()) < REACH * REACH) {
                 RailTraffic.of(level).ask(rail -> {
                     if (route.isEmpty() || Routes.buildable(player).stream().anyMatch(r -> r.id().equals(route.get()))) {
-                        rail.builder().build(drill.getUUID(), route.orElse(null));
+                        rail.builder().build(drill.getUUID(), route.orElse(null), player.getUUID());
                     }
                 });
             }
