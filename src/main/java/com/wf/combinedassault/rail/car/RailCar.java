@@ -307,6 +307,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         }
         double moved = isRailed() ? position().distanceTo(new Vec3(place.x(), place.y(), place.z())) : 0;
         stand(place);
+        riding.slide(place);
         setDeltaMovement(place.vx(), place.vy(), place.vz());
         entityData.set(RAILED, true);
         entityData.set(COLLECTING, traffic.collecting.contains(getUUID()));

@@ -429,6 +429,14 @@ public final class VehicleHarness {
         children.clear();
     }
 
+    /** Moves a parked vehicle along the deck, blocks in the deck's frame; past its edge it wakes. */
+    public static void slide(AbstractVehicle vehicle, double x, double z) {
+        VehicleHarness harness = vehicle.harness();
+        if (harness != null && !harness.locked && !harness.localDirty) {
+            harness.localPos.add(x, 0, z);
+        }
+    }
+
     /** Wakes a parked vehicle. A mount is not woken by circumstance; only {@link #detach} ends one. */
     public static void wake(AbstractVehicle vehicle) {
         VehicleHarness harness = vehicle.harness();

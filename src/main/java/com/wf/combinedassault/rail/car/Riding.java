@@ -3,7 +3,9 @@ package com.wf.combinedassault.rail.car;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.deck.VehicleMounts;
 import com.wf.combinedassault.deck.pojo.MountPointInfo;
+import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.physics.api.DeckFrame;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.nbt.CompoundTag;
@@ -14,10 +16,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
+import org.joml.Vector2d;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** The vehicles standing on a car. On the track they are saved, stored and brought back with it. */
 final class Riding {
@@ -27,8 +34,17 @@ final class Riding {
 
     private static final String STRAP = "strap:";
 
+    /** Tyres on a steel deck: full brakes hold, a curve near its limit or a blow does not. */
+    private static final double GRIP = 0.35;
+    private static final double SLIP_GRIP = 0.3;
+    private static final double G = 9.81;
+
     private final RailCar car;
     private List<AbstractVehicle> aboard = List.of();
+    /** m/s along the deck, of those that slip. */
+    private final Map<UUID, Vector2d> slipping = new HashMap<>();
+    @Nullable
+    private RailTraffic.Place before;
     /** Back with the car, not yet in the world. */
     private final List<CompoundTag> waiting = new ArrayList<>();
 
@@ -54,6 +70,50 @@ final class Riding {
             state |= VehicleHarness.isMounted(vehicle) ? strapped(vehicle) ? STRAPPED : 0 : LOOSE;
         }
         return (byte) state;
+    }
+
+    /** What is not strapped keeps its own motion once the car's exceeds its grip. */
+    void slide(RailTraffic.Place place) {
+        double gained = before == null ? 0 : place.speed() - before.speed();
+        double seconds = before == null ? 0 : (place.time() - before.time()) / 20.0;
+        before = place;
+        slipping.keySet().removeIf(id -> car.harnessedVehicles().stream().noneMatch(v -> v.getUUID().equals(id)));
+        // Deck frame: x to the left, z to the front.
+        Vector2d push = new Vector2d(place.aside() * seconds, -gained + Math.sin(Math.toRadians(place.pitch())) * G * seconds);
+        for (AbstractVehicle vehicle : List.copyOf(car.harnessedVehicles())) {
+            if (VehicleHarness.isMounted(vehicle)) {
+                continue;
+            }
+            Vector2d slip = slipping.get(vehicle.getUUID());
+            if (slip == null) {
+                if (push.length() <= GRIP * G * seconds) {
+                    continue;
+                }
+                slip = new Vector2d();
+            }
+            slip.add(push);
+            double left = slip.length() - SLIP_GRIP * G * seconds;
+            if (left <= 0 || blocked(vehicle, slip)) {
+                slipping.remove(vehicle.getUUID());
+                continue;
+            }
+            slip.normalize(left);
+            slipping.put(vehicle.getUUID(), slip);
+            VehicleHarness.slide(vehicle, slip.x * seconds, slip.y * seconds);
+        }
+    }
+
+    private boolean blocked(AbstractVehicle vehicle, Vector2d slip) {
+        for (AbstractVehicle other : car.harnessedVehicles()) {
+            if (other != vehicle && OBB.isColliding(vehicle.getMainCubeOBB().obb(), other.getMainCubeOBB().obb())) {
+                var from = vehicle.deckLocal();
+                var to = other.deckLocal();
+                if ((to.x() - from.x()) * slip.x + (to.z() - from.z()) * slip.y > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void bringBack(ServerLevel level, CompoundTag tag) {

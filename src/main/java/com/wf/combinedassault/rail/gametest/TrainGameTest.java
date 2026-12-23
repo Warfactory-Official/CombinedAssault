@@ -1471,4 +1471,118 @@ public class TrainGameTest {
                 })
                 .thenSucceed();
     }
+
+    /** One tick of about 2 m/s^2 toward +Z, against the brakes of a train without a driver. */
+    private static void pull(RailLevel rail, RailCar car) {
+        Train train = rail.trains().of(car.getUUID());
+        train.consist().nudge(0, (train.cars().getFirst().turned() ? -1 : 1) * 0.25);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 1500)
+    public static void anUnstrappedVehicleSlidesOffWhenItsCarStopsDead(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 27);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(3, 0, 240));
+        ForcedChunks.set(level, track, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        AbstractVehicle[] load = new AbstractVehicle[1];
+        Vec3[] seat = new Vec3[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 240);
+                    car[0] = car(helper, "rail_flatbed", from.add(0, 0.5, 12));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    load[0] = CommonAssetsManager.vehicleDataManager().getVehicleData(CombinedAssault.modLocation("humvee")).orElseThrow()
+                            .construct(level, car[0].position().add(0, 1.6, 0), 0, 0);
+                    level.addFreshEntity(load[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(VehicleHarness.carrierOf(load[0]) == car[0], "not at rest on the car"))
+                .thenExecute(() -> seat[0] = load[0].position().subtract(car[0].position()))
+                .thenWaitUntil(() -> {
+                    pull(rail, car[0]);
+                    helper.assertTrue(car[0].railSpeed() > 10, "slow: " + car[0].railSpeed());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].railSpeed() == 0, "still rolling"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    double off = load[0].position().subtract(car[0].position()).distanceTo(seat[0]);
+                    helper.assertTrue(off < 0.1, "full brakes moved it by " + off);
+                })
+                .thenWaitUntil(() -> {
+                    pull(rail, car[0]);
+                    helper.assertTrue(car[0].railSpeed() > 10, "slow: " + car[0].railSpeed());
+                })
+                .thenExecute(() -> rail.trains().of(car[0].getUUID()).consist().stopShifted(0))
+                .thenWaitUntil(() -> helper.assertTrue(VehicleHarness.carrierOf(load[0]) == null
+                        && load[0].getZ() - car[0].getZ() > 8 && load[0].getY() < car[0].getY() + 1, "still aboard, ahead by " + (load[0].getZ() - car[0].getZ())))
+                .thenExecute(() -> {
+                    load[0].discard();
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null && rail.remove(edge[0]), "still on the track"))
+                .thenExecute(() -> ForcedChunks.set(level, track, false))
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 1500)
+    public static void anUnstrappedVehicleSlidesOutwardInACurve(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 28);
+        List<ChunkPos> chunks = new ArrayList<>();
+        for (int x = -16; x <= 80; x += 16) {
+            chunks.addAll(ForcedChunks.along(from.add(x, 0, 0), from.add(x, 0, 100)));
+        }
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        AbstractVehicle[] load = new AbstractVehicle[1];
+        double[] across = new double[1];
+        BlockPos low = BlockPos.containing(from.add(-16, -1, 0));
+        BlockPos high = BlockPos.containing(from.add(70, -1, 90));
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    floor(level, low, high, Blocks.STONE.defaultBlockState());
+                    var refusal = rail.lay(RailMap.toPoint(new Pose(from.x, from.y, from.z, Math.PI / 2, 0), from.x + 40, from.y, from.z + 40).orElseThrow());
+                    helper.assertTrue(refusal == null, "not laid: " + refusal);
+                    edge[0] = rail.map().nearest(from.x, from.y, from.z + 1, 1).edge();
+                    car[0] = car(helper, "rail_flatbed", from.add(0, 0.5, 12));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    load[0] = CommonAssetsManager.vehicleDataManager().getVehicleData(CombinedAssault.modLocation("humvee")).orElseThrow()
+                            .construct(level, car[0].position().add(0, 1.6, 0), 0, 0);
+                    level.addFreshEntity(load[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(VehicleHarness.carrierOf(load[0]) == car[0], "not at rest on the car"))
+                .thenExecute(() -> {
+                    across[0] = load[0].deckLocal().x();
+                    rail.trains().of(car[0].getUUID()).consist().push(13);
+                })
+                .thenWaitUntil(() -> {
+                    if (Math.abs(car[0].railSpeed()) < 13) {
+                        pull(rail, car[0]);
+                    }
+                    // The curve turns left, deck x points left.
+                    double moved = load[0].deckLocal().x() - across[0];
+                    helper.assertTrue(moved < -0.3, "moved " + moved + " at " + car[0].railSpeed() + ", railed " + car[0].isRailed());
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].isRailed(), "the car left the track");
+                    load[0].discard();
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null && rail.remove(edge[0]), "still on the track"))
+                .thenExecute(() -> {
+                    floor(level, low, high, Blocks.AIR.defaultBlockState());
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
 }

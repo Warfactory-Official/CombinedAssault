@@ -157,8 +157,8 @@ public final class RailLevel extends SavedData {
             CompoundTag car = (CompoundTag) each;
             CompoundTag at = Nbt.contains(car, "at") ? Nbt.getCompound(car, "at") : null;
             rail.stored.put(car.getUUID("id"), new Stored(Nbt.getCompound(car, "entity"), at == null ? null
-                    : new RailTraffic.Place(Nbt.getDouble(at, "x"), Nbt.getDouble(at, "y"), Nbt.getDouble(at, "z"),
-                    Nbt.getFloat(at, "yaw"), Nbt.getFloat(at, "pitch"), 0, 0, 0, 0, 0, 0, 0, false, false),
+                    : new RailTraffic.Place(0, Nbt.getDouble(at, "x"), Nbt.getDouble(at, "y"), Nbt.getDouble(at, "z"),
+                    Nbt.getFloat(at, "yaw"), Nbt.getFloat(at, "pitch"), 0, 0, 0, 0, 0, 0, 0, 0, false, false),
                     new Engine(Nbt.getFloat(car, "burn"), Nbt.getFloat(car, "capacity"), Nbt.getInt(car, "fePerUnit"), Nbt.contains(car, "collector") ? Supply.valueOf(Nbt.getString(car, "collector")) : null)));
         }
         return rail;
@@ -570,9 +570,9 @@ public final class RailLevel extends SavedData {
             double step = speed / 20 / span;
             boolean ahead = i > 0;
             boolean behind = i + 1 < cars.size();
-            out.put(car.id(), new RailTraffic.Place((front.x + rear.x) / 2, (front.y + rear.y) / 2 + RAIL_TOP, (front.z + rear.z) / 2,
+            out.put(car.id(), new RailTraffic.Place(level.getGameTime(), (front.x + rear.x) / 2, (front.y + rear.y) / 2 + RAIL_TOP, (front.z + rear.z) / 2,
                     (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.asin(dy / span)),
-                    (float) Math.toDegrees((front.cant + rear.cant) / 2 * sign), dx * step, dy * step, dz * step, speed, permitted,
+                    (float) Math.toDegrees((front.cant + rear.cant) / 2 * sign), dx * step, dy * step, dz * step, speed, c.lateral(i) * sign, permitted,
                     c.brakePressure(i), car.turned() ? behind : ahead, car.turned() ? ahead : behind));
         }
     }
