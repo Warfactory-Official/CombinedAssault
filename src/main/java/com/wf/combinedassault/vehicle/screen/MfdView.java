@@ -11,6 +11,7 @@ import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.pojo.WarnType;
+import com.wf.combinedassault.walker.WalkerVehicle;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.missile.api.MissileEntity;
@@ -267,6 +268,9 @@ public final class MfdView implements ScreenView {
         }
         if (subject == HudSubjects.SHIP) {
             return vehicle instanceof ShipVehicle ship ? ship : null;
+        }
+        if (subject == HudSubjects.WALKER) {
+            return vehicle instanceof WalkerVehicle walker ? walker : null;
         }
         if (subject == HudSubjects.ROTARY) {
             return vehicle instanceof RotaryWingVehicle rotary ? rotary : null;

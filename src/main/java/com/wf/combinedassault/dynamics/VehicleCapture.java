@@ -126,7 +126,9 @@ public final class VehicleCapture {
         if (!s.sprung && engine.yawRotOnly && v.onGround()) {
             s.spin.y = engine.decayYawSpin(s.spin.y, true);
         }
-        driveTorque(engine, s, wheelsWereDown);
+        if (!v.balances()) {
+            driveTorque(engine, s, wheelsWereDown);
+        }
         s.spinRetention = !v.onGround() ? v.airSpinRetention() : s.sprung ? 1 : UNSPRUNG_GROUND_SPIN_RETENTION;
         s.maxSpin = engine.effectiveMaxRotV();
 
@@ -354,7 +356,7 @@ public final class VehicleCapture {
      * TODO wflib: lift impulse along n, then drop the lift part.
      */
     private static void holdPassive(AbstractVehicle v, BodyState s, StepResult r) {
-        if (r.failed || s.coupling != null || s.carried || !r.touched.isEmpty() || v.carrierLink().active()
+        if (v.legsLift() || r.failed || s.coupling != null || s.carried || !r.touched.isEmpty() || v.carrierLink().active()
                 || s.inverseMass <= 0) {
             return;
         }

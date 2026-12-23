@@ -5,6 +5,7 @@ import com.wf.combinedassault.hud.widget.*;
 import com.wf.combinedassault.naval.client.ShipWidgets;
 import com.wf.combinedassault.radar.client.RadarWidgets;
 import com.wf.combinedassault.vehicle.screen.MfdWidgets;
+import com.wf.combinedassault.walker.client.WalkerWidgets;
 import com.wf.wflib.ui.api.json.UiWidgetTypes;
 import com.wf.wflib.ui.api.json.WidgetReader;
 import net.minecraft.resources.ResourceLocation;
@@ -50,6 +51,7 @@ public final class CaHudPresets {
         add("mfd_adi", p -> new MfdWidgets.Adi(p.number("w"), p.number("h")));
         add("mfd_hud", p -> new MfdWidgets.Hud(p.number("w"), p.number("h"), p.number("deg")));
         add("mfd_hud_tapes", p -> new MfdWidgets.HudTapes(p.number("w"), p.number("h"), p.number("deg")));
+        add("walker_stance", p -> new WalkerWidgets.Stance(p.number("w"), p.number("h")));
         add("range_scale", p -> new RangeScale(p.number("w"), p.expr("near"), p.expr("far"), p.expr("max"),
                 p.expr("mark", "0/0"), p.expr("track", "0"), p.expr("scale", "0"), p.expr("band"), p.expr("mark_color"),
                 p.expr("label")));

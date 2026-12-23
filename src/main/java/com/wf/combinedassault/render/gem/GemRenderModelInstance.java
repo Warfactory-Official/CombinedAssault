@@ -3,6 +3,7 @@ package com.wf.combinedassault.render.gem;
 import com.maydaymemory.mae.basic.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.combinedassault.ballistics.hit.ModelRig;
+import com.wf.combinedassault.dynamics.part.JointedLeg;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.dynamics.part.TrackUnit;
@@ -58,6 +59,7 @@ final class GemRenderModelInstance implements VehicleModelInstance {
     private float[] travel = new float[0];
     private boolean[] travelled = new boolean[0];
     private boolean travelMoved;
+    private List<LegIk> legs = List.of();
     /** Two of everything, so the palette being written is never the one the visual is reading. */
     private final Matrix4f[][] palettes = new Matrix4f[2][];
     private final Vector4f[] spheres = { new Vector4f(), new Vector4f() };
@@ -235,6 +237,13 @@ final class GemRenderModelInstance implements VehicleModelInstance {
             }
         }
         frameDrives = List.copyOf(drives);
+        List<LegIk> bound = new ArrayList<>();
+        for (PartUnit<?> part : vehicle.getPartUnits()) {
+            if (part instanceof JointedLeg leg) {
+                bound.add(LegIk.bind(gltf.layout().nodeTable(), leg));
+            }
+        }
+        legs = List.copyOf(bound);
     }
 
     @Override
@@ -273,6 +282,9 @@ final class GemRenderModelInstance implements VehicleModelInstance {
             if (slot >= 0) {
                 travel(slot, unit.getVisualOffset(partialTick));
             }
+        }
+        for (LegIk leg : legs) {
+            travelMoved |= leg.sole(partialTick);
         }
     }
 
@@ -351,6 +363,9 @@ final class GemRenderModelInstance implements VehicleModelInstance {
         travelMoved = false;
         if (travelled.length == gltf.layout().nodeTable().nodeCount()) {
             applyTravel(gltf.layout().nodeTable(), work);
+            for (LegIk leg : legs) {
+                leg.apply(work);
+            }
         }
         hide(gltf.layout().nodeTable(), work);
         if (published != null && composedModel == gltf && !keepDirty && Arrays.equals(work, composed)) {

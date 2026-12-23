@@ -32,7 +32,7 @@ import com.wf.wflib.platform.ids.Ids;
 @GameTestHolder(CombinedAssault.MOD_ID)
 public class TerrainGameTest {
 
-    private static final String[] BUILTIN_VEHICLES = {"humvee", "centauro", "m983", "m1a2", "t90", "m113", "m1129"};
+    private static final String[] BUILTIN_VEHICLES = {"humvee", "centauro", "m983", "m1a2", "t90", "m113", "m1129", "walker_quad", "walker_biped"};
     /** `-PoptionalPacks` namespaces + `-PoptionalOnly` paths (same properties as OptionalPackGameTest) => those instead. */
     private static final List<String> PACKS = split(System.getProperty("combinedassault.optionalPacks", ""));
     private static final String[] VEHICLES = PACKS.isEmpty() || System.getProperty("combinedassault.optionalPacks.only", "").isEmpty()
@@ -171,6 +171,9 @@ public class TerrainGameTest {
         ArmorStand driver = new ArmorStand(level, vehicle.getX(), vehicle.getY(), vehicle.getZ());
         driver.setNoGravity(true);
         level.addFreshEntity(driver);
+        vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
+        vehicle.operatorChannel.set(driver);
+        vehicle.toggleEngine(true);
         float[] worst = new float[2];
         double[] low = {1};
         double[] peak = {Double.NEGATIVE_INFINITY};
@@ -179,9 +182,6 @@ public class TerrainGameTest {
         helper.startSequence()
                 .thenIdle(SETTLE_TICKS)
                 .thenExecute(() -> {
-                    vehicle.setEnergy(vehicle.energyInfo.energyCapacity);
-                    vehicle.operatorChannel.set(driver);
-                    vehicle.toggleEngine(true);
                     vehicle.controlUnit.forward = true;
                 })
                 .thenExecuteFor(drive(course), () -> {

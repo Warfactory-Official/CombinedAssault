@@ -20,6 +20,7 @@ import com.wf.combinedassault.render.RenderSystem;
 import com.wf.combinedassault.tow.TowSystem;
 import com.wf.combinedassault.uav.UavSystem;
 import com.wf.combinedassault.vehicle.VehicleSystem;
+import com.wf.combinedassault.walker.WalkerSystem;
 import com.wf.combinedassault.weapon.WeaponSystem;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.packs.api.PackHost;
@@ -55,6 +56,7 @@ public class CombinedAssault {
             new AirDefenseSystem(),
             new TowSystem(),
             new RailSystem(),
+            new WalkerSystem(),
             new NavalSystem(),
             new AircraftSystem(),
             new DeckSystem(),

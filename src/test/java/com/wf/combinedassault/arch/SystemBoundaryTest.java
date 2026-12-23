@@ -36,14 +36,14 @@ class SystemBoundaryTest {
     private static final Map<String, Set<String>> GUARDED = Map.ofEntries(
             Map.entry("aircraft", Set.of("energy", "uav")),
             Map.entry("ballistics", Set.of("camo", "radar")),
-            Map.entry("hud", Set.of("cargo", "energy", "indirect", "radar", "uav")),
+            Map.entry("hud", Set.of("cargo", "energy", "indirect", "radar", "uav", "walker")),
             Map.entry("naval", Set.of("energy")),
             Map.entry("pack", Set.of("radar")),
             Map.entry("radar", Set.of("camo")),
             Map.entry("render", Set.of("camo", "cargo", "energy", "indirect", "props", "radar")),
             Map.entry("tow", Set.of("cargo", "energy")),
             Map.entry("uav", Set.of("energy")),
-            Map.entry("vehicle", Set.of("airdefense", "camo", "cargo", "energy", "indirect", "props", "radar")),
+            Map.entry("vehicle", Set.of("airdefense", "camo", "cargo", "energy", "indirect", "props", "radar", "walker")),
             Map.entry("weapon", Set.of("airdefense", "energy", "indirect", "radar", "uav"))
     );
 

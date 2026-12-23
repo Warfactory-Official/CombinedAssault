@@ -170,12 +170,33 @@ public final class VehicleBlastResolver {
             if (payload.hesh() != null) {
                 c.hesh(payload.hesh());
             }
+            if (payload.blast() != null) {
+                shove(vehicle, payload.blast().tntKg(), centre);
+            }
         }
         if (payload.thermal() != null) {
             Spall.exposeCrew(vehicle, centre, payload.thermal().radius(), payload.thermal().radius() * THERMAL_HEAT_PER_BLOCK,
                     causing != null ? causing : direct);
         }
         c.apply();
+    }
+
+    /** Reflected impulse, Pa s m / kg^(2/3): {@code k W^(2/3) / R}. TODO estimate, not fitted to blast tables. */
+    private static final double REFLECTED = 600;
+    /** Nearest scaled distance, m / kg^(1/3): under it the push is the charge's own momentum. */
+    private static final double CONTACT_SCALE = 0.5;
+
+    private static void shove(AbstractVehicle vehicle, float tntKg, Vec3 centre) {
+        VehicleCubeOBB hull = vehicle.getMainCubeOBB();
+        if (hull == null || tntKg <= 0) {
+            return;
+        }
+        Vec3 at = VehicleBlast.nearestHullPoint(vehicle, centre);
+        double root = Math.cbrt(tntKg), distance = Math.max(at.distanceTo(centre), CONTACT_SCALE * root);
+        Vector3f half = hull.obb().extents();
+        double area = Math.min(4 * half.y * Math.max(half.x, half.z), 4 * distance * distance);
+        vehicle.shoved(at, hull.obb().centerVec().subtract(centre).normalize()
+                .scale(REFLECTED * root * root / distance * area));
     }
 
     /** Deeper than {@link #INTERIOR_DEPTH} inside the main box on every axis. */

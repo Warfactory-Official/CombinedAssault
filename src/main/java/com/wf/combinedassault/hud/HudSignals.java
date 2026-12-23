@@ -19,6 +19,8 @@ import com.wf.combinedassault.vehicle.entity.NoneVehicle;
 import com.wf.combinedassault.vehicle.entity.WheeledVehicle;
 import com.wf.combinedassault.vehicle.light.VehicleLight;
 import com.wf.combinedassault.vehicle.pojo.WarnType;
+import com.wf.combinedassault.walker.LegUnit;
+import com.wf.combinedassault.walker.WalkerVehicle;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.VehicleLoadedWeapon;
 import com.wf.combinedassault.weapon.VehicleMissile;
@@ -83,6 +85,7 @@ public final class HudSignals {
         Signals.bool(SEAT, "occupied", seat -> seat.passengerId != null && seat.passengerId >= 0);
         flight();
         ship();
+        walker();
         payload();
     }
 
@@ -324,6 +327,40 @@ public final class HudSignals {
             return "ui.combinedassault.helm.stop";
         }
         return throttle < 0 ? ASTERN[step] : AHEAD[step];
+    }
+
+    private static void walker() {
+        Signals.num(WALKER, "speed", w -> Math.abs(w.getForwardSpeed()) * KMH_PER_BLOCK_PER_TICK);
+        Signals.num(WALKER, "height", w -> w.stance(partialTick()));
+        Signals.num(WALKER, "highest", WalkerVehicle::highest);
+        Signals.num(WALKER, "lowest", WalkerVehicle::lowest);
+        Signals.num(WALKER, "lowest_walking", WalkerVehicle::lowestWalking);
+        Signals.num(WALKER, "off_balance", WalkerVehicle::offBalance);
+        Signals.num(WALKER, "legs_lost", HudSignals::legsLost);
+        Signals.text(WALKER, "gait", 32, w -> HudCache.translate("ui.combinedassault.walker." + gait(w)));
+    }
+
+    private static int legsLost(WalkerVehicle walker) {
+        int lost = 0;
+        for (var leg : walker.getSuspensionUnits()) {
+            lost += leg.isDestroyed() || leg.isDetached() ? 1 : 0;
+        }
+        return lost;
+    }
+
+    private static String gait(WalkerVehicle walker) {
+        if (walker.getDriver() == null) {
+            return "parked";
+        }
+        if (walker.getForwardSpeed() != 0) {
+            return walker.getForwardSpeed() < 0 ? "back" : walker.trotting() ? "trot" : "walk";
+        }
+        for (var leg : walker.getSuspensionUnits()) {
+            if (leg instanceof LegUnit l && !l.planted() && !l.isDestroyed() && !l.isDetached()) {
+                return "step";
+            }
+        }
+        return "stand";
     }
 
     private static void payload() {

@@ -80,6 +80,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `combinedassault:fixed_wing_vehicle` | aeroplane, with an aerodynamic model |
 | `combinedassault:ship` | surface ship or submarine; held up by the water, steered by a rudder. See [§13](#13-ships) |
 | `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |, `collector` (`overhead`, `third_rail`; absent = none: electric only, takes power from track with it), `steam` (burns furnace fuel from `storage`, boils water from `cargo_tank`; `energy_capacity` 16 = bar), `wire_elevation` (degrees; weapons rise no further on track with an overhead wire, 5.86 m; absent = no limit)
+| `combinedassault:walker` | legged vehicle, `walker` system; one `leg` part per foot. See [§3.10](#310-attributes-per-type) |
 | `combinedassault:vessel_vehicle` | upstream's small boat: buoyancy + forward/backward force in water. `density > 1` forced to `0.3` |
 
 ### 3.2 Common fields
@@ -586,6 +587,22 @@ Takeoff, gear down, full fuel (m = mass + fuel, v in m/s, k(θ) = k_min + (k_max
 - ground cap `v² = (thrust − friction) / (k_min·(1 + gear drag_k))`; liftoff at 10° `v² = 9.8·m / (k(10°)·(lift_to_drag_k + 0.8))`. Liftoff ≥ cap => never leaves the ground.
 - Upstream jets: `k_min ≈ m/700`, `k_max = 4·k_min`, `friction = 2·mass` => 150–300 block roll, top `√(thrust/k_min)` 60–87. `friction` is a constant force => thrust/weight < ~0.45 needs less than `2·mass` (B-2, C-5, A-10).
 
+#### `walker`
+
+| field | type | meaning |
+| --- | --- | --- |
+| `acceleration`, `brake_acceleration` | float | b/t² at curb weight |
+| `max_speed_forward`, `max_speed_backward` | float | b/t; feet short of ground or reach => slower, down to 0 |
+| `turn_acceleration`, `max_turn` | float | °/t², °/t |
+| `trot_speed` | double | b/t; faster => `trot_group`, else `walk_group` |
+| `stride`, `extent` | double | longest step; farthest foot from its home |
+| `climb`, `clearance` | double | highest step; swing height over the ground passed |
+| `foot_radius` | double | ledge margin of a foothold |
+| `min_step_ticks`, `max_step_ticks` | double | step duration |
+| `raise`, `crouch` | double | body height range above / below standing, Space / Shift; low => short steps, none in the last fifth |
+| `park` | double | drop below standing with no driver, for boarding; a driver with power => back up, no steps until then |
+| `body_slope` | double, `0.75` | share of the ground's slope the body takes |
+
 ---
 
 ## 4. Parts
@@ -616,6 +633,7 @@ that type adds — there is no nested `data` object.
 | `combinedassault:linked_hinge` | bone swung open while another switchable part is on (ramp with its doors); `rot_info` speed |
 | `combinedassault:rope` | a winch; adds `max_length` |
 | `combinedassault:suspension` | sprung wheel; `part` frame = wheel, its parent frame the sprung one; probe = the frame's colliders |
+| `combinedassault:leg` | walker leg; `part` frame = foot (child of the body), non-solid colliders, bottom = sole; `thigh` -> `shin` posed by IK, drawn and hit as this part |
 | `combinedassault:track` | track geometry and a `suspension` of its own; adds `tracks`, `track_width`, `road_wheels` |
 | `combinedassault:payload` | drone ordnance hardpoint |
 
@@ -754,6 +772,10 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | `track` | `tracks` | Vec3[][] | `track` sockets — each inner list is one closed track path |
 | | `track_width` | float | `0.5` | collision box width per track |
 | | `road_wheels` | `{node, track, center}`[] | `road_wheel` nodes | one probe per wheel (centre x/z, track-box bottom), own spring row; node drawn at its travel; lower run below axle height lerps between wheels, fades to 0 toward loop ends. None => probe per block of run, track drawn at unit travel |
+| `leg` | `thigh`, `shin`, `render_bone` | string | required | nodes at hip / knee / ankle; `shin` child of `thigh`, foot child of the body. Rest pose must bend the knee: bend side kept |
+| | `hip` | float | required | m above the sole; body carried there. Far below the centre of mass => topples on stairs |
+| | `walk_group`, `trot_group` | int | `0` | legs of one group swing together; groups in order, 0-based |
+| | spring fields | | | as `suspension`; `max_droop` >= `hip` + wanted reach |
 | `payload` | `payload` | object | absent | `{"type": id, ...}` fixed payload; with `loadouts` leave out (loadout equips it) |
 | | `attach_offset` | Vec3 | `[0,0,0]` | blast / drop origin |
 | `radar` | `radar_type` | string | `""` |

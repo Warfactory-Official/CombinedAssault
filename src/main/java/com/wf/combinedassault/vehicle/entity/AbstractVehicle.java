@@ -1676,6 +1676,16 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
+    /** Shifts its weight against the drive: no squat, no dive. */
+    public boolean balances() {
+        return false;
+    }
+
+    /** Struts do work of their own: a climb is not paid out of speed. */
+    public boolean legsLift() {
+        return false;
+    }
+
     /** Weight held by the controller ({@link #tickMove}); the step applies no gravity. */
     public boolean weightCarried() {
         return false;
@@ -1887,6 +1897,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         boolean detachChanged = refreshActiveOBBs();
         boolean groupsChanged = refreshGroupTransforms();
+        if (groupsChanged && hits != null) {
+            hits.poseLegs();
+        }
         if (rebuilt || detachChanged || groupsChanged || hits != null && !hits.boundsCurrent()) {
             localVersion++;
         }
@@ -4872,6 +4885,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         finishTick(physicsTrace, true);
     }
 
+    /** @param impulse N s left in the hull by a round, a blast or a ram, at world point {@code at} */
+    public void shoved(Vec3 at, Vec3 impulse) {
+    }
+
     /** Contact losses of a hull slide not yet ploughed ({@link CrashCrater#scrape}), J. */
     private double scrapeEnergy;
 
@@ -4881,6 +4898,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         Vec3 after = getDeltaMovement();
         Vector3f lost = new Vector3f(step.velocity).add(step.acceleration)
                 .sub((float) after.x, (float) after.y, (float) after.z);
+        shoved(rig.impactPos, gained(new Vec3(step.velocity), after).scale(physicsEngine.mass * 20));
         float kept = 1;
         // Wreck pool = weapons only: its own crash would discard it on touchdown.
         if (!isDestroyed()) {
@@ -4901,6 +4919,13 @@ public abstract class AbstractVehicle extends ContainerCraft
             physicsEngine.angularVelocity.sub(step.spin).mul(1 - through).add(step.spin);
             crumple(step, lost);
         }
+    }
+
+    /** Horizontal velocity a contact added; its own way merely stopped does not count. */
+    private static Vec3 gained(Vec3 before, Vec3 after) {
+        Vec3 own = new Vec3(before.x, 0, before.z), gained = new Vec3(after.x, 0, after.z).subtract(own);
+        double speed = own.lengthSqr(), along = speed < 1.0e-8 ? 0 : gained.dot(own) / speed;
+        return gained.subtract(own.scale(Mth.clamp(along, -1, 0)));
     }
 
     /** Spin share a crater-speed impact leaves. TODO estimate. */

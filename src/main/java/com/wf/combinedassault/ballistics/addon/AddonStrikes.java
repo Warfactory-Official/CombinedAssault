@@ -13,8 +13,11 @@ import com.wf.wflib.damage.api.Threat;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
 import com.wf.wflib.explosion.api.BlastPayload;
+import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.Ricochet;
+import com.wf.wflib.round.api.Rounds;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -114,6 +117,8 @@ public final class AddonStrikes {
             return;
         }
         Object projectile = event.key();
+        KineticPreset preset = projectile instanceof Long key && vehicle.level() instanceof ServerLevel level
+                ? Rounds.preset(level, key) : null;
         Vec3 start = event.location().subtract(event.velocity());
         AddonStrike.Result result = AddonStrike.resolve(vehicle, event.threat(), start, event.velocity());
         if (event.threat().kind().ownsJet()) {
@@ -137,6 +142,19 @@ public final class AddonStrikes {
                 event.setDetonation(result.burst());
             }
         }
+        // TODO wflib missiles: no mass in the event.
+        if (preset != null && event.outcome() != ProjectileStrikeEvent.Outcome.PASS) {
+            vehicle.shoved(event.location(), event.velocity().subtract(kept(event)).scale(preset.mass() * 20.0));
+        }
+    }
+
+    private static Vec3 kept(ProjectileStrikeEvent event) {
+        Vec3 kept = switch (event.outcome()) {
+            case RICOCHET -> event.ricochet();
+            case THROUGH -> event.through();
+            default -> null;
+        };
+        return kept == null ? Vec3.ZERO : kept;
     }
 
     /**

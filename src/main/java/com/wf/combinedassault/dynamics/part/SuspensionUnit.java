@@ -59,7 +59,7 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
     private double[] contactXYZ = new double[3];
     /** Per contact row: hit a carrier deck box, not a block. */
     private boolean[] contactOnDeck = new boolean[1];
-    private boolean probeOnDeck;
+    protected boolean probeOnDeck;
     private double[] contactCompressions = new double[1];
     private double[] contactMins = new double[1];
     private double[] contactMaxes = new double[1];
@@ -197,7 +197,7 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
             double k = PhysicsHelper.forcePerTick(unit.data.getSpringStiffness()) / offsets.length;
             for (int i = 0; i < offsets.length; i++) {
                 Vec3 bottom = unit.pivotOffset.add(new Vec3(parentRotation.transform(offsets[i].toVector3f())));
-                ground = Math.min(ground, bottom.y);
+                ground = Math.min(ground, bottom.y - unit.mountHeight());
                 Vec3 arm = bottom.subtract(center);
                 Vector3d a = new Vector3d(1, physics.lockCenterRot ? 0 : -arm.z,
                         physics.lockCenterRot || physics.lockZRot ? 0 : arm.x).div(-direction.y);
@@ -276,7 +276,7 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
     public void simulate(Vec3 position, Quaternionf vehicleRotation, CellTops tops) {
         Quaternionf rotation = new Quaternionf(vehicleRotation).mul(frameLocal);
         Vec3 mountWorld = position.add(vehicle.centerOffset).add(new Vec3(vehicleRotation.transform(mountLocal.toVector3f())));
-        direction = new Vec3(rotation.transform(new Vector3f(0, -1, 0))).normalize();
+        direction = strut(rotation);
         grounded = false;
         contactCount = 0;
         compression = getMinCompression();
@@ -317,7 +317,7 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
      * compressed bottom; past CONTACT_RECOVERY only onto a step.
      * Upstream: boxes = isSolid ? (half ? 0.5 : 1) tall full cells. Here: real collision top per cell, full-cell footprint.
      */
-    private double probe(double ox, double oy, double oz, Vec3 direction, int index, double recovery,
+    protected double probe(double ox, double oy, double oz, Vec3 direction, int index, double recovery,
                          CellTops tops) {
         double rest = supportRestLengths[index];
         double min = minCompression(rest);
@@ -468,7 +468,26 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
         return Mth.clamp(value, getMinCompression(), getMaxCompression());
     }
 
-    private void updateTransform() {
+    /** Unit push direction, world; {@code rotation}: sprung frame. */
+    protected Vec3 strut(Quaternionf rotation) {
+        return new Vec3(rotation.transform(new Vector3f(0, -1, 0))).normalize();
+    }
+
+    /** Strut origin above the part's bottom at rest. */
+    protected double mountHeight() {
+        return 0;
+    }
+
+    /** Longest contact length of probe {@code index}. */
+    protected double reach(int index) {
+        return supportRestLengths[index] - minCompression(supportRestLengths[index]);
+    }
+
+    protected Vec3 supportOffset(int index) {
+        return supportOffsets[index];
+    }
+
+    protected void updateTransform() {
         if (structureGroup == null) {
             return;
         }
@@ -483,7 +502,7 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
     }
 
     private Vec3 getSuspensionDirection(float partialTick) {
-        return new Vec3(getSuspensionRotation(partialTick).transform(new Vector3f(0, -1, 0))).normalize();
+        return strut(getSuspensionRotation(partialTick));
     }
 
     private Quaternionf getSuspensionRotation(float partialTick) {

@@ -1,7 +1,9 @@
 package com.wf.combinedassault.ballistics.hit;
 
 import com.wf.combinedassault.dynamics.part.ClipFrames;
+import com.wf.combinedassault.dynamics.part.JointedLeg;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
+import com.wf.combinedassault.dynamics.part.TwoBone;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -14,6 +16,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +70,12 @@ public final class VehicleHits implements HullMesh {
     private Matrix4f[] clipWorld;
     private boolean[] clipMoved;
     private int posedVersion = -1;
+    private final List<LegNodes> legs = new ArrayList<>();
+    private int legVersion;
+    private final Vector3f ankle = new Vector3f();
+
+    private record LegNodes(int upper, int lower, int foot, TwoBone bones) {
+    }
 
     public VehicleHits(AbstractVehicle vehicle, HitModel model, Map<VehicleCubeGroup, VehicleCubeGroup> copies,
                        Map<String, PartUnit<?>> partsById, @Nullable PartClipTracks clips,
@@ -95,7 +104,44 @@ public final class VehicleHits implements HullMesh {
             offset[i] = new Vector3f(model.nodes().get(i).offset());
         }
         this.clips = clips;
+        for (PartUnit<?> part : partsById.values()) {
+            if (part instanceof JointedLeg leg) {
+                bindLeg(part, leg);
+            }
+        }
         refreshClips();
+    }
+
+    private void bindLeg(PartUnit<?> part, JointedLeg leg) {
+        int upper = node(leg.upperNode()), lower = node(leg.lowerNode()), foot = node(leg.footNode());
+        parts[upper] = part;
+        parts[lower] = part;
+        HitMesh.Node thigh = model.nodes().get(upper).mesh(), shin = model.nodes().get(lower).mesh();
+        legs.add(new LegNodes(upper, lower, foot, new TwoBone(leg.footNode(), thigh.origin(), thigh.rotation(),
+                shin.origin(), shin.rotation(), model.nodes().get(foot).mesh().origin())));
+    }
+
+    private int node(String name) {
+        int node = model.indexOf(name);
+        if (node < 0) {
+            throw new IllegalStateException(model.mesh().source() + ": no leg node " + name);
+        }
+        return node;
+    }
+
+    /** Thighs and shins to where the feet's groups are now. */
+    public void poseLegs() {
+        for (int i = 0; i < legs.size(); i++) {
+            LegNodes leg = legs.get(i);
+            int foot = groupIndex[model.nodes().get(leg.foot).group()];
+            vehicle.groupRotation(foot).transform(ankle.set(offset[leg.foot])).add(vehicle.groupOffset(foot));
+            TwoBone bones = leg.bones;
+            bones.solve(ankle);
+            HitMesh.Node thigh = model.nodes().get(leg.upper).mesh();
+            model.toGroup(model.nodes().get(leg.upper).group(), thigh.origin(), bones.upper, toGroup[leg.upper], offset[leg.upper]);
+            model.toGroup(model.nodes().get(leg.lower).group(), bones.knee, bones.lower, toGroup[leg.lower], offset[leg.lower]);
+        }
+        legVersion += legs.isEmpty() ? 0 : 1;
     }
 
     /** Re-poses clip-driven nodes when a part's ticked progress moved. */
@@ -140,7 +186,7 @@ public final class VehicleHits implements HullMesh {
     @Override
     @Nullable
     public String partOf(int node) {
-        return model().nodes().get(node).part();
+        return parts[node] == null ? model.nodes().get(node).part() : parts[node].getId();
     }
 
     public HitModel model() {
@@ -671,7 +717,7 @@ public final class VehicleHits implements HullMesh {
     private PartUnit<?>[] keyParts;
     private boolean[] keyDetached;
     private ResourceLocation[] keyWeapon;
-    private int keyClips;
+    private int keyClips, keyLegs;
 
     /** {@link #extendBounds} would reuse its cache: same live nodes, same clip poses. */
     public boolean boundsCurrent() {
@@ -679,7 +725,7 @@ public final class VehicleHits implements HullMesh {
     }
 
     private boolean boundsStale() {
-        if (keyClips != posedVersion) {
+        if (keyClips != posedVersion || keyLegs != legVersion) {
             return true;
         }
         for (int i = 0; i < keyParts.length; i++) {
@@ -726,6 +772,7 @@ public final class VehicleHits implements HullMesh {
             keyWeapon[i] = keyParts[i] instanceof WeaponUnit unit ? unit.currentWeaponId() : null;
         }
         keyClips = posedVersion;
+        keyLegs = legVersion;
     }
 
     /** World centre of a node's bounds at its current pose. */

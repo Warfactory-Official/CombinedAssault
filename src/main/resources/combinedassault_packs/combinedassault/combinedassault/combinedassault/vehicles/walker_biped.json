@@ -1,0 +1,373 @@
+{
+  "type": "combinedassault:walker",
+  "attributes": {
+    "acceleration": 0.01,
+    "brake_acceleration": 0.012,
+    "max_speed_forward": 0.23,
+    "max_speed_backward": 0.07,
+    "turn_acceleration": 0.25,
+    "max_turn": 2.5,
+    "trot_speed": 0.08,
+    "stride": 3.8,
+    "extent": 2.5,
+    "climb": 1.5,
+    "clearance": 0.35,
+    "foot_radius": 0.3,
+    "min_step_ticks": 8,
+    "max_step_ticks": 14,
+    "raise": 0.3,
+    "crouch": 1.3,
+    "park": 2.0
+  },
+  "physics_info": {
+    "mass": 6000,
+    "can_destroy_block": false
+  },
+  "max_health": 400,
+  "armor": {
+    "front": 17,
+    "side": 14,
+    "rear": 10,
+    "top": 8,
+    "bottom": 8,
+    "plates": {
+      "leg": {
+        "curved": true,
+        "hull": 0,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "hha"
+          }
+        ]
+      },
+      "front": {
+        "facing": "front",
+        "layers": [
+          {
+            "mm": 17,
+            "mat": "hha"
+          }
+        ]
+      },
+      "side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 14,
+            "mat": "hha"
+          }
+        ]
+      },
+      "rear": {
+        "facing": "rear",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "hha"
+          }
+        ]
+      },
+      "belly": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "hha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "hha"
+          }
+        ]
+      },
+      "window": {
+        "facing": "front",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 40,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 10
+  },
+  "energy_info": {
+    "energy_capacity": 300,
+    "energy_consumption_per_tick": 0.0008
+  },
+  "parts": [
+    {
+      "id": "turret",
+      "name": "driver",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "driver",
+        "gunner"
+      ],
+      "max_health": 200,
+      "render_bone": "turret",
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 3
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "zoom_max": 6,
+      "weapons": [
+        "combinedassault:m134",
+        {
+          "id": "combinedassault:hydra_70",
+          "part_unit_id": "rockets"
+        },
+        {
+          "id": "combinedassault:launcher_smoke_grenade",
+          "part_unit_id": "turret_smoke_grenade"
+        }
+      ],
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "mounts": [
+        {
+          "model": "combinedassault:models/weapon/m134/m134.glb",
+          "node": "minigun_mount"
+        }
+      ]
+    },
+    {
+      "id": "rockets",
+      "name": "part.combinedassault.walker_biped.rockets",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "turret_smoke_grenade",
+      "name": "turret_smoke_grenade",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "top_hatch",
+      "name": "part.combinedassault.walker_biped.top_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "leg_l",
+      "name": "part.combinedassault.walker_biped.leg_l",
+      "type": "combinedassault:leg",
+      "max_health": 150,
+      "detachable": false,
+      "thigh": "thigh_l",
+      "shin": "shin_l",
+      "walk_group": 0,
+      "trot_group": 0,
+      "spring_stiffness": 294000,
+      "damping": 29700,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 3.0,
+      "max_droop": 3.4,
+      "render_bone": "foot_l"
+    },
+    {
+      "id": "leg_r",
+      "name": "part.combinedassault.walker_biped.leg_r",
+      "type": "combinedassault:leg",
+      "max_health": 150,
+      "detachable": false,
+      "thigh": "thigh_r",
+      "shin": "shin_r",
+      "walk_group": 1,
+      "trot_group": 1,
+      "spring_stiffness": 294000,
+      "damping": 29700,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 3.0,
+      "max_droop": 3.4,
+      "render_bone": "foot_r"
+    }
+  ],
+  "model": "combinedassault:models/ground/walker_biped/walker_biped.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/walker_biped.png",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_run",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.75,
+    "tab_index": 107,
+    "variants": {
+      "walker_biped_black": {
+        "paint": "combinedassault:black"
+      },
+      "walker_biped_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "walker_biped_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "walker_biped_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "walker_biped_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "walker_biped_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  },
+  "screens": {
+    "left": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_systems",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "right": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    }
+  },
+  "entry": [
+    "top_hatch"
+  ],
+  "interactions": {
+    "top_hatch": {
+      "node": [
+        "handle_top_hatch",
+        "handle_top_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "top_hatch"
+        }
+      ]
+    },
+    "top_hatch_entrance": {
+      "node": "enter_top_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "top_hatch"
+        }
+      ]
+    }
+  }
+}
