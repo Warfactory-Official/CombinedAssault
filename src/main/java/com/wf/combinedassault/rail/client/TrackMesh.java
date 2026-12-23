@@ -19,6 +19,8 @@ final class TrackMesh {
     private static final float SLEEPER_TOP = 0.2F;
     private static final float RAIL_TOP = 0.36F;
     private static final float HEAD = 0.036F;
+    /** Rail from the centre line. */
+    static final float RAIL = (float) GAUGE / 2 + HEAD;
     private static final double STEP = 1;
     private static final ResourceLocation STEEL = Ids.of("minecraft", "textures/block/iron_block.png");
     private static final ResourceLocation CONCRETE = Ids.of("minecraft", "textures/block/andesite.png");
@@ -39,8 +41,12 @@ final class TrackMesh {
         this.z = origin.z;
     }
 
-    /** {@code gone}: chainages without track. Null when nothing is left of the stretch. */
-    static TrackMesh bake(TrackPath path, double from, double to, DoublePredicate gone) {
+    /**
+     * @param gone   chainages without track
+     * @param blades how much of the left and right rail from the start, then from the end, belongs to a switch
+     * @return null when nothing is left of the stretch
+     */
+    static TrackMesh bake(TrackPath path, double from, double to, DoublePredicate gone, double[] blades) {
         TrackSample origin = new TrackSample();
         path.sample((from + to) / 2, origin);
         StaticMesh.Builder mesh = StaticMesh.builder("track");
@@ -64,13 +70,26 @@ final class TrackMesh {
             path.sample(end, s);
             Frame b = new Frame(s, origin);
             if (!gone.test(from + (to - from) * (i + 0.5) / steps)) {
-                rail(mesh, a, b, (float) -(GAUGE / 2 + HEAD));
-                rail(mesh, a, b, (float) (GAUGE / 2 + HEAD));
+                double start = from + (to - from) * i / steps;
+                for (int side = 0; side < 2; side++) {
+                    double low = Math.max(start, blades[side]);
+                    double high = Math.min(end, path.length() - blades[2 + side]);
+                    if (low < high) {
+                        rail(mesh, POLISHED, low == start ? a : frame(path, low, origin), high == end ? b : frame(path, high, origin),
+                                side == 0 ? -RAIL : RAIL);
+                    }
+                }
                 any = true;
             }
             a = b;
         }
         return any ? new TrackMesh(mesh.build(), origin) : null;
+    }
+
+    private static Frame frame(TrackPath path, double at, TrackSample origin) {
+        TrackSample s = new TrackSample();
+        path.sample(at, s);
+        return new Frame(s, origin);
     }
 
     /** Axes at one chainage: along, right, up. */
@@ -108,9 +127,9 @@ final class TrackMesh {
         quad(mesh, SLEEPER, left, 0.26F, SLEEPER_TOP, p[0], p[4], p[5], p[1]);
     }
 
-    private static void rail(StaticMesh.Builder mesh, Frame a, Frame b, float side) {
+    static void rail(StaticMesh.Builder mesh, int top, Frame a, Frame b, float side) {
         float length = a.at.distance(b.at);
-        strip(mesh, POLISHED, a.up, a, b, length, side - HEAD, RAIL_TOP, side + HEAD, RAIL_TOP);
+        strip(mesh, top, a.up, a, b, length, side - HEAD, RAIL_TOP, side + HEAD, RAIL_TOP);
         strip(mesh, RUST, a.right, a, b, length, side + HEAD, RAIL_TOP, side + HEAD, SLEEPER_TOP);
         strip(mesh, RUST, new Vector3f(a.right).negate(), a, b, length, side - HEAD, SLEEPER_TOP, side - HEAD, RAIL_TOP);
     }

@@ -696,7 +696,7 @@ public final class RailLevel extends SavedData {
         }
         change(RailChange.throwSwitch(node));
         double turn = map.switchTurn(node);
-        return Component.translatable("rail.combinedassault.switch_" + (Math.abs(turn) < 0.02 ? "straight" : turn > 0 ? "right" : "left"));
+        return Component.translatable("rail.combinedassault.switch_" + (Math.abs(turn) < RailMap.STRAIGHT ? "straight" : turn > 0 ? "right" : "left"));
     }
 
     public RailMap map() {

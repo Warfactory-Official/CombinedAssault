@@ -32,6 +32,12 @@ public final class ClientRails {
                 }
             }
             switch (change.kind()) {
+                case LAY, REMOVE -> TrackRenderer.relaid();
+                case DAMAGE, REPAIR, SWITCH, SET -> TrackRenderer.forgetSwitches();
+                default -> {
+                }
+            }
+            switch (change.kind()) {
                 case REMOVE, DAMAGE, UNMARK -> TrackRenderer.forgetBuffers();
                 default -> {
                 }

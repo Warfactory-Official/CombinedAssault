@@ -33,6 +33,9 @@ public final class RailMap {
     /** Half the width of the bed, blocks. */
     public static final double HALF_WIDTH = 1.25;
 
+    /** A switch turning less leads straight on, rad. */
+    public static final double STRAIGHT = 0.02;
+
     private static final double[] EASEMENTS = {20, 10, 5, 0};
     private static final double SAME_PLACE = 0.02;
     private static final double SAME_ANGLE = 2e-3;

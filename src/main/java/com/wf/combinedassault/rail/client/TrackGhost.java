@@ -78,7 +78,7 @@ public final class TrackGhost {
         TrackPath piece = path.get();
         Component refusal = RailLevel.refusal(minecraft.level, map, piece, RailMap.bed(piece));
         valid = refusal == null;
-        mesh = TrackMesh.bake(piece, 0, piece.length(), s -> false);
+        mesh = TrackMesh.bake(piece, 0, piece.length(), s -> false, new double[4]);
         player.displayClientMessage(valid ? describe(piece) : refusal, true);
     }
 

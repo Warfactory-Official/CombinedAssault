@@ -65,7 +65,7 @@ final class BufferMesh {
         return new TrackMesh(mesh.build(), s);
     }
 
-    private static void box(StaticMesh.Builder mesh, int argb, Frame f, float back, float front, float left, float right, float low, float high) {
+    static void box(StaticMesh.Builder mesh, int argb, Frame f, float back, float front, float left, float right, float low, float high) {
         Vector3f[] p = new Vector3f[8];
         for (int i = 0; i < 8; i++) {
             p[i] = f.point((i & 1) == 0 ? back : front, (i & 2) == 0 ? left : right, (i & 4) == 0 ? low : high);
