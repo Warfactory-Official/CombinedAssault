@@ -54,8 +54,6 @@ public final class TrackBuilder {
     public static final TagKey<net.minecraft.world.item.Item> FILL = TagKey.create(Registries.ITEM, CombinedAssault.modLocation("track_fill"));
     /** Set into a tunnel's roof when carried. */
     private static final TagKey<net.minecraft.world.item.Item> LAMP = TagKey.create(Registries.ITEM, CombinedAssault.modLocation("track_lamp"));
-    /** Track laid for one track item, m. */
-    private static final double PER_ITEM = 2;
     /** Blocks dug or placed a tick, and blocks looked at. */
     private static final int WORK = 4;
     private static final int LOOKS = 400;
@@ -340,7 +338,7 @@ public final class TrackBuilder {
             }
             left--;
         }
-        return new Done(cells.size(), take(holds, stack -> stack.is(RailContent.TRACK_ITEM.get()), (int) Math.ceil(length / PER_ITEM)) == null
+        return new Done(cells.size(), take(holds, stack -> stack.is(RailContent.TRACK_ITEM.get()), Price.items(length)) == null
                 ? State.NO_TRACK : null);
     }
 

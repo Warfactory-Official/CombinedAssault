@@ -17,6 +17,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.wf.combinedassault.rail.Price;
+import com.wf.combinedassault.rail.WireItem;
+import com.wf.combinedassault.rail.map.Supply;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 
 import java.util.List;
 
@@ -36,13 +43,13 @@ public class TrackGameTest {
 
         BlockPos block = middle;
         helper.getLevel().setBlockAndUpdate(block, Blocks.STONE.defaultBlockState());
-        TrackItem.Click start = TrackItem.click(rail, null, from, heading);
+        TrackItem.Click start = TrackItem.click(rail, null, from, heading, 99);
         helper.assertTrue(start.next() != null, "first click must set a start");
-        Pose blocked = TrackItem.click(rail, start.next(), to, heading).next();
+        Pose blocked = TrackItem.click(rail, start.next(), to, heading, 99).next();
         helper.assertTrue(blocked.equals(start.next()) && rail.map().nearest(middle.getX() + 0.5, from.y, middle.getZ() + 0.5, 1) == null,
                 "a stone in the way must refuse the piece");
         helper.getLevel().setBlockAndUpdate(block, Blocks.AIR.defaultBlockState());
-        TrackItem.Click laid = TrackItem.click(rail, start.next(), to, heading);
+        TrackItem.Click laid = TrackItem.click(rail, start.next(), to, heading, 99);
         helper.assertTrue(!laid.next().equals(start.next()), "clear ground must take the piece: " + laid.message() + " " + start.next());
 
         helper.startSequence()
@@ -56,7 +63,7 @@ public class TrackGameTest {
                     RailMap loaded = RailLevel.load(helper.getLevel(), rail.save(new CompoundTag(), helper.getLevel().registryAccess())).map();
                     RailMap.Hit again = hit(loaded, middle);
                     helper.assertTrue(again.equals(hit) && loaded.net().broken(again.edge(), again.chainage()), "save lost the damage");
-                    TrackItem.Click repaired = TrackItem.click(rail, null, Vec3.atBottomCenterOf(middle), heading);
+                    TrackItem.Click repaired = TrackItem.click(rail, null, Vec3.atBottomCenterOf(middle), heading, 99);
                     helper.assertTrue(repaired.next() == null && !rail.map().net().broken(hit.edge(), hit.chainage()), "not repaired");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getBlockState(middle).is(RailContent.TRACK), "repair must restore the bed"))
@@ -74,7 +81,7 @@ public class TrackGameTest {
         BlockPos far = BlockPos.containing(from.lerp(to, 0.9));
         List<ChunkPos> chunks = ForcedChunks.along(near.getCenter(), near.getCenter());
         ForcedChunks.set(helper.getLevel(), chunks, true);
-        TrackItem.Click laid = TrackItem.click(rail, TrackItem.click(rail, null, from, heading).next(), to, heading);
+        TrackItem.Click laid = TrackItem.click(rail, TrackItem.click(rail, null, from, heading, 99).next(), to, heading, 99);
         helper.assertTrue(hit(rail.map(), near) != null, "not laid: " + laid.message());
         helper.startSequence()
                 .thenWaitUntil(ForcedChunks.ticking(helper.getLevel(), chunks))
@@ -91,6 +98,49 @@ public class TrackGameTest {
                     ForcedChunks.set(helper.getLevel(), chunks, false);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void trackAndWireArePaidByLength(GameTestHelper helper) {
+        RailLevel rail = RailLevel.get(helper.getLevel());
+        Vec3 from = helper.absoluteVec(new Vec3(2.5, HEIGHT, 1.5));
+        Vec3 to = helper.absoluteVec(new Vec3(2.5, HEIGHT, 7.5));
+        double heading = Math.atan2(to.z - from.z, to.x - from.x);
+        Pose start = TrackItem.click(rail, null, from, heading, 0).next();
+        TrackItem.Click poor = TrackItem.click(rail, start, to, heading, 2);
+        helper.assertTrue(poor.cost() == 0 && poor.next().equals(start) && rail.map().nearest(from.x, from.y, from.z + 3, 1) == null, "laid 6 m for 2 items");
+        TrackItem.Click paid = TrackItem.click(rail, start, to, heading, 3);
+        helper.assertTrue(paid.cost() == 3, "6 m cost " + paid.cost() + ": " + paid.message());
+
+        WireItem wire = RailContent.THIRD_RAIL.get();
+        helper.assertTrue(wire.click(rail, from, false, 2).cost() == 0 && !rail.map().supplied(hit(rail.map(), BlockPos.containing(from)).edge(), Supply.THIRD_RAIL), "strung without the items");
+        helper.assertTrue(wire.click(rail, from, true, 3).cost() == 3, "third rail not paid for");
+        helper.assertTrue(wire.click(rail, from, true, 0).cost() == -3, "third rail not handed back");
+        rail.remove(hit(rail.map(), BlockPos.containing(from)).edge());
+
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack hand = new ItemStack(RailContent.TRACK_ITEM.get(), 4);
+        player.getInventory().setItem(0, hand);
+        player.getInventory().setItem(5, new ItemStack(RailContent.TRACK_ITEM.get(), 2));
+        Price.take(player, hand, 3);
+        helper.assertTrue(player.getInventory().getItem(5).isEmpty() && hand.getCount() == 3 && Price.held(player, hand.getItem()) == 3, "paid wrongly, hand " + hand);
+        Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
+        creative.getInventory().setItem(0, hand);
+        Price.take(creative, hand, 3);
+        helper.assertTrue(hand.getCount() == 3, "creative paid");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty")
+    public static void everyRailItemCanBeCrafted(GameTestHelper helper) {
+        for (String id : List.of("track", "rail_signal", "rail_chain_signal", "rail_stop", "rail_pump", "rail_charger", "rail_substation", "overhead_wire", "third_rail")) {
+            var recipe = helper.getLevel().getRecipeManager().byKey(CombinedAssault.modLocation(id));
+            helper.assertTrue(recipe.isPresent(), "no recipe for " + id);
+            ItemStack made = recipe.get().value().getResultItem(helper.getLevel().registryAccess());
+            helper.assertTrue(BuiltInRegistries.ITEM.getKey(made.getItem()).equals(CombinedAssault.modLocation(id)), id + " makes " + made);
+        }
+        helper.succeed();
     }
 
     private static boolean broken(RailMap map, BlockPos at) {

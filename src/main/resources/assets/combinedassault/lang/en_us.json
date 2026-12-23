@@ -150,6 +150,7 @@
   "rail.combinedassault.rerail.no_room": "No room on the track here",
   "rail.combinedassault.laid": "Laid %s blocks of track",
   "rail.combinedassault.repaired": "Track repaired",
+  "rail.combinedassault.too_few": "Needs %s, you have %s",
   "rail.combinedassault.plan_straight": "Straight, %s m, slope %s%%",
   "rail.combinedassault.plan_curve": "%s m, radius %s m, slope %s%%",
   "rail.combinedassault.no_curve": "No single curve reaches that point",

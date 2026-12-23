@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,27 +30,52 @@ public class WireItem extends Item {
         if (context.getLevel() instanceof ServerLevel level && context.getPlayer() instanceof ServerPlayer player) {
             Vec3 at = context.getClickLocation();
             boolean all = player.isSecondaryUseActive();
-            level.getServer().execute(() -> player.displayClientMessage(click(RailLevel.get(level), at, all), true));
+            ItemStack stack = context.getItemInHand();
+            int held = Price.held(player, this);
+            level.getServer().execute(() -> {
+                Click click = click(RailLevel.get(level), at, all, held);
+                RailLevel.onOwner(level, player.blockPosition(), () -> {
+                    if (click.cost() < 0) {
+                        Price.give(player, this, -click.cost());
+                    } else {
+                        Price.take(player, stack, click.cost());
+                    }
+                    player.displayClientMessage(click.message(), true);
+                });
+            });
         }
         return InteractionResult.SUCCESS;
     }
 
-    private Component click(RailLevel rail, Vec3 at, boolean all) {
+    /** {@code cost}: items used, negative = handed back. */
+    public record Click(Component message, int cost) {
+    }
+
+    /** Main thread. {@code held}: items to pay with. */
+    public Click click(RailLevel rail, Vec3 at, boolean all, int held) {
         RailMap map = rail.map();
         RailMap.Hit hit = map.nearest(at.x, at.y, at.z, REACH);
         if (hit == null) {
-            return Component.translatable("rail.combinedassault.no_track");
+            return new Click(Component.translatable("rail.combinedassault.no_track"), 0);
         }
         boolean on = !map.supplied(hit.edge(), supply);
         double metres = 0;
+        int cost = 0;
         Component refusal = null;
         for (int edge : all ? map.connected(hit.edge()) : Set.of(hit.edge())) {
             if (map.supplied(edge, supply) != on) {
-                Component why = rail.electrify(edge, supply, on);
-                metres += why == null ? map.path(edge).length() : 0;
-                refusal = why == null ? refusal : why;
+                double length = map.path(edge).length();
+                int price = on ? Price.items(length) : -Price.refund(length);
+                Component why = cost + price > held ? Component.translatable("rail.combinedassault.too_few", price, held - cost)
+                        : rail.electrify(edge, supply, on);
+                if (why == null) {
+                    metres += length;
+                    cost += price;
+                } else {
+                    refusal = why;
+                }
             }
         }
-        return refusal != null ? refusal : Component.translatable("rail.combinedassault." + (on ? "electrified" : "cut_off"), Math.round(metres));
+        return new Click(refusal != null ? refusal : Component.translatable("rail.combinedassault." + (on ? "electrified" : "cut_off"), Math.round(metres)), cost);
     }
 }

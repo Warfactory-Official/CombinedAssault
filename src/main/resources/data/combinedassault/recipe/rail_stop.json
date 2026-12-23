@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "R",
+    "B"
+  ],
+  "key": {
+    "S": {
+      "tag": "minecraft:signs"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    }
+  },
+  "result": {
+    "id": "combinedassault:rail_stop",
+    "count": 2
+  }
+}

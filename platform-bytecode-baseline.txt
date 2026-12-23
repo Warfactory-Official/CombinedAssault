@@ -1300,6 +1300,9 @@ com.wf.combinedassault.rail.PowerBlockEntity -> net.minecraft.nbt.CompoundTag#co
 com.wf.combinedassault.rail.PowerBlockEntity -> net.neoforged.neoforge.energy.EnergyStorage#deserializeNBT
 com.wf.combinedassault.rail.PowerBlockEntity -> net.neoforged.neoforge.energy.EnergyStorage#serializeNBT
 com.wf.combinedassault.rail.PowerBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.rail.Price -> net.minecraft.world.entity.player.Player#hasInfiniteMaterials
+com.wf.combinedassault.rail.Price -> net.minecraft.world.item.ItemStack#<init>
+com.wf.combinedassault.rail.Price -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.rail.PumpBlock -> net.minecraft.world.InteractionResult#sidedSuccess
 com.wf.combinedassault.rail.PumpBlock -> net.minecraft.world.entity.player.Player#displayClientMessage
 com.wf.combinedassault.rail.PumpBlock -> net.minecraft.world.level.LevelAccessor#scheduleTick
@@ -1413,9 +1416,14 @@ com.wf.combinedassault.rail.client.TrackRenderer -> net.neoforged.neoforge.clien
 com.wf.combinedassault.rail.client.TrackRenderer -> net.neoforged.neoforge.client.event.RenderLevelStageEvent#getFrustum
 com.wf.combinedassault.rail.client.TrackRenderer -> net.neoforged.neoforge.client.event.RenderLevelStageEvent#getStage
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.gametest.framework.GameTestHelper#makeMockPlayer
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.server.level.ServerLevel#getRecipeManager
+com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.world.item.ItemStack#<init>
+com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.world.item.crafting.RecipeHolder
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.rail.gametest.TrackGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.commands.Commands#performPrefixedCommand
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.core.component.DataComponents
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.gametest.framework.GameTest

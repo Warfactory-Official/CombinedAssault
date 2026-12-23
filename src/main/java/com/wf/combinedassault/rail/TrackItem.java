@@ -38,11 +38,13 @@ public class TrackItem extends Item {
             double heading = Math.toRadians(player.getYRot() + 90);
             boolean clear = player.isSecondaryUseActive();
             Pose start = start(stack);
+            int held = Price.held(player, this);
             level.getServer().execute(() -> {
-                Click click = clear ? new Click(null, Component.translatable("rail.combinedassault.cleared"))
-                        : click(RailLevel.get(level), start, at, heading);
+                Click click = clear ? new Click(null, Component.translatable("rail.combinedassault.cleared"), 0)
+                        : click(RailLevel.get(level), start, at, heading, held);
                 RailLevel.onOwner(level, player.blockPosition(), () -> {
                     setStart(stack, click.next());
+                    Price.take(player, stack, click.cost());
                     player.displayClientMessage(click.message(), true);
                 });
             });
@@ -50,31 +52,36 @@ public class TrackItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    public record Click(Pose next, Component message) {
+    /** {@code cost}: track items used. */
+    public record Click(Pose next, Component message, int cost) {
     }
 
-    /** Main thread. */
-    public static Click click(RailLevel rail, Pose start, Vec3 at, double heading) {
+    /** Main thread. {@code held}: track items to pay with. */
+    public static Click click(RailLevel rail, Pose start, Vec3 at, double heading, int held) {
         if (start == null) {
             if (rail.repair(at.x, at.y, at.z, REACH)) {
-                return new Click(null, Component.translatable("rail.combinedassault.repaired"));
+                return new Click(null, Component.translatable("rail.combinedassault.repaired"), 0);
             }
             Pose snapped = rail.map().snap(at.x, at.y, at.z, heading, REACH);
             return new Click(snapped != null ? snapped : new Pose(Math.floor(at.x) + 0.5, at.y, Math.floor(at.z) + 0.5,
-                    Math.round(heading / HEADING_STEP) * HEADING_STEP, 0), Component.translatable("rail.combinedassault.start"));
+                    Math.round(heading / HEADING_STEP) * HEADING_STEP, 0), Component.translatable("rail.combinedassault.start"), 0);
         }
         Optional<TrackPath> path = plan(rail.map(), start, at);
         if (path.isEmpty()) {
-            return new Click(start, Component.translatable("rail.combinedassault.no_curve"));
+            return new Click(start, Component.translatable("rail.combinedassault.no_curve"), 0);
+        }
+        int cost = Price.items(path.get().length());
+        if (cost > held) {
+            return new Click(start, Component.translatable("rail.combinedassault.too_few", cost, held), 0);
         }
         Component refusal = rail.lay(path.get());
         if (refusal != null) {
-            return new Click(start, refusal);
+            return new Click(start, refusal, 0);
         }
         TrackSample end = new TrackSample();
         path.get().sample(path.get().length(), end);
         return new Click(new Pose(end.x, end.y, end.z, end.heading, end.grade),
-                Component.translatable("rail.combinedassault.laid", Math.round(path.get().length())));
+                Component.translatable("rail.combinedassault.laid", Math.round(path.get().length())), cost);
     }
 
     public static Optional<TrackPath> plan(RailMap map, Pose start, Vec3 at) {
