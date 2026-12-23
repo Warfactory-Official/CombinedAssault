@@ -6,6 +6,7 @@ import com.wf.combinedassault.ballistics.component.SystemRepair;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.car.Rerail;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.probe.api.ProbeAction;
 import com.wf.wflib.probe.api.ProbeContext;
 import com.wf.wflib.probe.api.ProbeElement;
@@ -15,8 +16,8 @@ import com.wf.wflib.probe.api.ProbeProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -37,11 +38,13 @@ public final class RerailProbe {
         if (!Rerail.offered(car) || ctx.player().isPassenger()) {
             return;
         }
-        AABB box = car.getBoundingBox();
-        // Clear of the hull node at the box's middle.
-        Vec3 at = box.getCenter().add(0, box.getYsize() / 2, 0)
-                .add(car.position(ctx.partialTick()).subtract(car.position()));
-        out.add(new ProbeNode("rerail", at, info -> fill(info, ctx, car)).colour(COLOUR));
+        Vec3 drift = car.position(ctx.partialTick()).subtract(car.position());
+        Vec3 eye = ctx.player().getEyePosition(ctx.partialTick()).subtract(drift);
+        // The car's middle is out of reach from beside it.
+        Vector3f side = OBB.getClosestPointOBB(new Vector3f((float) eye.x, (float) car.getBoundingBox().getCenter().y, (float) eye.z),
+                car.getMainCubeOBB().obb());
+        Vec3 at = eye.add(side.x - eye.x, side.y - eye.y, side.z - eye.z).add(drift);
+        out.add(new ProbeNode("rerail", at, info -> fill(info, ctx, car)).colour(COLOUR).radius(1));
     }
 
     private static void fill(ProbeInfo info, ProbeContext ctx, RailCar car) {
