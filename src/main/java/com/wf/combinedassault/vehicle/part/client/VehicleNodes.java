@@ -24,7 +24,6 @@ import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.tow.client.TowRopeNodes;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.VehicleContent;
-import com.wf.combinedassault.rail.client.RerailProbe;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.interact.Interaction;
 import com.wf.combinedassault.vehicle.interact.InteractionAction;
@@ -441,7 +440,6 @@ public final class VehicleNodes {
                 info.action(vehicle.isVehicle() || vehicle.isPassenger()
                         ? pickUp.unavailable(Component.translatable(KEY + "pick_up.occupied")) : pickUp);
             }
-            RerailProbe.append(info, ctx, vehicle);
             EnergyProbe.append(info, vehicle);
             if (vehicle.hasBatterySlot() && !vehicle.ownScreen()) {
                 battery(info, ctx.player(), vehicle);

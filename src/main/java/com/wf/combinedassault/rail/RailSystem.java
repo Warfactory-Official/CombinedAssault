@@ -15,6 +15,7 @@ import com.wf.combinedassault.rail.car.ScheduleAction;
 import com.wf.combinedassault.rail.car.StrapAction;
 import com.wf.combinedassault.rail.car.UncoupleAction;
 import com.wf.combinedassault.rail.client.RailHud;
+import com.wf.combinedassault.rail.client.RerailProbe;
 import com.wf.combinedassault.rail.client.TrackGhost;
 import com.wf.combinedassault.rail.client.TrackRenderer;
 import com.wf.combinedassault.rail.gametest.TrackGameTest;
@@ -99,7 +100,10 @@ public final class RailSystem implements CombinedAssaultSystem {
 
     @Override
     public void registerClient(IEventBus modBus) {
-        modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(RailHud::register));
+        modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
+            RailHud.register();
+            RerailProbe.register();
+        }));
         NeoForge.EVENT_BUS.addListener(TrackRenderer::render);
         NeoForge.EVENT_BUS.addListener(TrackGhost::render);
     }

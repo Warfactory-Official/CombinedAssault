@@ -1386,6 +1386,10 @@ com.wf.combinedassault.rail.car.RailCar -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.car.RailCarData -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.car.Ram -> net.minecraft.world.entity.LivingEntity#hurt
 com.wf.combinedassault.rail.car.Ram -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.rail.car.Rerail -> net.minecraft.server.level.ServerPlayer#displayClientMessage
+com.wf.combinedassault.rail.car.Rerail -> net.minecraft.server.level.ServerPlayer#serverLevel
+com.wf.combinedassault.rail.car.Rerail -> net.minecraft.world.item.ItemStack#hurtAndBreak
+com.wf.combinedassault.rail.car.Rerail -> net.minecraft.world.level.Level#playSound
 com.wf.combinedassault.rail.car.Riding -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.car.Riding -> net.minecraft.nbt.ListTag#<init>
 com.wf.combinedassault.rail.car.Riding -> net.minecraft.world.entity.Entity#moveTo
