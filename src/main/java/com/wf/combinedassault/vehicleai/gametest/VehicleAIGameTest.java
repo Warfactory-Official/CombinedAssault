@@ -28,11 +28,12 @@ public class VehicleAIGameTest {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MK15 = CombinedAssault.modLocation("mk15");
     private static final ResourceLocation AP = Ids.of("wflib", "20x102/ap");
-    /** Pitch > 2 x mk15 range: no station sees another lane's target. */
+    /** Pitch > 2 x {@link #RANGE}: no station sees another lane's target. */
     private static final int LANE_Z = -6200, LANE_PITCH = -256, FLOOR_X = 3, FLOOR_Z = 24;
     /** Zombie stands this far down the lane. */
     private static final Vec3 ZOMBIE_AT = new Vec3(0, 1, 18);
     private static final int WATCH = 80;
+    private static final double RANGE = 96;
 
     private static void onLane(GameTestHelper helper, int lane, TestLanes.Body body) {
         TestLanes.run(helper, LANE_Z + lane * LANE_PITCH, FLOOR_X, FLOOR_Z, MK15, body, at -> {
@@ -45,8 +46,10 @@ public class VehicleAIGameTest {
 
     /** AUTO, hostile on, loaded; returns the gun. */
     private static AbstractVehicleWeapon<?> arm(AbstractVehicle vehicle, Consumer<VehicleAI> settings) {
+        vehicle.setEnergy(vehicle.energyInfo.capacityUnits());
         WeaponUnit unit = station(vehicle);
         VehicleAI fc = unit.vehicleAI();
+        fc.tune(RANGE, fc.base().energyPerTick());
         fc.setMode(VehicleAI.Mode.AUTO);
         fc.toggle(TargetClasses.HOSTILE);
         settings.accept(fc);
