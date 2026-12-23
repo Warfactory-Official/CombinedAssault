@@ -9,7 +9,6 @@
     "max_speed": 1.67
   },
   "max_health": 900,
-  "remote": {},
   "energy_info": {
     "energy_capacity": 1000,
     "energy_consumption_per_tick": 0.01
@@ -35,7 +34,7 @@
       "max_health": 120,
       "detachable": false,
       "operator_on_weapon_unit": false,
-      "optical_sight_type": "operator",
+      "optical_sight_type": "crt",
       "crosshair_style": "cross",
       "zoom_max": 6,
       "indirect_fire": {
