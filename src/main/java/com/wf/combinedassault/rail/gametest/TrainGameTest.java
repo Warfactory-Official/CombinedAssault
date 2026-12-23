@@ -28,7 +28,6 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
 import com.wf.wflib.testkit.api.ForcedChunks;
-import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.warhead.api.Warheads;
@@ -71,7 +70,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.NbtIo;
@@ -903,34 +902,41 @@ public class TrainGameTest {
         return (MissileItem) BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_" + id));
     }
 
-    private static final KineticPreset SHELL = KineticPreset.builder(KineticPresets.rl("test_rail_shell"), null, Warheads.rl("standard"))
-            .speed(4).drag(0).gravity(0).life(200).caliber(40).blast(4, false).noChunkLoading().build();
+    /** Registered content: an owed impact finds its round by id. */
+    private static long shell(ServerLevel level, Vec3 wagon) {
+        return Rounds.launch(level, KineticPresets.get(CombinedAssault.modLocation("s8")), wagon.add(1.2, 60, 0), new Vec3(0, -4, 0), null, null);
+    }
 
     /** Blast below wflib's preload size: only the railway keeps it waiting. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 1200)
     public static void aShellHitsAWagonInUnloadedChunks(GameTestHelper helper) {
-        strike(helper, 10, false, (level, wagon) -> Rounds.launch(level, SHELL, wagon.add(1.2, 60, 0), new Vec3(0, -4, 0), null, null));
+        strike(helper, 10, TrainGameTest::shell);
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 2400)
     public static void aMissileHitsAWagonInUnloadedChunks(GameTestHelper helper) {
-        strike(helper, 11, true, (level, wagon) -> {
+        strike(helper, 11, (level, wagon) -> {
             Vec3 at = wagon.add(0, 100, 500);
             MissileEntity missile = MissileEntity.builder(MissileContent.STEALTH_MISSILE.get(), level).target(wagon)
                     .detonation(Warheads.rl("standard")).highAltitude(wagon.y + 100).startInCruise().startArmed().attackAngle(80).turnRate(0.3).fuel(MissileEntity.FuelType.SOLID, 2000).build();
             missile.moveTo(at.x, at.y, at.z, 180, 0);
             missile.setDeltaMovement(0, 0, -2);
             level.addFreshEntity(missile);
+            return null;
         });
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 2400)
     public static void anOrbitalRodHitsAWagonInUnloadedChunks(GameTestHelper helper) {
-        strike(helper, 12, true, (level, wagon) -> OrbitalNet.dropRod(level, new Satellite(1, SatSpec.of(SatPayloads.INERT),
-                OrbitElements.leo(level.getGameTime(), wagon.x, wagon.z, 0)), wagon.x, wagon.z));
+        strike(helper, 12, (level, wagon) -> {
+            OrbitalNet.dropRod(level, new Satellite(1, SatSpec.of(SatPayloads.INERT),
+                    OrbitElements.leo(level.getGameTime(), wagon.x, wagon.z, 0)), wagon.x, wagon.z);
+            return null;
+        });
     }
 
-    private static void strike(GameTestHelper helper, int lane, boolean derails, BiConsumer<ServerLevel, Vec3> weapon) {
+    /** {@code weapon}: key of its round, if it is one. */
+    private static void strike(GameTestHelper helper, int lane, BiFunction<ServerLevel, Vec3, Long> weapon) {
         ServerLevel level = helper.getLevel();
         RailLevel rail = RailLevel.get(level);
         Vec3 from = lane(helper, lane);
@@ -941,6 +947,8 @@ public class TrainGameTest {
         int[] edge = new int[1];
         RailCar[] car = new RailCar[2];
         List<String> seen = new ArrayList<>();
+        Long[] round = new Long[1];
+        boolean[] owed = new boolean[1];
         BlockPos at = BlockPos.containing(from.add(0, 0, 30));
         helper.startSequence()
                 .thenWaitUntil(ForcedChunks.ticking(level, chunks))
@@ -954,10 +962,11 @@ public class TrainGameTest {
                 .thenExecute(() -> ForcedChunks.set(level, chunks, false))
                 .thenWaitUntil(() -> helper.assertTrue(car[0].isRemoved() && !level.isLoaded(at), "still loaded"))
                 // Unloaded but not yet saved: wflib reads the column from disk as air.
-                .thenIdle(40)
+                .thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.getChunkSource().chunkMap.read(c).join().isPresent()), "not saved"))
+                .thenIdle(5)
                 .thenExecute(() -> {
                     helper.assertTrue(rail.trains().of(car[0].getUUID()) != null, "off the railway");
-                    weapon.accept(level, from.add(0, 0, 30));
+                    round[0] = weapon.apply(level, from.add(0, 0, 30));
                 })
                 .thenWaitUntil(() -> {
                     boolean onTrack = rail.trains().of(car[0].getUUID()) != null;
@@ -966,6 +975,11 @@ public class TrainGameTest {
                     if (seen.isEmpty() || !seen.getLast().endsWith(now)) {
                         seen.add(helper.getTick() + ": " + now);
                     }
+                    if (!owed[0] && round[0] != null && now.startsWith("away") && Rounds.position(level, round[0]) == null) {
+                        // Loaded slower than the round waits: its impact is owed to the chunk.
+                        owed[0] = true;
+                        ForcedChunks.set(level, chunks, true);
+                    }
                     if (now.startsWith("away")) {
                         // Chunks finish loading in the idle time between ticks: tests have none, a round waits only so many ticks.
                         for (long until = System.nanoTime() + 20_000_000; System.nanoTime() < until; ) {
@@ -973,13 +987,16 @@ public class TrainGameTest {
                         }
                     }
                     helper.assertTrue(level.getEntity(car[0].getUUID()) instanceof RailCar back
-                            && back.getHealth() < back.getMaxHealth() && onTrack != derails && back.isRailed() != derails, seen.toString());
+                            && back.getHealth() < back.getMaxHealth() && !onTrack && !back.isRailed(), seen.toString());
                     car[1] = (RailCar) level.getEntity(car[0].getUUID());
                 })
                 .thenExecute(() -> {
                     car[1].discard();
                     BlockPos.betweenClosed(at.offset(-6, -1, -10), at.offset(6, -1, 10)).forEach(p -> level.removeBlock(p, false));
                     ForcedChunks.set(level, launch, false);
+                    if (owed[0]) {
+                        ForcedChunks.set(level, chunks, false);
+                    }
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[1].getUUID()) == null, "left behind"))
                 .thenExecute(() -> {
