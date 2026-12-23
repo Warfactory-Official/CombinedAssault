@@ -5,6 +5,7 @@ import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.aircraft.RotorStrike;
 import com.wf.combinedassault.ballistics.component.NodeSystems;
 import com.wf.combinedassault.render.gem.shard.ShardCut;
+import com.wf.combinedassault.render.entity.vehicle.VehicleFrame;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
@@ -35,7 +36,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Aircraft destroyed in view (seen alive, then {@code isDestroyed}): cut into plates off thread while the hull still
+ * Aircraft destroyed while in the client level, drawn or not: cut into plates off thread while the hull still
  * draws, then replaced by a {@link Breakup}, which outlives the entity.
  */
 @OnlyIn(Dist.CLIENT)
@@ -75,21 +76,24 @@ public final class VehicleShards {
         }
     }
 
+    /** Joined the client level. Entity ids repeat across levels and are the map's equality: a stale state goes first. */
+    public static void added(AbstractVehicle vehicle) {
+        if (vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle) {
+            synchronized (STATES) {
+                STATES.remove(vehicle);
+                STATES.put(vehicle, new State());
+            }
+        }
+    }
+
     /** From the entity renderer, every frame the vehicle is drawn. */
     public static void watch(AbstractVehicle vehicle, VehicleModelInstance active) {
-        if (!(vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle)) {
-            return;
-        }
         State state;
         synchronized (STATES) {
-            state = STATES.computeIfAbsent(vehicle, v -> new State());
+            state = STATES.get(vehicle);
         }
-        if (state.replaced) {
+        if (state == null || state.replaced) {
             return;
-        }
-        track(state, vehicle);
-        if (!vehicle.isDestroyed()) {
-            state.alive = true;
         }
         if (active instanceof GemRenderModelInstance gem && state.model.get() != gem) {
             state.model = new WeakReference<>(gem);
@@ -108,8 +112,14 @@ public final class VehicleShards {
     }
 
     private static void destroyed(State state, AbstractVehicle vehicle) {
+        if (!vehicle.isDestroyed() || !state.alive || state.replaced || state.cutting != null) {
+            return;
+        }
         GemRenderModelInstance gem = state.model.get();
-        if (vehicle.isDestroyed() && state.alive && !state.replaced && state.cutting == null && gem != null) {
+        if (gem == null && VehicleFrame.prepare(vehicle, 1) instanceof GemRenderModelInstance undrawn) {
+            gem = undrawn;
+        }
+        if (gem != null) {
             cut(state, vehicle, gem);
         }
     }
@@ -119,6 +129,7 @@ public final class VehicleShards {
             return;
         }
         state.tick = vehicle.tickCount;
+        state.alive |= !vehicle.isDestroyed();
         state.velocity = state.velocity.scale(1 - TRACK).add(new Vec3(vehicle.getX() - vehicle.xo,
                 vehicle.getY() - vehicle.yo, vehicle.getZ() - vehicle.zo).scale(TRACK));
         Quaternionf now = new Quaternionf(vehicle.rotYXZ());
@@ -200,8 +211,12 @@ public final class VehicleShards {
         synchronized (STATES) {
             for (Map.Entry<AbstractVehicle, State> entry : STATES.entrySet()) {
                 State state = entry.getValue();
+                if (state.replaced) {
+                    continue;
+                }
+                track(state, entry.getKey());
                 destroyed(state, entry.getKey());
-                if (!state.replaced && state.cutting != null && state.cutting.isDone()) {
+                if (state.cutting != null && state.cutting.isDone()) {
                     start(state, entry.getKey(), level);
                 }
             }

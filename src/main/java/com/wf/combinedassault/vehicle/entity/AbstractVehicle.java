@@ -899,6 +899,8 @@ public abstract class AbstractVehicle extends ContainerCraft
             if (!loadouts.isEmpty() && loadoutIndex() < 0) {
                 Loadouts.select(this, 0, null);
             }
+        } else {
+            VehicleShards.added(this);
         }
     }
 
