@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Live screens of the M142's cab: the truck's instrument panel after figure 2-1 of TM 9-2320-366-10-1, the fire control display and
+"""Live screens of the M142's cab: the truck's instrument panel after figure 2-1 of TM 9-2320-366-10-1, the targeting display and
 the map display.
 
     python3 tools/internal/m142_dash.py [folder of wf_ui/layouts]
 
 The panel uses kamaz_dash.py's functions on these tables. Speed, gear, fuel, damage, parking brake and lights come from the mod; oil,
-water, air and voltage have no model there and follow the engine. Fire control: the launcher's `computer` values.
+water, air and voltage have no model there and follow the engine. Targeting: the launcher's `computer` values.
 Panel coordinates: metres from the panel's middle, dx to port (left as the driver sees it), v up.
 """
 import importlib.util
@@ -63,9 +63,9 @@ frame = lambda x, y, w, h, c="$line", t=0.6: [line(x, y, x + w, y, c, t), line(x
 turn = lambda x, y, a, children: place(x, y, {"type": "transform", "rotate": a, "child": stack(children)})
 
 
-def fire_control():
+def gun_computer():
     """Round and state, lay and stops, range and flight time, the launcher seen from the side and from above."""
-    c = [rect(0, 0, FCS_W, FCS_H, "$bg"), rect(0, 0, FCS_W, 11, "$bar"), text(4, 2.6, "M142 FIRE CONTROL", "$cyan", 0.68)]
+    c = [rect(0, 0, FCS_W, FCS_H, "$bg"), rect(0, 0, FCS_W, 11, "$bar"), text(4, 2.6, "M142 GUN COMPUTER", "$cyan", 0.68)]
     c += [when("computer.state == computer.state.ready", text(FCS_W - 4, 2.6, "READY", "$green", 0.72, "top_right")),
           when("computer.state == computer.state.loading", text(FCS_W - 4, 2.6, "LOADING", "$amber", 0.72, "top_right")),
           when("computer.state == computer.state.unloaded", text(FCS_W - 4, 2.6, "EMPTY", "$red", 0.72, "top_right")),
@@ -106,7 +106,7 @@ def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(_HERE, "..", "..", OUT)
     sys.argv = [sys.argv[0], os.path.join(folder, "m142_dash.json")]
     D.main()
-    for name, doc in (("m142_fire_control", fire_control()), ("m142_map", map_display())):
+    for name, doc in (("m142_gun_computer", gun_computer()), ("m142_map", map_display())):
         path = os.path.join(folder, name + ".json")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("{\n" + "".join(" %s: %s,\n" % (json.dumps(k), json.dumps(v)) for k, v in doc.items() if k != "root"))

@@ -77,7 +77,7 @@
             "id": "hardpoints",
             "name": "hardpoints",
             "type": "combinedassault:weapon",
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "is_seat": false,
             "parent_weapon_unit_aim": true,
             "crosshair_style": "circle",

@@ -131,8 +131,8 @@ public final class IndirectFireInput {
                 laying.clearTarget();
                 FireMissions.cancel(unit);
                 unit.getCurrentWeapon().ifPresent(weapon -> {
-                    if (unit.getFireControlSensorType()
-                            != WeaponUnitData.FireControlSensorType.LOC) {
+                    if (unit.getLockSensorType()
+                            != WeaponUnitData.LockSensorType.LOC) {
                         weapon.setTargetLocation(null);
                     }
                 });

@@ -220,7 +220,7 @@ public class HumveeMountGameTest {
         ItemStack round = new ItemStack(BuiltInRegistries.ITEM.get(TOW_ROUND));
         if (!(weapon instanceof VehicleMissile tow) || !TOW.equals(unit.currentWeaponId())
                 || !tow.isAmmoForWeapon(round)
-                || unit.getFireControlSensorType() != WeaponUnitData.FireControlSensorType.EO) {
+                || unit.getLockSensorType() != WeaponUnitData.LockSensorType.EO) {
             vehicle.discard();
             helper.fail("roof mount weapon " + weapon + " is not the EO-sighted TOW taking " + TOW_ROUND);
             return;

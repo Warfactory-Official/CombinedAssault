@@ -107,7 +107,7 @@ public class VehicleMissile extends AbstractVehicleWeapon<VehicleMissileWeaponDa
         }
         if (homing()) {
             if (missileWeaponUnit.getLockedEntity() == null
-                    && missileWeaponUnit.getFireControlSensorType() != WeaponUnitData.FireControlSensorType.EO) {
+                    && missileWeaponUnit.getLockSensorType() != WeaponUnitData.LockSensorType.EO) {
                 LocalVehiclePlayer.instance().sendMessage("ui.need_lock_entity");
                 return false;
             }

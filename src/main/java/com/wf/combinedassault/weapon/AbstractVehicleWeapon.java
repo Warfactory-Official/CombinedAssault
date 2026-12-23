@@ -323,7 +323,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
 
     /** Coordinates are taken by a {@code loc} station, or any station laid {@code AUTO}. */
     public boolean takesCoordinates() {
-        return weaponUnit.getFireControlSensorType() == WeaponUnitData.FireControlSensorType.LOC
+        return weaponUnit.getLockSensorType() == WeaponUnitData.LockSensorType.LOC
                 || weaponUnit.indirectFire().mode() == LayingMode.AUTO;
     }
 
@@ -352,7 +352,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
                 return false;
             }
         }
-        if (targetLocation == null && (weaponUnit.getFireControlSensorType() == WeaponUnitData.FireControlSensorType.LOC
+        if (targetLocation == null && (weaponUnit.getLockSensorType() == WeaponUnitData.LockSensorType.LOC
                 || weaponUnit.indirectFire().mode() == LayingMode.AUTO
                 && IndirectFire.selfGuided(weaponUnit))) {
             if (minecraft.player != null) {

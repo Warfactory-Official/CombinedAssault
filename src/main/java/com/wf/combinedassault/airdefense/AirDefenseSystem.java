@@ -1,7 +1,7 @@
 package com.wf.combinedassault.airdefense;
 
-import com.wf.combinedassault.firecontrol.FireControlActions;
-import com.wf.combinedassault.firecontrol.gametest.FireControlGameTest;
+import com.wf.combinedassault.vehicleai.VehicleAIActions;
+import com.wf.combinedassault.vehicleai.gametest.VehicleAIGameTest;
 
 import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.airdefense.gametest.AirDefenseGameTest;
@@ -27,8 +27,8 @@ public final class AirDefenseSystem implements CombinedAssaultSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.testsNeeding(modBus, Set.of("uav"), AirDefenseGameTest.class, LaserGameTest.class,
-                FireControlGameTest.class);
+                VehicleAIGameTest.class);
         AirDefenseActions.register();
-        FireControlActions.register();
+        VehicleAIActions.register();
     }
 }

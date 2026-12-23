@@ -741,7 +741,7 @@ public class CountermeasureGameTest {
     }
 
     private static float radarSeen(ServerLevel level, TargetSnapshot target, Vec3 sensorAt) {
-        SensorSpec spec = SensorSpec.fireControlRadar(1L, 512);
+        SensorSpec spec = SensorSpec.trackingRadar(1L, 512);
         TargetSnapshot presented = Interference.apply(Interference.live(level), target);
         return presented.presentedTo(new SensorSnapshot(2L, sensorAt.x, sensorAt.y, sensorAt.z, spec, 0,
                 Atmosphere.STANDARD, level.getGameTime())).radarRcs();

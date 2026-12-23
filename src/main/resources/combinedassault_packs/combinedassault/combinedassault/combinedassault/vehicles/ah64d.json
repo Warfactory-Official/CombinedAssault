@@ -78,7 +78,7 @@
             "name": "auto_cannon",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "crosshair_style": "square",
             "rot_info": {
                 "x_rot_speed": 3,
@@ -90,7 +90,7 @@
             "name": "missile",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "crosshair_style": "circle",
             "parent_weapon_unit_aim": true,
             "rot_info": {
@@ -103,7 +103,7 @@
             "name": "rocket",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "ccip",
+            "lock_sensor_type": "ccip",
             "crosshair_style": "cross",
             "rot_info": {
                 "x_rot_speed": 0,

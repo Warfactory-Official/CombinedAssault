@@ -6,7 +6,7 @@
  "root": {"type": "stack", "children": [
   {"type": "place", "x": 0, "y": 0, "child": {"type": "rect", "w": 168, "h": 112, "color": "$bg"}},
   {"type": "place", "x": 0, "y": 0, "child": {"type": "rect", "w": 168, "h": 11, "color": "$bar"}},
-  {"type": "place", "x": 4, "y": 2.6, "child": {"type": "text", "text": "M142 FIRE CONTROL", "color": "$cyan", "scale": 0.68}},
+  {"type": "place", "x": 4, "y": 2.6, "child": {"type": "text", "text": "M142 GUN COMPUTER", "color": "$cyan", "scale": 0.68}},
   {"type": "when", "if": "computer.state == computer.state.ready", "then": {"type": "place", "x": 164, "y": 2.6, "child": {"type": "text", "text": "READY", "color": "$green", "scale": 0.72}, "pivot": "top_right"}},
   {"type": "when", "if": "computer.state == computer.state.loading", "then": {"type": "place", "x": 164, "y": 2.6, "child": {"type": "text", "text": "LOADING", "color": "$amber", "scale": 0.72}, "pivot": "top_right"}},
   {"type": "when", "if": "computer.state == computer.state.unloaded", "then": {"type": "place", "x": 164, "y": 2.6, "child": {"type": "text", "text": "EMPTY", "color": "$red", "scale": 0.72}, "pivot": "top_right"}},

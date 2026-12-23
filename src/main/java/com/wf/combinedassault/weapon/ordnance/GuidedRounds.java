@@ -34,7 +34,7 @@ public final class GuidedRounds {
         GUIDING.put(missile.getUUID(), unit);
     }
 
-    /** Fire-control radar lock of the guiding unit. */
+    /** Tracking radar lock of the guiding unit. */
     @Nullable
     public static Entity illuminated(Entity missile) {
         WeaponUnit unit = GUIDING.get(missile.getUUID());

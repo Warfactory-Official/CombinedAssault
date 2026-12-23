@@ -3,7 +3,7 @@ package com.wf.combinedassault.vehicle.part.client;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.cargo.CargoTransfer;
 import com.wf.combinedassault.airdefense.client.AirDefenseProbe;
-import com.wf.combinedassault.firecontrol.client.FireControlProbe;
+import com.wf.combinedassault.vehicleai.client.VehicleAIProbe;
 import com.wf.combinedassault.ballistics.addon.AddonActions;
 import com.wf.combinedassault.ballistics.addon.AddonArmorLayer;
 import com.wf.combinedassault.ballistics.addon.AddonFit;
@@ -448,7 +448,7 @@ public final class VehicleNodes {
             spray(info, ctx, vehicle);
             SystemsProbe.grid(info, cells);
             AirDefenseProbe.append(info, ctx, vehicle);
-            FireControlProbe.append(info, ctx, vehicle);
+            VehicleAIProbe.append(info, ctx, vehicle);
             for (VehicleSystems.Cell cell : unplaced) {
                 SystemsProbe.repair(info, ctx, cell);
             }

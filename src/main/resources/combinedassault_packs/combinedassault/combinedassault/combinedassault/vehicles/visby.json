@@ -171,7 +171,7 @@
             "max_health": 120,
             "pose": "stand",
             "operator_on_weapon_unit": false,
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "optical_sight_type": "operator",
             "crosshair_style": "cross",
             "zoom_max": 8,

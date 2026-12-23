@@ -1,5 +1,5 @@
 """Cab of the M142 as Army and Marine photographs and the truck's manual (TM 9-2320-366-10-1) show it: green plate with a black lining
-overhead, the instrument panel, steering wheel and pedals to port, the map display in the middle, the fire control unit to starboard,
+overhead, the instrument panel, steering wheel and pedals to port, the map display in the middle, the targeting unit to starboard,
 three seats, radios on the shelf behind. Built by model_m142.py. Faces lie WALL inside the armour and are cut along its points.
 """
 import math
@@ -218,7 +218,7 @@ def dash():
         pipe(N, [(x, 1.480, 3.330), (x, 1.420, 3.265), (x + 0.02, 1.340, 3.203), (x + 0.02, 1.150, 3.200)], 0.022, RUBBERP, sides=7)
     pipe(N, [(0.160, 1.640, 3.360), (0.130, 1.460, 3.270), (0.110, 1.360, 3.196), (0.100, 1.145, 3.192)], 0.030, WIRE, sides=7)
     screens = {"dash": [quad([on_panel(a * w, b * hh, 0.0036) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))], _n)]}
-    screens["fire_control"] = [fire_control()]
+    screens["gun_computer"] = [gun_computer()]
     screens["map"] = [map_unit()]
     return screens
 
@@ -240,8 +240,8 @@ def unit(c, tilt, w, h, deep, colour, gw, gh, gy, mark):
     return W, F, n, r
 
 
-def fire_control():
-    asm("fire_control")
+def gun_computer():
+    asm("gun_computer")
     c = v3((-0.560, 1.868, 3.040))
     W, F, n, r = unit(c, 14.0, 0.370, 0.270, 0.110, OLIVE, 0.210, 0.140, 0.026, "fcs_bezel")
     for k in range(6):                                        # keys down both sides and under the glass

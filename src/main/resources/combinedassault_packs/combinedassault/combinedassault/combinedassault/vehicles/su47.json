@@ -111,7 +111,7 @@
             "type": "combinedassault:weapon",
             "is_seat": false,
             "ammo_capacity": 2,
-            "fire_control_sensor_type": "ir",
+            "lock_sensor_type": "ir",
             "parent_weapon_unit_aim": true,
             "crosshair_style": "none",
             "rot_info": {
@@ -125,7 +125,7 @@
             "type": "combinedassault:weapon",
             "is_seat": false,
             "ammo_capacity": 2,
-            "fire_control_sensor_type": "radar",
+            "lock_sensor_type": "radar",
             "parent_weapon_unit_aim": true,
             "crosshair_style": "none",
             "rot_info": {

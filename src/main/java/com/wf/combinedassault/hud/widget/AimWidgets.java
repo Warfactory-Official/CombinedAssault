@@ -142,9 +142,9 @@ public final class AimWidgets {
                     if (style == null) {
                         return;
                     }
-                    WeaponUnitData.FireControlSensorType sensor = aiming.getFireControlSensorType();
+                    WeaponUnitData.LockSensorType sensor = aiming.getLockSensorType();
                     if (aiming.isParentWeaponUnitAim()
-                            || sensor == WeaponUnitData.FireControlSensorType.CCIP && aiming.currentWeapon() == null) {
+                            || sensor == WeaponUnitData.LockSensorType.CCIP && aiming.currentWeapon() == null) {
                         aiming = unit;
                     }
                     if (aiming.weaponHitPos == null || aiming.weaponHitPosO == null
@@ -169,9 +169,9 @@ public final class AimWidgets {
                 }
 
                 private void seeker(UiEval ev, WeaponUnit unit, AbstractVehicleWeapon<?> weapon, int argb) {
-                    WeaponUnitData.FireControlSensorType sensor = unit.getFireControlSensorType();
-                    boolean ir = sensor == WeaponUnitData.FireControlSensorType.IR;
-                    boolean rf = sensor == WeaponUnitData.FireControlSensorType.RF;
+                    WeaponUnitData.LockSensorType sensor = unit.getLockSensorType();
+                    boolean ir = sensor == WeaponUnitData.LockSensorType.IR;
+                    boolean rf = sensor == WeaponUnitData.LockSensorType.RF;
                     if (!(ir || rf) || !unit.isSeekerOn()) {
                         return;
                     }
@@ -215,18 +215,18 @@ public final class AimWidgets {
                         return;
                     }
                     Canvas canvas = ev.canvas;
-                    WeaponUnitData.FireControlSensorType sensor = unit.getFireControlSensorType();
+                    WeaponUnitData.LockSensorType sensor = unit.getLockSensorType();
                     Entity locked = unit.getLockedEntity();
                     if (locked != null && projectCentre(ev, locked)) {
                         if (unit.isSeekerOn()) {
-                            if (sensor == WeaponUnitData.FireControlSensorType.IR) {
+                            if (sensor == WeaponUnitData.LockSensorType.IR) {
                                 CaDraw.circle(canvas, at[0], at[1], 15, 0.03f, CaDraw.RED);
-                            } else if (sensor == WeaponUnitData.FireControlSensorType.RF) {
+                            } else if (sensor == WeaponUnitData.LockSensorType.RF) {
                                 CaDraw.circle(canvas, at[0], at[1], 5, 0.05f, CaDraw.RED);
                                 CaDraw.circle(canvas, at[0], at[1], 4, 0.06f, CaDraw.RED);
                             }
                         }
-                        if (sensor == WeaponUnitData.FireControlSensorType.EO) {
+                        if (sensor == WeaponUnitData.LockSensorType.EO) {
                             CaDraw.square(canvas, at[0], at[1], 15, CaDraw.WHITE);
                         }
                     }
@@ -235,7 +235,7 @@ public final class AimWidgets {
                         return;
                     }
                     Entity radarLock = radar.getLockedEntity();
-                    if (sensor == WeaponUnitData.FireControlSensorType.RF && radarLock != null) {
+                    if (sensor == WeaponUnitData.LockSensorType.RF && radarLock != null) {
                         RadarUnit.DetectedObject object = radar.getDetectedEntities().get(radarLock.getId());
                         if (object != null && project(ev, object.entity.getBoundingBox().getCenter())) {
                             CaDraw.square(canvas, at[0], at[1], 15, CaDraw.WHITE);

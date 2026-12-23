@@ -109,7 +109,7 @@
                 "x_rot_speed": 0,
                 "y_rot_speed": 0
             },
-            "fire_control_sensor_type": "ccip"
+            "lock_sensor_type": "ccip"
         },
         {
             "id": "grom",

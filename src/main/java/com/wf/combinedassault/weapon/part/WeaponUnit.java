@@ -2,7 +2,7 @@ package com.wf.combinedassault.weapon.part;
 
 import com.mojang.math.Axis;
 import com.wf.combinedassault.airdefense.AirDefense;
-import com.wf.combinedassault.firecontrol.FireControl;
+import com.wf.combinedassault.vehicleai.VehicleAI;
 import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.ComponentState;
 import com.wf.combinedassault.ballistics.component.StationSupport;
@@ -109,7 +109,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     private float zoom;
     private WeaponUnit parentWeaponUnit;
     private final List<WeaponUnit> subWeaponUnits = new ArrayList<>();
-    private WeaponUnitData.FireControlSensorType fireControlSensorType;
+    private WeaponUnitData.LockSensorType lockSensorType;
     private Vec3 focusLockPos;
     private Entity lockedEntity;
     private int loseLockTick;
@@ -157,7 +157,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     @Nullable
     private final AirDefense airDefense;
     @Nullable
-    private final FireControl fireControl;
+    private final VehicleAI vehicleAI;
     /** Hardpoint-free station data; {@link #data} = its variant for the fitted kit. */
     private final WeaponUnitData base;
     /** Index into the hardpoint's kits; -1 = none fitted. */
@@ -185,7 +185,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         bindStation();
         this.getSyncData().define(SyncDataSerializers.INT, this::applyKit, () -> kit, -1);
         this.airDefense = data.getAirDefense() == null ? null : new AirDefense(this, data.getAirDefense());
-        this.fireControl = data.getFireControl() == null ? null : new FireControl(this, data.getFireControl());
+        this.vehicleAI = data.getVehicleAI() == null ? null : new VehicleAI(this, data.getVehicleAI());
         this.currentWeaponIndexHolder = this.getSyncData().define(
                 SyncDataSerializers.INT,
                 this::setCurrentWeaponIndex,
@@ -234,7 +234,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         this.opticalSightOffset = kitSight != null ? kitSight : d.getOpticalSightOffset();
         this.operatorViewOffset = d.getOperatorViewOffset();
         this.operatorOnWeaponUnit = d.isOperatorOnWeaponUnit();
-        this.fireControlSensorType = d.getFireControlSensorType();
+        this.lockSensorType = d.getLockSensorType();
         this.opticalSightType = d.getOpticalSightType();
         this.withStabilizer = d.withStabilizer();
         this.withFocusLocker = d.withFocusLocker();
@@ -492,9 +492,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     @Override
     public void tick() {
         if (vehicle.level().isClientSide()) {
-            tickFireControl();
+            tickLocalAim();
         } else {
-            if (vehicle.tickCount % 2 == 0 && getFireControlSensorType() == WeaponUnitData.FireControlSensorType.RF && !radarUnits.isEmpty()) {
+            if (vehicle.tickCount % 2 == 0 && getLockSensorType() == WeaponUnitData.LockSensorType.RF && !radarUnits.isEmpty()) {
                 RadarUnit mainRadarUnit = getMainRadarUnit();
                 if (mainRadarUnit.getLockedEntity() instanceof AbstractVehicle target) {
                     ReconBridge.send(target, vehicle.getId(), target.getId(), WarnType.RADAR_LOCK, mainRadarUnit.getRadarType());
@@ -503,9 +503,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             if (airDefense != null) {
                 airDefense.tick();
             }
-            if (fireControl != null) {
+            if (vehicleAI != null) {
                 wakeEngine();
-                fireControl.tick();
+                vehicleAI.tick();
             }
             if (lockedEntity != null) {
                 SimTargets.keep(lockedEntity);
@@ -523,7 +523,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
 
     /** Power only comes from the running engine: an enabled powered station starts it, once a second. */
     private void wakeEngine() {
-        if (needPower && vehicle.tickCount % 20 == 0 && fireControl.mode() != FireControl.Mode.OFF
+        if (needPower && vehicle.tickCount % 20 == 0 && vehicleAI.mode() != VehicleAI.Mode.OFF
                 && !vehicle.isEngineOn() && !vehicle.hasPower() && vehicle.getEnergy() > 0) {
             vehicle.toggleEngine(true);
         }
@@ -649,7 +649,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void tickFireControl() {
+    public void tickLocalAim() {
         if (vehicle.getPassengers().isEmpty()) {
             return;
         }
@@ -681,7 +681,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             Vec3 center = lockedEntity.getBoundingBox().getCenter();
             aim(center);
             Entity checkEntity = null;
-            switch (getFireControlSensorType()) {
+            switch (getLockSensorType()) {
                 case IR -> checkEntity = Infrared.checkTarget(this, lockedEntity);
                 case EO -> checkEntity = ElectroOptical.checkTarget(this, lockedEntity);
                 case RF -> {
@@ -698,7 +698,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 setLockedEntity(checkEntity);
             }
             // Same id, different object: radar can hand back a different local/remote twin of the entity.
-            if (getFireControlSensorType() == WeaponUnitData.FireControlSensorType.RF && radarUnits != null && lockedEntity != null) {
+            if (getLockSensorType() == WeaponUnitData.LockSensorType.RF && radarUnits != null && lockedEntity != null) {
                 RadarUnit.DetectedObject detectedObject = null;
                 for (RadarUnit radarUnit : radarUnits) {
                     detectedObject = radarUnit.getDetectedEntities().get(lockedEntity.getId());
@@ -725,10 +725,10 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             if (lockCoolingTick > 20) {
                 if (missileWeapon != null) {
                     Entity entity = null;
-                    if (getFireControlSensorType() == WeaponUnitData.FireControlSensorType.IR) {
+                    if (getLockSensorType() == WeaponUnitData.LockSensorType.IR) {
                         entity = Infrared.findTarget(missileWeapon.getWeaponUnit(), missileWeapon.seekerFov());
                     }
-                    else if (getFireControlSensorType() == WeaponUnitData.FireControlSensorType.RF) {
+                    else if (getLockSensorType() == WeaponUnitData.LockSensorType.RF) {
                         if (missileWeapon.seekerMode() == SeekerMode.ACTIVE_RADAR) {
                             entity = Radar.findTarget(getMainRadarUnit(), missileWeapon.seekerFov(), this);
                         }
@@ -772,7 +772,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void fireControlLock() {
+    public void toggleTargetLock() {
         if (!radarUnits.isEmpty()) {
             RadarUnit mainRadarUnit = getMainRadarUnit();
             if (mainRadarUnit.getLockedEntity() != null) {
@@ -784,7 +784,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             setLockedEntity(null);
             return;
         }
-        WeaponUnitData.FireControlSensorType sensorType = getFireControlSensorType();
+        WeaponUnitData.LockSensorType sensorType = getLockSensorType();
         if (airDefense != null) {
             Vec3 lookAtPos = sightAimPos();
             if (lookAtPos != null) {
@@ -792,7 +792,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             }
             return;
         }
-        if (sensorType == WeaponUnitData.FireControlSensorType.EO) {
+        if (sensorType == WeaponUnitData.LockSensorType.EO) {
             Vec3 lookAtPos = sightAimPos();
             if (lookAtPos == null) {
                 return;
@@ -804,7 +804,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 return;
             }
         }
-        if (sensorType == WeaponUnitData.FireControlSensorType.RF && !radarUnits.isEmpty()) {
+        if (sensorType == WeaponUnitData.LockSensorType.RF && !radarUnits.isEmpty()) {
             RadarUnit mainRadarUnit = getMainRadarUnit();
             Entity lockedEntity = Radar.findTarget(mainRadarUnit, mainRadarUnit.getScanSectorAngle(), this);
             if (lockedEntity != null) {
@@ -921,15 +921,15 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         return airDefense;
     }
 
-    /** Null: no pack {@code fire_control}. */
+    /** Null: no pack {@code vehicle_ai}. */
     @Nullable
-    public FireControl fireControl() {
-        return fireControl;
+    public VehicleAI vehicleAI() {
+        return vehicleAI;
     }
 
     /** Runs with nobody aboard: reloads and pod swaps proceed. */
     public boolean unmanned() {
-        return this instanceof AutoWeaponUnit || fireControl != null && fireControl.active()
+        return this instanceof AutoWeaponUnit || vehicleAI != null && vehicleAI.active()
                 || airDefense != null && airDefense.mode() == AirDefense.Mode.AUTO;
     }
 
@@ -1118,7 +1118,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 currentWeaponUnit = currentWeaponUnit.getRootParentWeaponUnit();
             }
             Vec3 aimHitPosition = null;
-            if (getFireControlSensorType() == WeaponUnitData.FireControlSensorType.CCIP) {
+            if (getLockSensorType() == WeaponUnitData.LockSensorType.CCIP) {
                 List<Vec3> releasePositions = currentWeaponUnit.aimContexts().stream()
                         .map(context -> context.from)
                         .toList();
@@ -1524,7 +1524,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 irTrackAlarm = new CueLoop(VehicleSounds.IR_TRACK_ALARM);
             }
             irTrackAlarm.set(lockedEntity != null
-                    && getFireControlSensorType() == WeaponUnitData.FireControlSensorType.IR);
+                    && getLockSensorType() == WeaponUnitData.LockSensorType.IR);
             ClientVehicleCommand.send(vehicle, new VehicleCommand.Lock(lockedEntity == null ? -1 : lockedEntity.getId()));
         }
     }
@@ -1568,12 +1568,12 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         return subWeaponUnits;
     }
 
-    public WeaponUnitData.FireControlSensorType getFireControlSensorType() {
+    public WeaponUnitData.LockSensorType getLockSensorType() {
         AbstractVehicleWeapon<?> current = currentWeapon();
         if (current != null && current.getWeaponUnit() != this) {
-            return current.getWeaponUnit().getFireControlSensorType();
+            return current.getWeaponUnit().getLockSensorType();
         }
-        return fireControlSensorType;
+        return lockSensorType;
     }
 
     public boolean isInteractive() {
@@ -1694,8 +1694,8 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         if (airDefense != null) {
             tag.put("AirDefense", airDefense.save());
         }
-        if (fireControl != null) {
-            tag.put("FireControl", fireControl.save());
+        if (vehicleAI != null) {
+            tag.put("VehicleAI", vehicleAI.save());
         }
         return tag;
     }
@@ -1724,8 +1724,8 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         if (airDefense != null && Nbt.contains(nbt, "AirDefense", Tag.TAG_COMPOUND)) {
             airDefense.load(Nbt.getCompound(nbt, "AirDefense"));
         }
-        if (fireControl != null && Nbt.contains(nbt, "FireControl", Tag.TAG_COMPOUND)) {
-            fireControl.load(Nbt.getCompound(nbt, "FireControl"));
+        if (vehicleAI != null && Nbt.contains(nbt, "VehicleAI", Tag.TAG_COMPOUND)) {
+            vehicleAI.load(Nbt.getCompound(nbt, "VehicleAI"));
         }
     }
 

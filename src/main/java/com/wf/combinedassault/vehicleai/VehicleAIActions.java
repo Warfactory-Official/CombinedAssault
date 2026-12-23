@@ -1,4 +1,4 @@
-package com.wf.combinedassault.firecontrol;
+package com.wf.combinedassault.vehicleai;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -25,28 +25,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiPredicate;
 
-/** Probe settings of {@code fire_control} stations; {@code arg} = part index << {@link #SHIFT} | value. */
-public final class FireControlActions {
+/** Probe settings of {@code vehicle_ai} stations; {@code arg} = part index << {@link #SHIFT} | value. */
+public final class VehicleAIActions {
 
     public static final int SHIFT = 16;
     public static final int VALUE = (1 << SHIFT) - 1;
-    public static final ResourceLocation MODE = CombinedAssault.modLocation("fire_control_mode");
+    public static final ResourceLocation MODE = CombinedAssault.modLocation("vehicle_ai_mode");
     /** value = index in {@link TargetClasses#CLASSES}. */
-    public static final ResourceLocation CLASS = CombinedAssault.modLocation("fire_control_class");
+    public static final ResourceLocation CLASS = CombinedAssault.modLocation("vehicle_ai_class");
     /** value = 0 class wheel, 1 the two lists, 2 whitelist entries, 3 blacklist entries. */
-    public static final ResourceLocation WHEEL = CombinedAssault.modLocation("fire_control_wheel");
+    public static final ResourceLocation WHEEL = CombinedAssault.modLocation("vehicle_ai_wheel");
     /** text = player name or entity type; an entry already listed removes it. */
-    public static final ResourceLocation ALWAYS_ADD = CombinedAssault.modLocation("fire_control_always_add");
-    public static final ResourceLocation NEVER_ADD = CombinedAssault.modLocation("fire_control_never_add");
+    public static final ResourceLocation ALWAYS_ADD = CombinedAssault.modLocation("vehicle_ai_always_add");
+    public static final ResourceLocation NEVER_ADD = CombinedAssault.modLocation("vehicle_ai_never_add");
     /** value = index in the list. */
-    public static final ResourceLocation ALWAYS_REMOVE = CombinedAssault.modLocation("fire_control_always_remove");
-    public static final ResourceLocation NEVER_REMOVE = CombinedAssault.modLocation("fire_control_never_remove");
+    public static final ResourceLocation ALWAYS_REMOVE = CombinedAssault.modLocation("vehicle_ai_always_remove");
+    public static final ResourceLocation NEVER_REMOVE = CombinedAssault.modLocation("vehicle_ai_never_remove");
     /** Text {@code x y z}. */
-    public static final ResourceLocation QUEUE_ADD = CombinedAssault.modLocation("fire_control_queue_add");
-    public static final ResourceLocation QUEUE_CLEAR = CombinedAssault.modLocation("fire_control_queue_clear");
-    public static final String DATA = "FireControl";
-    private static final String KEY = "fire_control.combinedassault.";
-    private FireControlActions() {
+    public static final ResourceLocation QUEUE_ADD = CombinedAssault.modLocation("vehicle_ai_queue_add");
+    public static final ResourceLocation QUEUE_CLEAR = CombinedAssault.modLocation("vehicle_ai_queue_clear");
+    public static final String DATA = "VehicleAI";
+    private static final String KEY = "vehicle_ai.combinedassault.";
+    private VehicleAIActions() {
     }
 
     public static int arg(int part, int value) {
@@ -87,9 +87,9 @@ public final class FireControlActions {
             fc.queue().clear();
             return true;
         }));
-        ProbeProviders.addEntityData(CombinedAssault.modLocation("fire_control"),
+        ProbeProviders.addEntityData(CombinedAssault.modLocation("vehicle_ai"),
                 entity -> entity instanceof AbstractVehicle vehicle && controlled(vehicle),
-                FireControlActions::data, ProbeProviders.CAPABILITY_PRIORITY);
+                VehicleAIActions::data, ProbeProviders.CAPABILITY_PRIORITY);
     }
 
     /** The station's wheel: the class toggles, the two lists one click down, a list's entries two clicks down. */
@@ -97,7 +97,7 @@ public final class FireControlActions {
         if (!vehicle.mayCommand(player)) {
             return false;
         }
-        FireControl fc = station(vehicle, part);
+        VehicleAI fc = station(vehicle, part);
         if (fc == null) {
             return false;
         }
@@ -160,23 +160,23 @@ public final class FireControlActions {
 
     public static boolean controlled(AbstractVehicle vehicle) {
         for (PartUnit<?> part : vehicle.getPartUnits()) {
-            if (part instanceof WeaponUnit unit && unit.fireControl() != null) {
+            if (part instanceof WeaponUnit unit && unit.vehicleAI() != null) {
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean set(ServerPlayer player, Entity entity, int arg, BiPredicate<FireControl, Integer> apply) {
-        FireControl fc = entity instanceof AbstractVehicle vehicle && vehicle.mayCommand(player)
+    private static boolean set(ServerPlayer player, Entity entity, int arg, BiPredicate<VehicleAI, Integer> apply) {
+        VehicleAI fc = entity instanceof AbstractVehicle vehicle && vehicle.mayCommand(player)
                 ? station(vehicle, arg >>> SHIFT) : null;
         return fc != null && apply.test(fc, arg & ((1 << SHIFT) - 1));
     }
 
     @Nullable
-    private static FireControl station(AbstractVehicle vehicle, int index) {
+    private static VehicleAI station(AbstractVehicle vehicle, int index) {
         return index < vehicle.getPartUnits().size() && vehicle.getPartUnits().get(index) instanceof WeaponUnit unit
-                ? unit.fireControl() : null;
+                ? unit.vehicleAI() : null;
     }
 
     /** {@code DATA}: permission + per station (key = part index) settings and state. */
@@ -185,8 +185,8 @@ public final class FireControlActions {
         CompoundTag out = new CompoundTag();
         out.putBoolean("May", vehicle.mayCommand(player));
         for (PartUnit<?> part : vehicle.getPartUnits()) {
-            if (part instanceof WeaponUnit unit && unit.fireControl() != null) {
-                FireControl fc = unit.fireControl();
+            if (part instanceof WeaponUnit unit && unit.vehicleAI() != null) {
+                VehicleAI fc = unit.vehicleAI();
                 CompoundTag station = fc.save();
                 ListTag modes = new ListTag();
                 fc.modes().forEach(m -> modes.add(StringTag.valueOf(m.name())));

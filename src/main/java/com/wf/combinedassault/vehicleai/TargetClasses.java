@@ -1,4 +1,4 @@
-package com.wf.combinedassault.firecontrol;
+package com.wf.combinedassault.vehicleai;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
@@ -22,15 +22,15 @@ import net.minecraft.world.entity.player.Player;
 import java.util.Collection;
 import java.util.function.Predicate;
 
-/** What a {@link FireControl} may be set to engage; each a target-wheel wedge. Disjoint: an autonomous
- * UAV is never also aerial or ground. Universal refusals live in FireControl. */
+/** What a {@link VehicleAI} may be set to engage; each a target-wheel wedge. Disjoint: an autonomous
+ * UAV is never also aerial or ground. Universal refusals live in VehicleAI. */
 public final class TargetClasses {
 
     public record TargetClass(ResourceLocation id, Predicate<Entity> test) {
     }
 
     /** Registration order = wedge order. */
-    public static final OrderedRegistry<TargetClass> CLASSES = OrderedRegistry.create("combinedassault:fire_control_class");
+    public static final OrderedRegistry<TargetClass> CLASSES = OrderedRegistry.create("combinedassault:vehicle_ai_class");
 
     public static final ResourceLocation HOSTILE = CombinedAssault.modLocation("hostile");
     public static final ResourceLocation PASSIVE = CombinedAssault.modLocation("passive");

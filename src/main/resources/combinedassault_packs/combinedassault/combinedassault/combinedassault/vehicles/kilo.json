@@ -143,7 +143,7 @@
             "type": "combinedassault:weapon",
             "is_seat": true,
             "operator_on_weapon_unit": false,
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "optical_sight_type": "crt",
             "crosshair_style": "cross",
             "zoom_max": 8,

@@ -210,7 +210,7 @@
     ],
     "screens": {
         "dash": {"layout": "combinedassault:m142_dash", "kind": "dash"},
-        "fire_control": {"layout": "combinedassault:m142_fire_control", "kind": "gun_computer", "part": "launcher"},
+        "gun_computer": {"layout": "combinedassault:m142_gun_computer", "kind": "gun_computer", "part": "launcher"},
         "map": {"layout": "combinedassault:m142_map", "kind": "mfd"}
     },
     "interactions": {

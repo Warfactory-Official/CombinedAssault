@@ -1634,7 +1634,7 @@ def mast():
     turn = yaw(35) @ pitch(-14)
     box(node, Mat("ext", "fittings", "array"), c + (-2.5, -2.4, -0.22), c + (2.5, 2.4, 0.22), rot=turn, about=c)
     bar(node, grey, (-30.4, 41.4, -61.8), c + turn @ v3((0, -0.5, -0.5)), 0.5)
-    # small fire-control and navigation antennas
+    # small targeting and navigation antennas
     for x, y, z in ((-26.2, ROOF + 3.6, -57.0), (-34.2, ROOF + 3.6, -57.0), (-25.6, 37.2, -42.2)):
         cyl(node, grey, (x, y - 0.75, z), (x, y, z), 0.22, n=6, caps=(False, True))
         box(node, grey, (x - 1.15, y, z - 0.16), (x + 1.15, y + 0.34, z + 0.16))

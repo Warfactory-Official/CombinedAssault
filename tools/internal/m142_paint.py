@@ -539,7 +539,7 @@ class Canvas(R.Canvas):
         for u in (-0.172, 0.172):
             for v in (-0.122, 0.122):
                 self.circle(u, v, 0.0065, fill=(160, 162, 154), outline=DARK)
-        self.text(0, -0.112, 0.012, "FIRE CONTROL", (232, 234, 222))
+        self.text(0, -0.112, 0.012, "TARGETING", (232, 234, 222))
         self.text(-0.120, -0.092, 0.0080, "BRT", (232, 234, 222))
         self.text(0.120, -0.092, 0.0080, "PWR", (232, 234, 222))
         self.text(0, 0.121, 0.0085, "NO STEP   28 VDC", (232, 234, 222))

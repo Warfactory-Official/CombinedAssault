@@ -109,7 +109,7 @@
             "name": "ir_missile",
             "type": "combinedassault:weapon",
             "ammo_capacity": 2,
-            "fire_control_sensor_type": "ir",
+            "lock_sensor_type": "ir",
             "is_seat": false,
             "parent_weapon_unit_aim": true,
             "crosshair_style": "none",
@@ -123,7 +123,7 @@
             "name": "guided_bomb",
             "type": "combinedassault:weapon",
             "ammo_capacity": 8,
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "is_seat": false,
             "parent_weapon_unit_aim": true,
             "rot_info": {

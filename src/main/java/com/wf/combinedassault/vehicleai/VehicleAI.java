@@ -1,4 +1,4 @@
-package com.wf.combinedassault.firecontrol;
+package com.wf.combinedassault.vehicleai;
 
 import com.wf.combinedassault.ballistics.component.StationSupport;
 import com.wf.combinedassault.indirect.BallisticSolver;
@@ -47,8 +47,8 @@ import java.util.function.BiPredicate;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.platform.nbt.Nbt;
 
-/** A station's {@code fire_control}: unmanned acquisition + lead + fire, settings by probe; idle while operated. */
-public final class FireControl {
+/** A station's {@code vehicle_ai}: unmanned acquisition + lead + fire, settings by probe; idle while operated. */
+public final class VehicleAI {
 
     public enum Mode {
         OFF,
@@ -61,8 +61,8 @@ public final class FireControl {
     }
 
     /** True = refuse; for rules a class toggle cannot express (stealth). */
-    public static final OrderedRegistry<BiPredicate<FireControl, Entity>> VETOES =
-            OrderedRegistry.create("combinedassault:fire_control_veto");
+    public static final OrderedRegistry<BiPredicate<VehicleAI, Entity>> VETOES =
+            OrderedRegistry.create("combinedassault:vehicle_ai_veto");
 
     public static final int MAX_LIST = 64;
     /** Longest entity type id. */
@@ -74,8 +74,8 @@ public final class FireControl {
     private static final double KEEP_RANGE = 1.1;
 
     private final WeaponUnit unit;
-    private final FireControlSpec base;
-    private FireControlSpec spec;
+    private final VehicleAISpec base;
+    private VehicleAISpec spec;
     private Mode mode;
     /** Enabled class ids (save / probe); {@link #engaged} = their resolved tests. */
     private final List<ResourceLocation> classes;
@@ -91,7 +91,7 @@ public final class FireControl {
     private int scan;
     private boolean engaging;
 
-    public FireControl(WeaponUnit unit, FireControlSpec spec) {
+    public VehicleAI(WeaponUnit unit, VehicleAISpec spec) {
         this.unit = unit;
         this.base = spec;
         this.spec = spec;
@@ -104,25 +104,25 @@ public final class FireControl {
         return unit;
     }
 
-    public FireControlSpec spec() {
+    public VehicleAISpec spec() {
         return spec;
     }
 
     /** Runtime range / draw over the pack spec (upgrades); not saved => re-apply on load.
      * The vertical dial keeps the base shape: scaled by the same factor as the horizontal. */
     public void tune(double range, float energyPerTick) {
-        spec = new FireControlSpec(range, base.verticalRange() * range / base.range(), base.minRange(),
+        spec = new VehicleAISpec(range, base.verticalRange() * range / base.range(), base.minRange(),
                 base.scanInterval(), base.aimTolerance(), energyPerTick, base.thermal(), base.indirect(),
                 base.arc(), base.classes(), base.direct(), base.placed());
     }
 
     /** Pack spec, untuned. */
-    public FireControlSpec base() {
+    public VehicleAISpec base() {
         return base;
     }
 
     /** Spec of the running mode. */
-    public FireControlSpec profile() {
+    public VehicleAISpec profile() {
         return mode == Mode.AUTO_DIRECT ? spec.direct() : spec;
     }
 
@@ -222,7 +222,7 @@ public final class FireControl {
         if (listed(never, e)) {
             return false;
         }
-        for (BiPredicate<FireControl, Entity> veto : VETOES.values()) {
+        for (BiPredicate<VehicleAI, Entity> veto : VETOES.values()) {
             if (veto.test(this, e)) {
                 return false;
             }

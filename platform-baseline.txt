@@ -234,12 +234,6 @@ src/main/java/com/wf/combinedassault/energy/gametest/VehicleBatteryGameTest.java
 src/main/java/com/wf/combinedassault/energy/gametest/VehicleEnergyGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/energy/gametest/VehicleEnergyGameTest.java:net.neoforged.neoforge.capabilities.Capabilities
 src/main/java/com/wf/combinedassault/energy/gametest/VehicleEnergyGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
-src/main/java/com/wf/combinedassault/firecontrol/TargetClasses.java:net.minecraft.world.entity.animal.AbstractGolem
-src/main/java/com/wf/combinedassault/firecontrol/TargetClasses.java:net.minecraft.world.entity.animal.WaterAnimal
-src/main/java/com/wf/combinedassault/firecontrol/TargetClasses.java:net.minecraft.world.entity.boss.EnderDragonPart
-src/main/java/com/wf/combinedassault/firecontrol/gametest/FireControlGameTest.java:net.minecraft.gametest.framework.GameTest
-src/main/java/com/wf/combinedassault/firecontrol/gametest/FireControlGameTest.java:net.minecraft.world.entity.monster.Zombie
-src/main/java/com/wf/combinedassault/firecontrol/gametest/FireControlGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/hud/AimPoint.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/combinedassault/hud/HudConfig.java:net.neoforged.neoforge.common.ModConfigSpec
 src/main/java/com/wf/combinedassault/hud/HudSystem.java:net.neoforged.neoforge.common.NeoForge
@@ -671,6 +665,12 @@ src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:ne
 src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/combinedassault/vehicleai/TargetClasses.java:net.minecraft.world.entity.animal.AbstractGolem
+src/main/java/com/wf/combinedassault/vehicleai/TargetClasses.java:net.minecraft.world.entity.animal.WaterAnimal
+src/main/java/com/wf/combinedassault/vehicleai/TargetClasses.java:net.minecraft.world.entity.boss.EnderDragonPart
+src/main/java/com/wf/combinedassault/vehicleai/gametest/VehicleAIGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/vehicleai/gametest/VehicleAIGameTest.java:net.minecraft.world.entity.monster.Zombie
+src/main/java/com/wf/combinedassault/vehicleai/gametest/VehicleAIGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/weapon/AbstractVehicleWeapon.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/weapon/AbstractVehicleWeapon.java:net.neoforged.neoforge.common.util.INBTSerializable
 src/main/java/com/wf/combinedassault/weapon/WeaponClient.java:net.neoforged.neoforge.common.NeoForge

@@ -576,7 +576,7 @@ def central_post():
 
     ship_control(room)
     sonar_station(room)
-    fire_control(room)
+    targeting_station(room)
     periscopes(room)
     ladder(room)
     chart_table(room)
@@ -707,8 +707,8 @@ def sonar_station(room):
         sea(density=0.6))
 
 
-def fire_control(room):
-    """The combat information and fire control desks along the starboard wall, their chairs empty."""
+def targeting_station(room):
+    """The combat information and targeting desks along the starboard wall, their chairs empty."""
     n, f = room.node, room.floor
     m = frame_of(-90)
     heads = (("БИУС МВУ-110", "ЦЕЛИ"), ("ТОРПЕДНАЯ СТРЕЛЬБА", "ТА"), ("РЛС «ЧИБИС»", "ОБЗОР"))

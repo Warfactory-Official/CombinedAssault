@@ -680,10 +680,10 @@ that type adds — there is no nested `data` object.
 | `cold_launch_velocity` | Vec3 | `[0,-1,0]` | |
 | `parent_weapon_unit_aim` | bool | `false` | slaved to the parent station's aim |
 | `operator_on_weapon_unit` | bool | `true` | |
-| `fire_control_sensor_type` | enum | `none` | `none`, `ir`, `rf`, `eo`, `loc`, `ccip`. `loc`: no shot until coordinates are entered (`N`) |
+| `lock_sensor_type` | enum | `none` | `none`, `ir`, `rf`, `eo`, `loc`, `ccip`. `loc`: no shot until coordinates are entered (`N`) |
 | `indirect_fire` | object | absent | absent => direct fire only. `{}` enables laying ([§9](#9-indirect-fire)); `map` (`false`): operator orders fire missions on the map; `launch_elevation` (`45`): degrees up a self-guided round leaves at |
 | `air_defense` | object | absent | interceptor launcher: hull node settings, automatic interception, `R` lock pick ([§18](#18-air-defence)) |
-| `fire_control` | object | absent | unmanned acquisition + fire, any weapon ([§18.1](#181-fire-control)) |
+| `vehicle_ai` | object | absent | unmanned acquisition + fire, any weapon ([§18.1](#181-vehicle-ai)) |
 | `optical_sight_type` | enum | `none` | `none`, `operator`, `optical_scope`, `crt`. `crt` scope => WFLib `wf_cam_optical` chain; a UAV gets it in every non-third-person view |
 | `with_stabilizer` | bool | `false` | |
 | `with_focus_locker` | bool | `false` | |
@@ -793,7 +793,7 @@ Rounds have no recipes in CA or WFLib; crafting = pack (GregTech).
 | `inaccuracy` | float | `0.5` | triangle spread `0.0172275 x (inaccuracy + preset dispersion)` per axis |
 | `recoil` | float | `0` | sprung hull pitch / roll kick; unsprung (emplacement, trailer) => none |
 | `shoot_interval` | long | `100` | milliseconds; `< 50` => `50 / shoot_interval` rounds per shot (fractional carry), launched `k / n` into the tick (shots arrive <= 1/tick) |
-| `spin_up` | long | `0` | ms of held trigger (fire control: engaged) before rounds leave; spins down 1 tick/tick released |
+| `spin_up` | long | `0` | ms of held trigger (vehicle AI: engaged) before rounds leave; spins down 1 tick/tick released |
 | `max_capacity` | int | `64` | rounds ready |
 | `reload.time` | int | — | ticks |
 | `reload.ammo` | ingredient | *required* (except `holder_only`) | item, `#tag`, or a list of either; list order = creative default first |
@@ -1017,8 +1017,8 @@ Node frame => its part: a node under a part's `part`/`pitch` frame is that part'
 | `rotor` | ROTR | 12 | thrust, translational lift, attitude authority; BROKEN => no lift, stops spinning |
 | `wing` | WING | 12 | wing, tail, control surface; pool per `side` (`left wing` / `right wing`). Sided pool 0 => its drawn nodes shed as debris (topmost per pool, subtree with it), that side 0 lift, roll toward it 7°/tick per b/t; live wing cutting a block collision box at >= 0.4 b/t => pool 0. Unsided pool: lift only on airframes with no sided ones |
 | `engine` | ENG | 12 | BROKEN => engine will not run |
-| `sensor` | SENS | 6 | parts only. Station: BROKEN => no fire control; health ratio r => laid aim wanders <= `3 x (1 - r)` deg (fire control tolerance widened alike). Remote link <= worst sensor r (picture degrades with it; BROKEN => link lost) |
-| `electrical` | ELEC | 8 | parts only. BROKEN => station holds (no traverse, fire, fire control); remote link 0 |
+| `sensor` | SENS | 6 | parts only. Station: BROKEN => no vehicle AI; health ratio r => laid aim wanders <= `3 x (1 - r)` deg (vehicle AI tolerance widened alike). Remote link <= worst sensor r (picture degrades with it; BROKEN => link lost) |
+| `electrical` | ELEC | 8 | parts only. BROKEN => station holds (no traverse, fire, vehicle AI); remote link 0 |
 | `fuel` / `ammo` / `optics` | FUEL / AMMO / OPT | 8 / 8 / 6 | `ammo` part BROKEN => station refuses fire. `fuel`: leak, worst pool: x = 1 - ratio / 0.85, loss/tick = `energy_capacity` x x^2 / 800 (empty in 40 s at 0; 0 at ratio >= 0.85; fuel type only); drips at the pool node |
 | `propeller` | PROP | 10 | ship speed (mean per kind, x engine mean) |
 | `rudder` | RUD | 10 | ship turn authority only |
@@ -1840,7 +1840,7 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 | `cooldown` | `40` | ticks after a salvo |
 | `dwell` | `40` | laser station: beam ticks per engagement (replaces salvo/spacing) |
 
-- Hull node: mode `MANUAL` / `AUTO`, target source (radar network / own radar), fire control CLOSE / EARLY, salvo 1 / 2, claim / release.
+- Hull node: mode `MANUAL` / `AUTO`, target source (radar network / own radar), engagement timing CLOSE / EARLY, salvo 1 / 2, claim / release.
 - Owner = claimed side (WarForge faction, else scoreboard team), else crew team. Settings, claim and UAV controller pairing: owner's allies only; anyone while unowned. Missiles carry the owner's side.
 - `MANUAL`: operator via UAV controller. `R` locks the engageable missile / drone nearest the sight line (3°) => launcher tracks it; fire => interceptor LOCKed on it, else NEAREST. Map fire missions ([§9.3](#93-fire-missions-from-the-map)) offer non-interceptor rounds only.
 - `AUTO`, station empty: WFLib `InterceptBattery`; launcher laid on the lead point's bearing, elevation clamped to the window; interceptors only.
@@ -1852,7 +1852,7 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 - Interceptor leaves along its canister (WFLib `intercept` ascent keeps a launch velocity).
 - `remote` vehicles = `InterceptTarget` class: `remote.autonomy` (UAV body) => `DRONE`, else `VEHICLE` (side = claim, else operator faction). Gap: manned aircraft/vehicles are not => never engaged.
 
-### 18.1 Fire control
+### 18.1 Vehicle AI
 
 | field | default | |
 | --- | --- | --- |
@@ -1871,7 +1871,7 @@ Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sn
 - Modes `OFF` / `AUTO` / `AUTO_DIRECT` (`direct` profile) / `QUEUE` (needs `indirect_fire`: fires listed points, oldest first).
 - AUTO: nearest acceptable in sight, kept until dead / refused / out of sight. Lead = target motion relative to the mount x flight time of `leadSpec` (3 passes); laser / homing missile => no lead, missile gets the target as lock.
 - Classes (`TargetClasses.CLASSES`, wheel wedges, disjoint): `hostile` (`Enemy`, dragon parts), `passive` (animals, ambient, water, NPCs, golems), `players`, `aerial` (fixed / rotary wing, not autonomous), `ground` (every other vehicle: wheeled, tracked, ships, emplacements), `autonomous` (engageable `InterceptTarget` DRONE: `remote.autonomy` UAVs, wflib drones), `missiles` (engageable `InterceptTarget` MISSILE); other mods register more.
-- Always refused: creative / spectator players, own hull + riders, same recon side, `never` list, `FireControl.VETOES`. `always` list engages despite the classes; both lists take player names (case-insensitive) or entity type ids, 64 x 96 chars, an entry already listed removes it.
+- Always refused: creative / spectator players, own hull + riders, same recon side, `never` list, `VehicleAI.VETOES`. `always` list engages despite the classes; both lists take player names (case-insensitive) or entity type ids, 64 x 96 chars, an entry already listed removes it.
 - Probe: one `Targets` row opens the `ActionWheel` (server-built slots, clicks return as probe actions): class wedges toggle, the lists slot opens the two list slots, each opens its entries for removal (8 per wheel, over the cap from the probe row). Two text rows add/remove list entries (player names or entity type ids). Queue point row `x y z`.
 
 ---
@@ -1974,7 +1974,7 @@ Gun = kit def; vehicle part = typed `hardpoint`. Fitted / taken off in the field
 | `door` | switchable part id: fit refused until on + clip run out; closing it refused while a kit is on (probe, key, pilot-boarding auto-close skips it); kit `fitted` at spawn => on. Unknown / non-switchable => load error |
 
 - Kit `model` not in a CA pack => read from any other wflib pack host (MineAssault's).
-- Station keys: `pose`, `dismount_offset`, `protect_passenger`, `passenger_can_use_item`, `crew_roles`, `rot_info`, `bolts`, `ejects`, `ammo_capacity`, `firing_mode`, `operator_on_weapon_unit`, `fire_control_sensor_type`, `optical_sight_type`, `with_*`, `loading`, `zoom_min`, `zoom_max`, `crosshair_style`, `handling`, `optic`, `rangefinder`, `seat_offset`. Other key => load error.
+- Station keys: `pose`, `dismount_offset`, `protect_passenger`, `passenger_can_use_item`, `crew_roles`, `rot_info`, `bolts`, `ejects`, `ammo_capacity`, `firing_mode`, `operator_on_weapon_unit`, `lock_sensor_type`, `optical_sight_type`, `with_*`, `loading`, `zoom_min`, `zoom_max`, `crosshair_style`, `handling`, `optic`, `rangefinder`, `seat_offset`. Other key => load error.
 - Merge: part (glTF sockets applied) < kit `station` < hardpoint override; objects (`rot_info`) merge by key, else replace.
 - No kit => no gun: `currentWeaponId` null, kit mounts hidden and unhit, never fires. Seat switch cycles within the fitted kit; modding tool swaps refused.
 - Item `combinedassault:hardware`, component `combinedassault:hardware_kit` = kit id; name lang `hardware.<ns>.<path>`; drawn from the kit model. Recipes: result `{"id": "combinedassault:hardware", "components": {"combinedassault:hardware_kit": "<kit>"}}`.

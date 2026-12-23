@@ -31,7 +31,7 @@
             "component": "turret",
             "detachable": false,
             "operator_on_weapon_unit": true,
-            "fire_control_sensor_type": "rf",
+            "lock_sensor_type": "rf",
             "optical_sight_type": "crt",
             "crosshair_style": "square",
             "with_thermal_imager": true,

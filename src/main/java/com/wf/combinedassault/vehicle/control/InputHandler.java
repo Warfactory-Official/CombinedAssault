@@ -137,9 +137,9 @@ public class InputHandler {
                     }
                 } else if (matchesKey(FLAPS_DOWN, key, scanCode) || matchesKey(FLAPS_UP, key, scanCode)) {
                     send(vehicle, new VehicleCommand.FlapStep(matchesKey(FLAPS_DOWN, key, scanCode) ? 1 : -1));
-                } else if (matchesKey(FIRE_CONTROL_LOCK, key, scanCode)) {
+                } else if (matchesKey(TARGET_LOCK, key, scanCode)) {
                     if (weaponUnit != null) {
-                        weaponUnit.fireControlLock();
+                        weaponUnit.toggleTargetLock();
                     }
                 } else if (vehicle instanceof RotaryWingVehicle && matchesKey(TOGGLE_HOVER_MODE, key, scanCode)) {
                     send(vehicle, new VehicleCommand.Hover());

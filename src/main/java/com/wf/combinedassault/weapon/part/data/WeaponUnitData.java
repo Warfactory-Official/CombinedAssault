@@ -2,7 +2,7 @@ package com.wf.combinedassault.weapon.part.data;
 
 import com.google.gson.annotations.SerializedName;
 import com.wf.combinedassault.airdefense.AirDefenseSpec;
-import com.wf.combinedassault.firecontrol.FireControlSpec;
+import com.wf.combinedassault.vehicleai.VehicleAISpec;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.indirect.IndirectFireSpec;
@@ -56,7 +56,7 @@ public class WeaponUnitData extends RotatableUnitData {
     private WeaponLoading loading = WeaponLoading.SELF;
     private float zoomMin;
     private float zoomMax;
-    private FireControlSensorType fireControlSensorType;
+    private LockSensorType lockSensorType;
     private CrosshairStyle crosshairStyle;
     private Handling handling = Handling.REMOTE;
     @Nullable
@@ -69,7 +69,7 @@ public class WeaponUnitData extends RotatableUnitData {
     @Nullable
     private AirDefenseSpec airDefense;
     @Nullable
-    private FireControlSpec fireControl;
+    private VehicleAISpec vehicleAI;
     private VehicleCubeGroup xTurnGroup;
 
     public WeaponUnitData(String id) {
@@ -91,7 +91,7 @@ public class WeaponUnitData extends RotatableUnitData {
         this.opticalSightOffset = pojo.opticalSightOffset;
         this.operatorViewOffset = pojo.operatorViewOffset;
         this.operatorOnWeaponUnit = pojo.operatorOnWeaponUnit;
-        this.fireControlSensorType = pojo.fireControlSensorType;
+        this.lockSensorType = pojo.lockSensorType;
         this.opticalSightType = pojo.opticalSightType;
         this.withStabilizer = pojo.withStabilizer;
         this.withFocusLocker = pojo.withFocusLocker;
@@ -126,7 +126,7 @@ public class WeaponUnitData extends RotatableUnitData {
                 pojo.indirectFire.launchElevation);
         this.airDefense = pojo.airDefense == null ? null
                 : AirDefenseSpec.of(pojo.airDefense);
-        this.fireControl = pojo.fireControl == null ? null : FireControlSpec.of(pojo.fireControl);
+        this.vehicleAI = pojo.vehicleAI == null ? null : VehicleAISpec.of(pojo.vehicleAI);
     }
 
     /** glTF sockets for keys the json left out; null = keep. */
@@ -256,12 +256,12 @@ public class WeaponUnitData extends RotatableUnitData {
     }
 
     @Nullable
-    public FireControlSpec getFireControl() {
-        return fireControl;
+    public VehicleAISpec getVehicleAI() {
+        return vehicleAI;
     }
 
-    public FireControlSensorType getFireControlSensorType() {
-        return fireControlSensorType;
+    public LockSensorType getLockSensorType() {
+        return lockSensorType;
     }
 
     public OpticalSightType getOpticalSightType() {
@@ -368,7 +368,7 @@ public class WeaponUnitData extends RotatableUnitData {
         CRT
     }
 
-    public enum FireControlSensorType {
+    public enum LockSensorType {
         @SerializedName("none")
         NONE,
         @SerializedName("ir")

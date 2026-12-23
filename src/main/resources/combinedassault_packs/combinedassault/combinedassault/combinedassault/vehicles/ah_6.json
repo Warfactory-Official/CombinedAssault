@@ -62,7 +62,7 @@
             "name": "gun",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "ccip",
+            "lock_sensor_type": "ccip",
             "crosshair_style": "square",
             "rot_info": {
                 "x_rot_speed": 0,
@@ -74,7 +74,7 @@
             "name": "rocket",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "ccip",
+            "lock_sensor_type": "ccip",
             "crosshair_style": "cross",
             "rot_info": {
                 "x_rot_speed": 0,

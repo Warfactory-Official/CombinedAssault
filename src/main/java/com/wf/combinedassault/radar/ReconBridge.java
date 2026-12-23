@@ -146,7 +146,7 @@ public final class ReconBridge {
     }
 
     /**
-     * Emitting sets only (receivers light nothing). Track -> entity via {@code FireControl}, the same
+     * Emitting sets only (receivers light nothing). Track -> entity via {@code TrackResolver}, the same
      * bounded world-thread resolve WFLib' own turrets use. An unresolved track warns nobody (countermeasure
      * working, not a gap).
      */
@@ -168,7 +168,7 @@ public final class ReconBridge {
             if (track.guess() != ContactClass.UNKNOWN && track.guess() != ContactClass.VEHICLE) {
                 continue;
             }
-            AbstractVehicle painted = FireControl.resolve(level, AbstractVehicle.class, track, WARN_MAX_ERROR,
+            AbstractVehicle painted = TrackResolver.resolve(level, AbstractVehicle.class, track, WARN_MAX_ERROR,
                     v -> v != vehicle && !v.isRemoved() && !v.isDestroyed());
             if (painted != null) {
                 send(painted, vehicle.getId(), painted.getId(), WarnType.RADAR_SEARCH, radarType);
@@ -190,7 +190,7 @@ public final class ReconBridge {
             if (track.guess() != ContactClass.MISSILE || track.closingOn(x, y, z) < INBOUND_MIN_CLOSURE) {
                 continue;
             }
-            Entity threat = FireControl.resolve(level, Entity.class, track, WARN_MAX_ERROR,
+            Entity threat = TrackResolver.resolve(level, Entity.class, track, WARN_MAX_ERROR,
                     e -> !e.isRemoved() && e != vehicle);
             if (threat != null) {
                 send(vehicle, threat.getId(), vehicle.getId(), WarnType.MISSILE_LAUNCH, "NET");
@@ -220,9 +220,9 @@ public final class ReconBridge {
             SensorSpec listening = SensorSpec.sonarArray(netId, range).withSweep(SWEEP_TICKS);
             return role.emits() ? listening.withRadiating(true) : listening;
         }
-        // Fire-control (tracking), not search: beam/ranging quoted for lock-handoff. Swept at vehicle rate,
+        // Targeting (tracking), not search: beam/ranging quoted for lock-handoff. Swept at vehicle rate,
         // not the preset's, for net phase-alignment.
-        return SensorSpec.fireControlRadar(netId, range)
+        return SensorSpec.trackingRadar(netId, range)
                 .withSweep(SWEEP_TICKS)
                 // Position already includes mast height.
                 .withMast(0.0);

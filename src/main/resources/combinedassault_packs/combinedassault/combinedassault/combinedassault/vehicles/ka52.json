@@ -126,7 +126,7 @@
             "name": "auto_cannon",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "ccip",
+            "lock_sensor_type": "ccip",
             "crosshair_style": "square",
             "rot_info": {
                 "x_rot_speed": 1,
@@ -138,7 +138,7 @@
             "name": "missile",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "eo",
+            "lock_sensor_type": "eo",
             "crosshair_style": "circle",
             "parent_weapon_unit_aim": true,
             "rot_info": {
@@ -151,7 +151,7 @@
             "name": "igla",
             "type": "combinedassault:weapon",
             "is_seat": false,
-            "fire_control_sensor_type": "ir",
+            "lock_sensor_type": "ir",
             "crosshair_style": "circle",
             "rot_info": {
                 "x_rot_speed": 0,

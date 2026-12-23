@@ -1,8 +1,8 @@
-package com.wf.combinedassault.firecontrol.gametest;
+package com.wf.combinedassault.vehicleai.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.firecontrol.FireControl;
-import com.wf.combinedassault.firecontrol.TargetClasses;
+import com.wf.combinedassault.vehicleai.VehicleAI;
+import com.wf.combinedassault.vehicleai.TargetClasses;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
@@ -21,9 +21,9 @@ import java.util.List;
 import java.util.function.Consumer;
 import com.wf.wflib.platform.ids.Ids;
 
-/** Mk 15 {@code fire_control}: unmanned acquisition + fire on a class, filters refuse, settings round-trip. */
+/** Mk 15 {@code vehicle_ai}: unmanned acquisition + fire on a class, filters refuse, settings round-trip. */
 @PrefixGameTestTemplate(false)
-public class FireControlGameTest {
+public class VehicleAIGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MK15 = CombinedAssault.modLocation("mk15");
@@ -44,10 +44,10 @@ public class FireControlGameTest {
     }
 
     /** AUTO, hostile on, loaded; returns the gun. */
-    private static AbstractVehicleWeapon<?> arm(AbstractVehicle vehicle, Consumer<FireControl> settings) {
+    private static AbstractVehicleWeapon<?> arm(AbstractVehicle vehicle, Consumer<VehicleAI> settings) {
         WeaponUnit unit = station(vehicle);
-        FireControl fc = unit.fireControl();
-        fc.setMode(FireControl.Mode.AUTO);
+        VehicleAI fc = unit.vehicleAI();
+        fc.setMode(VehicleAI.Mode.AUTO);
         fc.toggle(TargetClasses.HOSTILE);
         settings.accept(fc);
         AbstractVehicleWeapon<?> gun = unit.currentWeapon();
@@ -96,7 +96,7 @@ public class FireControlGameTest {
             z[0] = zombie(helper, v.get());
             z[0].setCustomName(Component.literal("Friend"));
         }).thenWaitUntil(() -> helper.assertTrue(++ticks[0] >= WATCH, "waiting")).thenExecute(() -> {
-            FireControl fc = station(v.get()).fireControl();
+            VehicleAI fc = station(v.get()).vehicleAI();
             int fired = station(v.get()).currentWeapon().shotCount();
             boolean alive = z[0].isAlive();
             boolean nameRefused = !fc.accepts(z[0]);
@@ -127,7 +127,7 @@ public class FireControlGameTest {
     public static void classesAreDisjointGroundAerialAutonomous(GameTestHelper helper) {
         onLane(helper, 3, (seq, v) -> seq.thenExecute(() -> {
             AbstractVehicle mk15 = v.get();
-            FireControl fc = station(mk15).fireControl();
+            VehicleAI fc = station(mk15).vehicleAI();
             boolean ciwsDefault = fc.classes().equals(List.of(TargetClasses.MISSILES, TargetClasses.AUTONOMOUS));
             AbstractVehicle emplacement = TestLanes.spawn(helper, CombinedAssault.modLocation("laser_emplacement"),
                     mk15.position().add(0, 0, 6));
@@ -162,19 +162,19 @@ public class FireControlGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void settingsRoundTrip(GameTestHelper helper) {
         onLane(helper, 2, (seq, v) -> seq.thenExecute(() -> {
-            FireControl fc = station(v.get()).fireControl();
-            fc.setMode(FireControl.Mode.AUTO);
+            VehicleAI fc = station(v.get()).vehicleAI();
+            fc.setMode(VehicleAI.Mode.AUTO);
             fc.toggle(TargetClasses.PLAYERS);
             fc.always("Alice");
             fc.never(Ids.withDefaultNamespace("zombie").toString());
-            FireControl copy = new FireControl(station(v.get()), fc.spec());
+            VehicleAI copy = new VehicleAI(station(v.get()), fc.spec());
             copy.load(fc.save());
-            helper.assertTrue(copy.mode() == FireControl.Mode.AUTO, "mode " + copy.mode());
+            helper.assertTrue(copy.mode() == VehicleAI.Mode.AUTO, "mode " + copy.mode());
             helper.assertTrue(copy.classes().equals(fc.classes()), "classes " + copy.classes());
             helper.assertTrue(copy.always().equals(fc.always()), "always " + copy.always());
             helper.assertTrue(copy.never().equals(fc.never()), "never " + copy.never());
-            helper.assertTrue(!fc.modes().contains(FireControl.Mode.QUEUE), "CIWS offers QUEUE");
-            fc.setMode(FireControl.Mode.OFF);
+            helper.assertTrue(!fc.modes().contains(VehicleAI.Mode.QUEUE), "CIWS offers QUEUE");
+            fc.setMode(VehicleAI.Mode.OFF);
         }));
     }
 }

@@ -2753,7 +2753,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             case VehicleCommand.Lock k -> {
                 PartUnit<?> partUnit = getOwnOperatorUnit(player);
                 if (partUnit instanceof WeaponUnit weaponUnit && CrewRules.mayOperate(player, weaponUnit)
-                        && (weaponUnit.getFireControlSensorType() != WeaponUnitData.FireControlSensorType.RF
+                        && (weaponUnit.getLockSensorType() != WeaponUnitData.LockSensorType.RF
                         || weaponUnit.getMainRadarUnit() != null && weaponUnit.getMainRadarUnit().mayLock(k.entityId()))) {
                     weaponUnit.setLockedEntity(SimTargets.resolve((ServerPlayer) player, k.entityId()));
                 }

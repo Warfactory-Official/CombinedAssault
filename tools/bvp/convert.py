@@ -1129,7 +1129,7 @@ class Aircraft(Vehicle):
     def gun_part(self, yaw, pitch, yaw_range, weapons):
         return {"id": "gun", "name": f"part.{NS}.gun", "type": CA + "weapon", "crew_roles": ["gunner"],
                 "max_health": 120, "render_bone": "gun", "crosshair_style": "square",
-                "fire_control_sensor_type": "eo", "optical_sight_type": "crt", "with_stabilizer": True,
+                "lock_sensor_type": "eo", "optical_sight_type": "crt", "with_stabilizer": True,
                 "with_thermal_imager": True, "zoom_max": 12,
                 "rot_info": {"x_rot_speed": round(pitch / 20, 3), "y_rot_speed": round(yaw / 20, 3), **yaw_limits(yaw_range)},
                 "weapons": weapons}
@@ -1198,7 +1198,7 @@ class Aircraft(Vehicle):
             hp = {"id": holder, "name": holder, "type": CA + "missile_holder", "is_seat": False,
                   "accepts": sorted(sizes)}
             fp = {"id": fire, "name": fire, "type": CA + "weapon", "is_seat": False, "crosshair_style": "circle",
-                  "fire_control_sensor_type": "eo", "parent_weapon_unit_aim": True,
+                  "lock_sensor_type": "eo", "parent_weapon_unit_aim": True,
                   "rot_info": {"x_rot_speed": 0, "y_rot_speed": 0}}
             if on:
                 hp["on_system"] = fp["on_system"] = on

@@ -42,7 +42,7 @@ HANDS = ("right", "left")
 BELT_INDICES = [0, 1]
 # HardwareKits.STATION_KEYS.
 STATION_KEYS = {"pose", "dismount_offset", "protect_passenger", "passenger_can_use_item", "crew_roles", "rot_info",
-                "bolts", "ejects", "ammo_capacity", "firing_mode", "operator_on_weapon_unit", "fire_control_sensor_type",
+                "bolts", "ejects", "ammo_capacity", "firing_mode", "operator_on_weapon_unit", "lock_sensor_type",
                 "optical_sight_type", "with_stabilizer", "with_focus_locker", "with_thermal_imager", "with_night_vision",
                 "with_ir", "loading", "zoom_min", "zoom_max", "crosshair_style", "handling", "optic", "rangefinder"}
 KIT_INSTALL_TICKS = 100

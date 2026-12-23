@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
 
-public class FireControlPojo {
+public class VehicleAIPojo {
 
     /** Mode when placed: {@code OFF} | {@code AUTO}. */
     @SerializedName("mode")
@@ -48,7 +48,7 @@ public class FireControlPojo {
 
     /** Indirect station only: second profile, mode {@code AUTO_DIRECT}; its own {@code indirect} ignored. */
     @SerializedName("direct")
-    public FireControlPojo direct = null;
+    public VehicleAIPojo direct = null;
 
     /** Target class ids engaged when placed. */
     @SerializedName("classes")

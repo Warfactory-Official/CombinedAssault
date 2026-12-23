@@ -44,8 +44,8 @@ public class WeaponUnitPojo extends RotatableUnitPojo {
     @SerializedName("operator_on_weapon_unit")
     public boolean operatorOnWeaponUnit = true;
 
-    @SerializedName("fire_control_sensor_type")
-    public WeaponUnitData.FireControlSensorType fireControlSensorType = WeaponUnitData.FireControlSensorType.NONE;
+    @SerializedName("lock_sensor_type")
+    public WeaponUnitData.LockSensorType lockSensorType = WeaponUnitData.LockSensorType.NONE;
 
     @SerializedName("optical_sight_type")
     public WeaponUnitData.OpticalSightType opticalSightType;
@@ -105,8 +105,8 @@ public class WeaponUnitPojo extends RotatableUnitPojo {
     public AirDefensePojo airDefense = null;
 
     /** Absent => no unmanned engagement. */
-    @SerializedName("fire_control")
-    public FireControlPojo fireControl = null;
+    @SerializedName("vehicle_ai")
+    public VehicleAIPojo vehicleAI = null;
 
     @SerializedName("weapons")
     public List<WeaponInfo> weapons = List.of();

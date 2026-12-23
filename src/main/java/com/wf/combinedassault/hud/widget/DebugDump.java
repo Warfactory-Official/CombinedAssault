@@ -115,7 +115,7 @@ public record DebugDump() implements WidgetDef {
                 canvas.text("zoom: " + String.format("%.1f", weaponUnit.getZoom()), COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
                 canvas.text("zoomRange: " + String.format("%.1f", weaponUnit.getData().getZoomMin()) + " ~ " + String.format("%.1f", weaponUnit.getData().getZoomMax()), COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
                 canvas.text("opticalSightType: " + weaponUnit.opticalSightType, COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
-                canvas.text("fireControlSensorType: " + weaponUnit.getData().getFireControlSensorType(), COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
+                canvas.text("lockSensorType: " + weaponUnit.getData().getLockSensorType(), COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
                 canvas.text("crosshairStyle: " + weaponUnit.crosshairStyle, COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
                 canvas.text("seeker: " + weaponUnit.isSeekerOn(), COL3_X, y, 0xDDFFFFFF, true); y += LINE_H;
                 y += 2;
