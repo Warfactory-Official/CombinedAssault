@@ -32,7 +32,7 @@ final class TrackMesh {
     final double y;
     final double z;
 
-    private TrackMesh(GemRenderGltfModel model, TrackSample origin) {
+    TrackMesh(GemRenderGltfModel model, TrackSample origin) {
         this.model = model;
         this.x = origin.x;
         this.y = origin.y;
@@ -74,7 +74,7 @@ final class TrackMesh {
     }
 
     /** Axes at one chainage: along, right, up. */
-    private static final class Frame {
+    static final class Frame {
         final Vector3f at;
         final Vector3f along;
         final Vector3f right;
@@ -121,7 +121,7 @@ final class TrackMesh {
                 a.point(0, side1, height1), b.point(0, side1, height1), b.point(0, side0, height0));
     }
 
-    private static void quad(StaticMesh.Builder mesh, int argb, Vector3f n, float width, float height, Vector3f... p) {
+    static void quad(StaticMesh.Builder mesh, int argb, Vector3f n, float width, float height, Vector3f... p) {
         Vector3f face = new Vector3f(p[1]).sub(p[0]).cross(new Vector3f(p[2]).sub(p[0]));
         boolean flip = face.dot(n) < 0;
         int first = -1;

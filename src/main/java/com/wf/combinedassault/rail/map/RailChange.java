@@ -5,7 +5,7 @@ import com.wf.combinedassault.rail.geom.TrackPath;
 /** One change to a {@link RailMap}; {@code edge} is the node for {@link Kind#SWITCH} and {@link Kind#SET}, the mark for {@link Kind#UNMARK}; same map + same change = same map, edge ids included. */
 public record RailChange(Kind kind, int edge, double from, double to, byte[] data) {
 
-    public enum Kind { ALL, LAY, REMOVE, DAMAGE, REPAIR, SWITCH, SET, MARK, UNMARK }
+    public enum Kind { ALL, LAY, REMOVE, DAMAGE, REPAIR, SWITCH, SET, MARK, UNMARK, SUPPLY }
 
     private static final byte[] NONE = {};
 
@@ -46,6 +46,10 @@ public record RailChange(Kind kind, int edge, double from, double to, byte[] dat
         return new RailChange(Kind.UNMARK, mark, 0, 0, NONE);
     }
 
+    public static RailChange supply(int edge, Supply supply, boolean on) {
+        return new RailChange(Kind.SUPPLY, edge, supply.ordinal(), on ? 1 : 0, NONE);
+    }
+
     /** {@code map}, changed; {@link Kind#ALL} => a new one. */
     public RailMap apply(RailMap map) {
         switch (kind) {
@@ -65,6 +69,7 @@ public record RailChange(Kind kind, int edge, double from, double to, byte[] dat
             case SET -> map.net().setSwitch(edge, map.net().switchEnds(edge)[0], (int) from);
             case MARK -> map.mark(Mark.fromBytes(data));
             case UNMARK -> map.unmark(edge);
+            case SUPPLY -> map.supply(edge, Supply.values()[(int) from], to == 1);
         }
         return map;
     }

@@ -68,6 +68,8 @@ public final class RailMap {
     private final Map<Long, Set<Integer>> cells = new HashMap<>();
     private final Map<Integer, Pose> nodes = new HashMap<>();
     private final Map<Integer, Mark> marks = new TreeMap<>();
+    /** Edge -> {@link Supply} bits. */
+    private final Map<Integer, Integer> supplies = new TreeMap<>();
     private int nextMark;
     private int version;
 
@@ -104,6 +106,9 @@ public final class RailMap {
                 Mark mark = Mark.read(in);
                 map.marks.put(mark.id(), mark);
             }
+            for (int left = in.readInt(); left > 0; left--) {
+                map.supplies.put(in.readInt(), in.readInt());
+            }
             return map;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -120,6 +125,11 @@ public final class RailMap {
             out.writeInt(marks.size());
             for (Mark mark : marks.values()) {
                 mark.write(out);
+            }
+            out.writeInt(supplies.size());
+            for (Map.Entry<Integer, Integer> each : supplies.entrySet()) {
+                out.writeInt(each.getKey());
+                out.writeInt(each.getValue());
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -153,6 +163,40 @@ public final class RailMap {
     public void unmark(int id) {
         version++;
         marks.remove(id);
+    }
+
+    public boolean supplied(int edge, Supply supply) {
+        return (supplies.getOrDefault(edge, 0) & supply.bit()) != 0;
+    }
+
+    public void supply(int edge, Supply supply, boolean on) {
+        version++;
+        int bits = supplies.getOrDefault(edge, 0);
+        supplies.put(edge, on ? bits | supply.bit() : bits & ~supply.bit());
+    }
+
+    /** Every edge that hangs together with {@code edge}, itself included. */
+    public Set<Integer> connected(int edge) {
+        Map<Integer, List<Integer>> atNode = new HashMap<>();
+        for (int e = 0; e < net.edgeLimit(); e++) {
+            if (net.isLive(e)) {
+                atNode.computeIfAbsent(net.from(e), n -> new ArrayList<>()).add(e);
+                atNode.computeIfAbsent(net.to(e), n -> new ArrayList<>()).add(e);
+            }
+        }
+        Set<Integer> found = new TreeSet<>(Set.of(edge));
+        List<Integer> open = new ArrayList<>(found);
+        while (!open.isEmpty()) {
+            int e = open.removeLast();
+            for (int node : new int[] {net.from(e), net.to(e)}) {
+                for (int next : atNode.get(node)) {
+                    if (found.add(next)) {
+                        open.add(next);
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     public void damage(int edge, double from, double to) {
@@ -270,6 +314,7 @@ public final class RailMap {
     public void remove(int edge) {
         version++;
         marks.values().removeIf(m -> m.edge() == edge);
+        supplies.remove(edge);
         int from = net.from(edge);
         int to = net.to(edge);
         cells.values().forEach(c -> c.remove(edge));
@@ -337,6 +382,9 @@ public final class RailMap {
             index(rest);
             marks.replaceAll((id, m) -> m.edge() == hit.edge() && m.at() > hit.chainage()
                     ? m.on(rest, Math.min(m.at() - hit.chainage(), parts[1].length())) : m);
+            if (supplies.containsKey(hit.edge())) {
+                supplies.put(rest, supplies.get(hit.edge()));
+            }
             cuts.cut(hit.edge(), hit.chainage(), rest);
         }
         nodes.put(node, at);

@@ -1,0 +1,109 @@
+{
+  "type": "combinedassault:rail_car",
+  "attributes": {
+    "length": 13,
+    "com_height": 1.6,
+    "brake_force": 210000,
+    "start_traction": 240000,
+    "engine_power": 900,
+    "max_speed": 1.11,
+    "steam": true
+  },
+  "physics_info": {
+    "mass": 85000,
+    "can_destroy_block": false
+  },
+  "max_health": 1600,
+  "view_info": {
+    "third_person_distance": 15
+  },
+  "energy_info": {
+    "energy_capacity": 16,
+    "energy_consumption_per_tick": 0,
+    "fuels": [
+      {
+        "fluid": "#c:steam"
+      }
+    ],
+    "cargo_tank": {
+      "capacity": 12000,
+      "fluids": [
+        {
+          "fluid": "minecraft:water"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "driver",
+      "name": "part.combinedassault.driver",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "pose": "drive"
+    },
+    {
+      "id": "assistant",
+      "name": "part.combinedassault.rail_steam.assistant",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    }
+  ],
+  "interactions": {
+    "coupler_front": {
+      "node": "coupler_front",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "front"
+        }
+      ]
+    },
+    "coupler_rear": {
+      "node": "coupler_rear",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "rear"
+        }
+      ]
+    },
+    "schedule": {
+      "node": "schedule_board",
+      "actions": [
+        {
+          "type": "combinedassault:train_schedule"
+        }
+      ]
+    },
+    "fill_port": {
+      "node": "fill_port",
+      "actions": [
+        {
+          "type": "combinedassault:fill_port"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/rail_steam/rail_steam.glb",
+  "display": {
+    "controller": "combinedassault:rail_steam_controller",
+    "tab_index": 949
+  },
+  "screens": {
+    "desk": {
+      "layout": "combinedassault:rail_desk",
+      "kind": "dash"
+    }
+  },
+  "storage": {
+    "slots": 27
+  }
+}

@@ -1,5 +1,7 @@
 package com.wf.combinedassault.rail;
 
+import com.wf.combinedassault.rail.car.Boiler;
+import com.wf.combinedassault.rail.car.Engine;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.consist.Consist;
 import com.wf.combinedassault.rail.consist.Controls;
@@ -8,6 +10,7 @@ import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.RailChange;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.rail.net.TrackCursor;
 import com.wf.combinedassault.rail.train.Dispatcher;
 import com.wf.combinedassault.rail.train.Train;
@@ -40,9 +43,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -61,6 +66,8 @@ public final class RailLevel extends SavedData {
     private static final double BOGIES = 0.35;
     /** Steps a train may be ahead of the regions its cars are in. */
     private static final int LEAD = 2;
+    /** Blocks above the track the wire needs. */
+    private static final int CLEARANCE = 6;
     /** How far from its track a signal or stop may stand. */
     private static final double POST_REACH = 3.5;
     /** Entity ticking around a car: at its stop, or about to be hit. */
@@ -75,6 +82,7 @@ public final class RailLevel extends SavedData {
     private final RailMap map;
     private final Trains trains;
     private final Dispatcher dispatcher;
+    private final RailPower power;
     private final Map<Long, Boolean> shown = new HashMap<>();
     /** Game time of the last look that found a stop powered. */
     private final Map<Long, Long> powered = new HashMap<>();
@@ -84,22 +92,27 @@ public final class RailLevel extends SavedData {
     private static final class Stored {
         final CompoundTag tag;
         RailTraffic.Place at;
-        /** Energy a tick at full power. */
-        final float burn;
+        final Engine engine;
+        /** Null unless a steam locomotive. */
+        final Boiler.Away boiler;
         long askedAt = Long.MIN_VALUE / 2;
 
-        Stored(CompoundTag tag, RailTraffic.Place at, float burn) {
+        Stored(CompoundTag tag, RailTraffic.Place at, Engine engine) {
             this.tag = tag;
             this.at = at;
-            this.burn = burn;
+            this.engine = engine;
+            this.boiler = Nbt.contains(tag, "Boiler") ? new Boiler.Away(Nbt.getCompound(tag, "Boiler")) : null;
         }
 
         /** One tick of its engine; share of full traction. */
-        double run() {
+        double run(float throttle) {
+            if (boiler != null) {
+                return boiler.run(throttle);
+            }
             float energy = Nbt.getFloat(tag, "Energy");
             float power = energy > 0 ? Math.min(100, Nbt.getFloat(tag, "Power") + 1) : 0;
             tag.putFloat("Power", power);
-            tag.putFloat("Energy", Math.max(0, energy - burn * power / 100));
+            tag.putFloat("Energy", Math.max(0, energy - engine.burn() * Engine.share(throttle) * power / 100));
             return power > 20 ? power / 100 : 0;
         }
     }
@@ -108,6 +121,7 @@ public final class RailLevel extends SavedData {
         this.level = level;
         this.map = map;
         this.trains = trains;
+        this.power = new RailPower(map);
         this.dispatcher = new Dispatcher(map, trains, this::change, new Dispatcher.Yard() {
             @Override
             public double fill(UUID car) {
@@ -133,6 +147,7 @@ public final class RailLevel extends SavedData {
     public static RailLevel load(ServerLevel level, CompoundTag tag) {
         RailMap map = RailMap.fromBytes(Nbt.getByteArray(tag, "network"));
         RailLevel rail = new RailLevel(level, map, Trains.fromBytes(Nbt.getByteArray(tag, "trains"), map.net()));
+        rail.power.load(Nbt.getCompound(tag, "power"));
         rail.dispatcher.read(Nbt.getByteArray(tag, "schedules"));
         for (Tag each : tag.getList("cars", Tag.TAG_COMPOUND)) {
             CompoundTag car = (CompoundTag) each;
@@ -140,7 +155,7 @@ public final class RailLevel extends SavedData {
             rail.stored.put(car.getUUID("id"), new Stored(Nbt.getCompound(car, "entity"), at == null ? null
                     : new RailTraffic.Place(Nbt.getDouble(at, "x"), Nbt.getDouble(at, "y"), Nbt.getDouble(at, "z"),
                     Nbt.getFloat(at, "yaw"), Nbt.getFloat(at, "pitch"), 0, 0, 0, 0, 0, 0, 0, false, false),
-                    Nbt.getFloat(car, "burn")));
+                    new Engine(Nbt.getFloat(car, "burn"), Nbt.getFloat(car, "capacity"), Nbt.getInt(car, "fePerUnit"), Nbt.contains(car, "collector") ? Supply.valueOf(Nbt.getString(car, "collector")) : null)));
         }
         return rail;
     }
@@ -154,6 +169,7 @@ public final class RailLevel extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putByteArray("network", map.toBytes());
         tag.putByteArray("trains", trains.toBytes());
+        tag.put("power", power.save());
         tag.putByteArray("schedules", dispatcher.toBytes());
         RailTraffic traffic = RailTraffic.of(level);
         ListTag cars = new ListTag();
@@ -161,7 +177,7 @@ public final class RailLevel extends SavedData {
             for (Train.Car car : train.cars()) {
                 RailCar entity = traffic.live.get(car.id());
                 if (entity != null && !entity.isRemoved()) {
-                    cars.add(saved(car.id(), new Stored(entity.stow(), null, entity.burn())));
+                    cars.add(saved(car.id(), new Stored(entity.stow(), null, entity.engine())));
                 } else if (stored.containsKey(car.id())) {
                     cars.add(saved(car.id(), stored.get(car.id())));
                 }
@@ -181,7 +197,12 @@ public final class RailLevel extends SavedData {
         CompoundTag car = new CompoundTag();
         car.putUUID("id", id);
         car.put("entity", stored.tag);
-        car.putFloat("burn", stored.burn);
+        car.putFloat("burn", stored.engine.burn());
+        car.putFloat("capacity", stored.engine.capacity());
+        car.putInt("fePerUnit", stored.engine.fePerUnit());
+        if (stored.engine.collector() != null) {
+            car.putString("collector", stored.engine.collector().name());
+        }
         if (at != null) {
             CompoundTag place = new CompoundTag();
             place.putDouble("x", at.x());
@@ -209,6 +230,7 @@ public final class RailLevel extends SavedData {
             work.accept(this);
         }
         dispatcher.tick();
+        power.fill(level);
         if (level.getGameTime() % 5 == 0) {
             lamps();
         }
@@ -228,6 +250,7 @@ public final class RailLevel extends SavedData {
             }
         });
         traffic.automatic = Collections.unmodifiableMap(automatic);
+        collect(traffic);
         for (UUID car : trains.derailing()) {
             Stored away = stored.get(car);
             if (away != null) {
@@ -247,7 +270,7 @@ public final class RailLevel extends SavedData {
         traffic.live.values().removeIf(car -> car.isRemoved() || !places.containsKey(car.getUUID()));
         for (RailCar car : traffic.live.values()) {
             if (car.leftBehind(level)) {
-                away(car.getUUID(), car.stow(), car.burn());
+                away(car.getUUID(), car.stow(), car.engine());
                 car.store();
             } else {
                 stored.remove(car.getUUID());
@@ -255,6 +278,66 @@ public final class RailLevel extends SavedData {
         }
         stored.entrySet().removeIf(e -> bringBack(e.getValue(), places.getOrDefault(e.getKey(), e.getValue().at),
                 places.containsKey(e.getKey())));
+    }
+
+    /** Power from the track to the locomotives on it. */
+    private void collect(RailTraffic traffic) {
+        Set<UUID> collecting = new HashSet<>();
+        for (Train train : trains.all()) {
+            for (int i = 0; i < train.cars().size(); i++) {
+                UUID car = train.cars().get(i).id();
+                Stored away = stored.get(car);
+                RailCar entity = traffic.live.get(car);
+                Engine engine = away != null ? away.engine : entity != null ? entity.engine() : null;
+                if (engine == null || engine.collector() == null) {
+                    continue;
+                }
+                TrackCursor at = train.path().cursor(train.consist().position(i));
+                if (!power.live(engine.collector(), at.edge, at.chainage)) {
+                    continue;
+                }
+                collecting.add(car);
+                if (away != null) {
+                    float energy = Nbt.getFloat(away.tag, "Energy");
+                    int room = (int) ((engine.capacity() - energy) * engine.fePerUnit());
+                    away.tag.putFloat("Energy", energy + (float) power.draw(engine.collector(), at.edge, at.chainage, room) / engine.fePerUnit());
+                } else {
+                    int wants = traffic.orders.getOrDefault(car, RailTraffic.Order.NONE).wants() - traffic.granted.getOrDefault(car, 0);
+                    int given = wants <= 0 ? 0 : power.draw(engine.collector(), at.edge, at.chainage, wants);
+                    if (given > 0) {
+                        traffic.granted.merge(car, given, Integer::sum);
+                    }
+                }
+            }
+        }
+        traffic.collecting = Collections.unmodifiableSet(collecting);
+    }
+
+    RailPower power() {
+        return power;
+    }
+
+    /** Null when done, else why not. */
+    public Component electrify(int edge, Supply supply, boolean on) {
+        if (on && supply == Supply.OVERHEAD) {
+            TrackPath path = map.path(edge);
+            TrackSample s = new TrackSample();
+            for (double at = 0; at <= path.length(); at++) {
+                path.sample(at, s);
+                for (int up = 1; up <= CLEARANCE; up++) {
+                    BlockPos pos = BlockPos.containing(s.x, s.y + up, s.z);
+                    if (!level.isLoaded(pos)) {
+                        return Component.translatable("rail.combinedassault.unloaded");
+                    }
+                    BlockState there = level.getBlockState(pos);
+                    if (!there.getCollisionShape(level, pos).isEmpty()) {
+                        return Component.translatable("rail.combinedassault.obstructed", there.getBlock().getName(), pos.getX(), pos.getY(), pos.getZ());
+                    }
+                }
+            }
+        }
+        change(RailChange.supply(edge, supply, on));
+        return null;
     }
 
     /** Counts the step when there is one. */
@@ -311,7 +394,7 @@ public final class RailLevel extends SavedData {
             running.put(car, automatic.throttle);
             Stored away = stored.get(car);
             if (away != null) {
-                automatic.output[i] = away.run();
+                automatic.output[i] = away.run((float) automatic.throttle);
             }
         }
         return automatic;
@@ -407,6 +490,7 @@ public final class RailLevel extends SavedData {
         if (mark != null) {
             shown.remove(mark.post());
             powered.remove(mark.post());
+            power.forget(mark.post());
             change(RailChange.unmark(mark.id()));
         }
     }
@@ -474,8 +558,8 @@ public final class RailLevel extends SavedData {
     }
 
     /** Its entity went with its chunk. */
-    public void away(UUID car, CompoundTag tag, float burn) {
-        stored.put(car, new Stored(tag, null, burn));
+    public void away(UUID car, CompoundTag tag, Engine engine) {
+        stored.put(car, new Stored(tag, null, engine));
     }
 
     public void lost(UUID car) {
@@ -486,6 +570,7 @@ public final class RailLevel extends SavedData {
         traffic.orders.remove(car);
         traffic.thrown.remove(car);
         traffic.live.remove(car);
+        traffic.granted.remove(car);
     }
 
     public void uncouple(UUID car, boolean front) {

@@ -3,6 +3,7 @@ package com.wf.combinedassault.energy.gametest;
 import com.google.gson.Gson;
 import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.energy.EnergyFluids;
 import com.wf.combinedassault.energy.FuelHose;
 import com.wf.combinedassault.energy.VehicleCargoTank;
 import com.wf.combinedassault.energy.pojo.CargoTankInfo;
@@ -399,6 +400,24 @@ public class FuelHoseGameTest {
             FakePlayer player = scene.player();
             helper.assertTrue(plain.cargoTank() == null && !FuelHose.extend(plain, player, node(plain, 1))
                     && FuelHose.of(plain) == null, "a vehicle with no cargo tank paid out a hose");
+            helper.succeed();
+        } finally {
+            scene.discard();
+        }
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aReloadedTankerKeepsItsCargo(GameTestHelper helper) {
+        Scene scene = new Scene(helper);
+        try {
+            AbstractVehicle tanker = TestLanes.spawn(helper, CombinedAssault.modLocation("kamaz_tanker"), helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+            scene.spawned.add(tanker);
+            tanker.cargoTank().fill(new FluidStack(EnergyFluids.FUEL_SOURCE.get(), 700), IFluidHandler.FluidAction.EXECUTE);
+            CompoundTag saved = tanker.saveWithoutId(new CompoundTag());
+            AbstractVehicle back = (AbstractVehicle) tanker.getType().create(helper.getLevel());
+            back.load(saved);
+            FluidStack held = back.cargoTank().getFluidInTank(0);
+            helper.assertTrue(held.is(EnergyFluids.FUEL_SOURCE.get()) && held.getAmount() == 700, "came back with " + held);
             helper.succeed();
         } finally {
             scene.discard();

@@ -7,14 +7,14 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
-/** A signal or a stop beside the track, for trains going toward higher chainage ({@code rising}) or lower; {@code post} is its packed block position. */
+/** A signal, stop or substation beside the track, for trains going toward higher chainage ({@code rising}) or lower; {@code post} is its packed block position. */
 public record Mark(int id, Kind kind, int edge, double at, boolean rising, String name, long post) {
 
     /** {@code CHAIN}: opens only with the way through to the next plain signal. */
-    public enum Kind { STOP, SIGNAL, CHAIN }
+    public enum Kind { STOP, SIGNAL, CHAIN, SUBSTATION }
 
     public boolean signal() {
-        return kind != Kind.STOP;
+        return kind == Kind.SIGNAL || kind == Kind.CHAIN;
     }
 
     Mark on(int newEdge, double newAt) {

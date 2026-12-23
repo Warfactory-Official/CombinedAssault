@@ -6,6 +6,7 @@ import com.wf.combinedassault.pack.client.vehicle.SimpleVehicleDisplay;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.rail.consist.CarSpec;
+import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.render.animation.context.VehicleContext;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -29,6 +30,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,12 +62,31 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     private static final EntityDataAccessor<Byte> RIDING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
 
+    private static final EntityDataAccessor<Boolean> COLLECTING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    /** Steps of pressure clients are told, bar. */
+    private static final float SHOWN = 0.05F;
+    /** Ticks a collector takes to rise. */
+    private static final int RAISING = 40;
+
     private final Riding riding = new Riding(this);
     private final Cradles cradles = new Cradles(this);
     /** Who sat where when the railway put the car away. */
     private final Map<UUID, Integer> places = new HashMap<>();
     private boolean broughtBack;
     CarSpec spec;
+    @Nullable
+    Supply collector;
+    @Nullable
+    Boiler boiler;
+    private final Bunker bunker = new Bunker(this);
+    /** Used while stored; not yet taken from the hold and the tank. */
+    private int owedFuel;
+    private int owedWater;
+    private float raised;
+    private float raisedBefore;
+    private double rolled;
+    private double rolledBefore;
+    private final Exhaust exhaust = new Exhaust(this);
     private boolean seekTrack;
     private boolean stored;
     private boolean reverserHeld;
@@ -146,6 +168,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(BRAKE_PRESSURE, 0F);
         builder.define(COUPLED, (byte) 0);
         builder.define(RIDING, (byte) 0);
+        builder.define(COLLECTING, false);
     }
 
     @Override
@@ -153,6 +176,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         super.addAdditionalSaveData(tag);
         tag.putInt("Reverser", reverser());
         riding.save(tag);
+        if (boiler != null) {
+            tag.put("Boiler", boiler.save());
+        }
     }
 
     @Override
@@ -160,6 +186,12 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         super.readAdditionalSaveData(tag);
         entityData.set(REVERSER, Mth.clamp(Nbt.getInt(tag, "Reverser"), -1, 1));
         riding.load(tag);
+        if (boiler != null) {
+            CompoundTag saved = Nbt.getCompound(tag, "Boiler");
+            boiler.load(saved);
+            owedFuel = saved.getInt("usedFuel");
+            owedWater = saved.getInt("usedWater");
+        }
         broughtBack = Nbt.contains(tag, "Places");
         for (Tag entry : Nbt.getList(tag, "Places", Tag.TAG_COMPOUND)) {
             CompoundTag place = (CompoundTag) entry;
@@ -205,6 +237,13 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     protected void tickPosAndRot() {
         super.tickPosAndRot();
         if (!(level() instanceof ServerLevel level)) {
+            raisedBefore = raised;
+            rolledBefore = rolled;
+            rolled += railSpeed() / 20;
+            if (boiler != null && isRailed()) {
+                exhaust.tick();
+            }
+            raised = Mth.approach(raised, entityData.get(COLLECTING) ? 1 : 0, 1F / RAISING);
             return;
         }
         RailTraffic traffic = RailTraffic.of(level);
@@ -220,6 +259,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         RailTraffic.Place place = traffic.place(getUUID());
         if (place == null) {
             entityData.set(RAILED, false);
+            entityData.set(COLLECTING, false);
             entityData.set(COUPLED, (byte) 0);
             entityData.set(SPEED, 0F);
             entityData.set(PERMITTED, Float.POSITIVE_INFINITY);
@@ -236,6 +276,11 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         setZRot(place.roll());
         setDeltaMovement(place.vx(), place.vy(), place.vz());
         entityData.set(RAILED, true);
+        entityData.set(COLLECTING, traffic.collecting.contains(getUUID()));
+        Integer granted = traffic.granted.remove(getUUID());
+        if (granted != null) {
+            addCharge(granted);
+        }
         physicsEngine.angularVelocity.set(0);
         entityData.set(SPEED, (float) place.speed());
         entityData.set(PERMITTED, (float) place.permitted());
@@ -243,9 +288,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0)));
         drive(traffic.automatic(getUUID()));
         Ram.sweep(level, this, place, moved);
-        float output = hasPower() ? getPower() / 100 : 0;
+        float output = boiler != null ? steam() : hasPower() ? getPower() / 100 : 0;
         traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
-                controlUnit.functionalRight, output, hauled(), fill()));
+                controlUnit.functionalRight, output, hauled(), fill(), wants()));
     }
 
     private int tankMb() {
@@ -279,9 +324,69 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return fill;
     }
 
-    /** Energy a tick at full power. */
-    public float burn() {
-        return freeEnergy() ? 0 : burnPerTick();
+    /** One tick of the boiler; share of full traction. */
+    private float steam() {
+        if (freeEnergy()) {
+            return 1;
+        }
+        while (owedFuel > 0) {
+            int ticks = bunker.fuel();
+            owedFuel = ticks == 0 ? 0 : owedFuel - ticks;
+        }
+        if (owedWater > 0) {
+            bunker.water(Math.min(owedWater, bunker.waterLeft()));
+            owedWater = 0;
+        }
+        if (Math.abs(rawEnergy() - boiler.pressure()) > SHOWN * 1.5F) {
+            boiler.setPressure(rawEnergy());
+        }
+        boiler.tick(isEngineOn(), throttle(), bunker);
+        if (Math.abs(rawEnergy() - boiler.pressure()) > SHOWN) {
+            setEnergy(boiler.pressure());
+        }
+        return boiler.output();
+    }
+
+    @Override
+    public float burnPerTick() {
+        return super.burnPerTick() * Engine.share(throttle());
+    }
+
+    public Engine engine() {
+        IEnergyStorage battery = battery();
+        return new Engine(freeEnergy() ? 0 : super.burnPerTick(), maxEnergy(),
+                battery == null ? 0 : Math.round(battery.getMaxEnergyStored() / maxEnergy()), battery == null ? null : collector);
+    }
+
+    /** FE it would take from the track now. */
+    private int wants() {
+        IEnergyStorage battery = collector == null ? null : battery();
+        return battery == null ? 0 : battery.receiveEnergy(Integer.MAX_VALUE, true);
+    }
+
+    @Nullable
+    private IEnergyStorage battery() {
+        return isElectric() ? getCapability(Capabilities.EnergyStorage.ENTITY, null) : null;
+    }
+
+    /** {@code ticks} of charging with up to {@code offered} FE; the FE taken. */
+    public int charge(int offered, int ticks) {
+        IEnergyStorage battery = battery();
+        int taken = 0;
+        for (int i = 0; battery != null && i < ticks; i++) {
+            taken += battery.receiveEnergy(offered - taken, false);
+        }
+        return taken;
+    }
+
+    @Override
+    public double rolled(float partialTick) {
+        return Mth.lerp(partialTick, rolledBefore, rolled);
+    }
+
+    @Override
+    public float collectorRaised(float partialTick) {
+        return Mth.lerp(partialTick, raisedBefore, raised);
     }
 
     private void drive(@Nullable Double schedule) {
@@ -388,6 +493,12 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             }
         }
         tag.put("Places", seated);
+        if (boiler != null) {
+            CompoundTag stores = Nbt.getCompound(tag, "Boiler");
+            stores.putInt("fuel", bunker.fuelLeft());
+            stores.putInt("water", bunker.waterLeft());
+            tag.put("Boiler", stores);
+        }
         return tag;
     }
 
@@ -435,8 +546,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         if (!stored && !reason.shouldDestroy() && isRailed() && level() instanceof ServerLevel level) {
             stored = true;
             CompoundTag tag = stow();
-            float burn = burn();
-            RailTraffic.of(level).ask(rail -> rail.away(getUUID(), tag, burn));
+            Engine engine = engine();
+            RailTraffic.of(level).ask(rail -> rail.away(getUUID(), tag, engine));
             riding.discard();
         }
         super.remove(reason);

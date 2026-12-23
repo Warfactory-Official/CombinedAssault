@@ -1,0 +1,9 @@
+{
+    "name": "rail_steam_controller",
+    "script": "combinedassault:rail_steam",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

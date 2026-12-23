@@ -3,6 +3,7 @@ package com.wf.combinedassault.rail.client;
 import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.Supply;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
@@ -33,14 +34,20 @@ public final class TrackRenderer {
         final TrackPath path;
         final AABB[] bounds;
         final TrackMesh[] meshes;
+        final TrackMesh[] wires;
+        final TrackMesh[] powerRails;
+        final boolean wired;
         final boolean[] baked;
         final AABB whole;
 
-        Edge(TrackPath path) {
+        Edge(TrackPath path, boolean wired) {
             this.path = path;
+            this.wired = wired;
             int n = Math.max(1, (int) Math.round(path.length() / STRETCH));
             bounds = new AABB[n];
             meshes = new TrackMesh[n];
+            wires = new TrackMesh[n];
+            powerRails = new TrackMesh[n];
             baked = new boolean[n];
             TrackSample s = new TrackSample();
             AABB all = null;
@@ -51,6 +58,7 @@ public final class TrackRenderer {
                     AABB point = new AABB(s.x - 2, s.y - 1, s.z - 2, s.x + 2, s.y + 1, s.z + 2);
                     box = box == null ? point : box.minmax(point);
                 }
+                box = wired ? box.inflate(2, 0, 2).expandTowards(0, 7, 0) : box;
                 bounds[i] = box;
                 all = all == null ? box : all.minmax(box);
             }
@@ -58,9 +66,11 @@ public final class TrackRenderer {
         }
 
         void release() {
-            for (TrackMesh mesh : meshes) {
-                if (mesh != null) {
-                    DirectRenderer.release(mesh.model);
+            for (TrackMesh[] kind : new TrackMesh[][] {meshes, wires, powerRails}) {
+                for (TrackMesh mesh : kind) {
+                    if (mesh != null) {
+                        DirectRenderer.release(mesh.model);
+                    }
                 }
             }
         }
@@ -93,7 +103,7 @@ public final class TrackRenderer {
             Edge edge = EDGES.get(id);
             if (edge == null || edge.path != map.path(id)) {
                 forget(id);
-                edge = new Edge(map.path(id));
+                edge = new Edge(map.path(id), map.supplied(id, Supply.OVERHEAD));
                 EDGES.put(id, edge);
             }
             if (edge.whole.distanceToSqr(camera) > range * range || !event.getFrustum().isVisible(edge.whole)) {
@@ -108,12 +118,21 @@ public final class TrackRenderer {
                     double length = edge.path.length();
                     edge.meshes[i] = TrackMesh.bake(edge.path, length * i / edge.meshes.length,
                             length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s));
+                    if (edge.wired) {
+                        edge.wires[i] = WireMesh.bake(edge.path, length * i / edge.meshes.length,
+                                length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s));
+                    }
+                    if (map.supplied(id, Supply.THIRD_RAIL)) {
+                        edge.powerRails[i] = WireMesh.thirdRail(edge.path, length * i / edge.meshes.length,
+                                length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s));
+                    }
                     edge.baked[i] = true;
                 }
-                TrackMesh mesh = edge.meshes[i];
-                if (mesh != null) {
-                    submit(mesh, camera, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)),
-                            -1, DrawLook.BODY);
+                for (TrackMesh mesh : new TrackMesh[] {edge.meshes[i], edge.wires[i], edge.powerRails[i]}) {
+                    if (mesh != null) {
+                        submit(mesh, camera, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)),
+                                -1, DrawLook.BODY);
+                    }
                 }
             }
         }

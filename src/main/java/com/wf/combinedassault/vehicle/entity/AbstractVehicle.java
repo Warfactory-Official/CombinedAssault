@@ -703,9 +703,6 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (Nbt.contains(compound, "Fuel", Tag.TAG_STRING)) {
             entityData.set(FUEL, Nbt.getString(compound, "Fuel"));
         }
-        if (cargoTank != null && Nbt.contains(compound, "CargoTank")) {
-            cargoTank.load(Nbt.getCompound(compound, "CargoTank"));
-        }
         batteryItem = Nbt.contains(compound, "BatteryItem")
                 ? ItemStack.parse(registryAccess(), Nbt.getCompound(compound, "BatteryItem")).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
@@ -747,6 +744,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
         }
         this.initData();
+        if (cargoTank != null && Nbt.contains(compound, "CargoTank")) {
+            cargoTank.load(Nbt.getCompound(compound, "CargoTank"));
+        }
         if (Nbt.contains(compound, "PartUnits", Tag.TAG_COMPOUND)) {
             deserializePartUnitsData(Nbt.getCompound(compound, "PartUnits"));
         }
@@ -2438,12 +2438,22 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
-    /** A free seat with its hatch open that {@code entity} {@link #mayBoard}. */
     /** Riders loaded with this vehicle stay aboard. */
     protected boolean keepsRiders() {
         return false;
     }
 
+    /** Metres a rail car has rolled toward its front. */
+    public double rolled(float partialTick) {
+        return 0;
+    }
+
+    /** Share a rail car's current collector is raised. */
+    public float collectorRaised(float partialTick) {
+        return 0;
+    }
+
+    /** A free seat with its hatch open that {@code entity} {@link #mayBoard}. */
     public boolean mayBoard(Entity entity) {
         return seats.stream().anyMatch(seat -> seat.passengerId == -1 && hatchOpen(seat) && mayBoard(entity, seat));
     }
@@ -3278,6 +3288,11 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Energy as stored, without the infinite-fuel config's stand-in for an empty tank. */
     public float rawEnergy() {
         return entityData.get(ENERGY);
+    }
+
+    /** What {@link #rawEnergy} is when full. */
+    public float maxEnergy() {
+        return energyInfo.capacityUnits();
     }
 
     public boolean isElectric() {

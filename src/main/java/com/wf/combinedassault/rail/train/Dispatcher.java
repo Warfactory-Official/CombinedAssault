@@ -390,7 +390,7 @@ public final class Dispatcher {
             TrackCursor at = train.path.cursor(w > 0 ? c.head() : c.tail());
             TrackCursor from = w > 0 ? at : new TrackCursor(at.edge, at.chainage, !at.forward);
             for (Mark mark : map.marks()) {
-                if (mark.signal() || !mark.name().equals(name)) {
+                if (mark.kind() != Mark.Kind.STOP || !mark.name().equals(name)) {
                     continue;
                 }
                 RoutePlanner.Route r = planner.plan(map.net(), from, mark.edge(), mark.at(), mark.rising() ? 1 : -1,

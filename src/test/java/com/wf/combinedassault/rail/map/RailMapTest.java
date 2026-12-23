@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Random;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -218,5 +220,31 @@ class RailMapTest {
                 assertTrue(top >= s.y - 1e-6 && top <= s.y + 0.3, top + " vs " + s.y);
             }
         }
+    }
+
+    @Test
+    void powerCrossesJointsAndStopsAtBareOrBrokenTrack() {
+        int a = lay(new Pose(0, 64, 0, 0, 0), 100, 64, 0);
+        int b = lay(map.snap(100, 64, 0, 0, 1), 200, 64, 0);
+        int c = lay(map.snap(200, 64, 0, 0, 1), 300, 64, 0);
+        map.supply(a, Supply.OVERHEAD, true);
+        map.supply(b, Supply.OVERHEAD, true);
+        map.mark(new Mark(0, Mark.Kind.SUBSTATION, a, 10, true, "", 7));
+        PowerGrid grid = new PowerGrid(map, Supply.OVERHEAD);
+        assertEquals(List.of(7L), grid.substations(grid.section(b, 90)));
+        assertEquals(-1, grid.section(c, 10));
+
+        map.damage(a, 50, 52);
+        grid = new PowerGrid(map, Supply.OVERHEAD);
+        assertEquals(-1, grid.section(a, 51));
+        assertEquals(List.of(7L), grid.substations(grid.section(a, 49)));
+        assertEquals(List.of(), grid.substations(grid.section(b, 90)));
+
+        map.repair(a, 50, 52);
+        lay(map.snap(40, 64, 0, 0.3, 1), 90, 64, 20);
+        RailMap read = RailMap.fromBytes(map.toBytes());
+        grid = new PowerGrid(read, Supply.OVERHEAD);
+        assertEquals(List.of(7L), grid.substations(grid.section(b, 90)));
+        assertEquals(-1, grid.section(read.nearest(88, 64, 19, 2).edge(), 45));
     }
 }

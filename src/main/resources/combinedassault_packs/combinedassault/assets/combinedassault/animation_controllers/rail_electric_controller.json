@@ -1,0 +1,9 @@
+{
+    "name": "rail_electric_controller",
+    "script": "combinedassault:rail_electric",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

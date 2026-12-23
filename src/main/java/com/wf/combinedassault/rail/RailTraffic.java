@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -23,10 +24,10 @@ public final class RailTraffic {
                         double speed, double permitted, double brake, boolean coupledFront, boolean coupledRear) {
     }
 
-    /** What a car asks of its train, in the car's own direction. {@code output}: share of full traction it can give; {@code fill}: 0..1, NaN without a hold. */
+    /** What a car asks of its train, in the car's own direction. {@code output}: share of full traction it can give; {@code fill}: 0..1, NaN without a hold; {@code wants}: FE from the track. */
     public record Order(boolean driven, double throttle, int reverser, double trainBrake, double locoBrake, boolean sand,
-                        double output, double load, double fill) {
-        static final Order NONE = new Order(false, 0, 0, 1, 1, false, 0, 0, Double.NaN);
+                        double output, double load, double fill, int wants) {
+        static final Order NONE = new Order(false, 0, 0, 1, 1, false, 0, 0, Double.NaN, 0);
     }
 
     volatile Map<UUID, Place> places = Map.of();
@@ -38,6 +39,10 @@ public final class RailTraffic {
     final Map<UUID, Integer> ahead = new ConcurrentHashMap<>();
     /** Speed a car left the track at, m/s; taken by the car. */
     final Map<UUID, Double> thrown = new ConcurrentHashMap<>();
+    /** Cars under power. */
+    public volatile Set<UUID> collecting = Set.of();
+    /** FE from the track; taken by the car. */
+    public final Map<UUID, Integer> granted = new ConcurrentHashMap<>();
     final Queue<Consumer<RailLevel>> inbox = new ConcurrentLinkedQueue<>();
 
     private RailTraffic() {

@@ -27,7 +27,7 @@ public final class ClientRails {
         } else if (map() != null) {
             change.apply(map);
             switch (change.kind()) {
-                case REMOVE, DAMAGE, REPAIR -> TrackRenderer.forget(change.edge());
+                case REMOVE, DAMAGE, REPAIR, SUPPLY -> TrackRenderer.forget(change.edge());
                 default -> {
                 }
             }

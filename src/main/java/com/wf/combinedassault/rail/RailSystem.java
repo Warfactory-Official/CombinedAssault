@@ -30,6 +30,8 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -54,8 +56,13 @@ public final class RailSystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         RailContent.BLOCKS.register(modBus);
         RailContent.ITEMS.register(modBus);
+        RailContent.BLOCK_ENTITIES.register(modBus);
         RailContent.ENTITIES.register(modBus);
+        modBus.addListener(RegisterCapabilitiesEvent.class, event -> event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
+                RailContent.POWER_ENTITY.get(), (block, side) -> block.buffer));
         VehicleTabs.addMisc(RailContent.TRACK_ITEM);
+        VehicleTabs.addMisc(RailContent.OVERHEAD_WIRE);
+        VehicleTabs.addMisc(RailContent.THIRD_RAIL);
         RailContent.BLOCK_ITEMS.forEach(VehicleTabs::addMisc);
         VehicleDataTypes.register("rail_car", json -> {
             RailCarData data = new RailCarData();

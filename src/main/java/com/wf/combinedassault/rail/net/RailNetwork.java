@@ -478,6 +478,17 @@ public final class RailNetwork {
         spanCount[edge] = m;
     }
 
+    /** from, to, from, to..., ascending. */
+    public double[] brokenSpans(int edge) {
+        requireEdge(edge);
+        double[] out = new double[spanCount[edge] * 2];
+        for (int i = 0; i < spanCount[edge]; i++) {
+            out[i * 2] = spanFrom[edge][i];
+            out[i * 2 + 1] = spanTo[edge][i];
+        }
+        return out;
+    }
+
     /** True when {@code at} lies in a broken span, endpoints included. */
     public boolean broken(int edge, double at) {
         requireEdge(edge);

@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** Signal or stop, for trains that pass with it on their right. A stop is renamed with a name tag. */
+/** Signal, stop or substation; the first two for trains that pass with it on their right. A stop is renamed with a name tag. */
 public class PostBlock extends Block {
 
     public static final BooleanProperty CLEAR = BooleanProperty.create("clear");
@@ -64,7 +64,7 @@ public class PostBlock extends Block {
         }
     }
 
-    private static void tell(@Nullable LivingEntity who, Component what) {
+    static void tell(@Nullable LivingEntity who, Component what) {
         if (who instanceof ServerPlayer player) {
             player.displayClientMessage(what, true);
         }

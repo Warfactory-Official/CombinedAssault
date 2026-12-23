@@ -1,5 +1,7 @@
 package com.wf.combinedassault.rail.gametest;
 
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.CombinedAssault;
@@ -10,6 +12,7 @@ import com.wf.combinedassault.rail.RailContent;
 import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.map.Mark;
+import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.train.Dispatcher;
@@ -54,6 +57,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
@@ -430,6 +437,224 @@ public class TrainGameTest {
                         && rail.map().marks().stream().noneMatch(m -> m.post() == signal.asLong() || m.post() == stop.asLong()), "left behind"))
                 .thenExecute(() -> {
                     helper.assertTrue(rail.remove(edges[0]) && rail.remove(edges[1]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3000)
+    public static void aChargedBatteryLocomotiveDrivesOff(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 17);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-3, 0, 0), from.add(-3, 0, 120));
+        chunks.addAll(ForcedChunks.along(from, from.add(0, 0, 120)));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        BlockPos stop = BlockPos.containing(from.add(-2, 0, 110));
+        BlockPos charger = BlockPos.containing(from.add(-2, 0, 20));
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 120);
+                    car[0] = car(helper, "rail_battery", from.add(0, 0.5, 20));
+                    car[0].setEnergy(0);
+                    post(level, stop, RailContent.STOP.get(), "Yard");
+                    level.setBlockAndUpdate(charger, RailContent.CHARGER.get().defaultBlockState());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed()
+                        && rail.map().marks().stream().anyMatch(m -> m.post() == stop.asLong()), "not set up"))
+                .thenExecute(() -> rail.dispatcher().schedule(car[0].getUUID(),
+                        new Schedule(List.of(new Schedule.Stop("Yard", Schedule.Until.TIME, 12000)))))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].railSpeed() == 0 && car[0].rawEnergy() == 0, "drove on an empty battery");
+                    IEnergyStorage cable = level.getCapability(Capabilities.EnergyStorage.BLOCK, charger, Direction.UP);
+                    helper.assertTrue(cable.receiveEnergy(100_000, false) == 100_000 && !cable.canExtract(), "charger refuses power");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.dispatcher().state(car[0].getUUID()) == Dispatcher.State.WAITING
+                        && car[0].getZ() - from.z > 80, "z " + (car[0].getZ() - from.z) + " energy " + car[0].rawEnergy()))
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].rawEnergy() < 100, "drove for free: " + car[0].rawEnergy());
+                    level.removeBlock(stop, false);
+                    level.removeBlock(charger, false);
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null
+                        && rail.map().marks().stream().noneMatch(m -> m.post() == stop.asLong()), "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3000)
+    public static void aLocomotiveRunsUnderTheWire(GameTestHelper helper) {
+        runsOn(helper, 18, "rail_electric", Supply.OVERHEAD);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3000)
+    public static void aBatteryLocomotiveRunsOnTheThirdRail(GameTestHelper helper) {
+        runsOn(helper, 19, "rail_battery", Supply.THIRD_RAIL);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3000)
+    public static void theWireChargesALocomotiveInUnloadedChunks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 20);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(3, 0, 160));
+        ForcedChunks.set(level, track, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        BlockPos substation = BlockPos.containing(from.add(-2, 0, 155));
+        List<ChunkPos> end = List.of(new ChunkPos(substation));
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 160);
+                    car[0] = car(helper, "rail_electric", from.add(0, 0.5, 12));
+                    car[0].setEnergy(0);
+                    post(level, substation, RailContent.SUBSTATION.get(), "");
+                    helper.assertTrue(rail.electrify(edge[0], Supply.OVERHEAD, true) == null, "no room for the wire");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed()
+                        && rail.map().marks().stream().anyMatch(m -> m.post() == substation.asLong()), "not set up"))
+                .thenExecute(() -> {
+                    ForcedChunks.set(level, track, false);
+                    ForcedChunks.set(level, end, true);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(car[0].getUUID()) == null
+                        && !level.isLoaded(BlockPos.containing(from.add(0, 0, 12))), "still loaded"))
+                .thenExecute(() -> {
+                    IEnergyStorage cable = level.getCapability(Capabilities.EnergyStorage.BLOCK, substation, Direction.UP);
+                    helper.assertTrue(cable != null && cable.receiveEnergy(100_000, false) == 100_000, "substation refuses power");
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    IEnergyStorage cable = level.getCapability(Capabilities.EnergyStorage.BLOCK, substation, Direction.UP);
+                    helper.assertTrue(cable.getEnergyStored() == 0, "section took nothing");
+                    level.removeBlock(substation, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.map().marks().stream().noneMatch(m -> m.post() == substation.asLong()), "still feeding"))
+                .thenExecute(() -> ForcedChunks.set(level, track, true))
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(car[0].getUUID()) instanceof RailCar back && back.isRailed(), "car not back"))
+                .thenExecute(() -> {
+                    RailCar back = (RailCar) level.getEntity(car[0].getUUID());
+                    helper.assertTrue(Math.abs(back.rawEnergy() - 100) < 1, "came back with " + back.rawEnergy());
+                    back.discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null && rail.remove(edge[0]), "still on the track"))
+                .thenExecute(() -> ForcedChunks.set(level, track, false))
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 4000)
+    public static void aSteamLocomotiveBurnsItsStoresLoadedAndUnloaded(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 21);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(3, 0, 250));
+        ForcedChunks.set(level, track, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        int[] water = new int[1];
+        BlockPos stop = BlockPos.containing(from.add(-2, 0, 240));
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 250);
+                    car[0] = car(helper, "rail_steam", from.add(0, 0.5, 12));
+                    post(level, stop, RailContent.STOP.get(), "Coaling");
+                    car[0].toggleEngine(true);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed()
+                        && rail.map().marks().stream().anyMatch(m -> m.post() == stop.asLong()), "not set up"))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].rawEnergy() == 0, "steam from nothing: " + car[0].rawEnergy());
+                    car[0].setItem(0, new ItemStack(Items.DIRT, 5));
+                    car[0].setItem(1, new ItemStack(Items.COAL, 20));
+                    car[0].cargoTank().fill(new FluidStack(Fluids.WATER, 5000), IFluidHandler.FluidAction.EXECUTE);
+                })
+                .thenIdle(200)
+                .thenExecute(() -> {
+                    float bar = car[0].rawEnergy();
+                    helper.assertTrue(bar > 1 && bar < 1.6, "raised " + bar + " bar in 200 ticks");
+                    helper.assertTrue(car[0].countItem(Items.COAL) < 20 && car[0].countItem(Items.DIRT) == 5, "burnt the wrong thing");
+                    water[0] = car[0].cargoTank().getFluidInTank(0).getAmount();
+                    helper.assertTrue(water[0] < 5000, "boiled nothing");
+                    rail.dispatcher().schedule(car[0].getUUID(), new Schedule(List.of(new Schedule.Stop("Coaling", Schedule.Until.TIME, 12000))));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].getZ() > from.z + 18, "at " + (car[0].getZ() - from.z)))
+                .thenExecute(() -> ForcedChunks.set(level, track, false))
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(car[0].getUUID()) == null
+                        && !level.isLoaded(BlockPos.containing(from.add(0, 0, 60))), "still loaded"))
+                .thenWaitUntil(() -> helper.assertTrue(rail.dispatcher().state(car[0].getUUID()) == Dispatcher.State.WAITING, "not there"))
+                .thenExecute(() -> ForcedChunks.set(level, track, true))
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(car[0].getUUID()) instanceof RailCar back && back.isRailed(), "car not back"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    RailCar back = (RailCar) level.getEntity(car[0].getUUID());
+                    helper.assertTrue(back.getZ() > from.z + 220, "at " + (back.getZ() - from.z));
+                    int left = back.cargoTank().getFluidInTank(0).getAmount();
+                    helper.assertTrue(left < water[0] - 100 && left > 0, "water " + water[0] + " -> " + left + ", coal " + back.countItem(Items.COAL)
+                            + ", bar " + back.rawEnergy() + ", tick " + helper.getTick());
+                    helper.assertTrue(back.countItem(Items.COAL) < 19 && back.countItem(Items.COAL) > 0, "coal " + back.countItem(Items.COAL));
+                    helper.assertTrue(back.rawEnergy() > 0, "no steam left");
+                    level.removeBlock(stop, false);
+                    back.discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null
+                        && rail.map().marks().stream().noneMatch(m -> m.post() == stop.asLong()) && rail.remove(edge[0]), "still on the track"))
+                .thenExecute(() -> ForcedChunks.set(level, track, false))
+                .thenSucceed();
+    }
+
+    private static void runsOn(GameTestHelper helper, int lane, String id, Supply supply) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, lane);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-3, 0, 0), from.add(-3, 0, 120));
+        chunks.addAll(ForcedChunks.along(from, from.add(0, 0, 120)));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        BlockPos stop = BlockPos.containing(from.add(-2, 0, 110));
+        BlockPos substation = BlockPos.containing(from.add(-2, 0, 20));
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 120);
+                    car[0] = car(helper, id, from.add(0, 0.5, 20));
+                    car[0].setEnergy(0);
+                    post(level, stop, RailContent.STOP.get(), "Supplied by " + supply);
+                    post(level, substation, RailContent.SUBSTATION.get(), "");
+                    helper.assertTrue(rail.electrify(edge[0], supply, true) == null, "no room for the wire");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed()
+                        && rail.map().marks().stream().anyMatch(m -> m.post() == stop.asLong()), "not set up"))
+                .thenExecute(() -> rail.dispatcher().schedule(car[0].getUUID(),
+                        new Schedule(List.of(new Schedule.Stop("Supplied by " + supply, Schedule.Until.TIME, 12000)))))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].railSpeed() == 0 && car[0].rawEnergy() == 0, "drove under a dead supply");
+                    IEnergyStorage cable = level.getCapability(Capabilities.EnergyStorage.BLOCK, substation, Direction.UP);
+                    helper.assertTrue(cable.receiveEnergy(100_000, false) == 100_000 && !cable.canExtract(), "substation refuses power");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.dispatcher().state(car[0].getUUID()) == Dispatcher.State.WAITING
+                        && car[0].getZ() - from.z > 80, "z " + (car[0].getZ() - from.z) + " energy " + car[0].rawEnergy()))
+                .thenExecute(() -> {
+                    level.removeBlock(stop, false);
+                    level.removeBlock(substation, false);
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null
+                        && rail.map().marks().stream().noneMatch(m -> m.post() == stop.asLong() || m.post() == substation.asLong()), "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();

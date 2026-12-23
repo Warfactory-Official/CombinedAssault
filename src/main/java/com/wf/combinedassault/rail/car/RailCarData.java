@@ -2,21 +2,28 @@ package com.wf.combinedassault.rail.car;
 
 import com.wf.combinedassault.rail.RailContent;
 import com.wf.combinedassault.rail.consist.CarSpec;
+import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Locale;
 
 public class RailCarData extends BaseVehicleData<RailCar> {
 
     private static final double GAUGE = 1.435;
 
     private CarSpec spec;
+    private Supply collector;
+    private boolean steam;
 
     public void build(RailCarDataPojo pojo) {
         super.build(pojo);
         RailCarDataPojo.Attributes a = pojo.attributes;
         double mass = getPhysicsInfo().mass;
+        collector = a.collector == null ? null : Supply.valueOf(a.collector.toUpperCase(Locale.ROOT));
+        steam = a.steam;
         spec = new CarSpec(a.length, mass, a.comHeight, GAUGE, a.brakeForce, a.startTraction, a.enginePower * 1000,
                 a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
     }
@@ -41,5 +48,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
     @Override
     public void inject(RailCar car) {
         car.spec = spec;
+        car.collector = collector;
+        car.boiler = steam ? new Boiler() : null;
     }
 }

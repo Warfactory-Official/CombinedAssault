@@ -290,6 +290,16 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
                 ? RackedMissiles.underside(rack.round(slot), along) : 0f).orElse(0f);
     }
 
+    /** Metres a rail car has rolled toward its front. */
+    public double getRolled() {
+        return getEntity().rolled(partialTick);
+    }
+
+    /** Share a rail car's current collector is raised. */
+    public float getCollectorRaised() {
+        return getEntity().collectorRaised(partialTick);
+    }
+
     /** [0,1] through the current reload; 0 when not reloading. */
     public float getWeaponReload(String id, int weaponIndex) {
         AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);

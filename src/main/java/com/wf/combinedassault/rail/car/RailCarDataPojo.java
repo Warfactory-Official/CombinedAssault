@@ -30,6 +30,14 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("engine_power")
         public double enginePower;
 
+        /** Raises its own steam: energy = pressure in bar, fuel in {@code storage}, water in {@code cargo_tank}. */
+        @SerializedName("steam")
+        public boolean steam;
+
+        /** Takes power from track with this supply; null => none. */
+        @SerializedName("collector")
+        public String collector;
+
         /** Blocks/tick. */
         @SerializedName("max_speed")
         public double maxSpeed;
