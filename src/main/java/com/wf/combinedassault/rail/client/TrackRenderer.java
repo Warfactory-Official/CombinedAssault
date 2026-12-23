@@ -15,12 +15,14 @@ import com.wf.gemrender.texture.VariantUv;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -34,6 +36,7 @@ public final class TrackRenderer {
     private static final Map<Integer, TrackMesh> BUFFERS = new HashMap<>();
     /** By node; null = to be looked up. */
     private static Map<Integer, Switch> switches;
+    static final Matrix4fc IDENTITY = new Matrix4f();
     private static final Matrix4f POSE = new Matrix4f();
 
     private TrackRenderer() {
@@ -172,12 +175,18 @@ public final class TrackRenderer {
     }
 
     public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            draw(event.getCamera().getPosition(), event.getFrustum(), IDENTITY);
+        }
+    }
+
+    /** @param view what {@code RenderSystem}'s model view lacks: the sun's in a shaderpack's shadow pass */
+    public static void draw(Vec3 camera, Frustum frustum, Matrix4fc view) {
         RailMap map = ClientRails.map();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || map == null) {
+        if (map == null) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        Vec3 camera = event.getCamera().getPosition();
         double range = minecraft.options.getEffectiveRenderDistance() * 16;
         for (int id = 0; id < map.net().edgeLimit(); id++) {
             if (!map.net().isLive(id)) {
@@ -189,11 +198,11 @@ public final class TrackRenderer {
                 edge = new Edge(map.path(id), map.supplied(id, Supply.OVERHEAD), blades(map, id));
                 EDGES.put(id, edge);
             }
-            if (edge.whole.distanceToSqr(camera) > range * range || !event.getFrustum().isVisible(edge.whole)) {
+            if (edge.whole.distanceToSqr(camera) > range * range || !frustum.isVisible(edge.whole)) {
                 continue;
             }
             for (int i = 0; i < edge.meshes.length; i++) {
-                if (edge.bounds[i].distanceToSqr(camera) > range * range || !event.getFrustum().isVisible(edge.bounds[i])) {
+                if (edge.bounds[i].distanceToSqr(camera) > range * range || !frustum.isVisible(edge.bounds[i])) {
                     continue;
                 }
                 if (!edge.baked[i]) {
@@ -213,26 +222,26 @@ public final class TrackRenderer {
                 }
                 for (TrackMesh mesh : new TrackMesh[] {edge.meshes[i], edge.wires[i], edge.powerRails[i]}) {
                     if (mesh != null) {
-                        submit(mesh, camera, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)),
+                        submit(mesh, camera, view, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)),
                                 -1, DrawLook.BODY);
                     }
                 }
             }
         }
-        switches(map, event, camera, range);
+        switches(map, frustum, camera, view, range);
         for (Mark mark : map.marks()) {
             if (mark.kind() != Mark.Kind.BUFFER) {
                 continue;
             }
             TrackMesh mesh = BUFFERS.computeIfAbsent(mark.id(), id -> BufferMesh.bake(map.leaving(RailNetwork.end(mark.edge(), mark.rising()))));
             AABB box = new AABB(mesh.x, mesh.y, mesh.z, mesh.x, mesh.y, mesh.z).inflate(2.6);
-            if (box.distanceToSqr(camera) <= range * range && event.getFrustum().isVisible(box)) {
-                submit(mesh, camera, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
+            if (box.distanceToSqr(camera) <= range * range && frustum.isVisible(box)) {
+                submit(mesh, camera, view, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
             }
         }
     }
 
-    private static void switches(RailMap map, RenderLevelStageEvent event, Vec3 camera, double range) {
+    private static void switches(RailMap map, Frustum frustum, Vec3 camera, Matrix4fc view, double range) {
         if (switches == null) {
             switches = new HashMap<>();
             for (int id = 0; id < map.net().edgeLimit(); id++) {
@@ -246,21 +255,21 @@ public final class TrackRenderer {
             }
         }
         for (Switch each : switches.values()) {
-            if (each.bounds.distanceToSqr(camera) > range * range || !event.getFrustum().isVisible(each.bounds)) {
+            if (each.bounds.distanceToSqr(camera) > range * range || !frustum.isVisible(each.bounds)) {
                 continue;
             }
             if (each.blades == null) {
                 each.blades = SwitchMesh.blades(map, each.node);
                 each.arrow = SwitchMesh.arrow(map, each.node);
             }
-            submit(each.blades, camera, LevelRenderer.getLightColor(Minecraft.getInstance().level,
+            submit(each.blades, camera, view, LevelRenderer.getLightColor(Minecraft.getInstance().level,
                     BlockPos.containing(each.blades.x, each.blades.y + 0.5, each.blades.z)), -1, DrawLook.BODY);
-            submit(each.arrow, camera, LightTexture.FULL_BRIGHT, -1, DrawLook.BODY);
+            submit(each.arrow, camera, view, LightTexture.FULL_BRIGHT, -1, DrawLook.BODY);
         }
     }
 
-    static void submit(TrackMesh mesh, Vec3 camera, int light, int argb, DrawLook look) {
-        POSE.translation((float) (mesh.x - camera.x), (float) (mesh.y - camera.y), (float) (mesh.z - camera.z));
+    static void submit(TrackMesh mesh, Vec3 camera, Matrix4fc view, int light, int argb, DrawLook look) {
+        POSE.set(view).translate((float) (mesh.x - camera.x), (float) (mesh.y - camera.y), (float) (mesh.z - camera.z));
         DirectRenderer.submit(mesh.model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, argb, DirectPass.LEVEL,
                 VariantUv.NONE, TrackMesh.SLOTS, look);
     }

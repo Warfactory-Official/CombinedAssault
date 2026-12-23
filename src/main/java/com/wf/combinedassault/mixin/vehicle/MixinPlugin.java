@@ -1,5 +1,6 @@
 package com.wf.combinedassault.mixin.vehicle;
 
+import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -22,6 +23,7 @@ public class MixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.contains("sable")) return getClass("dev.ryanhcode.sable.Sable");
+        if (mixinClassName.contains("Iris")) return LoadingModList.get().getModFileById("iris") != null;
         return true;
     }
 

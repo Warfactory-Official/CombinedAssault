@@ -62,7 +62,7 @@ public final class TrackGhost {
             plan(minecraft, player, map);
         }
         if (mesh != null) {
-            TrackRenderer.submit(mesh, event.getCamera().getPosition(), LightTexture.FULL_BRIGHT, valid ? VALID : INVALID, LOOK);
+            TrackRenderer.submit(mesh, event.getCamera().getPosition(), TrackRenderer.IDENTITY, LightTexture.FULL_BRIGHT, valid ? VALID : INVALID, LOOK);
         }
     }
 
