@@ -11,6 +11,7 @@ import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.combinedassault.rail.net.TrackCursor;
 import com.wf.combinedassault.rail.train.Train;
+import com.wf.wflib.build.api.WorkBases;
 import com.wf.wflib.rail.api.Alignment;
 import com.wf.wflib.rail.api.Routes;
 import net.minecraft.Util;
@@ -32,10 +33,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.DoubleBinaryOperator;
@@ -46,9 +49,11 @@ import java.util.stream.Collectors;
 public final class TrackBuilder {
 
     /** {@code NO_WAY}: no track fits the route from here; {@code BARRED}: someone else's ground. */
-    public enum State { PLANNING, MOVING, WORKING, NO_TRACK, NO_BLOCKS, NO_POWER, OBSTRUCTED, BARRED, NO_WAY }
+    public enum State { PLANNING, MOVING, WORKING, NO_TRACK, NO_BLOCKS, NO_POWER, OBSTRUCTED, BARRED, NO_WAY, PIERS }
 
     public static final TagKey<net.minecraft.world.item.Item> FILL = TagKey.create(Registries.ITEM, CombinedAssault.modLocation("track_fill"));
+    /** Set into a tunnel's roof when carried. */
+    private static final TagKey<net.minecraft.world.item.Item> LAMP = TagKey.create(Registries.ITEM, CombinedAssault.modLocation("track_lamp"));
     /** Track laid for one track item, m. */
     private static final double PER_ITEM = 2;
     /** Blocks dug or placed a tick, and blocks looked at. */
@@ -60,16 +65,21 @@ public final class TrackBuilder {
     private static final double CRAWL = 1.4;
     private static final int RETRY = 40;
     private static final double MARK = 6;
+    /** How far ahead of the drill drones build piers, m. */
+    private static final double AHEAD = 96;
 
     private final RailLevel rail;
     private final ServerLevel level;
     private final Map<UUID, Job> jobs = new LinkedHashMap<>();
+    /** By pylon car. */
+    private final Map<UUID, DroneCrew> crews = new HashMap<>();
 
     private static final class Job {
         final UUID route;
         State state = State.PLANNING;
         /** Null until planned. */
         List<TrackPath> pieces;
+        DroneCrew.Bridges bridges;
         int next;
         List<Section.Cell> cells;
         int cell;
@@ -88,6 +98,10 @@ public final class TrackBuilder {
 
     /** Null stops it. */
     public void build(UUID car, UUID route) {
+        DroneCrew crew = crew(car);
+        if (crew != null) {
+            crew.dismiss(level);
+        }
         if (route == null) {
             jobs.remove(car);
         } else {
@@ -107,8 +121,64 @@ public final class TrackBuilder {
         return job == null ? null : job.route;
     }
 
+
+    /** The first in the train of {@code car}; null = none. */
+    private DroneCrew crew(UUID car) {
+        Train train = rail.trains().of(car);
+        return train == null ? null : train.cars().stream().map(c -> crews.get(c.id())).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private void crews(RailTraffic traffic, long now) {
+        Set<UUID> here = new HashSet<>();
+        traffic.live.forEach((id, car) -> {
+            RailTraffic.Place place = traffic.place(id);
+            Train train = rail.trains().of(id);
+            if (car.drones() == 0 || car.isRemoved() || place == null || train == null) {
+                return;
+            }
+            here.add(id);
+            DroneCrew crew = crews.computeIfAbsent(id, DroneCrew::new);
+            crew.tick(level, car, place, train.cars().stream().map(c -> traffic.live.get(c.id())).filter(Objects::nonNull).toList());
+            if (now % 20 == 0 && crew.away() > 0) {
+                rail.keep(new ChunkPos(BlockPos.containing(place.x(), place.y(), place.z())), 1);
+            }
+        });
+        crews.keySet().removeIf(id -> {
+            if (here.contains(id)) {
+                return false;
+            }
+            WorkBases.remove(id);
+            return true;
+        });
+        traffic.away = crews.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> e.getValue().away()));
+    }
+
+    /** Piers for the bridges the drill comes to next. */
+    private void bridge(RailTraffic traffic, DroneCrew crew, Job job, UUID faction, long now) {
+        TrackSample s = new TrackSample();
+        double ahead = 0;
+        for (int i = job.next; i < job.pieces.size() && ahead < AHEAD; i++) {
+            TrackPath piece = job.pieces.get(i);
+            boolean loaded = true;
+            for (double at : new double[] {0, 0.5, 1}) {
+                piece.sample(piece.length() * at, s);
+                BlockPos pos = BlockPos.containing(s.x, s.y, s.z);
+                if (now % 20 == 0) {
+                    rail.keep(new ChunkPos(pos), 1);
+                }
+                loaded &= level.isLoaded(pos);
+            }
+            piece.sample(piece.length() / 2, s);
+            if (loaded) {
+                job.bridges.prepare(level, traffic, crew, i, piece, faction, BlockPos.containing(s.x, s.y, s.z));
+            }
+            ahead += piece.length();
+        }
+    }
+
     void tick(RailTraffic traffic) {
         long now = level.getGameTime();
+        crews(traffic, now);
         jobs.entrySet().removeIf(e -> rail.trains().of(e.getKey()) == null || !step(traffic, e.getKey(), e.getValue(), now));
         traffic.digging = jobs.entrySet().stream().filter(e -> e.getValue().state == State.WORKING).map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());
@@ -129,12 +199,16 @@ public final class TrackBuilder {
                 rail.keep(new ChunkPos(BlockPos.containing(ahead.x, ahead.y, ahead.z)), 1);
             }
         }
-        if (job.busy || now < job.notBefore) {
-            return true;
-        }
         Alignment route = Routes.get(level, job.route);
         if (route == null) {
             return false;
+        }
+        DroneCrew crew = job.pieces == null ? null : crew(car);
+        if (crew != null) {
+            bridge(traffic, crew, job, route.ownerFaction(), now);
+        }
+        if (job.busy || now < job.notBefore) {
+            return true;
         }
         if (job.pieces == null) {
             plan(traffic, car, job, route);
@@ -154,6 +228,11 @@ public final class TrackBuilder {
             if (barred(cells, route.ownerFaction())) {
                 job.state = State.BARRED;
                 job.notBefore = now + RETRY;
+                return true;
+            }
+            TrackBuilder.State held = crew == null ? null : job.bridges.hold(level, crew, job.next);
+            if (held != null) {
+                job.state = held;
                 return true;
             }
             job.cells = cells;
@@ -220,6 +299,19 @@ public final class TrackBuilder {
                 continue;
             }
             boolean fluid = !there.getFluidState().isEmpty();
+            if (cell.kind() == Section.Kind.LAMP) {
+                if (there.isAir() || there.hasBlockEntity() || there.getLightEmission(level, pos) > 0) {
+                    continue;
+                }
+                ItemStack lamp = take(holds, stack -> stack.is(LAMP) && stack.getItem() instanceof BlockItem, 1);
+                if (lamp == null) {
+                    continue;
+                }
+                Block.getDrops(there, level, pos, null).forEach(drop -> store(holds, drop));
+                level.setBlock(pos, ((BlockItem) lamp.getItem()).getBlock().defaultBlockState(), Block.UPDATE_ALL);
+                left--;
+                continue;
+            }
             if (cell.kind() == Section.Kind.OPEN) {
                 if (there.isAir()) {
                     continue;
@@ -315,7 +407,12 @@ public final class TrackBuilder {
             List<TrackPath> pieces = RoutePlan.from(end, route, ground);
             traffic.ask(r -> {
                 job.busy = false;
+                DroneCrew crew = crew(car);
+                if (crew != null) {
+                    crew.dismiss(level);
+                }
                 job.pieces = pieces;
+                job.bridges = new DroneCrew.Bridges();
                 job.next = 0;
                 if (pieces == null) {
                     job.state = State.NO_WAY;

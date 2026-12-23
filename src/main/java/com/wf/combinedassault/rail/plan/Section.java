@@ -12,8 +12,8 @@ import java.util.Map;
 /** What has to be true of the blocks around a piece of track before it is laid, near end first. */
 public final class Section {
 
-    /** {@code OPEN}: nothing there; {@code FLOOR}: carries the bed; {@code WALL}: neither runs nor falls in. */
-    public enum Kind { OPEN, FLOOR, WALL }
+    /** {@code OPEN}: nothing there; {@code FLOOR}: carries the bed; {@code WALL}: neither runs nor falls in; {@code LAMP}: lit when under a roof. */
+    public enum Kind { OPEN, FLOOR, WALL, LAMP }
 
     public record Cell(BlockPos pos, Kind kind) {
     }
@@ -23,6 +23,8 @@ public final class Section {
     private static final double WALL = 3.25;
     /** Leaves room for overhead wire. */
     private static final int HEIGHT = 7;
+    /** Between lamps, half metres. */
+    private static final int LIT = 24;
 
     private Section() {
     }
@@ -32,6 +34,7 @@ public final class Section {
         final int z;
         int y;
         double side;
+        boolean lamp;
 
         Column(int x, int z) {
             this.x = x;
@@ -54,6 +57,7 @@ public final class Section {
                 Column column = columns.computeIfAbsent(BlockPos.asLong(x, 0, z), k -> new Column(x, z));
                 column.y = Math.max(column.y, y);
                 column.side = Math.min(column.side, Math.abs(side));
+                column.lamp |= i % LIT == LIT / 2 && side == 0.25;
             }
         }
         List<Cell> out = new ArrayList<>();
@@ -64,6 +68,9 @@ public final class Section {
             }
             if (open) {
                 out.add(new Cell(new BlockPos(c.x, c.y + HEIGHT, c.z), Kind.WALL));
+                if (c.lamp) {
+                    out.add(new Cell(new BlockPos(c.x, c.y + HEIGHT, c.z), Kind.LAMP));
+                }
             }
             for (int up = HEIGHT - 1; up >= 0; up--) {
                 out.add(new Cell(new BlockPos(c.x, c.y + up, c.z), open ? Kind.OPEN : Kind.WALL));

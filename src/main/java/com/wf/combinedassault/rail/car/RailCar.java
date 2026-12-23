@@ -52,6 +52,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Float> TRAIN_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> LOCO_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DIGGING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> AWAY = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> PERMITTED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> BRAKE_PRESSURE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
@@ -86,6 +87,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private int owedFuel;
     private int owedWater;
     boolean drill;
+    int drones;
     private float turnSpeed;
     private float turned;
     private float turnedBefore;
@@ -116,6 +118,15 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     public boolean isDrill() {
         return drill;
+    }
+
+    public int drones() {
+        return drones;
+    }
+
+    @Override
+    public int dronesAboard() {
+        return drones - entityData.get(AWAY);
     }
 
     public boolean isLocomotive() {
@@ -176,6 +187,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(LOCO_BRAKE, 1F);
         builder.define(SPEED, 0F);
         builder.define(DIGGING, false);
+        builder.define(AWAY, 0);
         builder.define(PERMITTED, Float.POSITIVE_INFINITY);
         builder.define(BRAKE_PRESSURE, 0F);
         builder.define(COUPLED, (byte) 0);
@@ -278,6 +290,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             entityData.set(COUPLED, (byte) 0);
             entityData.set(SPEED, 0F);
             entityData.set(DIGGING, false);
+            entityData.set(AWAY, 0);
             entityData.set(PERMITTED, Float.POSITIVE_INFINITY);
             Double speed = traffic.thrown(getUUID());
             if (speed != null) {
@@ -300,6 +313,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         physicsEngine.angularVelocity.set(0);
         entityData.set(SPEED, (float) place.speed());
         entityData.set(DIGGING, traffic.digging.contains(getUUID()));
+        entityData.set(AWAY, Math.min(drones, traffic.away.getOrDefault(getUUID(), 0)));
         entityData.set(PERMITTED, (float) place.permitted());
         entityData.set(BRAKE_PRESSURE, (float) place.brake());
         entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0)));

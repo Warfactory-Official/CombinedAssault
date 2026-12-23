@@ -1,0 +1,9 @@
+{
+    "name": "rail_pylon_controller",
+    "script": "combinedassault:rail_pylon",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

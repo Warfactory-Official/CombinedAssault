@@ -1295,6 +1295,9 @@ com.wf.combinedassault.rail.BuildMessage -> net.minecraft.server.level.ServerLev
 com.wf.combinedassault.rail.BuildMessage -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
 com.wf.combinedassault.rail.BuildMessage -> net.neoforged.neoforge.network.handling.IPayloadContext
 com.wf.combinedassault.rail.ChargerBlock -> net.minecraft.world.level.LevelAccessor#scheduleTick
+com.wf.combinedassault.rail.DroneCrew -> net.minecraft.world.item.ItemStack#is
+com.wf.combinedassault.rail.DroneCrew -> net.minecraft.world.level.Level#getGameTime
+com.wf.combinedassault.rail.DroneCrew -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.PostBlock -> net.minecraft.core.component.DataComponents
 com.wf.combinedassault.rail.PostBlock -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.combinedassault.rail.PostBlock -> net.minecraft.world.ItemInteractionResult
@@ -1415,11 +1418,13 @@ com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.gametest.fra
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.gametest.TrackGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.commands.Commands#performPrefixedCommand
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.core.component.DataComponents
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.nbt.CompoundTag#getList
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.nbt.CompoundTag#getUUID
+com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.nbt.NbtIo#writeCompressed
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.world.entity.Entity#moveTo
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.world.entity.EntityType#create

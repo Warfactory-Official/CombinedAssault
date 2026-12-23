@@ -295,6 +295,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().rolled(partialTick);
     }
 
+    /** Construction drones on a rail car's racks. */
+    public int getDronesAboard() {
+        return getEntity().dronesAboard();
+    }
+
     /** Turns a rail car's cutting head has made. */
     public float getDrillTurned() {
         return getEntity().drillTurned(partialTick);

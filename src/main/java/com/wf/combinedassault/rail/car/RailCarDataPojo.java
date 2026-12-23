@@ -38,6 +38,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("drill")
         public boolean drill;
 
+        /** Construction drones aboard; 0 => none. */
+        @SerializedName("drones")
+        public int drones;
+
         /** Takes power from track with this supply; null => none. */
         @SerializedName("collector")
         public String collector;

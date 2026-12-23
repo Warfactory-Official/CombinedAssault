@@ -72,6 +72,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.LevelResource;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -1147,5 +1161,172 @@ public class TrainGameTest {
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         level.setBlock(pos, block.defaultBlockState(), 3);
         block.setPlacedBy(level, pos, block.defaultBlockState(), null, stack);
+    }
+
+    /** The player's own way: a structure file, {@code /wflib build}. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 6000)
+    public static void aPylonCarBuildsABlueprint(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 23);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(18, 0, 40));
+        ForcedChunks.set(level, track, true);
+        BlockPos site = BlockPos.containing(from.add(12, 0, 20));
+        Vec3i size = new Vec3i(5, 4, 5);
+        Map<BlockPos, BlockState> house = new HashMap<>();
+        RailCar[] car = new RailCar[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    lay(helper, from, 40);
+                    car[0] = car(helper, "rail_pylon", from.add(0, 0.5, 20));
+                    for (BlockPos pos : BlockPos.betweenClosed(site, site.offset(4, 3, 4))) {
+                        BlockPos in = pos.subtract(site);
+                        boolean edge = in.getX() == 0 || in.getX() == 4 || in.getZ() == 0 || in.getZ() == 4;
+                        if (in.getY() == 0 || in.getY() == 3 || edge) {
+                            level.setBlock(pos, (in.getY() == 0 || in.getY() == 3 ? Blocks.OAK_PLANKS : Blocks.COBBLESTONE).defaultBlockState(), 2);
+                        }
+                    }
+                    BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
+                    level.setBlock(site.offset(2, 1, 0), door, 2);
+                    level.setBlock(site.offset(2, 2, 0), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2);
+                    level.setBlock(site.offset(3, 2, 3), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.WEST), 2);
+                    for (BlockPos pos : BlockPos.betweenClosed(site, site.offset(4, 3, 4))) {
+                        house.put(pos.immutable(), level.getBlockState(pos));
+                    }
+                    StructureTemplate template = new StructureTemplate();
+                    template.fillFromWorld(level, site, size, false, null);
+                    Path file = level.getServer().getWorldPath(LevelResource.ROOT).resolve("wflib/blueprints/ca_pylon_house.nbt");
+                    try {
+                        Files.createDirectories(file.getParent());
+                        NbtIo.writeCompressed(template.save(new CompoundTag()), file);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                    for (int y = 3; y >= 0; y--) {
+                        for (BlockPos pos : BlockPos.betweenClosed(site.offset(0, y, 0), site.offset(4, y, 4))) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+                        }
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    car[0].setItem(0, new ItemStack(Items.OAK_PLANKS, 60));
+                    car[0].setItem(1, new ItemStack(Items.COBBLESTONE, 40));
+                    car[0].setItem(2, new ItemStack(Items.OAK_DOOR));
+                    car[0].setItem(3, new ItemStack(Items.TORCH));
+                    List<String> said = new ArrayList<>();
+                    CommandSource ear = new CommandSource() {
+                        @Override
+                        public void sendSystemMessage(Component message) {
+                            said.add(message.getString());
+                        }
+
+                        @Override
+                        public boolean acceptsSuccess() {
+                            return true;
+                        }
+
+                        @Override
+                        public boolean acceptsFailure() {
+                            return true;
+                        }
+
+                        @Override
+                        public boolean shouldInformAdmins() {
+                            return false;
+                        }
+                    };
+                    level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSource(ear).withLevel(level).withPosition(from),
+                            "wflib build ca_pylon_house %d %d %d".formatted(site.getX(), site.getY(), site.getZ()));
+                    helper.assertTrue(said.stream().anyMatch(line -> line.startsWith("Queued")), "the command said " + said);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].dronesAboard() < 4, "no drone has left"))
+                .thenWaitUntil(() -> house.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos).equals(state),
+                        "at " + pos.subtract(site).toShortString() + " " + level.getBlockState(pos) + " not " + state)))
+                .thenWaitUntil(() -> helper.assertTrue(car[0].dronesAboard() == 4, "aboard " + car[0].dronesAboard()))
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].countItem(Items.OAK_PLANKS) == 10, "planks left " + car[0].countItem(Items.OAK_PLANKS));
+                    helper.assertTrue(car[0].countItem(Items.COBBLESTONE) == 10, "stone left " + car[0].countItem(Items.COBBLESTONE));
+                    helper.assertTrue(car[0].countItem(Items.OAK_DOOR) + car[0].countItem(Items.TORCH) == 0, "built for free");
+                    car[0].discard();
+                    house.keySet().forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "still on the track"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(rail.map().nearest(from.x, from.y, from.z + 1, 1).edge()), "track still held");
+                    ForcedChunks.set(level, track, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 9000)
+    public static void dronesRaiseThePillarsOfABridge(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 24);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(3, 0, 110));
+        ForcedChunks.set(level, track, true);
+        List<AlignPoint> points = List.of(new AlignPoint(from.x, from.z + 48, 45, from.y), new AlignPoint(from.x, from.z + 75, 45, from.y),
+                new AlignPoint(from.x, from.z + 105, 45, from.y));
+        Alignment route = new Alignment(UUID.randomUUID(), "bridged", null, null, DesignClass.YARD, 0, points);
+        RailCar[] car = new RailCar[2];
+        boolean[] waited = new boolean[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    lay(helper, from, 48);
+                    car[0] = car(helper, "rail_drill", from.add(0, 0.5, 30), 180);
+                    car[1] = car(helper, "rail_pylon", from.add(0, 0.5, 11.7));
+                    for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(from.add(-4, 0, 80)), BlockPos.containing(from.add(4, 9, 98)))) {
+                        level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    Routes.put(level, route);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed() && car[1].isRailed(), "not on the track"))
+                .thenExecute(() -> rail.trains().of(car[1].getUUID()).consist().stopShifted(0.45))
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == rail.trains().of(car[1].getUUID()), "not one train"))
+                .thenExecute(() -> {
+                    car[0].setEnergy(1000);
+                    for (int i = 0; i < 20; i++) {
+                        car[1].setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+                    }
+                    car[0].setItem(0, new ItemStack(RailContent.TRACK_ITEM.get(), 64));
+                    car[0].setItem(1, new ItemStack(Items.SEA_LANTERN, 8));
+                    rail.builder().build(car[0].getUUID(), route.id());
+                })
+                .thenWaitUntil(() -> {
+                    TrackBuilder.State state = rail.builder().state(car[0].getUUID());
+                    waited[0] |= state == TrackBuilder.State.PIERS;
+                    helper.assertTrue(state == null, "state " + state + " at " + car[0].position().subtract(from) + " drones " + car[1].dronesAboard());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[1].dronesAboard() == 4, "aboard " + car[1].dronesAboard()))
+                .thenExecute(() -> {
+                    helper.assertTrue(waited[0], "never waited for a pillar");
+                    int pillars = 0;
+                    int lamps = 0;
+                    for (int z = 48; z < 105; z++) {
+                        BlockPos foot = BlockPos.containing(from.add(-1.2, -HEIGHT, z));
+                        boolean whole = true;
+                        for (BlockPos pos = foot; pos.getY() < Math.floor(from.y) - 1; pos = pos.above()) {
+                            whole &= level.getBlockState(pos).is(Blocks.COBBLESTONE);
+                        }
+                        pillars += whole ? 1 : 0;
+                        lamps += level.getBlockState(BlockPos.containing(from.add(0, 7, z))).is(Blocks.SEA_LANTERN) ? 1 : 0;
+                    }
+                    helper.assertTrue(pillars >= 3 && pillars <= 7, "whole pillars " + pillars);
+                    helper.assertTrue(lamps >= 1 && lamps <= 3 && car[0].countItem(Items.SEA_LANTERN) == 8 - lamps, "lamps " + lamps + ", left " + car[0].countItem(Items.SEA_LANTERN));
+                    car[0].discard();
+                    car[1].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null && rail.trains().of(car[1].getUUID()) == null, "still on the track"))
+                .thenExecute(() -> {
+                    Routes.remove(level, route.id());
+                    for (int edge : List.copyOf(rail.map().connected(rail.map().nearest(from.x, from.y, from.z + 1, 1).edge()))) {
+                        helper.assertTrue(rail.remove(edge), "track still held");
+                    }
+                    ForcedChunks.set(level, track, false);
+                })
+                .thenSucceed();
     }
 }
