@@ -17,6 +17,14 @@ function gun(context, builder, info, dt) {
     builder.setRotation(info[0] + "_up", info[3] + (context.getPartXRot(info[0]) - info[3]) * out, 0, 0);
 }
 
+// degrees: root hinge, then every joint along the blade; + is down
+function bend(builder, blade, root, joint) {
+    builder.setRotation(blade, root, 0, 0);
+    for (var i = 1; i < 5; i++) {
+        builder.setRotation(blade + "_" + i, joint, 0, 0);
+    }
+}
+
 function updateBones(context) {
     var dt = Math.min(context.frameSeconds(), 0.1);
     var power = context.getPower();
@@ -28,13 +36,16 @@ function updateBones(context) {
     var builder = createPoseBuilder();
     builder.setRotation("rotor", 0, spin, 0);
     builder.setRotation("rotor_aft", 0, -spin, 0);
-    // blades hang on their stops at rest and cone upwards under load; a forward blade rides up over the engines
-    var cone = 2.2 - Math.min(power, 100) * 0.05;
+    // blades sag in a curve at rest, straighten as they gather speed and cone upwards under load; a forward blade rides
+    // up over the engines
+    var speed = Math.min(power, 100) / 100;
+    var cone = 0.9 - 3.7 * speed;
+    var sag = 1.1 * (1 - speed) * (1 - speed);
     for (var b = 0; b < 3; b++) {
         var behind = Math.abs((spin + b * 120) % 360 - 180);
         var lift = 1 - Math.min(Math.max((behind - 16) / 34, 0), 1);
-        builder.setRotation("rotor_blade_" + b, Math.min(cone, cone + (-0.6 - cone) * lift), 0, 0);
-        builder.setRotation("rotor_aft_blade_" + b, cone, 0, 0);
+        bend(builder, "rotor_blade_" + b, Math.min(cone, cone + (-0.6 - cone) * lift), sag * (1 - lift));
+        bend(builder, "rotor_aft_blade_" + b, cone, sag);
     }
     builder.setRotation("ramp", context.getPartXRot("ramp"), 0, 0);
     for (var i = 0; i < GUNS.length; i++) {

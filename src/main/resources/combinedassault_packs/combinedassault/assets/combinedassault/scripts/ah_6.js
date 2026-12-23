@@ -18,6 +18,14 @@ function eased(context, name, target, full, seconds, dt) {
     return rate;
 }
 
+// degrees: root hinge, then every joint along the blade; + is down
+function bend(builder, blade, root, joint) {
+    builder.setRotation(blade, root, 0, 0);
+    for (var i = 1; i < 5; i++) {
+        builder.setRotation(blade + "_" + i, joint, 0, 0);
+    }
+}
+
 function updateBones(context) {
     var dt = Math.min(context.frameSeconds(), 0.1);
     var power = Math.min(context.getPower(), 100);
@@ -32,11 +40,12 @@ function updateBones(context) {
     var builder = createPoseBuilder();
     builder.setRotation("rotor", 0, spin, 0);
     builder.setRotation("tail_rotor", turned(context, "tail_rotor", tailRate * TAIL_SPEED, dt), 0, 0);
-    // blades hang at rest, fly out level as they gather speed and cone upwards under load
+    // blades sag in a curve at rest, straighten as they gather speed and cone upwards under load
     var speed = rate / 100;
-    var cone = 2.4 * (1 - speed) * (1 - speed) - 2.6 * speed * speed * context.getCollectivePitch() / 100;
+    var sag = (1 - speed) * (1 - speed);
+    var cone = 0.6 * sag - 2.6 * speed * speed * context.getCollectivePitch() / 100;
     for (var b = 0; b < 6; b++) {
-        builder.setRotation("rotor_blade_" + b, cone, 0, 0);
+        bend(builder, "rotor_blade_" + b, cone, sag);
     }
     var firing = context.getWeaponShotSeconds("sighting_system", 0) < 0.15;
     var gun = turned(context, "gun", eased(context, "gun_rate", firing ? GUN_SPEED : 0, GUN_SPEED, firing ? 0.15 : 0.9, dt), dt);

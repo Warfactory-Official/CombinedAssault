@@ -1,11 +1,13 @@
 package com.wf.combinedassault.ballistics.component.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.aircraft.RotorDebris;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleRotors;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
 import com.wf.combinedassault.ballistics.hit.HitMesh;
+import com.wf.combinedassault.ballistics.hit.HitModel;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
@@ -18,7 +20,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @PrefixGameTestTemplate(false)
@@ -70,6 +74,46 @@ public class RotorSystemsGameTest {
             }
             helper.succeed();
         });
+    }
+
+    /** Jointed blades: one disc and one piece of debris per rotor, whatever hangs under it. */
+    // Own batch: a neighbour's pass discards whatever overlaps its arena.
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200, batch = "rotorJoints")
+    public static void aRotorIsOnePieceWhateverItsJoints(GameTestHelper helper) {
+        Map<String, Integer> discs = Map.of("ah64d", 1, "ah_6", 1, "ch47", 2, "ka52", 2, "mh60l", 1, "mi24", 1, "w3", 1);
+        List<AbstractVehicle> helis = new ArrayList<>();
+        for (Map.Entry<String, Integer> rotor : discs.entrySet()) {
+            AbstractVehicle heli = spawn(helper, CombinedAssault.modLocation(rotor.getKey()));
+            if (heli == null) {
+                return;
+            }
+            helis.add(heli);
+            List<HitModel.Node> nodes = heli.hits().model().nodes().stream()
+                    .filter(n -> n.kind() == ComponentKind.ROTOR && n.mesh().disc() != null).toList();
+            if (nodes.size() != rotor.getValue() || nodes.stream().anyMatch(n -> n.mesh().disc().radius() < 4)) {
+                helper.fail(rotor.getKey() + " discs " + nodes.stream()
+                        .map(n -> n.mesh().name() + " r " + n.mesh().disc().radius()).toList());
+                return;
+            }
+        }
+        helper.startSequence().thenIdle(5)
+                .thenExecute(() -> helis.forEach(h -> h.hullComponents().setHealth(h.hullComponents().indexOf("rotor"), 0)))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    List<String> shed = new ArrayList<>();
+                    for (AbstractVehicle heli : helis) {
+                        String id = heli.getDisplayId().getPath();
+                        List<RotorDebris> pieces = helper.getLevel().getEntitiesOfClass(RotorDebris.class,
+                                heli.getBoundingBox().inflate(32), d -> d.display().equals(heli.getDisplayId()));
+                        if (pieces.size() != discs.get(id)) {
+                            shed.add(id + " " + pieces.stream().map(RotorDebris::node).toList());
+                        }
+                        pieces.forEach(RotorDebris::discard);
+                    }
+                    helis.forEach(AbstractVehicle::discard);
+                    helper.assertTrue(shed.isEmpty(), "shed " + shed);
+                })
+                .thenSucceed();
     }
 
     /** Blade tip from above, tail disc from its own side: the surface trace DamageSystem routes by. */

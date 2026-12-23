@@ -18,7 +18,7 @@
                         ],
                         "source": "wheel_rotation",
                         "axis": "x",
-                        "param": 0.225
+                        "param": 0.24
                     },
                     {
                         "bones": [
@@ -26,7 +26,7 @@
                         ],
                         "source": "wheel_rotation",
                         "axis": "x",
-                        "param": 0.225
+                        "param": 0.24
                     },
                     {
                         "bones": [
@@ -34,7 +34,7 @@
                         ],
                         "source": "wheel_rotation",
                         "axis": "x",
-                        "param": 0.349
+                        "param": 0.36
                     },
                     {
                         "bones": [
@@ -42,7 +42,47 @@
                         ],
                         "source": "wheel_rotation",
                         "axis": "x",
-                        "param": 0.349
+                        "param": 0.36
+                    },
+                    {
+                        "bones": [
+                            "stick"
+                        ],
+                        "source": "stick_pitch",
+                        "axis": "x",
+                        "multiplier": 12.0
+                    },
+                    {
+                        "bones": [
+                            "stick"
+                        ],
+                        "source": "stick_roll",
+                        "axis": "z",
+                        "multiplier": 10.0
+                    },
+                    {
+                        "bones": [
+                            "collective"
+                        ],
+                        "source": "collective",
+                        "axis": "x",
+                        "multiplier": -22.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_l"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": 11.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_r"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": -11.0
                     }
                 ]
             }

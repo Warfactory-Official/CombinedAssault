@@ -35,11 +35,11 @@
         {"id": "left_stabilator", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 30, "roll": 0, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
         {
             "id": "sighting_system",
+            "name": "part.combinedassault.pilot",
             "crew_roles": [
                 "driver",
                 "gunner"
             ],
-            "name": "sighting_system",
             "type": "combinedassault:weapon",
             "operator_on_weapon_unit": false,
             "rot_info": {

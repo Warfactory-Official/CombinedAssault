@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import interior_kamaz_paint as Z  # noqa: E402
 import interior_m1a2_paint as P  # noqa: E402
 import truck_paint as Q  # noqa: E402
+import rotor_blades  # noqa: E402
 from truck_paint import S, mix, noise3, shade, step  # noqa: E402
 
 NAME = "ah_6"
@@ -1115,6 +1116,7 @@ def main():
     m = assemble(args.work, info)
     path = os.path.join(folder, NAME + ".glb")
     P.glb.write(path, m.doc, P.repack(m.doc, bytes(m.blob)))
+    rotor_blades.split(path)
     print("  %d nodes, wrote %s, %d bytes" % (len(m.doc["nodes"]), path, os.path.getsize(path)))
     Image.fromarray(sheet[..., :4], "RGBA").save(texture, optimize=True)
     Image.fromarray(sheet[..., 4:], "RGBA").save(texture[:-4] + "_paint.png", optimize=True)

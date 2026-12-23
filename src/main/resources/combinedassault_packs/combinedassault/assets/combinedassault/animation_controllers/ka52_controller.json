@@ -29,6 +29,31 @@
                         "source": "stick_roll",
                         "axis": "z",
                         "multiplier": 10.0
+                    },
+                    {
+                        "bones": [
+                            "collective",
+                            "collective_2"
+                        ],
+                        "source": "collective",
+                        "axis": "x",
+                        "multiplier": -22.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_l"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": 11.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_r"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": -11.0
                     }
                 ]
             }

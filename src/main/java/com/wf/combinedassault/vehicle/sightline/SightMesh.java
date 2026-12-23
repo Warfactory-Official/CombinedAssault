@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle.sightline;
 
+import com.wf.combinedassault.aircraft.RotorStrike;
 import com.wf.combinedassault.ballistics.hit.GltfReader;
 import com.wf.combinedassault.ballistics.hit.HitModel;
 import com.wf.combinedassault.ballistics.hit.ModelData;
@@ -49,7 +50,7 @@ public record SightMesh(List<String> names, int[] parents, @Nullable float[][] t
             frames[i] = node.role().equals("part") || node.role().equals("pitch") ? node.role() + " " + node.iface() : "";
             parents[i] = node.parent();
             world[i] = new Matrix4f().translationRotate(node.origin(), node.rotation());
-            if (gltf.undrawn().get(i) || hits.nodes().get(i).mesh().disc() != null || node.triangles().length == 0) {
+            if (gltf.undrawn().get(i) || RotorStrike.rotor(hits.nodes().get(i).kind()) || node.triangles().length == 0) {
                 continue;
             }
             Matrix4f toFrame = new Matrix4f(world[i]).invert().mul(node.world());

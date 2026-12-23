@@ -47,16 +47,33 @@
             }
         ]
     },
+    "entry": [
+        "cockpit_door_r",
+        "cockpit_door_l",
+        "cabin_door_r",
+        "cabin_door_l"
+    ],
+    "interactions": {
+        "cockpit_door_r": {"node": ["handle_cockpit_door_r", "handle_cockpit_door_r_in"], "actions": [{"type": "combinedassault:toggle", "part": "cockpit_door_r"}]},
+        "cockpit_door_l": {"node": ["handle_cockpit_door_l", "handle_cockpit_door_l_in"], "actions": [{"type": "combinedassault:toggle", "part": "cockpit_door_l"}]},
+        "cabin_door_r": {"node": ["handle_cabin_door_r", "handle_cabin_door_r_in"], "actions": [{"type": "combinedassault:toggle", "part": "cabin_door_r"}]},
+        "cabin_door_l": {"node": ["handle_cabin_door_l", "handle_cabin_door_l_in"], "actions": [{"type": "combinedassault:toggle", "part": "cabin_door_l"}]},
+        "cockpit_door_r_entrance": {"node": "enter_cockpit_door_r", "actions": [{"type": "combinedassault:board", "via": "cockpit_door_r"}]},
+        "cockpit_door_l_entrance": {"node": "enter_cockpit_door_l", "actions": [{"type": "combinedassault:board", "via": "cockpit_door_l"}]},
+        "cabin_door_r_entrance": {"node": "enter_cabin_door_r", "actions": [{"type": "combinedassault:board", "via": "cabin_door_r"}]},
+        "cabin_door_l_entrance": {"node": "enter_cabin_door_l", "actions": [{"type": "combinedassault:board", "via": "cabin_door_l"}]}
+    },
     "parts": [
         {"id": "right_stabilator", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 30, "roll": 0, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
         {"id": "left_stabilator", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 30, "roll": 0, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
         {
             "id": "sighting_system",
+            "name": "part.combinedassault.pilot",
+            "pose": "sit",
             "crew_roles": [
                 "driver",
                 "gunner"
             ],
-            "name": "sighting_system",
             "type": "combinedassault:weapon",
             "operator_on_weapon_unit": false,
             "rot_info": {
@@ -122,12 +139,14 @@
         },
         {
             "id": "seat2",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.copilot",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "is_seat": true
         },
         {
             "id": "door_gun_r",
+            "pose": "sit",
             "crew_roles": [
                 "gunner"
             ],
@@ -154,6 +173,7 @@
         },
         {
             "id": "door_gun_l",
+            "pose": "sit",
             "crew_roles": [
                 "gunner"
             ],
@@ -180,27 +200,45 @@
         },
         {
             "id": "seat5",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "is_seat": true
         },
         {
             "id": "seat6",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "is_seat": true
         },
         {
             "id": "seat7",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "is_seat": true
         },
         {
             "id": "seat8",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "is_seat": true
+        },
+        {
+            "id": "cockpit_door_r",
+            "name": "part.combinedassault.cockpit_door_r",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "sighting_system"
+        },
+        {
+            "id": "cockpit_door_l",
+            "name": "part.combinedassault.cockpit_door_l",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "seat2"
         },
         {
             "id": "cabin_door_r",
@@ -245,6 +283,14 @@
             ]
         },
         "cabin_muffle": 0.5,
-        "tab_index": 403
+        "tab_index": 403,
+        "variants": {
+            "mh60l_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "mh60l_sand": {
+                "paint": "combinedassault:sand"
+            }
+        }
     }
 }

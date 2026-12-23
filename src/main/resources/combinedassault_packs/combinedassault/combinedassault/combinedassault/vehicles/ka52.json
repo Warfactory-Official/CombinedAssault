@@ -31,14 +31,63 @@
         "impact_multiplier": 2
     },
     "with_warning_receiver": true,
+    "entry": [
+        "pilot_door",
+        "cpg_door"
+    ],
+    "interactions": {
+        "pilot_door": {
+            "node": [
+                "handle_pilot_door",
+                "handle_pilot_door_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "pilot_door"
+                }
+            ]
+        },
+        "cpg_door": {
+            "node": [
+                "handle_cpg_door",
+                "handle_cpg_door_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "cpg_door"
+                }
+            ]
+        },
+        "pilot_entrance": {
+            "node": "enter_pilot_door",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "pilot_door"
+                }
+            ]
+        },
+        "cpg_entrance": {
+            "node": "enter_cpg_door",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "cpg_door"
+                }
+            ]
+        }
+    },
     "parts": [
         {
             "id": "sighting_system",
+            "name": "part.combinedassault.pilot",
             "crew_roles": [
                 "driver",
                 "gunner"
             ],
-            "name": "sighting_system",
+            "pose": "sit",
             "type": "combinedassault:weapon",
             "operator_on_weapon_unit": false,
             "rot_info": {
@@ -122,10 +171,25 @@
             }
         },
         {
+            "id": "pilot_door",
+            "name": "pilot_door",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "sighting_system"
+        },
+        {
+            "id": "cpg_door",
+            "name": "cpg_door",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "seat2"
+        },
+        {
             "id": "seat2",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.copilot",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         }
     ],
     "screens": {
@@ -151,6 +215,11 @@
             ]
         },
         "cabin_muffle": 0.7,
-        "tab_index": 405
+        "tab_index": 405,
+        "variants": {
+            "ka52_blue": {
+                "paint": "combinedassault:blue"
+            }
+        }
     }
 }

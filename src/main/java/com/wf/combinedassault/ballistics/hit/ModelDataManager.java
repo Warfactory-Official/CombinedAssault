@@ -240,6 +240,7 @@ public final class ModelDataManager {
         }
 
         List<HitMesh.Node> nodes = new ArrayList<>();
+        boolean[] carried = new boolean[marker.length]; // disc of the node or of one above it covers it
         for (int n = 0; n < marker.length; n++) {
             GltfReader.Node node = gltf.nodes().get(n);
             NodeRole role = NodeRole.of(node.role());
@@ -300,8 +301,12 @@ public final class ModelDataManager {
             boolean swept = meta.has("swept") ? meta.get("swept").getAsBoolean() : !module && spins(gltf.nodes(), node);
             TriangleBvh mesh = null;
             HitMesh.Disc disc = null;
+            carried[n] = swept && !meta.has("system") && node.parent() >= 0 && carried[node.parent()];
             if (tris.length > 0 && swept) {
-                disc = disc(tris);
+                if (!carried[n]) {
+                    disc = disc(sweeping(gltf.nodes(), marker, n, tris));
+                    carried[n] = true;
+                }
             } else if (tris.length > 0) {
                 short[] facePlate = new short[tris.length / 9];
                 byte[] faceSurface = new byte[facePlate.length];
@@ -399,6 +404,33 @@ public final class ModelDataManager {
         }
         return new GltfReader.Model(List.copyOf(nodes), List.copyOf(materials), List.copyOf(clips), List.copyOf(looks),
                 undrawn);
+    }
+
+    /** {@code own} + triangles of the nodes {@code n} carries round (jointed blades), frame of {@code n}, bind pose. */
+    private static float[] sweeping(List<GltfReader.Node> all, boolean[] marker, int n, float[] own) {
+        Matrix4f toFrame = new Matrix4f().translationRotate(all.get(n).origin(), all.get(n).rotation()).invert();
+        boolean[] under = new boolean[all.size()];
+        under[n] = true;
+        float[] out = own;
+        Vector3f v = new Vector3f();
+        for (int i = n + 1; i < under.length; i++) {
+            GltfReader.Node node = all.get(i);
+            under[i] = node.parent() >= 0 && under[node.parent()] && !marker[i] && !node.meta().has("system");
+            if (!under[i]) {
+                continue;
+            }
+            Matrix4f m = new Matrix4f(toFrame).mul(node.world());
+            float[] tris = node.triangles();
+            int at = out.length;
+            out = Arrays.copyOf(out, at + tris.length);
+            for (int k = 0; k < tris.length; k += 3) {
+                m.transformPosition(v.set(tris[k], tris[k + 1], tris[k + 2]));
+                out[at + k] = v.x;
+                out[at + k + 1] = v.y;
+                out[at + k + 2] = v.z;
+            }
+        }
+        return out;
     }
 
     private static HitMesh.Disc disc(float[] tris) {

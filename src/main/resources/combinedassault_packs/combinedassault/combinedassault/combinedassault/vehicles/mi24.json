@@ -34,6 +34,98 @@
         "impact_multiplier": 2
     },
     "with_warning_receiver": true,
+    "entry": [
+        "pilot_door",
+        "gunner_canopy",
+        "cabin_door_l",
+        "cabin_door_r"
+    ],
+    "interactions": {
+        "pilot_door": {
+            "node": [
+                "handle_pilot_door",
+                "handle_pilot_door_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "pilot_door"
+                }
+            ]
+        },
+        "gunner_canopy": {
+            "node": [
+                "handle_gunner_canopy",
+                "handle_gunner_canopy_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "gunner_canopy"
+                }
+            ]
+        },
+        "cabin_door_l": {
+            "node": [
+                "handle_cabin_door_l",
+                "handle_cabin_door_l_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "cabin_door_l"
+                }
+            ]
+        },
+        "cabin_door_r": {
+            "node": [
+                "handle_cabin_door_r",
+                "handle_cabin_door_r_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "cabin_door_r"
+                }
+            ]
+        },
+        "pilot_door_entrance": {
+            "node": "enter_pilot_door",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "pilot_door"
+                }
+            ]
+        },
+        "gunner_canopy_entrance": {
+            "node": "enter_gunner_canopy",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "gunner_canopy"
+                }
+            ]
+        },
+        "cabin_door_l_entrance": {
+            "node": "enter_cabin_door_l",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "cabin_door_l"
+                }
+            ]
+        },
+        "cabin_door_r_entrance": {
+            "node": "enter_cabin_door_r",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "via": "cabin_door_r"
+                }
+            ]
+        }
+    },
     "towing": {
         "hitches": [
             {
@@ -51,11 +143,12 @@
     "parts": [
         {
             "id": "sighting_system",
+            "name": "part.combinedassault.pilot",
             "crew_roles": [
                 "driver",
                 "gunner"
             ],
-            "name": "sighting_system",
+            "pose": "sit",
             "type": "combinedassault:weapon",
             "operator_on_weapon_unit": false,
             "rot_info": {
@@ -75,7 +168,8 @@
                 },
                 {
                     "id": "combinedassault:shturm",
-                    "part_unit_id": "missile"
+                    "part_unit_id": "missile",
+                    "round_bones": ["missile0", "missile1", "missile2", "missile3"]
                 },
                 {
                     "id": "combinedassault:rocket",
@@ -158,46 +252,65 @@
             "door_for_seat_id": "seat2"
         },
         {
+            "id": "cabin_door_l",
+            "name": "part.combinedassault.cabin_door_l",
+            "type": "combinedassault:door",
+            "is_seat": false
+        },
+        {
+            "id": "cabin_door_r",
+            "name": "part.combinedassault.cabin_door_r",
+            "type": "combinedassault:door",
+            "is_seat": false
+        },
+        {
             "id": "seat2",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.gunner",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         },
         {
             "id": "seat3",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         },
         {
             "id": "seat4",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         },
         {
             "id": "seat5",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         },
         {
             "id": "seat6",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         },
         {
             "id": "seat7",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         },
         {
             "id": "seat8",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.passenger",
             "type": "combinedassault:generic",
-            "is_seat": true
+            "is_seat": true,
+            "pose": "sit"
         }
     ],
     "screens": {"gauges_pilot": {"layout": "combinedassault:mi24_gauges_pilot", "kind": "mfd", "max_fps": 30}, "map": {"layout": "combinedassault:mi24_map", "kind": "mfd", "max_fps": 10}, "operator": {"layout": "combinedassault:mi24_operator", "kind": "mfd", "max_fps": 20}},
@@ -213,6 +326,27 @@
             ]
         },
         "cabin_muffle": 0.6,
-        "tab_index": 404
+        "tab_index": 404,
+        "paint": "combinedassault:olive_grey",
+        "variants": {
+            "mi24_black": {
+                "paint": "combinedassault:black"
+            },
+            "mi24_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "mi24_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "mi24_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "mi24_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "mi24_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

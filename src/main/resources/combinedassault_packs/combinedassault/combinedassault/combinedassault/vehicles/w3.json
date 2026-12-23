@@ -47,11 +47,11 @@
     "parts": [
         {
             "id": "sighting_system",
+            "name": "part.combinedassault.pilot",
             "crew_roles": [
                 "driver",
                 "gunner"
             ],
-            "name": "sighting_system",
             "type": "combinedassault:weapon",
             "operator_on_weapon_unit": false,
             "rot_info": {
