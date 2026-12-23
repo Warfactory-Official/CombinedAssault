@@ -83,6 +83,7 @@ public final class RailLevel extends SavedData {
     private final Trains trains;
     private final Dispatcher dispatcher;
     private final RailPower power;
+    private final TrackBuilder builder;
     private final Map<Long, Boolean> shown = new HashMap<>();
     /** Game time of the last look that found a stop powered. */
     private final Map<Long, Long> powered = new HashMap<>();
@@ -122,6 +123,7 @@ public final class RailLevel extends SavedData {
         this.map = map;
         this.trains = trains;
         this.power = new RailPower(map);
+        this.builder = new TrackBuilder(this, level);
         this.dispatcher = new Dispatcher(map, trains, this::change, new Dispatcher.Yard() {
             @Override
             public double fill(UUID car) {
@@ -149,6 +151,7 @@ public final class RailLevel extends SavedData {
         RailLevel rail = new RailLevel(level, map, Trains.fromBytes(Nbt.getByteArray(tag, "trains"), map.net()));
         rail.power.load(Nbt.getCompound(tag, "power"));
         rail.dispatcher.read(Nbt.getByteArray(tag, "schedules"));
+        rail.builder.load(tag.getList("builds", Tag.TAG_COMPOUND));
         for (Tag each : tag.getList("cars", Tag.TAG_COMPOUND)) {
             CompoundTag car = (CompoundTag) each;
             CompoundTag at = Nbt.contains(car, "at") ? Nbt.getCompound(car, "at") : null;
@@ -171,6 +174,7 @@ public final class RailLevel extends SavedData {
         tag.putByteArray("trains", trains.toBytes());
         tag.put("power", power.save());
         tag.putByteArray("schedules", dispatcher.toBytes());
+        tag.put("builds", builder.save());
         RailTraffic traffic = RailTraffic.of(level);
         ListTag cars = new ListTag();
         for (Train train : trains.all()) {
@@ -242,6 +246,7 @@ public final class RailLevel extends SavedData {
             return;
         }
         setDirty();
+        builder.tick(traffic);
         Map<UUID, Double> automatic = new HashMap<>();
         trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
         traffic.automatic.forEach((car, throttle) -> {
@@ -384,7 +389,10 @@ public final class RailLevel extends SavedData {
             dispatcher.suspend(train);
             return controls;
         }
-        Controls automatic = dispatcher.drive(train);
+        Controls automatic = builder.drive(traffic, train);
+        if (automatic == null) {
+            automatic = dispatcher.drive(train);
+        }
         if (automatic == null) {
             return controls;
         }
@@ -414,8 +422,12 @@ public final class RailLevel extends SavedData {
     }
 
     private void keep(RailTraffic.Place at) {
-        ChunkPos chunk = new ChunkPos(BlockPos.containing(at.x(), at.y(), at.z()));
-        level.getChunkSource().addRegionTicket(KEPT, chunk, 2, chunk, true);
+        keep(new ChunkPos(BlockPos.containing(at.x(), at.y(), at.z())), 0);
+    }
+
+    /** {@code around}: chunks to each side that tick too. */
+    void keep(ChunkPos chunk, int around) {
+        level.getChunkSource().addRegionTicket(KEPT, chunk, 2 + around, chunk, true);
     }
 
     /** A blast at {@code at} waits: cars there are not back in the world, or the track is not loaded. */
@@ -464,6 +476,10 @@ public final class RailLevel extends SavedData {
                 });
             }
         }
+    }
+
+    public TrackBuilder builder() {
+        return builder;
     }
 
     public Dispatcher dispatcher() {

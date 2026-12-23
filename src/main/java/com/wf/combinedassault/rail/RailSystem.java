@@ -9,6 +9,7 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplayPojo;
 import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.rail.car.RailCarData;
 import com.wf.combinedassault.rail.car.RailCarDataPojo;
+import com.wf.combinedassault.rail.car.BuildAction;
 import com.wf.combinedassault.rail.car.ScheduleAction;
 import com.wf.combinedassault.rail.car.StrapAction;
 import com.wf.combinedassault.rail.car.UncoupleAction;
@@ -74,6 +75,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         InteractionTypes.register(CombinedAssault.modLocation("uncouple"), UncoupleAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("strap"), StrapAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("train_schedule"), ScheduleAction::create);
+        InteractionTypes.register(CombinedAssault.modLocation("track_build"), BuildAction::create);
         Rounds.addImpactSite(RailLevel::awaited);
         ServerTicks.LEVEL_POST.register(CombinedAssault.modLocation("rail"), TickOrder.RAIL, RailLevel::tick);
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
@@ -83,6 +85,8 @@ public final class RailSystem implements CombinedAssaultSystem {
         });
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("rail-1")
                 .playToClient(RailMessage.TYPE, RailMessage.STREAM_CODEC, RailMessage::handle)
+                .playToClient(BuildMessage.TYPE, BuildMessage.STREAM_CODEC, BuildMessage::show)
+                .playToServer(BuildMessage.Set.TYPE, BuildMessage.Set.STREAM_CODEC, BuildMessage.Set::handle)
                 .playBidirectional(ScheduleMessage.TYPE, ScheduleMessage.STREAM_CODEC,
                         new DirectionalPayloadHandler<>(ScheduleMessage::show, ScheduleMessage::set)));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> send(event.getEntity()));

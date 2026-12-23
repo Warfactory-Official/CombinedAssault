@@ -1,5 +1,10 @@
 package com.wf.combinedassault.rail.gametest;
 
+import com.wf.wflib.rail.api.DesignClass;
+import com.wf.wflib.rail.api.Routes;
+import com.wf.wflib.rail.api.Alignment;
+import com.wf.wflib.rail.api.AlignPoint;
+import com.wf.combinedassault.rail.TrackBuilder;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -13,6 +18,7 @@ import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.train.Dispatcher;
@@ -88,9 +94,13 @@ public class TrainGameTest {
     }
 
     private static RailCar car(GameTestHelper helper, String id, Vec3 at) {
+        return car(helper, id, at, 0);
+    }
+
+    private static RailCar car(GameTestHelper helper, String id, Vec3 at, float yaw) {
         ServerLevel level = helper.getLevel();
         RailCar car = (RailCar) CommonAssetsManager.vehicleDataManager().getVehicleData(CombinedAssault.modLocation(id)).orElseThrow()
-                .construct(level, at, 0, 0);
+                .construct(level, at, 0, yaw);
         level.addFreshEntity(car);
         return car;
     }
@@ -613,6 +623,72 @@ public class TrainGameTest {
                 .thenSucceed();
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 4000)
+    public static void aDrillBuildsAPlannedRoute(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 22);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(3, 0, 60));
+        ForcedChunks.set(level, track, true);
+        List<AlignPoint> points = List.of(new AlignPoint(from.x, from.z + 30, 45), new AlignPoint(from.x, from.z + 65, 45),
+                new AlignPoint(from.x + 25, from.z + 105, 45, from.y + 1));
+        Alignment route = new Alignment(UUID.randomUUID(), "drilled", null, null, DesignClass.YARD, 0, points);
+        RailCar[] car = new RailCar[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    lay(helper, from, 30);
+                    car[0] = car(helper, "rail_drill", from.add(0, 0.5, 12), 180);
+                    for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(from.add(-4, -1, 40)), BlockPos.containing(from.add(4, 8, 42)))) {
+                        level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    Routes.put(level, route);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    car[0].setEnergy(1000);
+                    rail.builder().build(car[0].getUUID(), route.id());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.builder().state(car[0].getUUID()) == TrackBuilder.State.NO_BLOCKS, "state " + rail.builder().state(car[0].getUUID())))
+                .thenExecute(() -> {
+                    for (int i = 0; i < 10; i++) {
+                        car[0].setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.builder().state(car[0].getUUID()) == TrackBuilder.State.NO_TRACK, "state " + rail.builder().state(car[0].getUUID())))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.map().nearest(from.x, from.y, from.z + 38, 3) == null, "laid track without any");
+                    car[0].setItem(10, new ItemStack(RailContent.TRACK_ITEM.get(), 64));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.builder().state(car[0].getUUID()) == null, "at " + car[0].position().subtract(from)
+                        + " state " + rail.builder().state(car[0].getUUID()) + " track " + car[0].countItem(RailContent.TRACK_ITEM.get())))
+                .thenExecute(() -> {
+                    RailMap.Hit end = rail.map().nearest(from.x + 25, from.y + 1, from.z + 105, 4);
+                    helper.assertTrue(end != null, "the track does not reach the end of the route");
+                    TrackSample last = new TrackSample();
+                    rail.map().path(end.edge()).sample(end.chainage(), last);
+                    helper.assertTrue(Math.abs(last.y - from.y - 1) < 0.2, "ends at height " + (last.y - from.y));
+                    helper.assertTrue(!Routes.get(level, route.id()).built().spans().isEmpty(), "the map does not show it built");
+                    helper.assertTrue(rail.map().connected(end.edge()).contains(rail.map().nearest(from.x, from.y, from.z + 1, 1).edge()), "not joined to where it set out");
+                    helper.assertTrue(level.getBlockState(BlockPos.containing(from.add(0, 2, 41))).isAir(), "the wall still stands in the way");
+                    helper.assertTrue(level.getBlockState(BlockPos.containing(from.add(-4, 8, 41))).is(Blocks.STONE), "dug more than the way through");
+                    helper.assertTrue(!car[0].isRemoved(), "left behind by its own loading");
+                    int used = 64 - car[0].countItem(RailContent.TRACK_ITEM.get());
+                    helper.assertTrue(used >= 35 && used <= 50, "track used " + used);
+                    helper.assertTrue(car[0].countItem(Items.COBBLESTONE) < 640, "bridged for free");
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "still on the track"))
+                .thenExecute(() -> {
+                    Routes.remove(level, route.id());
+                    for (int edge : List.copyOf(rail.map().connected(rail.map().nearest(from.x, from.y, from.z + 1, 1).edge()))) {
+                        helper.assertTrue(rail.remove(edge), "track still held");
+                    }
+                    ForcedChunks.set(level, track, false);
+                })
+                .thenSucceed();
+    }
+
     private static void runsOn(GameTestHelper helper, int lane, String id, Supply supply) {
         ServerLevel level = helper.getLevel();
         RailLevel rail = RailLevel.get(level);
@@ -866,6 +942,12 @@ public class TrainGameTest {
                             ? "back, health " + back.getHealth() + ", on the track " + onTrack : "away, on the track " + onTrack;
                     if (seen.isEmpty() || !seen.getLast().endsWith(now)) {
                         seen.add(helper.getTick() + ": " + now);
+                    }
+                    if (now.startsWith("away")) {
+                        // Chunks finish loading in the idle time between ticks: tests have none, a round waits only so many ticks.
+                        for (long until = System.nanoTime() + 20_000_000; System.nanoTime() < until; ) {
+                            level.getChunkSource().pollTask();
+                        }
                     }
                     helper.assertTrue(level.getEntity(car[0].getUUID()) instanceof RailCar back
                             && back.getHealth() < back.getMaxHealth() && onTrack != derails && back.isRailed() != derails, seen.toString());

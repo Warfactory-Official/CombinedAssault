@@ -295,6 +295,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().rolled(partialTick);
     }
 
+    /** Turns a rail car's cutting head has made. */
+    public float getDrillTurned() {
+        return getEntity().drillTurned(partialTick);
+    }
+
     /** Share a rail car's current collector is raised. */
     public float getCollectorRaised() {
         return getEntity().collectorRaised(partialTick);

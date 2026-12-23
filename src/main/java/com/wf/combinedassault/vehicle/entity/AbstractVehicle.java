@@ -2448,6 +2448,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return 0;
     }
 
+    /** Turns a rail car's cutting head has made. */
+    public float drillTurned(float partialTick) {
+        return 0;
+    }
+
     /** Share a rail car's current collector is raised. */
     public float collectorRaised(float partialTick) {
         return 0;

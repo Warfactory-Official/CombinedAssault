@@ -34,6 +34,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("steam")
         public boolean steam;
 
+        /** Builds track from its rear end. */
+        @SerializedName("drill")
+        public boolean drill;
+
         /** Takes power from track with this supply; null => none. */
         @SerializedName("collector")
         public String collector;

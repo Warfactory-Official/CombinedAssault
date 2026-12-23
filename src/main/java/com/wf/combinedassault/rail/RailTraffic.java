@@ -39,6 +39,8 @@ public final class RailTraffic {
     final Map<UUID, Integer> ahead = new ConcurrentHashMap<>();
     /** Speed a car left the track at, m/s; taken by the car. */
     final Map<UUID, Double> thrown = new ConcurrentHashMap<>();
+    /** Drills at work on the ground. */
+    public volatile Set<UUID> digging = Set.of();
     /** Cars under power. */
     public volatile Set<UUID> collecting = Set.of();
     /** FE from the track; taken by the car. */

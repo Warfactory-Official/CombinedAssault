@@ -1,0 +1,9 @@
+{
+    "name": "rail_drill_controller",
+    "script": "combinedassault:rail_drill",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

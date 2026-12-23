@@ -51,6 +51,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Integer> REVERSER = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> TRAIN_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> LOCO_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DIGGING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> PERMITTED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> BRAKE_PRESSURE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
@@ -67,6 +68,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final float SHOWN = 0.05F;
     /** Ticks a collector takes to rise. */
     private static final int RAISING = 40;
+    /** Turns a tick. */
+    private static final float DRILL_SPEED = 0.01F;
 
     private final Riding riding = new Riding(this);
     private final Cradles cradles = new Cradles(this);
@@ -82,6 +85,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     /** Used while stored; not yet taken from the hold and the tank. */
     private int owedFuel;
     private int owedWater;
+    boolean drill;
+    private float turnSpeed;
+    private float turned;
+    private float turnedBefore;
     private float raised;
     private float raisedBefore;
     private double rolled;
@@ -105,6 +112,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     public CarSpec spec() {
         return spec;
+    }
+
+    public boolean isDrill() {
+        return drill;
     }
 
     public boolean isLocomotive() {
@@ -164,6 +175,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(TRAIN_BRAKE, 1F);
         builder.define(LOCO_BRAKE, 1F);
         builder.define(SPEED, 0F);
+        builder.define(DIGGING, false);
         builder.define(PERMITTED, Float.POSITIVE_INFINITY);
         builder.define(BRAKE_PRESSURE, 0F);
         builder.define(COUPLED, (byte) 0);
@@ -237,6 +249,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     protected void tickPosAndRot() {
         super.tickPosAndRot();
         if (!(level() instanceof ServerLevel level)) {
+            turnSpeed = Mth.approach(turnSpeed, entityData.get(DIGGING) ? DRILL_SPEED : 0, DRILL_SPEED / 40);
+            turnedBefore = turned;
+            turned += turnSpeed;
             raisedBefore = raised;
             rolledBefore = rolled;
             rolled += railSpeed() / 20;
@@ -262,6 +277,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             entityData.set(COLLECTING, false);
             entityData.set(COUPLED, (byte) 0);
             entityData.set(SPEED, 0F);
+            entityData.set(DIGGING, false);
             entityData.set(PERMITTED, Float.POSITIVE_INFINITY);
             Double speed = traffic.thrown(getUUID());
             if (speed != null) {
@@ -283,6 +299,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         }
         physicsEngine.angularVelocity.set(0);
         entityData.set(SPEED, (float) place.speed());
+        entityData.set(DIGGING, traffic.digging.contains(getUUID()));
         entityData.set(PERMITTED, (float) place.permitted());
         entityData.set(BRAKE_PRESSURE, (float) place.brake());
         entityData.set(COUPLED, (byte) ((place.coupledFront() ? 1 : 0) | (place.coupledRear() ? 2 : 0)));
@@ -382,6 +399,11 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     @Override
     public double rolled(float partialTick) {
         return Mth.lerp(partialTick, rolledBefore, rolled);
+    }
+
+    @Override
+    public float drillTurned(float partialTick) {
+        return Mth.lerp(partialTick, turnedBefore, turned);
     }
 
     @Override
