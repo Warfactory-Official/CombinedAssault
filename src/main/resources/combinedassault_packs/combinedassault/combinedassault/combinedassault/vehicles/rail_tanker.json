@@ -65,6 +65,7 @@
   },
   "model": "combinedassault:models/ground/rail_tanker/rail_tanker.glb",
   "display": {
+    "controller": "combinedassault:rail_wheels_controller",
     "tab_index": 952
   }
 }

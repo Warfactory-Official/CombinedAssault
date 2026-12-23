@@ -1,0 +1,22 @@
+{
+    "name": "rail_wheels_controller",
+    "parameters": {},
+    "graph": {
+        "type": "bone_binding",
+        "special_bindings": [
+            {
+                "bones": [
+                    "axle_0",
+                    "axle_1",
+                    "axle_2",
+                    "axle_3",
+                    "axle_4",
+                    "axle_5"
+                ],
+                "source": "wheel_rotation",
+                "axis": "x",
+                "param": 0.46
+            }
+        ]
+    }
+}

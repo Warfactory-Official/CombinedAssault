@@ -42,6 +42,7 @@
   },
   "model": "combinedassault:models/ground/rail_wagon/rail_wagon.glb",
   "display": {
+    "controller": "combinedassault:rail_wheels_controller",
     "tab_index": 951
   }
 }
