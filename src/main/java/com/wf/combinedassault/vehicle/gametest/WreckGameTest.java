@@ -22,22 +22,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import com.wf.wflib.platform.ids.Ids;
 
 /**
- * Aircraft killed in the air: wreck turns out of its kill attitude on the ground, comes to rest. Ground vehicle killed
+ * Killed aircraft leaves the level (client break-up replaces it). Ground vehicle killed
  * moving (user: hulls slide when they explode): wreck stops like a dragged hull. Lane forces +-16 blocks.
  */
 @PrefixGameTestTemplate(false)
 public class WreckGameTest {
 
     private static final String TEMPLATE = "empty";
-    private static final int DROP = 18;
     private static final int REST = 250;
     /** Blocks/tick (6 m/s). */
     private static final double KILL_SPEED = 0.3;
+    private static final int GONE = 20;
     /** Slide limit, blocks. Humvee measured 2.7 alone, 6.1 under full-suite load; free roll 27.6. */
     private static final double SLIDE = 10;
     /** Off-gear wrecks (side, roof, belly), Flan's: 1.5 x the mu 0.5 stop. */
@@ -48,17 +46,13 @@ public class WreckGameTest {
     private static final int RIDGE = 15;
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
-    public static void aJetKilledInADiveDoesNotStayWedgedNoseDown(GameTestHelper helper) {
-        wreck(helper, -8400, CombinedAssault.modLocation("a10"), 30, 0, new Vec3(0, -0.4, 0.3),
-                v -> Math.abs(Mth.wrapDegrees(v.getXRot())) < 15,
-                v -> "pitch " + v.getXRot());
+    public static void aKilledJetLeavesTheLevel(GameTestHelper helper) {
+        airframe(helper, -8400, CombinedAssault.modLocation("a10"));
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
-    public static void aHelicopterKilledBankedDoesNotLandFrozenAtItsBank(GameTestHelper helper) {
-        wreck(helper, -8600, CombinedAssault.modLocation("ka52"), 0, 45, Vec3.ZERO,
-                v -> Math.abs(Mth.wrapDegrees(v.getZRot()) - 45) > 10,
-                v -> "roll " + v.getZRot());
+    public static void aKilledHelicopterLeavesTheLevel(GameTestHelper helper) {
+        airframe(helper, -8600, CombinedAssault.modLocation("ka52"));
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
@@ -90,12 +84,6 @@ public class WreckGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aTankWreckSlidingOnItsBellyStops(GameTestHelper helper) {
         groundWreck(helper, -7200, CombinedAssault.modLocation("m1a2"), 0, true, DRAG_SLIDE);
-    }
-
-    /** Parked gear down. */
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
-    public static void aJetWreckOnItsGearStops(GameTestHelper helper) {
-        groundWreck(helper, -7800, CombinedAssault.modLocation("a10"), 0, false, DRAG_SLIDE);
     }
 
     /** Flan's WW2 jeep, `-PoptionalPacks=flans_ww2`; absent => vacuous. */
@@ -131,22 +119,25 @@ public class WreckGameTest {
         }
     }
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
-    public static void aBvpJetKilledInADiveDoesNotStayWedgedNoseDown(GameTestHelper helper) {
-        if (!bvpAbsent(helper)) {
-            wreck(helper, -9400, Ids.of("bvp", "f_16c"), 30, 0, new Vec3(0, -0.4, 0.3),
-                    v -> Math.abs(Mth.wrapDegrees(v.getXRot())) < 15,
-                    v -> "pitch " + v.getXRot());
-        }
-    }
-
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
-    public static void aBvpHelicopterKilledBankedDoesNotLandFrozenAtItsBank(GameTestHelper helper) {
-        if (!bvpAbsent(helper)) {
-            wreck(helper, -9600, Ids.of("bvp", "ah_64d"), 0, 45, Vec3.ZERO,
-                    v -> Math.abs(Mth.wrapDegrees(v.getZRot()) - 45) > 10,
-                    v -> "roll " + v.getZRot());
-        }
+    private static void airframe(GameTestHelper helper, int lane, ResourceLocation id) {
+        TestLanes.run(helper, lane, 24, 48, id, (seq, vehicle) -> seq
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    for (VehicleSystems.Cell cell : VehicleSystems.cells(v)) {
+                        cell.members().forEach(m -> m.setHealth(0));
+                    }
+                    v.hurt(helper.getLevel().damageSources().generic(), 1);
+                    helper.assertTrue(v.isDestroyed(), id + " survived the kill");
+                    v.hurt(helper.getLevel().damageSources().generic(), v.getMaxHealth() * 10);
+                    helper.assertTrue(!v.isRemoved(), id + " removed before the client knows it was destroyed");
+                })
+                .thenIdle(GONE)
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    helper.assertTrue(v.isRemoved(), id + " wreck still in the level");
+                    int parts = helper.getLevel().getEntitiesOfClass(VehiclePart.class, new AABB(v.blockPosition()).inflate(24)).size();
+                    helper.assertTrue(parts == 0, id + " left " + parts + " parts");
+                }), at -> {});
     }
 
     private static void groundWreck(GameTestHelper helper, int lane, ResourceLocation id) {
@@ -202,32 +193,6 @@ public class WreckGameTest {
                 helper.getLevel().setBlockAndUpdate(at.offset(0, 1, z), Blocks.AIR.defaultBlockState());
             }
         });
-    }
-
-    private static void wreck(GameTestHelper helper, int lane, ResourceLocation id, float pitch, float roll, Vec3 velocity,
-                              Predicate<AbstractVehicle> turned,
-                              Function<AbstractVehicle, String> attitude) {
-        double[] floorY = new double[1];
-        TestLanes.run(helper, lane, 24, 48, id, (seq, vehicle) -> seq
-                .thenExecute(() -> {
-                    AbstractVehicle v = vehicle.get();
-                    floorY[0] = v.getY();
-                    v.setPos(v.getX(), v.getY() + DROP, v.getZ() - 6);
-                    v.setXRot(pitch);
-                    v.setZRot(roll);
-                    v.setDeltaMovement(velocity);
-                    v.setDestroyed();
-                })
-                .thenWaitUntil(() -> helper.assertTrue(vehicle.get().getY() < floorY[0] + 3, id + " never landed"))
-                .thenIdle(REST)
-                .thenExecute(() -> {
-                    AbstractVehicle v = vehicle.get();
-                    double speed = v.getDeltaMovement().length();
-                    String state = id + " " + attitude.apply(v) + ", speed " + speed + ", y " + (v.getY() - floorY[0]);
-                    helper.assertTrue(turned.test(v), "wreck held its kill attitude: " + state);
-                    helper.assertTrue(speed < 0.1, "wreck still moving: " + state);
-                    helper.assertTrue(v.getY() > floorY[0] - 1, "wreck sank: " + state);
-                }), at -> {});
     }
 
     /** Damage follows the speed taken on: none at walking pace, survivable at 8 m/s, fatal at 14. */

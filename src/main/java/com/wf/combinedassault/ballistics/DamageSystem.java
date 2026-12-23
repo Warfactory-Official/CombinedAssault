@@ -108,6 +108,7 @@ public class DamageSystem {
                 hitPos = damageSource.getDirectEntity().position();
             }
         }
+        struck(vehicle, hitPos, damageSource);
         if (amount < 0.1) {
             amount = 0;
         }
@@ -243,11 +244,19 @@ public class DamageSystem {
         }
     }
 
+    private static void struck(AbstractVehicle vehicle, @Nullable Vec3 at, DamageSource source) {
+        Vec3 from = at != null ? at : source.getSourcePosition();
+        if (from != null) {
+            vehicle.struckAt(from);
+        }
+    }
+
     /**
      * Resolved blast ({@link VehicleBlastResolver}): hull + part damage as priced per ray, internal systems already
      * hurt by the resolver. Unarmoured hulls keep the legacy threshold.
      */
     private static void hurtBlast(AbstractVehicle vehicle, DamageSource damageSource, VehicleBlastResolver.Damage blast) {
+        struck(vehicle, blast.at, damageSource);
         float amount = blast.hull;
         if (amount < 0.1) {
             amount = 0;

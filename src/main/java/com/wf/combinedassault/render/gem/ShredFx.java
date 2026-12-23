@@ -10,8 +10,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.joml.Vector3f;
 
-/** Particles of an airframe breaking up ({@link VehicleShards}): fireball, smoke column, per-chunk burning trails. */
+/** Particles of an airframe breaking up ({@link Breakup}): fireball, burning trails, ground impacts. */
 @OnlyIn(Dist.CLIENT)
 final class ShredFx {
 
@@ -20,6 +21,11 @@ final class ShredFx {
     private static final int EMBER = 0x401000;
     private static final int SOOT = 0x555555;
     private static final int SOOT_END = 0x101010;
+    /** Blocks between trail puffs. */
+    private static final double PUFF_SPACING = 0.55;
+    /** Trail smoke starts this far behind the flame. */
+    private static final float FLAME_TICKS = 3;
+    private static final int TRAIL_SMOKE = 0x2E2623;
 
     private ShredFx() {
     }
@@ -61,8 +67,9 @@ final class ShredFx {
         }
     }
 
-    /** A chunk bursting on impact: fire puff, smoke, ember sparks, blast sound. {@code size}: chunk extent, blocks. */
-    static void impact(Level level, double x, double y, double z, float size) {
+    /** {@code size}: section extent, blocks. */
+    static void impact(Level level, Vec3 at, float size) {
+        double x = at.x, y = at.y, z = at.z;
         var random = level.random;
         float s = Math.max(0.5f, Math.min(2.5f, size / 2));
         BurstFx.flash((ClientLevel) level, x, y, z, 14);
@@ -86,22 +93,49 @@ final class ShredFx {
                 AudioCategory.EXPLOSIONS, seed);
     }
 
-    /** One tick of a burning chunk: soot trail, flames while young. {@code age} in ticks since the break-up. */
-    static void chunkTrail(Level level, double x, double y, double z, double speed, int age) {
+    /** A section tearing off: flash and fire puff at the seam. {@code size}: section extent, blocks. */
+    static void snap(Level level, Vec3 at, float size) {
         var random = level.random;
-        if (speed > 0.05 || age % 4 == 0) {
-            level.addParticle(cloud(SOOT, SOOT_END, 0.7f, 50, 1.0f, 2.6f, -0.003f), true, x, y, z,
-                    random.nextGaussian() * 0.01, 0.02, random.nextGaussian() * 0.01);
-        }
-        if (age < 80) {
-            level.addParticle(cloud(FIRE_HOT, EMBER, 0.9f, 10, 0.9f, 0.4f, -0.002f), true, x, y, z, 0, 0.02, 0);
-            BurstFx.flame((ClientLevel) level, x, y, z, random.nextGaussian() * 0.02, 0.02,
-                    random.nextGaussian() * 0.02);
+        float s = Math.clamp(size / 4, 0.5f, 1.6f);
+        BurstFx.flash((ClientLevel) level, at.x, at.y, at.z, 5 * s);
+        for (int i = 0; i < 8; i++) {
+            level.addParticle(cloud(i % 2 == 0 ? FIRE_HOT : FIRE_RED, SOOT_END, 0.95f, 16 + random.nextInt(14), 0.5f * s,
+                            1.3f * s, -0.003f), true, at.x, at.y, at.z, random.nextGaussian() * 0.12,
+                    random.nextGaussian() * 0.12, random.nextGaussian() * 0.12);
         }
     }
 
-    /** A thrown fragment, young and moving: thin smoke. */
-    static void fragmentTrail(Level level, double x, double y, double z) {
-        level.addParticle(cloud(SOOT, SOOT_END, 0.5f, 25, 0.35f, 0.9f, -0.002f), true, x, y, z, 0, 0.01, 0);
+    /** Burning hole dragged {@code from -> to} in one tick: short flame, long black smoke starting behind it. */
+    static void trail(Level level, Vec3 from, Vec3 to, Vector3f motion) {
+        var random = level.random;
+        int puffs = Math.clamp((int) Math.ceil(from.distanceTo(to) / PUFF_SPACING), 1, 6);
+        for (int i = 0; i < puffs; i++) {
+            Vec3 at = from.lerp(to, (i + random.nextFloat()) / puffs);
+            level.addParticle(cloud(random.nextInt(4) == 0 ? FIRE_HOT : FIRE_RED, EMBER, 0.95f, 9 + random.nextInt(14),
+                            0.4f + random.nextFloat() * 0.25f, 0.75f, -0.002f), true,
+                    at.x + random.nextGaussian() * 0.12, at.y + random.nextGaussian() * 0.12,
+                    at.z + random.nextGaussian() * 0.12, motion.x * 0.12, motion.y * 0.12, motion.z * 0.12);
+            Vec3 behind = at.subtract(motion.x * FLAME_TICKS, motion.y * FLAME_TICKS, motion.z * FLAME_TICKS);
+            level.addParticle(cloud(TRAIL_SMOKE, SOOT_END, 0.92f, 60 + random.nextInt(70), 0.5f + random.nextFloat() * 0.3f,
+                            1.0f + random.nextFloat() * 0.8f, -0.002f), true,
+                    behind.x + random.nextGaussian() * 0.2, behind.y + random.nextGaussian() * 0.2,
+                    behind.z + random.nextGaussian() * 0.2, motion.x * 0.04, motion.y * 0.04, motion.z * 0.04);
+        }
+        BurstFx.flame((ClientLevel) level, to.x, to.y, to.z, motion.x * 0.5, motion.y * 0.5, motion.z * 0.5);
+    }
+
+    /** A section burning where it came to rest. */
+    static void smoulder(Level level, Vec3 at, int age) {
+        var random = level.random;
+        if (age % 3 == 0) {
+            level.addParticle(cloud(SOOT, SOOT_END, 0.7f, 60 + random.nextInt(40), 0.6f, 1.9f, -0.004f), true, at.x,
+                    at.y + 0.3, at.z, random.nextGaussian() * 0.01, 0.05, random.nextGaussian() * 0.01);
+        }
+        BurstFx.flame((ClientLevel) level, at.x + random.nextGaussian() * 0.3, at.y + 0.1,
+                at.z + random.nextGaussian() * 0.3, 0, 0.03, 0);
+    }
+
+    static void fragmentTrail(Level level, Vec3 at) {
+        level.addParticle(cloud(SOOT, SOOT_END, 0.5f, 25, 0.25f, 0.6f, -0.002f), true, at.x, at.y, at.z, 0, 0.01, 0);
     }
 }

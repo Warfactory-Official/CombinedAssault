@@ -86,7 +86,9 @@ public final class WingLoss {
             boolean gone = current.health(i) <= 0;
             if (gone && !shed[i]) {
                 shedTick[i] = vehicle.tickCount;
-                throwOff(vehicle, hits, current.id(i));
+                if (!vehicle.shredded()) {
+                    throwOff(vehicle, hits, current.id(i));
+                }
                 carried(hits.model().nodes(), current, current.id(i));
                 strip(vehicle);
             }

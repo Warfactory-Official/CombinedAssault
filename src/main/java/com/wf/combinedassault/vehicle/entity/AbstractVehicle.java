@@ -47,6 +47,7 @@ import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.radar.WarningReceiver;
+import com.wf.combinedassault.render.gem.VehicleShards;
 import com.wf.combinedassault.render.model.VehicleModel;
 import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.render.particle.BulletHoleParticle;
@@ -204,6 +205,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     public static final EntityDataAccessor<Float> ENGINE_SPEED = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Boolean> ENGINE_ON = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<Boolean> DESTROYED = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BOOLEAN);
+    /** {@link #killPoint}; NaN = none. */
+    private static final EntityDataAccessor<Vector3f> KILL_POINT = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.VECTOR3);
     /** {@link VehicleLight.Kind#bit()} set => that group on. */
     public static final EntityDataAccessor<Byte> LIGHTS = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BYTE);
     /** Bit = seat index whose sight is in IR (own illuminator). Not saved; seat changing hands cleared. */
@@ -505,6 +508,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     private List<Interaction> interactions = List.of();
     private Set<String> interactionClaims = Set.of();
     protected boolean dataInitialized;
+    /** Shredded airframe stays this long: its hull draws until the client's cut is ready. */
+    private static final int SHRED_TICKS = 10;
     protected int destroyedTick;
     protected int engineParticleTick;
 
@@ -546,6 +551,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         builder.define(ENGINE_SPEED, 0f);
         builder.define(ENGINE_ON, false);
         builder.define(DESTROYED, false);
+        builder.define(KILL_POINT, new Vector3f(Float.NaN));
         builder.define(LIGHTS, (byte) 0);
         builder.define(IR_SIGHTS, 0);
         builder.define(SYSTEMS, new CompoundTag());
@@ -901,6 +907,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         super.onRemovedFromLevel();
         if (!level().isClientSide()) {
             remoteRole.removed();
+        } else {
+            VehicleShards.removed(this);
         }
         CarrierDecks.unregister(this);
         carrierRegistered = false;
@@ -1196,7 +1204,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
             if (isDestroyed()) {
                 destroyedTick += 1;
-                if (destroyedTick > 20 * 60) {
+                if (destroyedTick > (shredsWhenDestroyed() ? SHRED_TICKS : 20 * 60)) {
                     this.discard();
                 }
             }
@@ -1551,6 +1559,10 @@ public abstract class AbstractVehicle extends ContainerCraft
             HitRouter.defer(level(), this, () -> hurt(damageSource, amount));
             return true;
         }
+        // A second kill in the same tick would discard it before the client hears of the first.
+        if (shredded()) {
+            return false;
+        }
         VehicleAttackEvent __VehicleAttackEvent = new VehicleAttackEvent(this, damageSource, amount);
         NeoForge.EVENT_BUS.post(__VehicleAttackEvent);
         if (__VehicleAttackEvent.isCanceled()) {
@@ -1576,7 +1588,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                         this.getPassengers().forEach(Entity::stopRiding);
                         setDestroyed();
                         VehicleExplosion.detonate(this, damageSource.getEntity());
-                        VehiclePartSpawner.spawnDestroyedParts(this);
+                        if (!shredsWhenDestroyed()) {
+                            VehiclePartSpawner.spawnDestroyedParts(this);
+                        }
                     }
                 }
             }
@@ -1629,7 +1643,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (mainCubeOBB != null && tickCount % 5 == 0 && getDeltaMovement().length() > 0.01f) {
             ParticleUtil.spawnWaterSurfaceBubbles(level, random, mainCubeOBB);
         }
-        if (isDestroyed()) {
+        if (isDestroyed() && !VehicleShards.hides(this)) {
             if (destroyedTick < 20 * 30 && destroyedTick % 5 == 0) {
                 ParticleUtil.spawnDestroyedVehicleCloud(level,
                         new Vec3(mainCubeOBB.obb().center()),
@@ -3541,6 +3555,22 @@ public abstract class AbstractVehicle extends ContainerCraft
         return entityData.get(DESTROYED);
     }
 
+    /** Last strike, vehicle frame (= model space). Server. */
+    @Nullable
+    private Vector3f struck;
+
+    public void struckAt(Vec3 world) {
+        Vector3f pivot = centerOffset.toVector3f();
+        struck = rotYXZ().transformInverse(world.subtract(position()).toVector3f().sub(pivot)).add(pivot);
+    }
+
+    /** Strike that destroyed it, vehicle frame (= model space); null while alive or when nothing struck it. */
+    @Nullable
+    public Vector3f killPoint() {
+        Vector3f at = entityData.get(KILL_POINT);
+        return at.isFinite() ? new Vector3f(at) : null;
+    }
+
     /** Cannot do what it is for. Per-domain rules in subclasses; independent of {@link #isDestroyed}. */
     public boolean isDisabled() {
         return false;
@@ -3570,6 +3600,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                     VehicleHarness.detach(child, true);
                 }
             }
+        }
+        if (struck != null) {
+            this.entityData.set(KILL_POINT, struck);
         }
         this.entityData.set(DESTROYED, true);
         this.setHealth(this.getMaxHealth());

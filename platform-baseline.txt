@@ -433,6 +433,8 @@ src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraf
 src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraft.world.item.component.CustomData
 src/main/java/com/wf/combinedassault/render/gem/SchematicSprites.java:net.minecraft.Util
 src/main/java/com/wf/combinedassault/render/gem/VehicleGemVisual.java:net.minecraft.client.renderer.LightTexture
+src/main/java/com/wf/combinedassault/render/gem/VehicleShards.java:net.minecraft.Util
+src/main/java/com/wf/combinedassault/render/gem/VehicleShards.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/combinedassault/render/item/VehicleSpawnItemRenderer.java:net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
 src/main/java/com/wf/combinedassault/render/item/VehicleSpawnItemRenderer.java:net.minecraft.client.renderer.RenderType
 src/main/java/com/wf/combinedassault/render/item/VehicleSpawnItemRenderer.java:net.minecraft.core.component.DataComponents

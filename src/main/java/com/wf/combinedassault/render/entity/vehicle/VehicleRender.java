@@ -107,7 +107,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         pPoseStack.pushPose();
         try {
             super.render(vehicle, pEntityYaw, pPartialTick, pPoseStack, bufferSource, pPackedLight);
-            VehicleShards.render(vehicle, modelInstance, pPoseStack, modelLight, pPartialTick);
+            VehicleShards.watch(vehicle, modelInstance);
             if (VehicleShards.hides(vehicle)) {
                 return;
             }

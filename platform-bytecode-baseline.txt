@@ -1507,6 +1507,8 @@ com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.world.level.material.Fl
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.render.fx.WakeFx -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.render.fx.WakeFx -> net.neoforged.neoforge.common.NeoForge
+com.wf.combinedassault.render.gem.Breakup -> net.minecraft.client.renderer.LevelRenderer#getLightColor
+com.wf.combinedassault.render.gem.Breakup -> net.minecraft.world.phys.AABB#move
 com.wf.combinedassault.render.gem.GemScreens -> net.minecraft.client.Camera#getLookVector
 com.wf.combinedassault.render.gem.HardwareItemClient -> com.mojang.blaze3d.vertex.PoseStack#mulPose
 com.wf.combinedassault.render.gem.HeldRopeVisual -> net.minecraft.client.renderer.LevelRenderer#getLightColor
@@ -1531,7 +1533,15 @@ com.wf.combinedassault.render.gem.ShredFx -> net.minecraft.world.level.Level#add
 com.wf.combinedassault.render.gem.TowCableVisual -> net.minecraft.client.renderer.LevelRenderer#getLightColor
 com.wf.combinedassault.render.gem.VehicleGemVisual -> net.minecraft.client.renderer.LevelRenderer#getLightColor
 com.wf.combinedassault.render.gem.VehicleGemVisual -> net.minecraft.client.renderer.LightTexture
+com.wf.combinedassault.render.gem.VehicleShards -> net.minecraft.Util
+com.wf.combinedassault.render.gem.VehicleShards -> net.minecraft.client.Camera#getPosition
+com.wf.combinedassault.render.gem.VehicleShards -> net.minecraft.client.DeltaTracker
+com.wf.combinedassault.render.gem.VehicleShards -> net.minecraft.client.multiplayer.ClientLevel#tickRateManager
 com.wf.combinedassault.render.gem.VehicleShards -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.render.gem.VehicleShards -> net.neoforged.neoforge.client.event.RenderLevelStageEvent#getCamera
+com.wf.combinedassault.render.gem.VehicleShards -> net.neoforged.neoforge.client.event.RenderLevelStageEvent#getFrustum
+com.wf.combinedassault.render.gem.VehicleShards -> net.neoforged.neoforge.client.event.RenderLevelStageEvent#getPartialTick
+com.wf.combinedassault.render.gem.VehicleShards -> net.neoforged.neoforge.client.event.RenderLevelStageEvent#getStage
 com.wf.combinedassault.render.handler.RenderLivingHandler -> net.neoforged.neoforge.client.event.RenderLivingEvent#getEntity
 com.wf.combinedassault.render.item.SlotQuad -> com.mojang.blaze3d.vertex.VertexConsumer#addVertex
 com.wf.combinedassault.render.item.SlotQuad -> com.mojang.blaze3d.vertex.VertexConsumer#setColor

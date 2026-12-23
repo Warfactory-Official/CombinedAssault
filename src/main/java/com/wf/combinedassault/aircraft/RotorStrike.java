@@ -66,7 +66,7 @@ public final class RotorStrike {
                 continue;
             }
             boolean gone = current.health(i) <= 0;
-            if (gone && !shed[i]) {
+            if (gone && !shed[i] && !vehicle.shredded()) {
                 throwOff(vehicle, hits, current.id(i));
             }
             shed[i] = gone;

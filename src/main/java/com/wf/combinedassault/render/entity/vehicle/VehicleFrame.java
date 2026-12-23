@@ -71,7 +71,8 @@ public final class VehicleFrame {
             }
         }
         VehicleHits hits = vehicle.hits();
-        if (hits == null) {
+        // Shredded: every pool is spent at once; what the last live frame showed is what comes apart.
+        if (hits == null || vehicle.shredded()) {
             return;
         }
         HullComponents pools = vehicle.hullComponents();

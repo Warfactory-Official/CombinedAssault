@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Vehicles into an obsidian post (off-centre hit) and into a dirt pad (dive, skid, drop); wreck fall, rollover, coast-down, stall, settle, ground attitude, propeller, flying wing. */
+/** Vehicles into an obsidian post (off-centre hit) and into a dirt pad (dive, skid, drop); rollover, coast-down, stall, settle, ground attitude, propeller, flying wing. */
 @PrefixGameTestTemplate(false)
 public class CrashGameTest {
 
@@ -109,26 +109,6 @@ public class CrashGameTest {
                     }
                 })
                 .thenSucceed();
-    }
-
-    /** Before: fell level, left the ground 1.2 b/t up, apex 21. */
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
-    public static void aFallingWreckStaysDown(GameTestHelper helper) {
-        boolean[] flew = new boolean[1], landed = new boolean[1];
-        double[] up = {0}, pitch = {0};
-        loose(helper, -1, A10, 60, 0, 200, v -> {
-            v.setDestroyed();
-            v.setDeltaMovement(0, 0, 2);
-        }, (v, y) -> {
-            flew[0] |= !v.onGround();
-            landed[0] |= flew[0] && v.onGround();
-            if (landed[0]) {
-                up[0] = Math.max(up[0], v.getDeltaMovement().y);
-            } else {
-                pitch[0] = Math.max(pitch[0], v.getXRot());
-            }
-        }, v -> !landed[0] || up[0] > 0.3 || pitch[0] < 20
-                ? String.format(Locale.ROOT, "landed %s, up %.2f b/t, nose down %.1f", landed[0], up[0], pitch[0]) : null);
     }
 
     /** Before: 73 -> 90 deg in 36 t at a constant rate. */
