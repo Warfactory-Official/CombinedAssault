@@ -17,7 +17,7 @@
   },
   "max_health": 800,
   "view_info": {
-    "third_person_distance": 5.0
+    "third_person_distance": 6.5
   },
   "energy_info": {
     "energy_capacity": 450,
@@ -25,6 +25,35 @@
   },
   "storage": {
     "slots": 54
+  },
+  "screens": {
+    "dash": {
+      "layout": "combinedassault:tunnelbore_dash",
+      "kind": "dash"
+    }
+  },
+  "armor": {
+    "plates": {
+      "window": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "glass"
+          }
+        ]
+      },
+      "windshield": {
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
   },
   "parts": [
     {
@@ -54,25 +83,31 @@
       "track_width": 0.31034482758620696
     },
     {
-      "id": "driver",
-      "name": "part.combinedassault.driver",
-      "type": "combinedassault:generic",
-      "protect_passenger": false,
-      "crew_roles": [
-        "driver"
-      ]
+      "id": "door_l",
+      "name": "part.combinedassault.tunnelbore.door_l",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "drill"
     },
     {
       "id": "drill",
-      "name": "part.combinedassault.tunnelbore.drill",
+      "name": "part.combinedassault.driver",
       "type": "combinedassault:weapon",
       "crew_roles": [
         "driver"
       ],
       "operator_on_weapon_unit": false,
       "rot_info": {
+        "x_rot_max": 0,
+        "x_rot_min": 0,
+        "y_rot_max": 0,
+        "y_rot_min": 0,
+        "x_rot_speed": 0,
+        "y_rot_speed": 0,
         "need_power": false
       },
+      "optical_sight_type": "none",
+      "crosshair_style": "none",
       "weapons": [
         "combinedassault:drill"
       ]

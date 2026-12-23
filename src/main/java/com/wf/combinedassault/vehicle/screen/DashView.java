@@ -6,6 +6,10 @@ import com.wf.combinedassault.ballistics.component.VehicleSystems;
 import com.wf.combinedassault.vehicle.drive.Transmission;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.GroundVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
+import com.wf.combinedassault.weapon.VehicleTool;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.ui.api.Signals;
 import com.wf.wflib.ui.api.Subject;
 
@@ -26,6 +30,7 @@ public final class DashView implements ScreenView {
     boolean checkTires;
     boolean handbrake;
     boolean engineOn;
+    boolean tool;
 
     public DashView(AbstractVehicle vehicle) {
         this.vehicle = vehicle;
@@ -46,13 +51,14 @@ public final class DashView implements ScreenView {
             Transmission t = ground.transmission;
             rpm = ground.rpm();
             maxRpm = t == null ? Double.NaN : t.maxRpm;
-            gear = t == null ? "" : Transmission.label(ground.getGear());
+            gear = t == null ? direct(ground.getForwardSpeed()) : Transmission.label(ground.getGear());
             handbrake = (ground.getPedals() & GroundVehicle.HANDBRAKE) != 0;
         } else {
             speed = vehicle.getDeltaMovement().length() * KMH_PER_BLOCK_PER_TICK;
             rpm = Double.NaN;
             maxRpm = Double.NaN;
         }
+        tool = working();
         checkEngine = false;
         checkTires = false;
         for (VehicleSystems.Cell cell : VehicleSystems.cells(vehicle)) {
@@ -63,6 +69,25 @@ public final class DashView implements ScreenView {
                 checkTires |= worn;
             }
         }
+    }
+
+    /** Selector shown without a gearbox: direction of travel, N at rest. */
+    private static String direct(double forward) {
+        double kmh = forward * KMH_PER_BLOCK_PER_TICK;
+        return kmh > 0.5 ? "D" : kmh < -0.5 ? "R" : "N";
+    }
+
+    private boolean working() {
+        for (PartUnit<?> unit : vehicle.getPartUnits()) {
+            if (unit instanceof WeaponUnit station) {
+                for (AbstractVehicleWeapon<?> weapon : station.weapons) {
+                    if (weapon instanceof VehicleTool t && t.spinning()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     @Override
@@ -84,5 +109,6 @@ public final class DashView implements ScreenView {
         Signals.bool(s, "check_tires", d -> d.checkTires);
         Signals.bool(s, "handbrake", d -> d.handbrake);
         Signals.bool(s, "engine_on", d -> d.engineOn);
+        Signals.bool(s, "tool", d -> d.tool);
     }
 }

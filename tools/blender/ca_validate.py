@@ -47,7 +47,7 @@ STATION_KEYS = {"pose", "dismount_offset", "protect_passenger", "passenger_can_u
                 "with_ir", "loading", "zoom_min", "zoom_max", "crosshair_style", "handling", "optic", "rangefinder"}
 KIT_INSTALL_TICKS = 100
 # ModelRig.COLLIDER_KEYS.
-COLLIDER_KEYS = {"main", "deck", "solid", "world", "name", "hit"}
+COLLIDER_KEYS = {"main", "deck", "solid", "world", "name", "hit", "dig"}
 # ModelDataManager.HIT_KEYS (untagged, frame, hit, hit_surface nodes); FRAME_KEYS on frames too.
 HIT_KEYS = {"system", "side", "unit", "spin", "health", "rha", "swept", "skip", "index", "road_wheel"}
 FRAME_KEYS = {"x_rot_min", "x_rot_max", "y_rot_min", "y_rot_max", "follows_clips"}

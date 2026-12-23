@@ -40,6 +40,11 @@ public class DrillGameTest {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
+    public static void aDrillBoresThroughADeepslateWall(GameTestHelper helper) {
+        run(helper, 3, Blocks.DEEPSLATE, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
     public static void aDrillCannotMineObsidianAtIronTier(GameTestHelper helper) {
         run(helper, 1, Blocks.OBSIDIAN, false);
     }

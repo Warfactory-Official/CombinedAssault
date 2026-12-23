@@ -100,6 +100,7 @@ public final class HudSignals {
             return capacity > 0 ? v.getEnergy() / capacity * 100 : 0;
         });
         Signals.num(VEHICLE, "power", AbstractVehicle::getPower);
+        Signals.num(VEHICLE, "engine_speed", v -> v.getEngineSpeed() / 100);
         Signals.bool(VEHICLE, "radio", v -> v.radioVoice() != null);
         Signals.text(VEHICLE, "radio_station", 48, v -> RadioCatalog.name(v.radioStation())
                 .getString().toUpperCase(Locale.ROOT));

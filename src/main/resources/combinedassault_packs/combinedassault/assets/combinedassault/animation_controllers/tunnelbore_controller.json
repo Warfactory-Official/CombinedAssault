@@ -14,6 +14,116 @@
                         "source": "tool_spin",
                         "axis": "z",
                         "param": 540
+                    },
+                    {
+                        "bones": [
+                            "conveyor_head"
+                        ],
+                        "source": "tool_spin",
+                        "axis": "x",
+                        "param": 540,
+                        "multiplier": -1.0
+                    },
+                    {
+                        "bones": [
+                            "wheel_left_sprocket"
+                        ],
+                        "source": "left_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.28
+                    },
+                    {
+                        "bones": [
+                            "wheel_left_idler"
+                        ],
+                        "source": "left_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.28
+                    },
+                    {
+                        "bones": [
+                            "wheel_left_road1",
+                            "wheel_left_road2",
+                            "wheel_left_road3",
+                            "wheel_left_road4",
+                            "wheel_left_road5",
+                            "wheel_left_road6"
+                        ],
+                        "source": "left_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.116
+                    },
+                    {
+                        "bones": [
+                            "wheel_left_roller1",
+                            "wheel_left_roller2"
+                        ],
+                        "source": "left_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.05
+                    },
+                    {
+                        "bones": [
+                            "wheel_right_sprocket"
+                        ],
+                        "source": "right_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.28
+                    },
+                    {
+                        "bones": [
+                            "wheel_right_idler"
+                        ],
+                        "source": "right_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.28
+                    },
+                    {
+                        "bones": [
+                            "wheel_right_road1",
+                            "wheel_right_road2",
+                            "wheel_right_road3",
+                            "wheel_right_road4",
+                            "wheel_right_road5",
+                            "wheel_right_road6"
+                        ],
+                        "source": "right_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.116
+                    },
+                    {
+                        "bones": [
+                            "wheel_right_roller1",
+                            "wheel_right_roller2"
+                        ],
+                        "source": "right_wheel_rotation",
+                        "axis": "x",
+                        "param": 0.05
+                    },
+                    {
+                        "bones": [
+                            "tiller_l",
+                            "tiller_r"
+                        ],
+                        "source": "throttle_pedal",
+                        "axis": "x",
+                        "multiplier": 12.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_throttle"
+                        ],
+                        "source": "throttle_pedal",
+                        "axis": "x",
+                        "multiplier": 14.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_brake"
+                        ],
+                        "source": "brake_pedal",
+                        "axis": "x",
+                        "multiplier": 14.0
                     }
                 ]
             }
