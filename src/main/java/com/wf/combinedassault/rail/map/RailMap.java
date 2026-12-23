@@ -39,7 +39,7 @@ public final class RailMap {
     private static final double SHORTEST = 1;
     private static final int CELL = 16;
 
-    public enum Refusal { TOO_SHORT, TOO_LONG, TOO_STEEP, TOO_TIGHT, ANGLE, DOUBLE_SWITCH }
+    public enum Refusal { TOO_SHORT, TOO_LONG, TOO_STEEP, TOO_TIGHT, ANGLE, DOUBLE_SWITCH, BUFFERED }
 
     public record Laid(int edge, Refusal refusal) {
     }
@@ -165,6 +165,38 @@ public final class RailMap {
         marks.remove(id);
     }
 
+    /** The buffer stop at an edge end, or null. */
+    public Mark buffer(int end) {
+        for (Mark m : marks.values()) {
+            if (m.kind() == Mark.Kind.BUFFER && m.edge() == RailNetwork.edgeOf(end) && m.rising() == RailNetwork.atTo(end)) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    /** Closest end of track nearer than {@code reach}, or -1. */
+    public int openEnd(double x, double y, double z, double reach) {
+        int best = -1;
+        double limit = reach;
+        for (int edge : near(x, z)) {
+            for (boolean atTo : new boolean[] {false, true}) {
+                int end = RailNetwork.end(edge, atTo);
+                double d = distance(outOf(end), x, y, z);
+                if (d < limit && net.exitAt(end) == -1) {
+                    limit = d;
+                    best = end;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Pose at an edge end, facing off the edge. */
+    public Pose leaving(int end) {
+        return outOf(end).turned();
+    }
+
     public boolean supplied(int edge, Supply supply) {
         return (supplies.getOrDefault(edge, 0) & supply.bit()) != 0;
     }
@@ -201,6 +233,7 @@ public final class RailMap {
 
     public void damage(int edge, double from, double to) {
         version++;
+        marks.values().removeIf(m -> m.kind() == Mark.Kind.BUFFER && m.edge() == edge && m.at() >= from && m.at() <= to);
         net.breakSpan(edge, from, to);
     }
 
@@ -281,6 +314,9 @@ public final class RailMap {
         int same = 1;
         int opposite = 0;
         for (int end : endsAt(node, out)) {
+            if (buffer(end) != null) {
+                return Refusal.BUFFERED;
+            }
             Pose there = outOf(end);
             if (along(there, out)) {
                 same++;
@@ -454,31 +490,14 @@ public final class RailMap {
      * track within {@code reach} (continuing it), else a point on it (branching off), else null.
      */
     public Pose snap(double x, double y, double z, double heading, double reach) {
-        Pose end = openEnd(x, y, z, reach);
-        return end != null ? end.turned() : midway(x, y, z, heading, reach);
+        int end = openEnd(x, y, z, reach);
+        return end != -1 ? leaving(end) : midway(x, y, z, heading, reach);
     }
 
     /** Where a piece coming in along {@code heading} joins the track near {@code (x, y, z)}, or null. */
     public Pose snapTarget(double x, double y, double z, double heading, double reach) {
-        Pose end = openEnd(x, y, z, reach);
-        return end != null ? end : midway(x, y, z, heading, reach);
-    }
-
-    private Pose openEnd(double x, double y, double z, double reach) {
-        Pose best = null;
-        double nearest = reach;
-        for (int edge : near(x, z)) {
-            for (boolean atTo : new boolean[] {false, true}) {
-                int end = RailNetwork.end(edge, atTo);
-                Pose out = outOf(end);
-                double d = distance(out, x, y, z);
-                if (d < nearest && net.exitAt(end) == -1) {
-                    nearest = d;
-                    best = out;
-                }
-            }
-        }
-        return best;
+        int end = openEnd(x, y, z, reach);
+        return end != -1 ? outOf(end) : midway(x, y, z, heading, reach);
     }
 
     private Pose midway(double x, double y, double z, double heading, double reach) {

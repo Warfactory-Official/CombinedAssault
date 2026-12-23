@@ -1,5 +1,7 @@
 package com.wf.combinedassault.rail.map;
 
+import com.wf.combinedassault.rail.net.RailNetwork;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -7,11 +9,21 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
-/** A signal, stop or substation beside the track, for trains going toward higher chainage ({@code rising}) or lower; {@code post} is its packed block position. */
+/**
+ * A signal, stop or substation beside the track, for trains going toward higher chainage ({@code rising}) or lower; {@code post} is its packed block position.
+ * A buffer stop has none and closes the end trains going that way come to.
+ */
 public record Mark(int id, Kind kind, int edge, double at, boolean rising, String name, long post) {
 
     /** {@code CHAIN}: opens only with the way through to the next plain signal. */
-    public enum Kind { STOP, SIGNAL, CHAIN, SUBSTATION }
+    public enum Kind { STOP, SIGNAL, CHAIN, SUBSTATION, BUFFER }
+
+    private static final long NO_POST = Long.MIN_VALUE;
+
+    /** {@code end}: an edge end of the network, {@code at} its chainage. */
+    public static Mark buffer(int end, double at) {
+        return new Mark(0, Kind.BUFFER, RailNetwork.edgeOf(end), at, RailNetwork.atTo(end), "", NO_POST);
+    }
 
     public boolean signal() {
         return kind == Kind.SIGNAL || kind == Kind.CHAIN;

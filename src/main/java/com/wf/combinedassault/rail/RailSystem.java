@@ -66,6 +66,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         VehicleTabs.addMisc(RailContent.TRACK_ITEM);
         VehicleTabs.addMisc(RailContent.OVERHEAD_WIRE);
         VehicleTabs.addMisc(RailContent.THIRD_RAIL);
+        VehicleTabs.addMisc(RailContent.BUFFER_STOP);
         RailContent.BLOCK_ITEMS.forEach(VehicleTabs::addMisc);
         VehicleDataTypes.register("rail_car", json -> {
             RailCarData data = new RailCarData();

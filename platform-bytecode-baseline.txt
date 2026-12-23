@@ -1281,6 +1281,7 @@ com.wf.combinedassault.radar.message.ServerRadarScope -> net.minecraft.network.R
 com.wf.combinedassault.radar.message.ServerRadarScope -> net.minecraft.network.codec.StreamCodec
 com.wf.combinedassault.radar.message.ServerRadarScope -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.combinedassault.radar.message.ServerRadarScope -> net.neoforged.neoforge.network.handling.IPayloadContext
+com.wf.combinedassault.rail.BufferItem -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.combinedassault.rail.BuildMessage -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.combinedassault.rail.BuildMessage -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.combinedassault.rail.BuildMessage -> net.minecraft.network.codec.StreamCodec

@@ -31,6 +31,11 @@ public final class ClientRails {
                 default -> {
                 }
             }
+            switch (change.kind()) {
+                case REMOVE, DAMAGE, UNMARK -> TrackRenderer.forgetBuffers();
+                default -> {
+                }
+            }
         }
     }
 }

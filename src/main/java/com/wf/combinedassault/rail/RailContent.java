@@ -50,6 +50,9 @@ public final class RailContent {
     public static final DeferredHolder<Item, WireItem> THIRD_RAIL = ITEMS.register("third_rail",
             () -> new WireItem(Supply.THIRD_RAIL, new Item.Properties()));
 
+    public static final DeferredHolder<Item, BufferItem> BUFFER_STOP = ITEMS.register("buffer_stop",
+            () -> new BufferItem(new Item.Properties()));
+
     static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CombinedAssault.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerBlockEntity>> POWER_ENTITY =

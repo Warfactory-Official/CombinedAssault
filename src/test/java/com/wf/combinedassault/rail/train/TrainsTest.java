@@ -3,8 +3,10 @@ package com.wf.combinedassault.rail.train;
 import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.consist.Controls;
 import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.combinedassault.rail.net.TrackCursor;
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +31,7 @@ class TrainsTest {
 
     TrainsTest() {
         map.onCut(trains::edgeCut);
+        trains.buffers(end -> map.buffer(end) != null);
     }
 
     private int lay(Pose start, double x, double z) {
@@ -143,6 +146,54 @@ class TrainsTest {
         assertEquals(120 - 9, where().get(loco)[0], 1e-6);
         assertEquals(0, trains.of(loco).consist().speed(0), 1e-9);
         assertTrue(trains.derailing().isEmpty());
+    }
+
+    private int buffer(double x) {
+        int end = map.openEnd(x, 64, 0, 1);
+        map.mark(Mark.buffer(end, RailNetwork.atTo(end) ? map.path(RailNetwork.edgeOf(end)).length() : 0));
+        return end;
+    }
+
+    @Test
+    void aBufferStopHoldsWhatItCanTake() {
+        lay(new Pose(0, 64, 0, 0, 0), 120, 0);
+        buffer(120);
+        UUID loco = place(LOCO, 90, 0, true);
+        trains.of(loco).consist().push(5.9);
+        drive(loco, 1, 0, 0, 120);
+        assertEquals(120 - 9, where().get(loco)[0], 1e-6);
+        assertEquals(0, trains.of(loco).consist().speed(0), 1e-9);
+        assertTrue(trains.derailing().isEmpty() && trains.rammed().isEmpty());
+    }
+
+    @Test
+    void aBufferStopGivesWayToMore() {
+        lay(new Pose(0, 64, 0, 0, 0), 120, 0);
+        int end = buffer(0);
+        UUID loco = place(LOCO, 60, 0, false);
+        trains.of(loco).consist().push(10);
+        double before = trains.of(loco).consist().energy();
+        drive(loco, 1, 0, 0, 120);
+        assertEquals(List.of(loco), trains.derailing());
+        assertEquals(List.of(end), trains.rammed());
+        double left = trains.of(loco).consist().energy();
+        assertTrue(left > 0.8 * (before - Trains.BUFFER) && left <= before - Trains.BUFFER, "left " + left + " of " + before);
+    }
+
+    @Test
+    void trackGoesOnOnlyWithoutTheBufferStop() {
+        int edge = lay(new Pose(0, 64, 0, 0, 0), 120, 0);
+        int end = buffer(120);
+        var on = RailMap.toPoint(new Pose(120, 64, 0, 0, 0), 160, 64, 0).orElseThrow();
+        assertEquals(RailMap.Refusal.BUFFERED, map.lay(on).refusal());
+        lay(new Pose(60, 64, 0, 0, 0), 100, 12);
+        int moved = map.openEnd(120, 64, 0, 1);
+        assertTrue(moved != end && map.buffer(moved) != null, "lost where a switch cut the track");
+        map.damage(RailNetwork.edgeOf(moved), map.path(RailNetwork.edgeOf(moved)).length() - 1, map.path(RailNetwork.edgeOf(moved)).length());
+        assertNull(map.buffer(moved));
+        assertNull(map.lay(on).refusal());
+        assertEquals(-1, map.openEnd(120, 64, 0, 1));
+        assertTrue(map.net().isLive(edge));
     }
 
     @Test

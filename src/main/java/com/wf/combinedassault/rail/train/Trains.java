@@ -18,8 +18,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 
 /** Every train of one network. */
 public final class Trains {
@@ -38,14 +40,31 @@ public final class Trains {
     /** Speed a car can lose in one blow and stay on the track, m/s. */
     private static final double JOLT = 3;
 
+    /** What a buffer stop takes before it gives way, J: 200 t at 5 m/s. */
+    public static final double BUFFER = 2.5e6;
+
     private final RailNetwork net;
     private final Occupancy occupancy = new Occupancy();
     private final Map<Integer, Train> trains = new TreeMap<>();
     private final Map<UUID, Train> byCar = new HashMap<>();
     private final Set<UUID> thrown = new HashSet<>();
+    private final Set<Integer> rammed = new TreeSet<>();
+    private IntPredicate buffered = end -> false;
 
     public Trains(RailNetwork net) {
         this.net = net;
+    }
+
+    /** Whether a buffer stop closes an edge end. */
+    public void buffers(IntPredicate atEnd) {
+        buffered = atEnd;
+    }
+
+    /** Edge ends whose buffer stop gave way since the last call. */
+    public List<Integer> rammed() {
+        List<Integer> out = List.copyOf(rammed);
+        rammed.clear();
+        return out;
     }
 
     public Collection<Train> all() {
@@ -181,6 +200,14 @@ public final class Trains {
             boolean ahead = c.head() > train.path.to();
             double by = ahead ? train.path.to() - c.head() : train.path.from() - c.tail();
             int leading = ahead ? 0 : train.cars.size() - 1;
+            int end = endOfTrack(train.path.cursor(ahead ? train.path.to() : train.path.from()));
+            if (end != -1 && !rammed.contains(end) && buffered.test(end)) {
+                double energy = c.energy();
+                c.keep(Math.sqrt(Math.max(0, 1 - BUFFER / energy)));
+                if (energy > BUFFER) {
+                    rammed.add(end);
+                }
+            }
             if (Math.abs(c.speed(leading)) > ROLLS_OVER_GAP) {
                 c.shift(by);
                 thrown.add(train.cars.get(leading).id());
@@ -189,6 +216,12 @@ public final class Trains {
             }
         }
         train.path.occupy(occupancy, train.id, c.tail(), c.head());
+    }
+
+    /** -1 where broken track stops the path. */
+    private int endOfTrack(TrackCursor at) {
+        double toEnd = net.shape(at.edge).length() - at.chainage;
+        return Math.min(at.chainage, toEnd) > 1e-3 ? -1 : RailNetwork.end(at.edge, toEnd < at.chainage);
     }
 
     private boolean meet(Train a) {

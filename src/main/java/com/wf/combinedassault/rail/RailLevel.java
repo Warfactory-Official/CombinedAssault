@@ -8,6 +8,8 @@ import com.wf.combinedassault.rail.consist.Consist;
 import com.wf.combinedassault.rail.consist.Controls;
 import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.net.RailNetwork;
+import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.RailChange;
 import com.wf.combinedassault.rail.map.RailMap;
@@ -137,6 +139,7 @@ public final class RailLevel extends SavedData {
             }
         });
         map.onCut(trains::edgeCut);
+        trains.buffers(end -> map.buffer(end) != null);
     }
 
     public static RailLevel get(ServerLevel level) {
@@ -252,6 +255,9 @@ public final class RailLevel extends SavedData {
         builder.tick(traffic);
         Map<UUID, Double> automatic = new HashMap<>();
         trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
+        for (int end : trains.rammed()) {
+            change(RailChange.unmark(map.buffer(end).id()));
+        }
         wreckage.stepped(trains);
         traffic.automatic.forEach((car, throttle) -> {
             if (trains.of(car) != null && dispatcher.state(trains.of(car)) != null) {
@@ -533,6 +539,49 @@ public final class RailLevel extends SavedData {
         boolean onRight = (at.z - s.z) * Math.cos(s.heading) - (at.x - s.x) * Math.sin(s.heading) > 0;
         change(RailChange.mark(new Mark(0, kind, hit.edge(), hit.chainage(), onRight, name, pos.asLong())));
         return true;
+    }
+
+    /** Buffer stop at the end of track within {@code reach}: up, or down again. */
+    public BufferItem.Click buffer(Vec3 at, double reach) {
+        int end = map.openEnd(at.x, at.y, at.z, reach);
+        if (end == -1) {
+            return new BufferItem.Click(Component.translatable("rail.combinedassault.no_end"), 0);
+        }
+        Mark old = map.buffer(end);
+        if (old != null) {
+            change(RailChange.unmark(old.id()));
+            return new BufferItem.Click(Component.translatable("rail.combinedassault.buffer_down"), -1);
+        }
+        Pose pose = map.leaving(end);
+        boolean ground = false;
+        for (double along = 0.4; along < BufferItem.LENGTH; along += 0.5) {
+            for (int side = -1; side <= 1; side++) {
+                double x = pose.x() + Math.cos(pose.heading()) * along - Math.sin(pose.heading()) * side;
+                double z = pose.z() + Math.sin(pose.heading()) * along + Math.cos(pose.heading()) * side;
+                BlockPos foot = BlockPos.containing(x, pose.y() - 0.01, z);
+                if (!level.isLoaded(foot)) {
+                    return new BufferItem.Click(Component.translatable("rail.combinedassault.unloaded"), 0);
+                }
+                for (double up : new double[] {0.5, 1.3}) {
+                    BlockPos pos = BlockPos.containing(x, pose.y() + up, z);
+                    BlockState there = level.getBlockState(pos);
+                    boolean ownBed = along < 1.5 && there.is(RailContent.TRACK);
+                    if (!pos.equals(foot) && !ownBed && !there.getCollisionShape(level, pos).isEmpty()) {
+                        return new BufferItem.Click(Component.translatable("rail.combinedassault.obstructed", there.getBlock().getName(),
+                                pos.getX(), pos.getY(), pos.getZ()), 0);
+                    }
+                }
+                for (BlockPos under : new BlockPos[] {foot, foot.below()}) {
+                    BlockState there = level.getBlockState(under);
+                    ground |= !there.is(RailContent.TRACK) && !there.getCollisionShape(level, under).isEmpty();
+                }
+            }
+        }
+        if (!ground) {
+            return new BufferItem.Click(Component.translatable("rail.combinedassault.no_ground"), 0);
+        }
+        change(RailChange.mark(Mark.buffer(end, RailNetwork.atTo(end) ? map.path(RailNetwork.edgeOf(end)).length() : 0)));
+        return new BufferItem.Click(Component.translatable("rail.combinedassault.buffer_up"), 1);
     }
 
     void unpost(BlockPos pos) {

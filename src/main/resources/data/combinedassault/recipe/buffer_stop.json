@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R R",
+    "III",
+    "T T"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:piston"
+    },
+    "I": {
+      "tag": "c:storage_blocks/iron"
+    },
+    "T": {
+      "item": "combinedassault:track"
+    }
+  },
+  "result": {
+    "id": "combinedassault:buffer_stop",
+    "count": 1
+  }
+}

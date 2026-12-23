@@ -172,6 +172,54 @@ public class TrainGameTest {
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 500)
+    public static void aBufferStopHoldsAWagonUntilOneComesTooFast(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 31);
+        Vec3 end = from.add(0, 0, 40);
+        List<ChunkPos> chunks = ForcedChunks.along(from, end.add(0, 0, 20));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 40);
+                    car[0] = car(helper, "rail_wagon", from.add(0, 0.5, 30));
+                    helper.assertTrue(rail.buffer(end, 3).cost() == 0, "set up in mid-air");
+                    BlockPos.betweenClosed(BlockPos.containing(end.add(-2, -1, 0)), BlockPos.containing(end.add(2, -1, 3)))
+                            .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+                    helper.assertTrue(rail.buffer(from.add(0, 0, 20), 3).cost() == 0, "set up on open track");
+                    helper.assertTrue(rail.buffer(end, 3).cost() == 1, "not set up");
+                    helper.assertTrue(rail.buffer(end, 3).cost() == -1, "not handed back");
+                    helper.assertTrue(rail.buffer(end, 3).cost() == 1, "not set up again");
+                    RailMap loaded = RailLevel.load(level, rail.save(new CompoundTag(), level.registryAccess())).map();
+                    helper.assertTrue(loaded.buffer(loaded.openEnd(end.x, end.y, end.z, 1)) != null, "the save lost it");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> rail.trains().of(car[0].getUUID()).consist().push(8))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    double gap = end.z - car[0].getZ() - rail.trains().of(car[0].getUUID()).consist().length(0) / 2;
+                    helper.assertTrue(car[0].isRailed() && Math.abs(gap) < 0.01, "stands " + gap + " from the buffer stop");
+                    helper.assertTrue(rail.map().buffer(rail.map().openEnd(end.x, end.y, end.z, 1)) != null, "gave way to a slow wagon");
+                    rail.trains().of(car[0].getUUID()).consist().stopShifted(-1);
+                    rail.trains().of(car[0].getUUID()).consist().push(20);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!car[0].isRailed(), "held a wagon at 20 m/s"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.map().buffer(rail.map().openEnd(end.x, end.y, end.z, 1)) == null, "still stands");
+                    helper.assertTrue(car[0].getDeltaMovement().horizontalDistance() < 0.8, "lost no speed: " + car[0].getDeltaMovement());
+                    car[0].discard();
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    BlockPos.betweenClosed(BlockPos.containing(end.add(-2, -1, 0)), BlockPos.containing(end.add(2, -1, 3)))
+                            .forEach(pos -> level.removeBlock(pos, false));
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 500)
     public static void aCarLeavesTheTrackWhereItIsBroken(GameTestHelper helper) {
         RailLevel rail = RailLevel.get(helper.getLevel());
         Vec3 from = lane(helper, 2);

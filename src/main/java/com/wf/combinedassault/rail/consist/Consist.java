@@ -590,6 +590,22 @@ public final class Consist {
         Arrays.fill(vel, speed);
     }
 
+    /** Of the whole train's motion, J. */
+    public double energy() {
+        double sum = 0;
+        for (int i = 0; i < n; i++) {
+            sum += 0.5 * mass[i] * vel[i] * vel[i];
+        }
+        return sum;
+    }
+
+    /** Leaves every car {@code share} of its speed. */
+    public void keep(double share) {
+        for (int i = 0; i < n; i++) {
+            vel[i] *= share;
+        }
+    }
+
     /** Takes {@code by} m/s off car {@code i}, whichever way it rolls. */
     public void slow(int i, double by) {
         vel[i] -= Math.copySign(Math.min(by, Math.abs(vel[i])), vel[i]);

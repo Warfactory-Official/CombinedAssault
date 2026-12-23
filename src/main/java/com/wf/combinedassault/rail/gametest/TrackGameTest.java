@@ -134,7 +134,7 @@ public class TrackGameTest {
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty")
     public static void everyRailItemCanBeCrafted(GameTestHelper helper) {
-        for (String id : List.of("track", "rail_signal", "rail_chain_signal", "rail_stop", "rail_pump", "rail_charger", "rail_substation", "overhead_wire", "third_rail")) {
+        for (String id : List.of("track", "rail_signal", "rail_chain_signal", "rail_stop", "rail_pump", "rail_charger", "rail_substation", "overhead_wire", "third_rail", "buffer_stop")) {
             var recipe = helper.getLevel().getRecipeManager().byKey(CombinedAssault.modLocation(id));
             helper.assertTrue(recipe.isPresent(), "no recipe for " + id);
             ItemStack made = recipe.get().value().getResultItem(helper.getLevel().registryAccess());

@@ -2,8 +2,10 @@ package com.wf.combinedassault.rail.client;
 
 import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
@@ -24,6 +26,8 @@ public final class TrackRenderer {
 
     private static final double STRETCH = 16;
     private static final Map<Integer, Edge> EDGES = new HashMap<>();
+    /** By mark. */
+    private static final Map<Integer, TrackMesh> BUFFERS = new HashMap<>();
     private static final Matrix4f POSE = new Matrix4f();
 
     private TrackRenderer() {
@@ -79,6 +83,12 @@ public final class TrackRenderer {
     static void clear() {
         EDGES.values().forEach(Edge::release);
         EDGES.clear();
+        forgetBuffers();
+    }
+
+    static void forgetBuffers() {
+        BUFFERS.values().forEach(mesh -> DirectRenderer.release(mesh.model));
+        BUFFERS.clear();
     }
 
     static void forget(int edge) {
@@ -134,6 +144,16 @@ public final class TrackRenderer {
                                 -1, DrawLook.BODY);
                     }
                 }
+            }
+        }
+        for (Mark mark : map.marks()) {
+            if (mark.kind() != Mark.Kind.BUFFER) {
+                continue;
+            }
+            TrackMesh mesh = BUFFERS.computeIfAbsent(mark.id(), id -> BufferMesh.bake(map.leaving(RailNetwork.end(mark.edge(), mark.rising()))));
+            AABB box = new AABB(mesh.x, mesh.y, mesh.z, mesh.x, mesh.y, mesh.z).inflate(2.6);
+            if (box.distanceToSqr(camera) <= range * range && event.getFrustum().isVisible(box)) {
+                submit(mesh, camera, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
             }
         }
     }
