@@ -5,8 +5,10 @@ import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.vehicle.VehicleDamageTypes;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.core.api.HitRouter;
+import com.wf.wflib.damage.api.BodyImpulses;
 import com.wf.wflib.geom.api.OBB;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -69,6 +71,9 @@ final class Ram {
         double closing = speed - living.getDeltaMovement().dot(way) * 20;
         if (closing <= 0) {
             return;
+        }
+        if (living instanceof ServerPlayer player) {
+            BodyImpulses.ram(player, player.position().add(0, player.getBbHeight(), 0), way.scale(closing));
         }
         if (closing > HARMLESS) {
             living.hurt(source(level, car), (float) ((closing - HARMLESS) * HURT));

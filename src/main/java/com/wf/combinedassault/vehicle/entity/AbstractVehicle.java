@@ -4319,6 +4319,13 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (velocity == 0) {
             return;
         }
+        if (entity instanceof LivingEntity living) {
+            float damage = RunOver.hit(this, living);
+            if (damage > 0) {
+                entity.hurt(VehicleDamageTypes.Sources.vehicleCollision(level().registryAccess(), this, this.getDriver(), null), damage);
+            }
+            return;
+        }
         double entityVelocity = entity.getDeltaMovement().dot(this.getDeltaMovement()) / velocity;
         double relVelocity = (velocity - entityVelocity) * 10;
         if (relVelocity > 1) {

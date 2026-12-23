@@ -1,5 +1,11 @@
 package com.wf.combinedassault.vehicle.gametest;
 
+import com.mojang.authlib.GameProfile;
+import com.wf.wflib.ragdoll.api.Ragdolls;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import java.util.UUID;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -222,5 +228,67 @@ public class WreckGameTest {
                     helper.assertTrue(speed < 0.1, "wreck still moving: " + state);
                     helper.assertTrue(v.getY() > floorY[0] - 1, "wreck sank: " + state);
                 }), at -> {});
+    }
+
+    /** Damage follows the speed taken on: none at walking pace, survivable at 8 m/s, fatal at 14. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 700)
+    public static void damageFollowsTheSpeedTheVictimTakesOn(GameTestHelper helper) {
+        float[] lost = new float[3];
+        double[] speeds = {2.5, 8, 14};
+        TestLanes.run(helper, -4600, 8, 8, CombinedAssault.modLocation("humvee"), (seq, truck) -> seq.thenExecute(() -> {
+            for (int i = 0; i < speeds.length; i++) {
+                LivingEntity husk = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
+                husk.setPos(truck.get().position().add(0, 0, 5));
+                truck.get().setDeltaMovement(new Vec3(0, 0, speeds[i] / 20));
+                truck.get().impact(husk);
+                lost[i] = husk.getMaxHealth() - husk.getHealth();
+                husk.discard();
+            }
+            truck.get().setDeltaMovement(Vec3.ZERO);
+            String read = String.format(Locale.ROOT, "lost %.1f, %.1f, %.1f", lost[0], lost[1], lost[2]);
+            helper.assertTrue(lost[0] == 0 && lost[1] > 4 && lost[1] < 14 && lost[2] >= 18, read);
+        }), at -> {
+        });
+    }
+
+    /** A humvee rolled into a standing player: floored, thrown clear ahead, not left inside the hull. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aRollingHullFloorsAPlayerAndPushesThemAhead(GameTestHelper helper) {
+        FakePlayer[] p = new FakePlayer[1];
+        double[] start = new double[2], inside = new double[1];
+        boolean[] down = new boolean[1];
+        int[] left = {30};
+        TestLanes.run(helper, -4680, 6, 24, CombinedAssault.modLocation("humvee"), (seq, truck) -> seq.thenExecute(() -> {
+            AbstractVehicle t = truck.get();
+            p[0] = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "run-over"));
+            p[0].setPos(t.getX(), t.getY(), t.getBoundingBox().maxZ + 1.0);
+            p[0].setOnGround(true);
+            p[0].getAbilities().invulnerable = false;
+            helper.getLevel().addFreshEntity(p[0]);
+            start[0] = p[0].getZ();
+            start[1] = t.getZ();
+        }).thenWaitUntil(() -> {
+            AbstractVehicle t = truck.get();
+            t.holdAwake();
+            t.setDeltaMovement(new Vec3(0, t.getDeltaMovement().y, 0.3));
+            // A FakePlayer never ticks: its own pushEntities would do this.
+            if (t.getBoundingBox().intersects(p[0].getBoundingBox())) {
+                t.push(p[0]);
+            }
+            down[0] |= Ragdolls.velocity(p[0]) != null;
+            if (down[0]) {
+                inside[0] = Math.max(inside[0], t.getBoundingBox().maxZ - p[0].getZ());
+            }
+            helper.assertTrue(--left[0] <= 0, "driving");
+        }).thenExecute(() -> {
+            String read = String.format(Locale.ROOT, "truck moved %.1f, down %s, moved %.1f, deepest %.2f inside the bounds",
+                    truck.get().getZ() - start[1], down[0],
+                    p[0].getZ() - start[0], inside[0]);
+            CombinedAssault.LOGGER.info("run over: {}", read);
+            truck.get().setDeltaMovement(Vec3.ZERO);
+            p[0].discard();
+            helper.assertTrue(down[0] && p[0].getZ() - start[0] > 2.0 && inside[0] < 1.0, read);
+        }), at -> {
+        });
     }
 }
