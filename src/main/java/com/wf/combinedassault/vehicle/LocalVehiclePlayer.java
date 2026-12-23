@@ -61,6 +61,9 @@ public class LocalVehiclePlayer {
     public float cameraAimRotXO;
     public float cameraAimRotYO;
     public float cameraAimRotZO;
+    /** Head turn made by the last tick, faded out over its frames; mouse turns between ticks show at once. */
+    private float headEaseX;
+    private float headEaseY;
     public float playerLerpSteps;
     public float playerLerpXRot;
     public float playerLerpYRot;
@@ -122,7 +125,11 @@ public class LocalVehiclePlayer {
         ClientTracking.get().tick(getPlayer(), onVehicle() && viewType != ViewType.SCOPE ? CAMERA_UPWARD_ANGLE : 0);
         tickOverload();
         tickLerp();
+        float headX = playerLocalXRot;
+        float headY = playerLocalYRot;
         tickAim();
+        headEaseX = Mth.wrapDegrees(headX - playerLocalXRot);
+        headEaseY = Mth.wrapDegrees(headY - playerLocalYRot);
         checkState();
     }
 
@@ -144,8 +151,8 @@ public class LocalVehiclePlayer {
     private void tickLerp() {
         if (playerLerpSteps > 0) {
             Player player = getPlayer();
-            float dXRot = (float) (Mth.wrapDegrees(playerLerpXRot - player.getXRot()) / Math.pow(playerLerpSteps, 0.2));
-            float dYRot = (float) (Mth.wrapDegrees(playerLerpYRot - player.getYRot()) / Math.pow(playerLerpSteps, 0.2));
+            float dXRot = (float) (Mth.wrapDegrees(playerLerpXRot - player.getXRot()) / Math.sqrt(playerLerpSteps));
+            float dYRot = (float) (Mth.wrapDegrees(playerLerpYRot - player.getYRot()) / Math.sqrt(playerLerpSteps));
             player.xRotO += dXRot;
             player.yRotO += dYRot;
             player.setXRot(player.getXRot() + dXRot);
@@ -574,9 +581,6 @@ public class LocalVehiclePlayer {
         if (!onVehicle()) {
             return false;
         }
-        if (pYRot > 0.05 || pXRot > 0.05) {
-            playerLerpSteps = 0;
-        }
         if (viewType != ViewType.SCOPE && directAttitude() != null) {
             fpvTurnX += (float) (pXRot * 0.15F);
             fpvTurnY += (float) (pYRot * 0.15F);
@@ -665,6 +669,8 @@ public class LocalVehiclePlayer {
         float zoom = lensSight() ? getWeaponUnit().getZoom() : periscope() ? periscopeMagnification() : 1;
         float fX = (float) (pXRot * 0.15F / zoom);
         float fY = (float) (pYRot * 0.15F / zoom);
+        playerLerpXRot += fX;
+        playerLerpYRot += fY;
         Quaternionf rot;
         if (cockpitLook()) {
             playerLocalYRot = Mth.wrapDegrees(playerLocalYRot + fY);
@@ -770,8 +776,8 @@ public class LocalVehiclePlayer {
         if (aircraftCockpit() && !periscope() && seat.partUnit != null) {
             PartUnit<?> unit = seat.partUnit;
             return (unit instanceof WeaponUnit ? vehicle.rotYXZ(partialTick) : unit.rideRotation(partialTick))
-                    .rotateY((float) Math.toRadians(-playerLocalYRot))
-                    .rotateX((float) Math.toRadians(playerLocalXRot));
+                    .rotateY((float) Math.toRadians(-playerLocalYRot - headEaseY * (1 - partialTick)))
+                    .rotateX((float) Math.toRadians(playerLocalXRot + headEaseX * (1 - partialTick)));
         }
         return cameraRotationO().slerp(cameraRotation(), partialTick);
     }

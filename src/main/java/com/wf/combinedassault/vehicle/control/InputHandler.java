@@ -243,7 +243,8 @@ public class InputHandler {
         }
         LocalVehiclePlayer instance = LocalVehiclePlayer.instance();
         menuActions(player, instance);
-        if (remoteOperating(player) || seatOf(player) == KeyContext.Seat.CREW) {
+        if (remoteOperating(player) || seatOf(player) == KeyContext.Seat.CREW
+                || LocalVehiclePlayer.instance().onVehicle() && CHANGE_SEAT.isDown()) {
             // Before vanilla's keybind pass; CA binds on these keys are separate mappings.
             for (KeyMapping hotbar : mc.options.keyHotbarSlots) {
                 while (hotbar.consumeClick()) {
@@ -450,12 +451,11 @@ public class InputHandler {
             }
             if (vehicle.getOwnOperatorUnit(player) instanceof WeaponUnit) {
                 PacketDistributor.sendToServer(new ClientVehicleSwitchWeapon(vehicle.getId(), ClientVehicleSwitchWeapon.WeaponSwitchType.PRIMARY, previous));
-                // Cancel: vanilla scroll would otherwise cycle the hotbar slot too.
                 event.setCanceled(true);
                 return;
             }
         }
-        if (remoteOperating(player)) {
+        if (remoteOperating(player) || seatOf(player) == KeyContext.Seat.CREW) {
             event.setCanceled(true);
         }
     }

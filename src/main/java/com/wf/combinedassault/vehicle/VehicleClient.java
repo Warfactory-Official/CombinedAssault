@@ -10,6 +10,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
@@ -43,7 +44,16 @@ public final class VehicleClient {
     public static void onInteractionKeyMappingTriggered(InputEvent.InteractionKeyMappingTriggered event) {
         AbstractVehicle.Seat seat = LocalVehiclePlayer.instance().seat;
         if (seat != null && !seat.partUnit.getData().passengerCanUseItem()) {
+            event.setSwingHand(false);
             event.setCanceled(true);
+        }
+    }
+
+    /** Creative double jump would toggle flight in the seat. */
+    @SubscribeEvent
+    public static void onMovementInput(MovementInputUpdateEvent event) {
+        if (event.getEntity().getVehicle() instanceof AbstractVehicle) {
+            event.getInput().jumping = false;
         }
     }
 }
