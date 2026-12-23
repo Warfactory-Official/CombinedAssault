@@ -1,5 +1,23 @@
 {
-  "use": ["combinedassault:hud"],
-  "root": {"type": "text", "text": "{tr:ui.vehicle_radio(vehicle.radio_station, vehicle.radio_key)}", "color": "$white",
-    "shadow": true}
+  "use": ["combinedassault:hud_plain"],
+  "root": {
+    "type": "row",
+    "gap": 3,
+    "align": "center",
+    "children": [
+      {
+        "type": "box",
+        "background": "#E8F4F4F2",
+        "radius": 1.5,
+        "pad_x": 2,
+        "pad_y": 1,
+        "min_width": 10,
+        "min_height": 10,
+        "align": "center",
+        "child": {"type": "hud_text", "text": "{vehicle.radio_key}", "color": "$ink", "scale": 0.8, "shadow": false}
+      },
+      {"type": "icon", "svg": "combinedassault:vector/hud/radio.svg", "w": 10, "h": 10, "color": "$white"},
+      {"type": "hud_text", "text": "{vehicle.radio_station}", "color": "$white", "scale": 0.85}
+    ]
+  }
 }

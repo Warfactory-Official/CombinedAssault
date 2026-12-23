@@ -1,159 +1,176 @@
 {
-  "use": [
-    "combinedassault:hud"
-  ],
+  "use": ["combinedassault:hud_plain"],
   "root": {
-    "type": "when",
-    "if": "ui.width >= 440",
-    "then": {
-      "type": "place",
-      "x": 4,
-      "y": "ui.height - 8 - 1.1 * (max(0, min(5, vehicle.seat_count) * 13 - 4) + (vehicle.radio ? 11 : 0))",
-      "pivot": "bottom_left",
-      "child": {
-        "type": "column",
-        "gap": 1.5,
-        "children": [
-          {
-            "type": "key_hint",
-            "if": "!local.scope",
-            "label": "{tr:hud.combinedassault.hint.exit}",
-            "key": "key.combinedassault.leave_vehicle.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "!local.scope",
-            "label": "{tr:hud.combinedassault.hint.seat}",
-            "key": "key.combinedassault.change_seat.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.turn_out",
-            "label": "{tr:hud.combinedassault.hint.turn_out}",
-            "key": "key.combinedassault.turn_out.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "!local.scope",
-            "label": "{tr:hud.combinedassault.hint.view}",
-            "key": "key.combinedassault.switch_view.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "!local.scope",
-            "label": "{tr:hud.combinedassault.hint.free_look}",
-            "key": "key.combinedassault.free_camera.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "!local.scope",
-            "label": "{tr:hud.combinedassault.hint.inspect}",
-            "key": "key.combinedassault.inspect_vehicle.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && !vehicle.none",
-            "label": "{tr:hud.combinedassault.hint.engine}",
-            "key": "key.combinedassault.toggle_engine.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && vehicle.wheeled",
-            "label": "{tr:hud.combinedassault.hint.handbrake}",
-            "key": "key.combinedassault.up.desc"
-          },
-          {
-            "type": "combinedassault:binding_hint",
-            "if": "local.driver && vehicle.manual",
-            "label": "{tr:hud.combinedassault.hint.shift}",
-            "modifier": "key.combinedassault.wheel_adjust.desc",
-            "key": "key.combinedassault.shift_up.desc",
-            "key2": "key.combinedassault.shift_down.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && vehicle.lights",
-            "label": "{tr:hud.combinedassault.hint.lights}",
-            "key": "key.combinedassault.toggle_lights.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && vehicle.hitches",
-            "label": "{tr:hud.combinedassault.hint.tow}",
-            "key": "key.combinedassault.tow_couple.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && vehicle.rotary",
-            "label": "{tr:hud.combinedassault.hint.hover}",
-            "key": "key.combinedassault.toggle_hover_mode.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && fixed_wing.present",
-            "label": "{tr:hud.combinedassault.hint.aerobatic_smoke}",
-            "key": "key.combinedassault.toggle_aerobatic_smoke.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "!local.scope && !vehicle.none",
-            "label": "{tr:hud.combinedassault.hint.storage}",
-            "key": "key.combinedassault.open_inventory.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && fixed_wing.present",
-            "label": "{tr:hud.combinedassault.hint.gear}",
-            "key": "key.combinedassault.toggle_landing_gear.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "!local.scope && vehicle.cargo_door",
-            "label": "{tr:hud.combinedassault.hint.cargo_door}",
-            "key": "key.combinedassault.toggle_cargo_door.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && fixed_wing.present",
-            "label": "{tr:hud.combinedassault.hint.autopilot}",
-            "key": "key.combinedassault.toggle_autopilot.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && fixed_wing.present",
-            "label": "{tr:hud.combinedassault.hint.airbrake}",
-            "key": "key.combinedassault.toggle_airbrake.desc"
-          },
-          {
-            "type": "combinedassault:binding_hint",
-            "if": "local.driver && fixed_wing.present",
-            "label": "{tr:hud.combinedassault.hint.flaps}",
-            "modifier": "key.combinedassault.wheel_adjust.desc",
-            "key": "key.combinedassault.flaps_down.desc",
-            "key2": "key.combinedassault.flaps_up.desc"
-          },
-          {
-            "type": "combinedassault:binding_hint",
-            "if": "local.driver && fixed_wing.nozzle == fixed_wing.nozzle",
-            "label": "{tr:hud.combinedassault.hint.nozzle}",
-            "modifier": "key.combinedassault.wheel_vector.desc",
-            "key": "key.combinedassault.functional_up.desc",
-            "key2": "key.combinedassault.functional_down.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && fixed_wing.bays > 0",
-            "label": "{tr:hud.combinedassault.hint.bay}",
-            "key": "key.combinedassault.toggle_weapon_bay.desc"
-          },
-          {
-            "type": "key_hint",
-            "if": "local.driver && !vehicle.none",
-            "label": "{tr:hud.combinedassault.hint.vehicle_lock}",
-            "key": "key.combinedassault.cycle_lock.desc"
-          }
-        ]
+    "type": "column",
+    "gap": 1.5,
+    "children": [
+      {
+        "type": "key_hint",
+        "if": "!local.scope",
+        "label": "{tr:hud.combinedassault.hint.exit}",
+        "key": "key.combinedassault.leave_vehicle.desc",
+        "icon": "combinedassault:vector/hud/exit.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "!local.scope",
+        "label": "{tr:hud.combinedassault.hint.seat}",
+        "key": "key.combinedassault.change_seat.desc",
+        "icon": "combinedassault:vector/hud/seat.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.turn_out",
+        "label": "{tr:hud.combinedassault.hint.turn_out}",
+        "key": "key.combinedassault.turn_out.desc",
+        "icon": "combinedassault:vector/hud/turn_out.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "!local.scope",
+        "label": "{tr:hud.combinedassault.hint.view}",
+        "key": "key.combinedassault.switch_view.desc",
+        "icon": "combinedassault:vector/hud/view.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "!local.scope",
+        "label": "{tr:hud.combinedassault.hint.free_look}",
+        "key": "key.combinedassault.free_camera.desc",
+        "icon": "combinedassault:vector/hud/free_look.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "!local.scope",
+        "label": "{tr:hud.combinedassault.hint.inspect}",
+        "key": "key.combinedassault.inspect_vehicle.desc",
+        "icon": "combinedassault:vector/hud/inspect.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && !vehicle.none",
+        "label": "{tr:hud.combinedassault.hint.engine}",
+        "key": "key.combinedassault.toggle_engine.desc",
+        "icon": "combinedassault:vector/hud/engine.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && vehicle.wheeled",
+        "label": "{tr:hud.combinedassault.hint.handbrake}",
+        "key": "key.combinedassault.up.desc",
+        "icon": "combinedassault:vector/hud/handbrake.svg"
+      },
+      {
+        "type": "combinedassault:binding_hint",
+        "if": "local.driver && vehicle.manual",
+        "label": "{tr:hud.combinedassault.hint.shift}",
+        "modifier": "key.combinedassault.wheel_adjust.desc",
+        "key": "key.combinedassault.shift_up.desc",
+        "key2": "key.combinedassault.shift_down.desc",
+        "icon": "combinedassault:vector/hud/shift.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && vehicle.lights",
+        "label": "{tr:hud.combinedassault.hint.lights}",
+        "key": "key.combinedassault.toggle_lights.desc",
+        "icon": "combinedassault:vector/hud/lights.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && vehicle.hitches",
+        "label": "{tr:hud.combinedassault.hint.tow}",
+        "key": "key.combinedassault.tow_couple.desc",
+        "icon": "combinedassault:vector/hud/tow.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && vehicle.rotary",
+        "label": "{tr:hud.combinedassault.hint.hover}",
+        "key": "key.combinedassault.toggle_hover_mode.desc",
+        "icon": "combinedassault:vector/hud/hover.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && fixed_wing.present",
+        "label": "{tr:hud.combinedassault.hint.aerobatic_smoke}",
+        "key": "key.combinedassault.toggle_aerobatic_smoke.desc",
+        "icon": "combinedassault:vector/hud/aerobatic_smoke.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "!local.scope && !vehicle.none",
+        "label": "{tr:hud.combinedassault.hint.storage}",
+        "key": "key.combinedassault.open_inventory.desc",
+        "icon": "combinedassault:vector/hud/storage.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && fixed_wing.present",
+        "label": "{tr:hud.combinedassault.hint.gear}",
+        "key": "key.combinedassault.toggle_landing_gear.desc",
+        "icon": "combinedassault:vector/hud/landing_gear.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "!local.scope && vehicle.cargo_door",
+        "label": "{tr:hud.combinedassault.hint.cargo_door}",
+        "key": "key.combinedassault.toggle_cargo_door.desc",
+        "icon": "combinedassault:vector/hud/cargo_door.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && fixed_wing.present",
+        "label": "{tr:hud.combinedassault.hint.autopilot}",
+        "key": "key.combinedassault.toggle_autopilot.desc",
+        "icon": "combinedassault:vector/hud/autopilot.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && fixed_wing.present",
+        "label": "{tr:hud.combinedassault.hint.airbrake}",
+        "key": "key.combinedassault.toggle_airbrake.desc",
+        "icon": "combinedassault:vector/hud/airbrake.svg"
+      },
+      {
+        "type": "combinedassault:binding_hint",
+        "if": "local.driver && fixed_wing.present",
+        "label": "{tr:hud.combinedassault.hint.flaps}",
+        "modifier": "key.combinedassault.wheel_adjust.desc",
+        "key": "key.combinedassault.flaps_down.desc",
+        "key2": "key.combinedassault.flaps_up.desc",
+        "icon": "combinedassault:vector/hud/flaps.svg"
+      },
+      {
+        "type": "combinedassault:binding_hint",
+        "if": "local.driver && fixed_wing.nozzle == fixed_wing.nozzle",
+        "label": "{tr:hud.combinedassault.hint.nozzle}",
+        "modifier": "key.combinedassault.wheel_vector.desc",
+        "key": "key.combinedassault.functional_up.desc",
+        "key2": "key.combinedassault.functional_down.desc",
+        "icon": "combinedassault:vector/hud/nozzle.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && fixed_wing.bays > 0",
+        "label": "{tr:hud.combinedassault.hint.bay}",
+        "key": "key.combinedassault.toggle_weapon_bay.desc",
+        "icon": "combinedassault:vector/hud/bay.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "local.driver && !vehicle.none",
+        "label": "{tr:hud.combinedassault.hint.vehicle_lock}",
+        "key": "key.combinedassault.cycle_lock.desc",
+        "icon": "combinedassault:vector/hud/vehicle_lock.svg"
+      },
+      {
+        "type": "key_hint",
+        "if": "true",
+        "label": "{tr:hud.combinedassault.hint.controls}",
+        "key": "key.combinedassault.show_controls.desc",
+        "icon": "combinedassault:vector/hud/controls.svg"
       }
-    }
+    ]
   }
 }

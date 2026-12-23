@@ -12,8 +12,10 @@ import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.widget.HudText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
@@ -39,13 +41,12 @@ public record AmmoList() implements WidgetDef {
     /** Marquee: rest at each end, s; travel, units/s. */
     private static final double MARQUEE_REST_S = 0.8;
     private static final double MARQUEE_SPEED = 24;
-    private static final int BACK = 0xA0000000;
-    private static final int BORDER = 0x55FFFFFF;
+    private static final int BACK = 0x70000000;
     private static final int LIT = 0x38FFFFFF;
-    private static final int PICKED = 0xFFFFFFFF;
-    private static final int TEXT = 0xFFF4F4F4;
-    private static final int TEXT_DIM = 0xFFB4B4B4;
-    private static final int EMPTY = 0xFFFF6040;
+    private static final int PICKED = 0xFFF4F4F2;
+    private static final int TEXT = 0xFFF4F4F2;
+    private static final int TEXT_DIM = 0xFFD8D8D4;
+    private static final int EMPTY = 0xFFA8A8A4;
 
     @Override
     public Widget create(Binder binder) {
@@ -79,7 +80,6 @@ public record AmmoList() implements WidgetDef {
                 }
                 Canvas canvas = ev.canvas;
                 canvas.fill(x, y, x + W, y + height, fade(BACK));
-                canvas.frame(x, y, x + W, y + height, 1, fade(BORDER));
                 float rowsTop = y + PAD;
                 canvas.pushClip(x, rowsTop, x + W, rowsTop + shown * ROW_H);
                 int first = Math.max(0, (int) Math.floor(top));
@@ -94,12 +94,14 @@ public record AmmoList() implements WidgetDef {
                         canvas.fill(x + PAD, rowY + 2, x + PAD + 2, rowY + ROW_H - 2, fade(PICKED));
                     }
                     String count = option.count() == RoundCount.UNLIMITED ? "∞" : "x" + option.count();
-                    canvas.textRight(count, x + W - PAD, rowY + 3, fade(option.count() == 0 ? EMPTY : TEXT_DIM), true);
+                    FormattedCharSequence stores = HudText.line(count);
+                    HudText.draw(canvas, stores, x + W - PAD - canvas.width(stores), rowY + 3, 1,
+                            fade(option.count() == 0 ? EMPTY : TEXT_DIM), true);
                     List<AmmoVariant> variants = HudCache.roundVariants(option.round());
                     int chips = Math.min(variants.size(), CHIPS);
                     for (int c = 0; c < chips; c++) {
-                        AmmoGlyph.drawChip(canvas, variants.get(c), x + NAME_X + c * CHIP_STEP, rowY + (ROW_H - CHIP) / 2,
-                                CHIP, alpha);
+                        AmmoGlyph.drawPlain(canvas, variants.get(c), x + NAME_X + c * CHIP_STEP, rowY + (ROW_H - CHIP) / 2,
+                                CHIP, fade(TEXT));
                     }
                     drawName(canvas, label(option.round()), x + NAME_X + chips * CHIP_STEP + 2, rowY + 3, x + W - PAD - COUNT_W,
                             i == cursor, fade(i == cursor ? TEXT : TEXT_DIM));
@@ -111,7 +113,8 @@ public record AmmoList() implements WidgetDef {
             }
 
             private void drawName(Canvas canvas, String name, float x, float y, float right, boolean lit, int argb) {
-                float over = canvas.width(name) - (right - x);
+                FormattedCharSequence line = HudText.line(name);
+                float over = canvas.width(line) - (right - x);
                 float shift = 0;
                 if (over > 0 && lit) {
                     double travel = over / MARQUEE_SPEED;
@@ -124,7 +127,7 @@ public record AmmoList() implements WidgetDef {
                     shift = (float) (over * phase);
                 }
                 canvas.pushClip(x, y - 1, right, y + ROW_H - 1);
-                canvas.text(name, x - shift, y, argb, true);
+                HudText.draw(canvas, line, x - shift, y, 1, argb, true);
                 canvas.popClip();
             }
 

@@ -1,0 +1,576 @@
+{
+  "use": ["combinedassault:hud_plain"],
+  "constants": {"half": "(vehicle.rotary || fixed_wing.present ? 150 : 115)"},
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 8",
+        "pivot": "top",
+        "child": {
+          "type": "when",
+          "if": "(vehicle.rotary || fixed_wing.present)",
+          "then": {
+            "type": "bar",
+            "w": 300,
+            "h": 1.25,
+            "value": "vehicle.hull",
+            "back": "$off",
+            "fill": "vehicle.hull_state == 3 && !blink(0.5) ? $off : $white"
+          },
+          "else": {
+            "type": "bar",
+            "w": 230,
+            "h": 1.25,
+            "value": "vehicle.hull",
+            "back": "$off",
+            "fill": "vehicle.hull_state == 3 && !blink(0.5) ? $off : $white"
+          }
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) - $half",
+        "y": "ui.height - 11",
+        "pivot": "bottom_left",
+        "child": {
+          "type": "row",
+          "gap": 7,
+          "align": "end",
+          "children": [
+            {
+              "type": "when",
+              "if": "!vehicle.none",
+              "then": {
+                "type": "row",
+                "gap": 2,
+                "align": "end",
+                "children": [
+                  {
+                    "type": "hud_text",
+                    "text": "{vehicle.speed}",
+                    "color": "local.driver && fixed_wing.present && fixed_wing.can_lift_off && !blink(0.5) ? $off : $white",
+                    "scale": 1.6
+                  },
+                  {"type": "hud_text", "text": "km/h", "color": "$gray", "scale": 0.7}
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "vehicle.transmission",
+              "then": {
+                "type": "row",
+                "gap": 2,
+                "align": "center",
+                "children": [
+                  {"type": "icon", "svg": "combinedassault:vector/hud/shift.svg", "w": 8, "h": 8, "color": "$gray"},
+                  {"type": "hud_text", "text": "{vehicle.gear}", "color": "$white", "scale": 0.85}
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "(vehicle.rotary || fixed_wing.present)",
+              "then": {
+                "type": "row",
+                "gap": 2,
+                "align": "center",
+                "children": [
+                  {"type": "icon", "svg": "combinedassault:vector/hud/altitude.svg", "w": 8, "h": 8, "color": "$gray"},
+                  {"type": "hud_text", "text": "{trunc(vehicle.altitude)}", "color": "$white", "scale": 0.85}
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "(station.present && station.weapon_count > 0)",
+              "then": {
+                "type": "row",
+                "gap": 2,
+                "align": "center",
+                "children": [
+                  {"type": "icon", "svg": "combinedassault:vector/hud/fuel.svg", "w": 8, "h": 8, "color": "$gray"},
+                  {
+                    "type": "hud_text",
+                    "text": "{vehicle.fuel|.0}%",
+                    "color": "vehicle.fuel < 5 && !blink(0.5) ? $off : $white",
+                    "scale": 0.85
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) + $half",
+        "y": "ui.height - 11",
+        "pivot": "bottom_right",
+        "child": {
+          "type": "when",
+          "if": "(station.present && station.weapon_count > 0)",
+          "then": {
+            "type": "row",
+            "gap": 4,
+            "align": "end",
+            "children": [
+              {
+                "type": "repeat",
+                "items": "primary.round_variants",
+                "gap": 1,
+                "max": 3,
+                "child": {"type": "ammo_glyph", "size": 9, "plain": true}
+              },
+              {
+                "type": "column",
+                "gap": 1.5,
+                "align": "end",
+                "children": [
+                  {
+                    "type": "hud_text",
+                    "text": "{primary.name}",
+                    "color": "$white",
+                    "scale": 0.7,
+                    "max_width": "$half - (primary.tool ? 60 : primary.ammo >= 1000 ? 69 : primary.ammo >= 100 ? 62 : 52)"
+                  },
+                  {
+                    "type": "when",
+                    "if": "!primary.tool",
+                    "then": {
+                      "type": "hud_text",
+                      "text": "{primary.round}",
+                      "color": "$gray",
+                      "scale": 0.7,
+                      "max_width": "$half - (primary.tool ? 60 : primary.ammo >= 1000 ? 69 : primary.ammo >= 100 ? 62 : 52)"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "when",
+                "if": "primary.jammed",
+                "then": {
+                  "type": "when",
+                  "if": "primary.clearing > 0",
+                  "then": {"type": "hud_text", "text": "CLEAR {primary.clearing * 100}%", "color": "$white", "scale": 1},
+                  "else": {"type": "hud_text", "text": "JAMMED", "color": "blink(0.5) ? $white : $off", "scale": 1}
+                },
+                "else": {
+                  "type": "when",
+                  "if": "primary.changing > 0",
+                  "then": {"type": "hud_text", "text": "BARREL {primary.changing * 100}%", "color": "$white", "scale": 1},
+                  "else": {
+                    "type": "when",
+                    "if": "primary.reloading",
+                    "then": {"type": "hud_text", "text": "RELOADING", "color": "blink(0.5) ? $white : $off", "scale": 1},
+                    "else": {
+                      "type": "when",
+                      "if": "primary.tool",
+                      "then": {
+                        "type": "when",
+                        "if": "primary.working",
+                        "then": {"type": "hud_text", "text": "ACTIVE", "color": "$white", "scale": 1},
+                        "else": {"type": "hud_text", "text": "STOWED", "color": "$empty", "scale": 1}
+                      },
+                      "else": {"type": "hud_text", "text": "{primary.ammo}", "color": "primary.ammo == 0 ? $empty : $white", "scale": 1.6}
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "else": {
+            "type": "row",
+            "gap": 2,
+            "align": "center",
+            "children": [
+              {"type": "icon", "svg": "combinedassault:vector/hud/fuel.svg", "w": 8, "h": 8, "color": "$gray"},
+              {
+                "type": "hud_text",
+                "text": "{vehicle.fuel|.0}%",
+                "color": "vehicle.fuel < 5 && !blink(0.5) ? $off : $white",
+                "scale": 0.85
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "when",
+        "if": "(station.present && station.weapon_count > 0) && primary.barrel && primary.heat > 0.3",
+        "then": {
+          "type": "place",
+          "x": "floor(ui.width / 2) + $half",
+          "y": "ui.height - 10",
+          "pivot": "bottom_right",
+          "child": {
+            "type": "bar",
+            "w": 50,
+            "h": 1,
+            "value": "clamp(primary.heat, 0, 1)",
+            "fill": "primary.temp >= 450 && !blink(0.4) ? $off : $gray",
+            "back": "$track"
+          }
+        }
+      },
+      {
+        "type": "when",
+        "if": "(station.present && station.weapon_count > 0) && primary.barrel && primary.wear > 0.5",
+        "then": {
+          "type": "place",
+          "x": "floor(ui.width / 2) + $half",
+          "y": "ui.height - 6",
+          "pivot": "top_right",
+          "child": {"type": "bar", "w": 50, "h": 1, "value": "primary.wear", "fill": "$empty", "back": "$track"}
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) - $half",
+        "y": "ui.height - 28",
+        "pivot": "bottom_left",
+        "child": {
+          "type": "row",
+          "gap": 4,
+          "align": "center",
+          "children": [
+            {
+              "type": "when",
+              "if": "!vehicle.none && !vehicle.engine",
+              "then": {"type": "icon", "svg": "combinedassault:vector/hud/engine.svg", "w": 9, "h": 9, "color": "$off"}
+            },
+            {
+              "type": "when",
+              "if": "vehicle.wheeled && vehicle.handbrake",
+              "then": {"type": "icon", "svg": "combinedassault:vector/hud/handbrake.svg", "w": 9, "h": 9, "color": "$white"}
+            },
+            {
+              "type": "when",
+              "if": "vehicle.lights",
+              "then": {
+                "type": "when",
+                "if": "vehicle.light_high",
+                "then": {"type": "icon", "svg": "combinedassault:vector/hud/light_high.svg", "w": 9, "h": 9, "color": "$white"},
+                "else": {
+                  "type": "when",
+                  "if": "vehicle.light_head",
+                  "then": {"type": "icon", "svg": "combinedassault:vector/hud/lights.svg", "w": 9, "h": 9, "color": "$white"}
+                }
+              }
+            },
+            {
+              "type": "when",
+              "if": "vehicle.ship && vehicle.light_nav",
+              "then": {"type": "icon", "svg": "combinedassault:vector/hud/nav.svg", "w": 9, "h": 9, "color": "$white"}
+            },
+            {
+              "type": "when",
+              "if": "vehicle.light_search",
+              "then": {"type": "icon", "svg": "combinedassault:vector/hud/search.svg", "w": 9, "h": 9, "color": "$white"}
+            },
+            {
+              "type": "when",
+              "if": "fixed_wing.present",
+              "then": {
+                "type": "row",
+                "gap": 4,
+                "align": "center",
+                "children": [
+                  {
+                    "type": "when",
+                    "if": "!fixed_wing.gear_up",
+                    "then": {"type": "icon", "svg": "combinedassault:vector/hud/landing_gear.svg", "w": 9, "h": 9, "color": "$white"}
+                  },
+                  {
+                    "type": "when",
+                    "if": "fixed_wing.flaps > 0.02",
+                    "then": {"type": "icon", "svg": "combinedassault:vector/hud/flaps.svg", "w": 9, "h": 9, "color": "$white"}
+                  },
+                  {
+                    "type": "when",
+                    "if": "fixed_wing.airbrake",
+                    "then": {"type": "icon", "svg": "combinedassault:vector/hud/airbrake.svg", "w": 9, "h": 9, "color": "$white"}
+                  },
+                  {
+                    "type": "when",
+                    "if": "fixed_wing.nozzle > 1 || fixed_wing.nozzle < -1",
+                    "then": {"type": "icon", "svg": "combinedassault:vector/hud/nozzle.svg", "w": 9, "h": 9, "color": "$white"}
+                  },
+                  {
+                    "type": "when",
+                    "if": "fixed_wing.bays > 0 && fixed_wing.bay_open",
+                    "then": {"type": "icon", "svg": "combinedassault:vector/hud/bay.svg", "w": 9, "h": 9, "color": "$white"}
+                  }
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "fixed_wing.present",
+              "then": {
+                "type": "row",
+                "gap": 2,
+                "align": "center",
+                "children": [
+                  {"type": "icon", "svg": "combinedassault:vector/hud/throttle.svg", "w": 8, "h": 8, "color": "$gray"},
+                  {
+                    "type": "when",
+                    "if": "fixed_wing.brake",
+                    "then": {"type": "hud_text", "text": "{tr:ui.brake}", "color": "$white", "scale": 0.75},
+                    "else": {
+                      "type": "when",
+                      "if": "trunc(fixed_wing.throttle) <= 100",
+                      "then": {"type": "hud_text", "text": "{trunc(fixed_wing.throttle)}", "color": "$white", "scale": 0.75},
+                      "else": {"type": "hud_text", "text": "{tr:ui.war_emergency_power}", "color": "$white", "scale": 0.75}
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "ship.present",
+              "then": {
+                "type": "row",
+                "gap": 2,
+                "align": "center",
+                "children": [
+                  {"type": "icon", "svg": "combinedassault:vector/hud/throttle.svg", "w": 8, "h": 8, "color": "$gray"},
+                  {"type": "hud_text", "text": "{round(ship.throttle * 100)}", "color": "$white", "scale": 0.75}
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "vehicle.rotary",
+              "then": {
+                "type": "row",
+                "gap": 6,
+                "align": "center",
+                "children": [
+                  {
+                    "type": "when",
+                    "if": "rotary.rpm < 99",
+                    "then": {
+                      "type": "row",
+                      "gap": 2,
+                      "align": "center",
+                      "children": [
+                        {"type": "icon", "svg": "combinedassault:vector/hud/rotor.svg", "w": 8, "h": 8, "color": "$gray"},
+                        {"type": "hud_text", "text": "{trunc(rotary.rpm)}", "color": "$white", "scale": 0.75}
+                      ]
+                    }
+                  },
+                  {
+                    "type": "hud_text",
+                    "text": "{tr:ui.vehicle_rotary_wing.collective_pitch(trunc(rotary.collective))}",
+                    "color": "$gray",
+                    "scale": 0.75
+                  },
+                  {
+                    "type": "hud_text",
+                    "text": "{tr:ui.vehicle_rotary_wing.vspeed(vehicle.vspeed|+.0)}",
+                    "color": "$gray",
+                    "scale": 0.75
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) + $half",
+        "y": "ui.height - 28",
+        "pivot": "bottom_right",
+        "child": {
+          "type": "row",
+          "gap": 8,
+          "align": "center",
+          "children": [
+            {
+              "type": "when",
+              "if": "secondary.present && !secondary.tool",
+              "then": {
+                "type": "row",
+                "gap": 3,
+                "align": "center",
+                "children": [
+                  {"type": "hud_text", "text": "{secondary.name}", "color": "$gray", "scale": 0.7, "max_width": "60"},
+                  {
+                    "type": "hud_text",
+                    "text": "{secondary.ammo}",
+                    "color": "secondary.reloading && !blink(0.5) ? $off : secondary.ammo == 0 ? $empty : $white",
+                    "scale": 0.7
+                  }
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "independent.present && !independent.tool",
+              "then": {
+                "type": "row",
+                "gap": 3,
+                "align": "center",
+                "children": [
+                  {"type": "hud_text", "text": "{independent.name}", "color": "$gray", "scale": 0.7, "max_width": "60"},
+                  {
+                    "type": "hud_text",
+                    "text": "{independent.ammo}",
+                    "color": "independent.reloading && !blink(0.5) ? $off : independent.ammo == 0 ? $empty : $white",
+                    "scale": 0.7
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 29",
+        "pivot": "center",
+        "child": {"type": "combinedassault:vehicle_schematic", "fit": "36", "hull_up": true, "systems": true}
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 51",
+        "pivot": "bottom",
+        "child": {
+          "type": "column",
+          "gap": 3,
+          "align": "center",
+          "children": [
+            {
+              "type": "when",
+              "if": "payload.loaded",
+              "then": {
+                "type": "column",
+                "gap": 2,
+                "align": "center",
+                "children": [
+                  {
+                    "type": "when",
+                    "if": "payload.single",
+                    "then": {"type": "hud_text", "text": "{payload.name}", "color": "$white", "scale": 0.8},
+                    "else": {
+                      "type": "hud_text",
+                      "text": "{tr:ui.vehicle_payload.rounds(payload.remaining, payload.capacity)}",
+                      "color": "$white",
+                      "scale": 0.8
+                    }
+                  },
+                  {
+                    "type": "when",
+                    "if": "payload.armable",
+                    "then": {
+                      "type": "when",
+                      "if": "!payload.armed",
+                      "then": {
+                        "type": "hud_text",
+                        "text": "{tr:ui.vehicle_payload.safe(payload.arm_key)}",
+                        "color": "$gray",
+                        "scale": 0.8
+                      },
+                      "else": {
+                        "type": "when",
+                        "if": "!payload.live",
+                        "then": {
+                          "type": "hud_text",
+                          "text": "{tr:ui.vehicle_payload.arming(payload.arming|.1)}",
+                          "color": "blink(0.5) ? $white : $off",
+                          "scale": 0.8
+                        },
+                        "else": {
+                          "type": "when",
+                          "if": "payload.releasable",
+                          "then": {
+                            "type": "hud_text",
+                            "text": "{tr:ui.vehicle_payload.armed_release(payload.fire_key, payload.release_key)}",
+                            "color": "$white",
+                            "scale": 0.8
+                          },
+                          "else": {
+                            "type": "hud_text",
+                            "text": "{tr:ui.vehicle_payload.armed(payload.fire_key)}",
+                            "color": "$white",
+                            "scale": 0.8
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "when",
+              "if": "vehicle.payload_shown && (local.controls || vehicle.payload_pct > 100)",
+              "then": {
+                "type": "hud_text",
+                "text": "{tr:ui.vehicle_load(vehicle.payload_t|.1, vehicle.payload_max_t|.1, vehicle.payload_pct|.0)}",
+                "color": "vehicle.payload_pct > 100 ? (blink(0.5) ? $white : $off) : $gray",
+                "scale": 0.85
+              }
+            },
+            {
+              "type": "when",
+              "if": "local.controls",
+              "then": {"type": "hud_text", "text": "{vehicle.name}", "color": "$white", "scale": 1}
+            },
+            {
+              "type": "repeat",
+              "items": "vehicle.hurt_systems",
+              "columns": 6,
+              "gap": 2,
+              "child": {
+                "type": "box",
+                "min_width": 30,
+                "min_height": 11,
+                "align": "center",
+                "border_width": 0.75,
+                "background": "system.state >= 2 ? (system.state == 3 && !blink(0.5) ? $off : $white) : $track",
+                "child": {
+                  "type": "hud_text",
+                  "text": "{system.label}",
+                  "color": "system.state >= 2 ? $ink : system.state == 1 ? $white : $gray",
+                  "scale": 0.6,
+                  "shadow": false
+                },
+                "pad_x": 2,
+                "border": "system.state == 1 ? $white : 0"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) + $half",
+        "y": "ui.height - 40",
+        "pivot": "bottom_right",
+        "child": {
+          "type": "column",
+          "gap": 2,
+          "align": "end",
+          "children": [
+            {
+              "type": "when",
+              "if": "(station.present && station.weapon_count > 0) && (local.controls || local.weapon_switched && station.weapon_count > 1)",
+              "then": {"type": "transform", "scale": 0.75, "pivot": "bottom_right", "child": {"type": "combinedassault:weapon_list"}}
+            },
+            {"type": "transform", "scale": 0.9, "pivot": "bottom_right", "child": {"type": "combinedassault:ammo_list"}}
+          ]
+        }
+      }
+    ]
+  }
+}

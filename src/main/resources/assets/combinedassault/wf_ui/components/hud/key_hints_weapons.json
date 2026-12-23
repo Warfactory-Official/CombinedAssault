@@ -1,7 +1,5 @@
 {
-  "use": [
-    "combinedassault:hud"
-  ],
+  "use": ["combinedassault:hud_plain"],
   "root": {
     "type": "column",
     "gap": 1.5,
@@ -12,77 +10,88 @@
         "if": "station.present && station.weapon_count > 0",
         "label": "{tr:hud.combinedassault.hint.scope}",
         "key": "key.combinedassault.switch_scope.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/scope.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.weapon_count > 0",
         "label": "{tr:hud.combinedassault.hint.ammo}",
         "key": "key.combinedassault.switch_ammo.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/ammo.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.weapon_count > 0 && station.weapon_count > 1",
         "label": "{tr:hud.combinedassault.hint.weapon}",
         "key": "key.combinedassault.secondary_weapon_switch.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/weapon.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.weapon_count > 0 && primary.barrel",
         "label": "{tr:hud.combinedassault.hint.reload}",
         "key": "key.combinedassault.reload_clear_jam.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/reload.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.weapon_count > 0 && primary.barrel",
         "label": "{tr:hud.combinedassault.hint.barrel}",
         "key": "key.combinedassault.change_barrel.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/barrel.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.focus_locker",
         "label": "{tr:hud.combinedassault.hint.lock}",
         "key": "key.combinedassault.fire_control_lock.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/lock.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.radar",
         "label": "{tr:hud.combinedassault.hint.radar}",
         "key": "key.combinedassault.toggle_radar.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/radar.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && (station.flares || station.smoke)",
         "label": "{tr:hud.combinedassault.hint.flares}",
         "key": "key.combinedassault.decoy_flare_launch.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/flares.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.smoke",
         "label": "{tr:hud.combinedassault.hint.smoke}",
         "key": "key.combinedassault.smoke_grenade_launch.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/smoke.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.crt && local.scope",
         "label": "{tr:hud.combinedassault.hint.sight_mode}",
         "key": "key.combinedassault.cycle_sight_mode.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/sight_mode.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.radar",
         "label": "{tr:hud.combinedassault.hint.radar_scope}",
         "key": "key.combinedassault.radar_scope.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/radar.svg"
       },
       {
         "type": "key_hint",
@@ -90,28 +99,32 @@
         "label": "{tr:hud.combinedassault.hint.radar_range}",
         "key": "key.combinedassault.radar_range_up.desc",
         "key2": "key.combinedassault.radar_range_down.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/radar_range.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.indirect",
         "label": "{tr:hud.combinedassault.hint.laying}",
         "key": "key.combinedassault.indirect_mode.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/laying.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.indirect",
         "label": "{tr:hud.combinedassault.hint.fire_arc}",
         "key": "key.combinedassault.indirect_arc.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/fire_arc.svg"
       },
       {
         "type": "key_hint",
         "if": "station.present && station.indirect",
         "label": "{tr:hud.combinedassault.hint.adjust_step}",
         "key": "key.combinedassault.indirect_step.desc",
-        "right": true
+        "right": true,
+        "icon": "combinedassault:vector/hud/adjust_step.svg"
       }
     ]
   }

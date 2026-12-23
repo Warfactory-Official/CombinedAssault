@@ -35,6 +35,8 @@ import java.util.*;
 
 /** Scope-view instruments of a weapon station; GUI coordinates, size 0. */
 public final class ScopeWidgets {
+    private static final float SMALL = 0.8f;
+
     private ScopeWidgets() {
     }
 
@@ -45,8 +47,8 @@ public final class ScopeWidgets {
     }
 
     /**
-     * Sight at the projected barrel impact point: CRT reticle (bars, square, range, zoom, STAB, focus lock),
-     * else a 1 px dot unless the station looks through an optical scope; reload rings either way.
+     * Sight at the projected barrel impact point: CRT = circle + arms ({@link SightGap}), range below, zoom right, state left,
+     * else a dot unless the station looks through an optical scope; reload rings either way.
      */
     public record ScopeSight(String color) implements WidgetDef {
         @Override
@@ -58,6 +60,7 @@ public final class ScopeWidgets {
                 private final float[] at = new float[2];
                 private final float[] atO = new float[2];
                 private final TextBuffer text = new TextBuffer(24);
+                private final SightGap gap = new SightGap();
 
                 @Override
                 public void draw(UiEval ev, float x, float y, float w, float h) {
@@ -83,20 +86,24 @@ public final class ScopeWidgets {
                     Canvas canvas = ev.canvas;
                     WeaponUnitData.OpticalSightType sight = unit.getOpticalSightType();
                     if (sight == WeaponUnitData.OpticalSightType.CRT) {
-                        CaDraw.square(canvas, px - 0.5f, py - 0.5f, 5, argb);
-                        canvas.fill(px - 0.5f, py - 32, px + 0.5f, py - 8, argb);
-                        canvas.fill(px - 0.5f, py + 8, px + 0.5f, py + 32, argb);
-                        canvas.fill(px - 32, py - 0.5f, px - 8, py + 0.5f, argb);
-                        canvas.fill(px + 8, py - 0.5f, px + 32, py + 0.5f, argb);
+                        Reticle.sight(canvas, px, py, gap.next(ev, unit.currentWeapon(), unit.weaponHitPos), argb);
+                        if (unit.withFocusLocker() && unit.getFocusLockPos() != null) {
+                            Reticle.diagonal(canvas, px, py, 9, 18, argb);
+                        }
                         text.clear();
                         if (local.outOfRangeFinding) {
                             text.append('>');
                         }
                         text.append((long) local.aimLocationDistance).append(" m");
-                        canvas.textCentred(text, px, py + 40, argb, true);
+                        canvas.textCentred(text, px, py + 29, argb, true);
+                        canvas.push().translate(px, py).scale(SMALL);
+                        float side = 31 / SMALL;
+                        float line = canvas.lineHeight() + 1;
+                        float below = 40 / SMALL;
                         if (unit.zeroRange() > 0) {
                             text.clear().append("Z ").append((long) unit.zeroRange()).append(" m");
-                            canvas.textCentred(text, px, py + 52, argb, true);
+                            canvas.textCentred(text, 0, below, argb, true);
+                            below += line;
                         }
                         if (unit.rangefinder() != null && unit.rangeReadingLive()) {
                             text.clear().append("LRF ");
@@ -105,21 +112,21 @@ public final class ScopeWidgets {
                             } else {
                                 text.append("----");
                             }
-                            canvas.textCentred(text, px, py + 64, argb, true);
+                            canvas.textCentred(text, 0, below, argb, true);
                         }
-                        text.clear().append('x').append(unit.getZoom(), 1);
-                        canvas.text(text, px + 25, py + 16, argb, true);
+                        text.clear().append(unit.getZoom(), 1).append('x');
+                        canvas.text(text, side, -line / 2, argb, true);
+                        float state = -line / 2;
                         if (unit.withStabilizer()) {
-                            canvas.text(HudCache.translate("ui.stabilizer_on"), px + 25, py + 28, argb, true);
+                            canvas.textRight(HudCache.translate("ui.stabilizer_on"), -side, state, argb, true);
+                            state += line;
                         }
                         if (unit.withFocusLocker() && unit.getFocusLockPos() != null) {
-                            canvas.push().translate(px, py - 0.5f).rotate((float) (Math.PI / 4));
-                            CaDraw.crossHollow(canvas, 0, 0, 40, 8, 1, CaDraw.WHITE);
-                            canvas.pop();
-                            canvas.text(HudCache.translate("ui.focus_lock"), px + 25, py + 40, argb, true);
+                            canvas.textRight(HudCache.translate("ui.focus_lock"), -side, state, argb, true);
                         }
+                        canvas.pop();
                     } else if (sight != WeaponUnitData.OpticalSightType.OPTICAL_SCOPE && !StationAds.aiming(unit)) {
-                        canvas.frame(px - 1, py - 1, px + 1, py + 1, 1, argb);
+                        Reticle.dot(canvas, px, py, 0.75f, argb);
                     }
                     AimWidgets.reloadArcs(canvas, unit, px, py);
                 }
@@ -201,6 +208,9 @@ public final class ScopeWidgets {
      * {@code fit} > 0 (px): longest side drawn at exactly {@code fit}, linear; else shorter hulls draw at {@code length * ln(1+L)/ln(1+REFERENCE_BLOCKS)}; {@code hullUp} keeps the hull's nose up instead of following the traverse.
      */
     public record VehicleSchematic(float length, String fit, boolean hullUp, boolean systems) implements WidgetDef {
+        private static final int OWN = 0xFFF4F4F2;
+        private static final int OTHER = 0xB0D8D8D4;
+
         static final float REFERENCE_BLOCKS = 40.0f;
 
         @Override
@@ -270,7 +280,7 @@ public final class ScopeWidgets {
                         if (part instanceof WeaponUnit weapon && !weapon.isSeat()) {
                             continue;
                         }
-                        int colour = part.getOwner() == player ? CaDraw.BLUE : CaDraw.WHITE;
+                        int colour = part.getOwner() == player ? OWN : OTHER;
                         List<VehicleCubeOBB> boxes = part.getPartCubeOBBs();
                         for (int i = 0; i < boxes.size(); i++) {
                             VehicleCubeOBB obb = boxes.get(i);
@@ -397,7 +407,7 @@ public final class ScopeWidgets {
                     float max = part.getMaxHealth();
                     ComponentState state = ComponentState.of(max <= 0 ? 1 : Math.max(0, part.getHealth() / max));
                     return switch (state) {
-                        case PRISTINE -> part.getOwner() == player ? CaDraw.BLUE : CaDraw.WHITE;
+                        case PRISTINE -> part.getOwner() == player ? OWN : OTHER;
                         case WORN -> 0xFFE8D060;
                         case DAMAGED -> 0xFFE08830;
                         case BROKEN -> 0xFFB82820;

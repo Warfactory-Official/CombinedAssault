@@ -85,7 +85,7 @@ public final class AimWidgets {
         }
     }
 
-    /** Free-aim circle (half alpha, quarter while free-looking) and reload rings. Hidden in scope view. */
+    /** Free-aim ring (dimmed while free-looking) and reload rings. Hidden in scope view. */
     public record AimReticle(String color) implements WidgetDef {
         @Override
         public Widget create(Binder binder) {
@@ -100,8 +100,8 @@ public final class AimWidgets {
                     }
                     float ax = ev.fromHost((float) AimPoint.x(ev.partialTick));
                     float ay = ev.fromHost((float) AimPoint.y(ev.partialTick));
-                    int argb = CaDraw.withAlpha(colour.get(ev), FREE_CAMERA.isDown() ? 0.25f : 0.5f);
-                    CaDraw.circle(ev.canvas, ax, ay, 8, 0.05f, argb);
+                    int argb = CaDraw.withAlpha(colour.get(ev), FREE_CAMERA.isDown() ? 0.35f : 0.85f);
+                    Reticle.brokenRing(ev.canvas, ax, ay, 9, argb);
                     reloadArcs(ev.canvas, unit, ax, ay);
                 }
             };
@@ -153,10 +153,16 @@ public final class AimWidgets {
                     }
                     Canvas canvas = ev.canvas;
                     switch (style) {
-                        case CIRCLE -> CaDraw.circle(canvas, at[0], at[1], 3, 0.05f, argb);
-                        case SQUARE -> CaDraw.square(canvas, at[0], at[1], 5, argb);
-                        case CROSS -> CaDraw.crossDiagonal(canvas, at[0], at[1], 8, 1, argb);
-                        case BIG_CROSS -> CaDraw.cross(canvas, at[0], at[1], 16, argb);
+                        case CIRCLE -> {
+                            Reticle.ring(canvas, at[0], at[1], 3, argb);
+                            Reticle.dot(canvas, at[0], at[1], 0.6f, argb);
+                        }
+                        case SQUARE -> {
+                            Reticle.square(canvas, at[0], at[1], 2.75f, argb);
+                            Reticle.dot(canvas, at[0], at[1], 0.6f, argb);
+                        }
+                        case CROSS -> Reticle.diagonal(canvas, at[0], at[1], 3, 7, argb);
+                        case BIG_CROSS -> Reticle.diagonal(canvas, at[0], at[1], 3, 8, argb);
                         default -> {
                         }
                     }

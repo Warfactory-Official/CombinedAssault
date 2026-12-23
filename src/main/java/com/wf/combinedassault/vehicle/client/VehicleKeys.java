@@ -81,6 +81,9 @@ public class VehicleKeys {
     /** Next page of the vehicle screen looked at. */
     public static final KeyMapping CYCLE_DISPLAY = key("cycle_display", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA);
 
+    /** Held: every control of the seat on the HUD. */
+    public static final KeyMapping SHOW_CONTROLS = key("show_controls", KeyContext.RIDING, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L);
+
     /** {@code OPEN -> PLAYER -> FACTION}. */
     public static final KeyMapping CYCLE_LOCK = key("cycle_lock", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
 
@@ -90,7 +93,7 @@ public class VehicleKeys {
             MAIN_WEAPON_SHOOT, SECONDARY_WEAPON_SHOOT, SECONDARY_WEAPON_SWITCH, SWITCH_AMMO,
             MAGNIFICATION_CHANGE, FIRE_CONTROL_LOCK, PRESET_COORDINATE_INPUT, DECOY_FLARE_LAUNCH, SMOKE_GRENADE_LAUNCH, TOGGLE_SEEKER, TOGGLE_WEAPON_BAY,
             SWITCH_VIEW, SWITCH_SCOPE, FREE_CAMERA, OPEN_INVENTORY, LEAVE_VEHICLE, INSPECT_VEHICLE, OPEN_PARACHUTE,
-            CHANGE_SEAT, TURN_OUT, CYCLE_DISPLAY, CYCLE_LOCK, TOGGLE_AEROBATIC_SMOKE
+            CHANGE_SEAT, TURN_OUT, CYCLE_DISPLAY, SHOW_CONTROLS, CYCLE_LOCK, TOGGLE_AEROBATIC_SMOKE
     };
 
     /** {@link KeyContext#CREW}; ground and air keys share defaults without a conflict between them. */

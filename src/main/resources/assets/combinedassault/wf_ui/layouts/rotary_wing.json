@@ -1,9 +1,41 @@
 {
-  "use": ["combinedassault:hud"],
-  "root": {"type": "when", "if": "local.driver", "then": {"type": "stack", "children": [
-    {"type": "when", "if": "local.third_person", "then": {"type": "place", "x": "ui.width / 2", "y": "ui.height / 2",
-      "child": {"type": "stack", "children": [{"type": "combinedassault:hud/flow_arrow"}, {"type": "combinedassault:hud/roll_wings"}]}}},
-    {"type": "when", "if": "local.operator", "then": {"type": "place", "x": "ui.width / 2 + 95", "y": "ui.height / 2 + 75",
-      "child": {"type": "stack", "children": [{"type": "combinedassault:hud/flow_arrow"}, {"type": "combinedassault:hud/pitch_ladder"}]}}}
-  ]}}
+  "use": ["combinedassault:hud_plain"],
+  "root": {
+    "type": "hud_font",
+    "child": {
+      "type": "when",
+      "if": "local.driver",
+      "then": {
+        "type": "stack",
+        "children": [
+          {
+            "type": "when",
+            "if": "local.third_person",
+            "then": {
+              "type": "place",
+              "x": "ui.width / 2",
+              "y": "ui.height / 2",
+              "child": {
+                "type": "stack",
+                "children": [{"type": "combinedassault:hud/flow_arrow"}, {"type": "combinedassault:hud/roll_wings"}]
+              }
+            }
+          },
+          {
+            "type": "when",
+            "if": "local.operator",
+            "then": {
+              "type": "place",
+              "x": "ui.width / 2 + 95",
+              "y": "ui.height / 2 + 14",
+              "child": {
+                "type": "stack",
+                "children": [{"type": "combinedassault:hud/flow_arrow"}, {"type": "combinedassault:hud/pitch_ladder"}]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
 }

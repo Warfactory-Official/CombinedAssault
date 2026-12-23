@@ -1,0 +1,16 @@
+{
+  "white": "#fff4f4f2",
+  "gray": "#ffd8d8d4",
+  "off": "#60d8d8d4",
+  "empty": "#ffa8a8a4",
+  "ink": "#ff181a18",
+  "label": "#ffd8d8d4",
+  "scale": "#90f4f4f2",
+  "track": "#50000000",
+  "shade": "#00000000",
+  "text": "#fff4f4f2",
+  "dim": "#ffd8d8d4",
+  "red": "#ffff4a3c",
+  "amber": "#fff4f4f2",
+  "green": "#fff4f4f2"
+}

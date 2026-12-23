@@ -35,6 +35,7 @@ public final class CaHudSource {
 
     public static void register() {
         HudSignals.register();
+        HudReveal.register();
         IndirectView.register();
         GunComputer.register();
         DashView.register();
@@ -55,6 +56,7 @@ public final class CaHudSource {
         }
         out.add(hit);
         AbstractVehicle ride = CONTEXT.vehicle;
+        HudReveal.refresh(ride == null ? null : local.seat, CONTEXT.primary, CONTEXT.secondary);
         if (ride == null) {
             return;
         }

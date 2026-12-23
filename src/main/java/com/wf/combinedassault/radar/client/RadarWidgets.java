@@ -68,7 +68,7 @@ public final class RadarWidgets {
                     }
                     Canvas canvas = ev.canvas;
                     int count = radars.size();
-                    float radius = count == 1 ? 50.0f : 50.0f / count / 0.6f;
+                    float radius = count == 1 ? 36.0f : 36.0f / count / 0.6f;
                     float cx = x - (count - 1) * 32;
                     for (int i = 0; i < count; i++) {
                         RadarUnit radar = radars.get(i);
@@ -212,8 +212,8 @@ public final class RadarWidgets {
     public record FullScope() implements WidgetDef {
         private static final float R = 100;
         private static final String[] CARDINAL = {"N", "E", "S", "W"};
-        private static final int GREEN = 0xFF6BFF7D;
-        private static final int GRID = 0x802E9E4C;
+        private static final int WHITE = 0xFFF4F4F2;
+        private static final int GRID = 0x60F4F4F2;
         private static final int SEISMIC = 0xFFFFA640;
         private static final int CORROBORATED = 0xFFFFD24A;
         private static final int FADE_STEPS = 8;
@@ -251,7 +251,7 @@ public final class RadarWidgets {
                         c.line(x, y, x + s * R, y + co * R, 0.3f, GRID);
                         if (k % 3 == 0) {
                             c.push().translate(x + s * (R + 9), y + co * (R + 9)).scale(0.8f);
-                            c.textCentred(CARDINAL[k / 3], 0, -4, GREEN, false);
+                            c.textCentred(CARDINAL[k / 3], 0, -4, WHITE, false);
                             c.pop();
                         }
                     }
@@ -273,7 +273,7 @@ public final class RadarWidgets {
                         int col = switch (t.kind) {
                             case FRIEND -> 0xFF46B4FF;
                             case HOSTILE, MISSILE -> 0xFFFF5A3C;
-                            case UNKNOWN -> GREEN;
+                            case UNKNOWN -> WHITE;
                         };
                         switch (t.kind) {
                             case FRIEND -> c.ring(px, py, 2.4f, 0.7f, col);
@@ -306,7 +306,7 @@ public final class RadarWidgets {
                         int col = switch (e.type) {
                             case MISSILE_LAUNCH -> blink ? 0xFFFF5A3C : 0xFF801810;
                             case RADAR_LOCK -> CaDraw.AMBER;
-                            default -> CaDraw.withAlpha(GREEN, Math.max(0.15f, 1 - (now - e.received) / 1000f));
+                            default -> CaDraw.withAlpha(WHITE, Math.max(0.15f, 1 - (now - e.received) / 1000f));
                         };
                         if (e.type != WarnType.RADAR_SEARCH) {
                             c.dashed(x + s * er * 0.2f, y + co * er * 0.2f, x + s * (er - 6), y + co * (er - 6), 0.6f, 3, 2, col);
@@ -319,7 +319,7 @@ public final class RadarWidgets {
                     c.popClip();
                     text.clear().append("RADAR ").append(range, 1).append(" m");
                     c.push().translate(x, y + R + 18).scale(1.2f);
-                    c.textCentred(text, 0, -4, GREEN, true);
+                    c.textCentred(text, 0, -4, WHITE, true);
                     c.pop();
                     ScopeFrame net = RadarExpanded.frame();
                     c.push().translate(x, y + R + 30).scale(0.8f);
@@ -328,7 +328,7 @@ public final class RadarWidgets {
                     } else {
                         text.clear().append("NET ").append(net.blips().size(), 1).append(" TRK ")
                                 .append(net.events().size(), 1).append(" SEIS");
-                        c.textCentred(text, 0, -4, GREEN, false);
+                        c.textCentred(text, 0, -4, WHITE, false);
                     }
                     c.pop();
                 }
@@ -370,7 +370,7 @@ public final class RadarWidgets {
                         int base = switch (b.iffValue()) {
                             case FRIENDLY -> 0xFF46B4FF;
                             case HOSTILE -> 0xFFFF5A3C;
-                            case UNKNOWN -> b.kindValue() == ContactClass.UNKNOWN ? GREEN : 0xFFFF5A3C;
+                            case UNKNOWN -> b.kindValue() == ContactClass.UNKNOWN ? WHITE : 0xFFFF5A3C;
                         };
                         float freshness = 1.0f - Math.min(1.0f, b.age() / 100.0f);
                         float weight = b.qualityValue() == TrackQuality.FIRM ? 1.0f
@@ -421,9 +421,9 @@ public final class RadarWidgets {
                             for (int s = 0; s < FADE_STEPS; s++) {
                                 float alpha = 0.35f * (1 - s / (float) FADE_STEPS);
                                 c.sector(x, y, reach, sweep - FADE_SPAN * (s + 1) / FADE_STEPS, FADE_SPAN / FADE_STEPS,
-                                        CaDraw.withAlpha(GREEN, alpha));
+                                        CaDraw.withAlpha(WHITE, alpha));
                             }
-                            c.line(x, y, x + (float) Math.cos(sweep) * reach, y + (float) Math.sin(sweep) * reach, 0.6f, GREEN);
+                            c.line(x, y, x + (float) Math.cos(sweep) * reach, y + (float) Math.sin(sweep) * reach, 0.6f, WHITE);
                         }
                     }
                 }

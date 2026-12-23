@@ -1,5 +1,42 @@
 {
-  "use": ["combinedassault:hud"],
-  "root": {"type": "repeat", "items": "vehicle.seats", "rows": 5, "max": 15, "gap": 4,
-    "child": {"type": "text", "text": "[{seat.name}]", "color": "$white", "shadow": true}}
+  "use": ["combinedassault:hud_plain"],
+  "root": {
+    "type": "when",
+    "if": "local.controls",
+    "then": {
+      "type": "repeat",
+      "items": "vehicle.seats",
+      "rows": 5,
+      "max": 15,
+      "gap": 3,
+      "child": {
+        "type": "row",
+        "gap": 3,
+        "align": "center",
+        "children": [
+          {
+            "type": "icon",
+            "svg": "combinedassault:vector/hud/seat.svg",
+            "w": 9,
+            "h": 9,
+            "color": "seat.mine ? $white : seat.occupied ? $empty : $off"
+          },
+          {"type": "hud_text", "text": "{seat.name}", "color": "$white", "scale": 0.85}
+        ]
+      }
+    },
+    "else": {
+      "type": "repeat",
+      "items": "vehicle.seats",
+      "max": 15,
+      "gap": 1,
+      "child": {
+        "type": "icon",
+        "svg": "combinedassault:vector/hud/seat.svg",
+        "w": 9,
+        "h": 9,
+        "color": "seat.mine ? $white : seat.occupied ? $empty : $off"
+      }
+    }
+  }
 }

@@ -1,5 +1,16 @@
 {
-  "use": ["combinedassault:hud"],
-  "root": {"type": "when", "if": "local.driver && local.operator", "then": {"type": "place", "x": "ui.width / 2 + 95",
-    "y": "ui.height / 2 + 75", "child": {"type": "combinedassault:hud/pitch_ladder"}}}
+  "use": ["combinedassault:hud_plain"],
+  "root": {
+    "type": "hud_font",
+    "child": {
+      "type": "when",
+      "if": "local.driver && (local.third_person || drone_cam.present)",
+      "then": {
+        "type": "place",
+        "x": "ui.width / 2 + 95",
+        "y": "ui.height / 2 + 14",
+        "child": {"type": "combinedassault:hud/pitch_ladder"}
+      }
+    }
+  }
 }

@@ -2,10 +2,12 @@ package com.wf.combinedassault.hud.widget;
 
 import com.wf.wflib.ui.api.*;
 import com.wf.wflib.ui.api.widget.Align;
-import com.wf.wflib.ui.api.widget.Box;
-import com.wf.wflib.ui.api.widget.Point;
+import com.wf.wflib.ui.api.widget.HudText;
+import com.wf.wflib.ui.api.widget.Icon;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,28 +16,28 @@ import java.util.List;
  * Key hint for an action with a wheel gesture ({@code modifier} + wheel) and direct keys. Every cap reads its
  * live mapping; an unbound mapping draws nothing.
  */
-public record BindingHint(String condition, String label, String modifier, List<String> keys) implements WidgetDef {
+public record BindingHint(String condition, @Nullable ResourceLocation icon, String label, String modifier, List<String> keys) implements WidgetDef {
 
     @Override
     public Widget create(Binder binder) {
         List<WidgetDef> caps = new ArrayList<>();
-        caps.add(new Bound(modifier, Ui.row(1.5F, Align.CENTER, cap("{key:" + modifier + "}"), plus(),
-                cap("{tr:hud.combinedassault.hint.wheel}"))));
+        caps.add(new Bound(modifier, Ui.row(1.5F, Align.CENTER, Ui.keyCap("{key:" + modifier + "}"), plus(),
+                Ui.keyCap("{tr:hud.combinedassault.hint.wheel}"))));
         for (String key : keys) {
-            caps.add(new Bound(key, cap("{key:" + key + "}")));
+            caps.add(new Bound(key, Ui.keyCap("{key:" + key + "}")));
         }
-        WidgetDef name = Ui.text(label, "#E8E8E8E0", true, "0.75");
+        WidgetDef name = new HudText(label, "#FFD8D8D4", true, "0.85");
+        List<WidgetDef> parts = new ArrayList<>(List.of(Ui.row(3, Align.CENTER, caps.toArray(WidgetDef[]::new))));
+        if (icon != null) {
+            parts.add(new Icon(icon, 10, 10, "#FFF4F4F2", true));
+        }
+        parts.add(name);
         return binder.child(Ui.when("ui.key_hints && (" + condition + ")",
-                Ui.row(3, Align.CENTER, Ui.row(3, Align.CENTER, caps.toArray(WidgetDef[]::new)), name)));
-    }
-
-    private static WidgetDef cap(String template) {
-        return new Box("#B8101410", "#70E8E8E0", 0.75F, 0, 2.25F, 1.5F, 10.5F, 9, Point.CENTER,
-                Ui.text(template, "#FFF2F2EA", false, "0.75"));
+                Ui.row(3, Align.CENTER, parts.toArray(WidgetDef[]::new))));
     }
 
     private static WidgetDef plus() {
-        return Ui.text("+", "#E8E8E8E0", true, "0.75");
+        return new HudText("+", "#FFD8D8D4", true, "0.85");
     }
 
     /** Zero size while the named key mapping is unbound. */

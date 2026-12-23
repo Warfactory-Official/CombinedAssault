@@ -152,10 +152,9 @@ public final class HitWidgets {
                         damage += events.get(i).damage;
                     }
                     Canvas canvas = ev.canvas;
-                    float tw = canvas.width(top.message.getVisualOrderText());
-                    canvas.text(top.message.getVisualOrderText(), x - tw / 2, y - 55, CaDraw.WHITE, true);
+                    canvas.textCentred(top.message.getString(), x, y - 55, CaDraw.WHITE, true);
                     text.clear().append('-').append(damage, 2);
-                    canvas.text(text, x - (int) canvas.width(text) / 2, y - 45, CaDraw.RED, false);
+                    canvas.text(text, x - (int) canvas.width(text) / 2, y - 45, CaDraw.WHITE, true);
                     canvas.suspend();
                     model(ev.graphics, canvas, x, y, entity, top, events);
                     canvas.resume();

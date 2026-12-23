@@ -5,13 +5,15 @@ import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.VehicleTool;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.ui.api.*;
+import com.wf.wflib.ui.api.widget.HudText;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 import java.util.List;
 
 /**
  * Station weapons as a stack of rows, first at the top ({@code station.weapons}, cursor {@code station.active_index}).
- * The active row sits flush with a lit frame, pointer and ammo count; the others stand back to the right, dim.
+ * The active row sits flush with a pointer; the others stand back to the right, dim.
  * More than {@link #ROWS}: the window follows the active row. Card units (130 wide).
  */
 public record WeaponList() implements WidgetDef {
@@ -22,15 +24,9 @@ public record WeaponList() implements WidgetDef {
     /** How far back an inactive row stands, units. */
     private static final float SETBACK = 14;
     private static final double SLIDE_S = 0.07;
-    private static final int BACK = 0xB0000000;
-    private static final int LIT = 0x40FFFFFF;
-    private static final int EDGE = 0xFFFFFFFF;
-    private static final int EDGE_DIM = 0x33FFFFFF;
-    private static final int TEXT = 0xFFF4F4F4;
-    private static final int TEXT_DIM = 0xFFB4B4B4;
-    private static final int LOW = 0xFFFFAA00;
-    private static final int EMPTY = 0xFFFF6040;
-    private static final int ON = 0xFF60FF60;
+    private static final int TEXT = 0xFFF4F4F2;
+    private static final int TEXT_DIM = 0xC0D8D8D4;
+    private static final int EMPTY = 0x90D8D8D4;
     private static final String[] NUMBERS = new String[1000];
 
     @Override
@@ -81,35 +77,33 @@ public record WeaponList() implements WidgetDef {
                         continue;
                     }
                     float rowX = x + (1 - sel) * SETBACK;
-                    float fade = (0.5f + 0.5f * sel) * edge;
-                    canvas.fill(rowX, rowY, x + W, rowY + ROW_H, scale(BACK, fade));
-                    if (sel > 0.01f) {
-                        canvas.fill(rowX, rowY, x + W, rowY + ROW_H, scale(LIT, sel * edge));
-                    }
-                    canvas.frame(rowX, rowY, x + W, rowY + ROW_H, 1, scale(sel > 0.5f ? EDGE : EDGE_DIM, fade));
                     if (sel > 0.01f) {
                         float cy = rowY + ROW_H / 2;
-                        canvas.triangle(rowX - 7, cy - 3, rowX - 7, cy + 3, rowX - 2, cy, scale(EDGE, sel * edge));
+                        canvas.triangle(rowX - 4, cy - 3, rowX - 4, cy + 3, rowX + 1, cy, scale(TEXT, sel * edge));
                     }
                     String name = HudCache.weaponName(weapon);
                     canvas.pushClip(rowX + 3, rowY, x + W - 30, rowY + ROW_H);
-                    canvas.text(name, rowX + 4, rowY + 3, scale(sel > 0.5f ? TEXT : TEXT_DIM, edge), true);
+                    HudText.draw(canvas, HudText.line(name), rowX + 4, rowY + 3, 1, scale(sel > 0.5f ? TEXT : TEXT_DIM, edge), true);
                     canvas.popClip();
-                    drawStatus(canvas, weapon, x + W - 3, rowY + 3, edge);
+                    drawStatus(canvas, weapon, x + W - 3, rowY + 3, edge, sel > 0.5f);
                 }
                 canvas.popClip();
             }
 
-            private void drawStatus(Canvas canvas, AbstractVehicleWeapon<?> weapon, float right, float y, float edge) {
+            private void drawStatus(Canvas canvas, AbstractVehicleWeapon<?> weapon, float right, float y, float edge, boolean active) {
                 if (weapon instanceof VehicleTool tool) {
                     boolean on = tool.spinning();
-                    canvas.textRight(on ? "ON" : "--", right, y, scale(on ? ON : TEXT_DIM, edge), true);
+                    status(canvas, on ? "ON" : "--", right, y, scale(on ? TEXT : EMPTY, edge));
                     return;
                 }
                 int ammo = weapon.getRemainAmmo();
-                int color = weapon.isReloading() || ammo == 0 ? EMPTY
-                        : ammo <= weapon.getMaxCapacity() / 4 ? LOW : TEXT;
-                canvas.textRight(number(ammo), right, y, scale(color, edge), true);
+                int color = weapon.isReloading() || ammo == 0 ? EMPTY : active ? TEXT : TEXT_DIM;
+                status(canvas, number(ammo), right, y, scale(color, edge));
+            }
+
+            private void status(Canvas canvas, String text, float right, float y, int argb) {
+                FormattedCharSequence line = HudText.line(text);
+                HudText.draw(canvas, line, right - canvas.width(line), y, 1, argb, true);
             }
         };
     }
