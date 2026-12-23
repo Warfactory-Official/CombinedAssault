@@ -113,10 +113,7 @@
             "standoff": 0.35
         }
     ],
-    "screens": {
-        "gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30, "objective": 0},
-        "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "anti_aircraft_machine_gun", "max_fps": 20, "objective": 0}
-    },
+    "screens": {"gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30, "objective": 0}, "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "anti_aircraft_machine_gun", "max_fps": 20, "objective": 0}, "driver": {"layout": "combinedassault:m1a2_did", "kind": "dash", "max_fps": 20}, "driver_right": {"layout": "combinedassault:m1a2_power", "kind": "dash", "max_fps": 20}, "hydraulics": {"layout": "combinedassault:m1a2_hydraulics", "kind": "dash", "max_fps": 10}},
     "entry": ["driver_hatch", "commander_hatch", "loader_hatch"],
     "parts": [
         {

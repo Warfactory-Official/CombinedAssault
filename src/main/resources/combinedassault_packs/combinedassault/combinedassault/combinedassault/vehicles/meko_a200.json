@@ -241,5 +241,6 @@
         "icon": "combinedassault:textures/slot/meko_a200.png",
         "tab_index": 703,
         "description": ""
-    }
+    },
+    "screens": {"helm": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 20}, "helm_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "officer": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 20}, "officer_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}}
 }

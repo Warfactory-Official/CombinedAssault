@@ -1,0 +1,7 @@
+{
+ "scaling": "absolute", "size": [98.0, 42.0], "use": ["combinedassault:hud"],
+ "root": {"type": "stack", "children": [
+  {"type": "lit", "child": {"type": "sized", "w": 98.0, "h": 42.0, "child": {"type": "stack", "children": [{"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 98.0, "h": 42.0, "color": "#ff0a0c0d"}}, {"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 98.0, "h": 42.0, "color": "#ff0a0c0d"}}]}}},
+  {"type": "when", "if": "vehicle.engine", "then": {"type": "stack", "children": [{"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 98.0, "h": 42.0, "color": "#ff06200a"}}, {"type": "when", "if": "blink(1)", "then": {"type": "place", "x": 8.0, "y": 27.0, "child": {"type": "rect", "w": 8.0, "h": 2.4, "color": "#ff58f078"}}}]}}
+ ]}
+}

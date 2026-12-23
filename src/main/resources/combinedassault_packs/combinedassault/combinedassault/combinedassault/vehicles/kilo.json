@@ -268,5 +268,6 @@
         "controller": "combinedassault:kilo_controller",
         "tab_index": 702,
         "description": ""
-    }
+    },
+    "screens": {"helm": {"layout": "combinedassault:kilo_helm", "kind": "mfd", "max_fps": 20}, "planes": {"layout": "combinedassault:kilo_planes", "kind": "mfd", "max_fps": 20}, "status": {"layout": "combinedassault:kilo_status", "kind": "mfd", "max_fps": 5}, "sonar": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}}
 }

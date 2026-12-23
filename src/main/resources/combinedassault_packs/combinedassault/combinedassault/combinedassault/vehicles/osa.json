@@ -255,5 +255,6 @@
         "icon": "combinedassault:textures/slot/osa.png",
         "tab_index": 705,
         "description": ""
-    }
+    },
+    "screens": {"helm": {"layout": "combinedassault:osa_helm", "kind": "mfd", "max_fps": 20}}
 }

@@ -397,5 +397,6 @@
                 "paint": "combinedassault:woodland"
             }
         }
-    }
+    },
+    "screens": {"dash": {"layout": "combinedassault:bob_semple_dash", "kind": "dash", "max_fps": 20}}
 }

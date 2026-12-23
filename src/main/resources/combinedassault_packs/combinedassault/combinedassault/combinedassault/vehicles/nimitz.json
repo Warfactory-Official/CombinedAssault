@@ -132,5 +132,6 @@
         "icon": "combinedassault:textures/slot/nimitz.png",
         "tab_index": 700,
         "description": ""
-    }
+    },
+    "screens": {"steer": {"layout": "combinedassault:nimitz_steer", "kind": "mfd", "max_fps": 20}, "lee": {"layout": "combinedassault:nimitz_lee", "kind": "mfd", "max_fps": 20}, "strip": {"layout": "combinedassault:nimitz_strip", "kind": "mfd", "max_fps": 10}, "scope_1": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "scope_2": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "scope_3": {"layout": "combinedassault:ship_ppi_wide", "kind": "mfd", "max_fps": 5}, "scope_4": {"layout": "combinedassault:ship_ppi_wide", "kind": "mfd", "max_fps": 5}, "chart_1": {"layout": "combinedassault:ship_chart", "kind": "mfd", "max_fps": 5}, "chart_2": {"layout": "combinedassault:ship_chart", "kind": "mfd", "max_fps": 5}}
 }

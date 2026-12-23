@@ -88,10 +88,7 @@
         "energy_capacity": 1525,
         "energy_consumption_per_tick": 0.004166667
     },
-    "screens": {
-        "gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30},
-        "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 20}
-    },
+    "screens": {"gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30}, "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 20}, "dash": {"layout": "combinedassault:t84_dash", "kind": "dash", "max_fps": 20}},
     "entry": ["driver_hatch", "commander_hatch", "gunner_hatch"],
     "parts": [
         {

@@ -1,0 +1,7 @@
+{
+ "scaling": "absolute", "size": [160.0, 31.0], "use": ["combinedassault:hud"],
+ "root": {"type": "stack", "children": [
+  {"type": "lit", "child": {"type": "sized", "w": 160.0, "h": 31.0, "child": {"type": "stack", "children": [{"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 160.0, "h": 31.0, "color": "#ff0a0c0d"}}, {"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 160.0, "h": 31.0, "color": "#ff0a0c0d"}}]}}},
+  {"type": "when", "if": "vehicle.engine", "then": {"type": "stack", "children": [{"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 160.0, "h": 31.0, "color": "#ff060c24"}}, {"type": "place", "x": 10.0, "y": 16.0, "child": {"type": "text", "text": "{mfd.heading|03}", "color": "#ff8fc0ff", "scale": 1.7}, "pivot": "left"}, {"type": "place", "x": 98.0, "y": 16.0, "child": {"type": "text", "text": "{mfd.ias}", "color": "#ff8fc0ff", "scale": 1.7}, "pivot": "right"}, {"type": "place", "x": 152.0, "y": 16.0, "child": {"type": "text", "text": "{vehicle.altitude}", "color": "#ff8fc0ff", "scale": 1.7}, "pivot": "right"}]}}
+ ]}
+}

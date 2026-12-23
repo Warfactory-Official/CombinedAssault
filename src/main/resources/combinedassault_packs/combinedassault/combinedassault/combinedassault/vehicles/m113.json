@@ -441,5 +441,6 @@
                 "paint": "combinedassault:woodland"
             }
         }
-    }
+    },
+    "screens": {"dash": {"layout": "combinedassault:m113_dash", "kind": "dash", "max_fps": 20}}
 }

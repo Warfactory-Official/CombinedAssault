@@ -200,9 +200,7 @@
             "is_seat": true
         }
     ],
-    "screens": {
-        "gauges_pilot": {"layout": "combinedassault:mi24_gauges_pilot", "kind": "mfd", "max_fps": 30}
-    },
+    "screens": {"gauges_pilot": {"layout": "combinedassault:mi24_gauges_pilot", "kind": "mfd", "max_fps": 30}, "map": {"layout": "combinedassault:mi24_map", "kind": "mfd", "max_fps": 10}, "operator": {"layout": "combinedassault:mi24_operator", "kind": "mfd", "max_fps": 20}},
     "model": "combinedassault:models/aircraft/mi24/mi24.glb",
     "display": {
         "icon": "combinedassault:textures/slot/mi24.png",

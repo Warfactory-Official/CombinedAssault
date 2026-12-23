@@ -1,0 +1,7 @@
+{
+ "scaling": "absolute", "size": [126.0, 102.0], "use": ["combinedassault:hud"],
+ "root": {"type": "stack", "children": [
+  {"type": "lit", "child": {"type": "sized", "w": 126.0, "h": 102.0, "child": {"type": "stack", "children": [{"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 126.0, "h": 102.0, "color": "#ff0a0c0d"}}, {"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 126.0, "h": 102.0, "color": "#ff0a0c0d"}}]}}},
+  {"type": "when", "if": "ship.power", "then": {"type": "stack", "children": [{"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "rect", "w": 126.0, "h": 102.0, "color": "#ff041008"}}, {"type": "place", "x": 0.0, "y": 0.0, "child": {"type": "combinedassault:mfd_situation", "w": 126, "h": 102}}]}}
+ ]}
+}
