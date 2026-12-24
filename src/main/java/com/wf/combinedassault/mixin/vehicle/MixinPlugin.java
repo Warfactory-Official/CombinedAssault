@@ -24,6 +24,7 @@ public class MixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.contains("sable")) return getClass("dev.ryanhcode.sable.Sable");
         if (mixinClassName.contains("Iris")) return LoadingModList.get().getModFileById("iris") != null;
+        if (mixinClassName.contains("Flashback")) return LoadingModList.get().getModFileById("flashback") != null;
         return true;
     }
 

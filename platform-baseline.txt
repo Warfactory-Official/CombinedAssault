@@ -284,6 +284,14 @@ src/main/java/com/wf/combinedassault/mixin/render/LevelRendererMixin.java:net.mi
 src/main/java/com/wf/combinedassault/mixin/render/LevelRendererMixin.java:net.minecraft.client.renderer.LightTexture
 src/main/java/com/wf/combinedassault/mixin/render/LivingEntityRendererMixin.java:net.minecraft.client.model.PlayerModel
 src/main/java/com/wf/combinedassault/mixin/render/PlayerRendererMixin.java:net.minecraft.client.renderer.entity.player.PlayerRenderer
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackFakePlayerMixin.java:net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackFakePlayerMixin.java:net.minecraft.server.network.CommonListenerCookie
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackPacketHandlerMixin.java:net.minecraft.network.RegistryFriendlyByteBuf
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackPacketHandlerMixin.java:net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackPacketHandlerMixin.java:net.neoforged.neoforge.entity.IEntityWithComplexSpawn
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackPacketHandlerMixin.java:net.neoforged.neoforge.network.connection.ConnectionType
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackRecorderMixin.java:net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+src/main/java/com/wf/combinedassault/mixin/replay/FlashbackRecorderMixin.java:net.neoforged.neoforge.entity.IEntityWithComplexSpawn
 src/main/java/com/wf/combinedassault/mixin/vehicle/ClientPacketListenerMixin.java:net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl
 src/main/java/com/wf/combinedassault/mixin/vehicle/ClientPacketListenerMixin.java:net.minecraft.client.multiplayer.CommonListenerCookie
 src/main/java/com/wf/combinedassault/mixin/vehicle/GameTestServerMixin.java:net.minecraft.gametest.framework.TestFunction

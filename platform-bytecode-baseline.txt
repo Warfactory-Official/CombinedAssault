@@ -906,6 +906,16 @@ com.wf.combinedassault.mixin.render.PlayerRendererMixin -> net.minecraft.client.
 com.wf.combinedassault.mixin.render.PlayerRendererMixin -> net.minecraft.world.entity.player.Player#getItemBySlot
 com.wf.combinedassault.mixin.render.PlayerRendererMixin -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.mixin.render.PlayerRendererMixin -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.mixin.replay.FlashbackFakePlayerMixin -> net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+com.wf.combinedassault.mixin.replay.FlashbackFakePlayerMixin -> net.minecraft.server.network.CommonListenerCookie
+com.wf.combinedassault.mixin.replay.FlashbackFakePlayerMixin -> net.minecraft.server.network.ServerGamePacketListenerImpl#<init>
+com.wf.combinedassault.mixin.replay.FlashbackPacketHandlerMixin -> net.minecraft.network.RegistryFriendlyByteBuf
+com.wf.combinedassault.mixin.replay.FlashbackPacketHandlerMixin -> net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+com.wf.combinedassault.mixin.replay.FlashbackPacketHandlerMixin -> net.minecraft.world.entity.Entity#registryAccess
+com.wf.combinedassault.mixin.replay.FlashbackPacketHandlerMixin -> net.neoforged.neoforge.entity.IEntityWithComplexSpawn
+com.wf.combinedassault.mixin.replay.FlashbackPacketHandlerMixin -> net.neoforged.neoforge.network.connection.ConnectionType
+com.wf.combinedassault.mixin.replay.FlashbackRecorderMixin -> net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+com.wf.combinedassault.mixin.replay.FlashbackRecorderMixin -> net.neoforged.neoforge.entity.IEntityWithComplexSpawn
 com.wf.combinedassault.mixin.vehicle.ClientPacketListenerMixin -> net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl
 com.wf.combinedassault.mixin.vehicle.ClientPacketListenerMixin -> net.minecraft.client.multiplayer.CommonListenerCookie
 com.wf.combinedassault.mixin.vehicle.GameTestServerMixin -> net.minecraft.gametest.framework.TestFunction
