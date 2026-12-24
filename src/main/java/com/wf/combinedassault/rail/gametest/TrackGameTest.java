@@ -22,10 +22,12 @@ import com.wf.combinedassault.rail.WireItem;
 import com.wf.combinedassault.rail.map.Supply;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 
 import java.util.List;
+import java.util.Map;
 
 @PrefixGameTestTemplate(false)
 public class TrackGameTest {
@@ -48,9 +50,10 @@ public class TrackGameTest {
         Pose blocked = TrackItem.click(rail, start.next(), to, heading, 99).next();
         helper.assertTrue(blocked.equals(start.next()) && rail.map().nearest(middle.getX() + 0.5, from.y, middle.getZ() + 0.5, 1) == null,
                 "a stone in the way must refuse the piece");
-        helper.getLevel().setBlockAndUpdate(block, Blocks.AIR.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(block.below(), Blocks.DIRT.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(block, Blocks.POPPY.defaultBlockState());
         TrackItem.Click laid = TrackItem.click(rail, start.next(), to, heading, 99);
-        helper.assertTrue(!laid.next().equals(start.next()), "clear ground must take the piece: " + laid.message() + " " + start.next());
+        helper.assertTrue(!laid.next().equals(start.next()), "a flower must not stop the piece: " + laid.message() + " " + start.next());
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getBlockState(middle).is(RailContent.TRACK), "no bed under the track"))
@@ -67,7 +70,38 @@ public class TrackGameTest {
                     helper.assertTrue(repaired.next() == null && !rail.map().net().broken(hit.edge(), hit.chainage()), "not repaired");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getBlockState(middle).is(RailContent.TRACK), "repair must restore the bed"))
-                .thenExecute(() -> rail.remove(hit(rail.map(), middle).edge()))
+                .thenExecute(() -> {
+                    rail.remove(hit(rail.map(), middle).edge());
+                    helper.getLevel().removeBlock(middle.below(), false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void takingUpAPieceLeavesTheNextOneWhole(GameTestHelper helper) {
+        RailLevel rail = RailLevel.get(helper.getLevel());
+        Vec3 from = helper.absoluteVec(new Vec3(2.5, HEIGHT, 1.5));
+        Vec3 joint = helper.absoluteVec(new Vec3(2.5, HEIGHT, 7.5));
+        Vec3 to = helper.absoluteVec(new Vec3(2.5, HEIGHT, 13.5));
+        double heading = Math.atan2(to.z - from.z, to.x - from.x);
+        Pose next = TrackItem.click(rail, TrackItem.click(rail, null, from, heading, 99).next(), joint, heading, 99).next();
+        helper.assertTrue(TrackItem.click(rail, next, to, heading, 99).cost() == 3, "second piece not laid");
+        BlockPos first = BlockPos.containing(from.lerp(joint, 0.4));
+        BlockPos second = BlockPos.containing(joint.lerp(to, 0.4));
+        helper.assertTrue(RailContent.THIRD_RAIL.get().click(rail, from, false, 9).cost() == 3, "third rail not laid");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getBlockState(first).is(RailContent.TRACK), "no bed under the track"))
+                .thenExecute(() -> {
+                    Map<Item, Integer> items = rail.takeUp(Vec3.atBottomCenterOf(first), 1.5).items();
+                    helper.assertTrue(items.equals(Map.of(RailContent.TRACK_ITEM.get(), 3, RailContent.THIRD_RAIL.get(), 3)), "handed back " + items);
+                })
+                .thenExecuteAfter(5, () -> {
+                    helper.assertTrue(helper.getLevel().getBlockState(first).isAir(), "bed left behind");
+                    helper.assertTrue(hit(rail.map(), second) != null && !broken(rail.map(), second) && !broken(rail.map(), BlockPos.containing(joint)),
+                            "the next piece was damaged");
+                    rail.takeUp(Vec3.atBottomCenterOf(second), 1.5);
+                    helper.assertTrue(hit(rail.map(), second) == null, "second piece still there");
+                })
                 .thenSucceed();
     }
 

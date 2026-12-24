@@ -23,6 +23,7 @@ import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +37,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -64,6 +66,10 @@ public final class RailLevel extends SavedData {
     private static final double GAP = 0.75;
     /** Rail head above the track's line, as drawn. */
     private static final double RAIL_TOP = 0.36;
+    /** A lost bed block within this of the track breaks it. */
+    private static final double BED_REACH = RailMap.HALF_WIDTH + 0.75;
+    private static final float LOOSE_HARDNESS = 0.25F;
+    private static final double LOOSE_HEIGHT = 0.2;
     private static final double SWITCH_REACH = 5;
     /** Bogie centres from the car's middle, share of its length. */
     private static final double BOGIES = 0.35;
@@ -752,11 +758,18 @@ public final class RailLevel extends SavedData {
                 return Component.translatable("rail.combinedassault.unloaded");
             }
             BlockState there = level.getBlockState(pos);
-            if (!there.is(RailContent.TRACK) && !(there.canBeReplaced() && there.getFluidState().isEmpty())) {
+            if (!there.is(RailContent.TRACK) && !(there.getFluidState().isEmpty() && (there.canBeReplaced() || loose(level, pos, there)))) {
                 return Component.translatable("rail.combinedassault.obstructed", there.getBlock().getName(), b.x(), b.y(), b.z());
             }
         }
         return null;
+    }
+
+    /** Flowers, saplings, ore indicator rocks: laying clears them. */
+    private static boolean loose(Level level, BlockPos pos, BlockState state) {
+        float hardness = state.getDestroySpeed(level, pos);
+        return !state.hasBlockEntity() && hardness >= 0 && hardness <= LOOSE_HARDNESS
+                && state.getCollisionShape(level, pos).max(Direction.Axis.Y) <= LOOSE_HEIGHT;
     }
 
     /** The only way the network changes: clients replay the same change. */
@@ -773,6 +786,60 @@ public final class RailLevel extends SavedData {
         }
         change(RailChange.remove(edge));
         return true;
+    }
+
+    /** {@code items}: handed back. */
+    public record TakenUp(Component message, Map<Item, Integer> items) {
+    }
+
+    /** Main thread. The whole piece at {@code at}, with its bed, wire, buffer stops and posts. */
+    public TakenUp takeUp(Vec3 at, double reach) {
+        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, reach);
+        if (hit == null) {
+            return new TakenUp(Component.translatable("rail.combinedassault.no_track"), Map.of());
+        }
+        int edge = hit.edge();
+        TrackPath path = map.path(edge);
+        List<RailMap.Bed> bed = RailMap.bed(path);
+        if (bed.stream().anyMatch(b -> !level.isLoaded(new BlockPos(b.x(), b.y(), b.z())))) {
+            return new TakenUp(Component.translatable("rail.combinedassault.unloaded"), Map.of());
+        }
+        Map<Item, Integer> items = new HashMap<>();
+        int pieces = Price.refund(path.length());
+        items.put(RailContent.TRACK_ITEM.get(), pieces);
+        if (map.supplied(edge, Supply.OVERHEAD)) {
+            items.put(RailContent.OVERHEAD_WIRE.get(), pieces);
+        }
+        if (map.supplied(edge, Supply.THIRD_RAIL)) {
+            items.put(RailContent.THIRD_RAIL.get(), pieces);
+        }
+        List<BlockPos> posts = new ArrayList<>();
+        for (Mark mark : map.marks()) {
+            if (mark.edge() == edge) {
+                if (mark.kind() == Mark.Kind.BUFFER) {
+                    items.merge(RailContent.BUFFER_STOP.get(), 1, Integer::sum);
+                } else {
+                    posts.add(BlockPos.of(mark.post()));
+                }
+            }
+        }
+        if (!remove(edge)) {
+            return new TakenUp(Component.translatable("rail.combinedassault.blocked"), Map.of());
+        }
+        for (BlockPos post : posts) {
+            onOwner(level, post, () -> level.destroyBlock(post, true));
+        }
+        for (RailMap.Bed b : bed) {
+            if (map.nearest(b.x() + 0.5, b.y() + (b.layer() - 0.5) / 8, b.z() + 0.5, BED_REACH) == null) {
+                BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
+                onOwner(level, pos, () -> {
+                    if (level.getBlockState(pos).is(RailContent.TRACK)) {
+                        level.removeBlock(pos, false);
+                    }
+                });
+            }
+        }
+        return new TakenUp(Component.translatable("rail.combinedassault.taken_up", Math.round(path.length())), items);
     }
 
     static void sendAll(ServerPlayer player) {
@@ -801,6 +868,9 @@ public final class RailLevel extends SavedData {
                 for (RailMap.Bed b : blocks) {
                     BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
                     BlockState there = level.getBlockState(pos);
+                    if (!there.is(RailContent.TRACK) && !there.canBeReplaced()) {
+                        level.destroyBlock(pos, true);
+                    }
                     int layers = there.is(RailContent.TRACK) ? Math.max(b.layer(), there.getValue(TrackBlock.LAYERS)) : b.layer();
                     level.setBlock(pos, RailContent.TRACK.get().defaultBlockState().setValue(TrackBlock.LAYERS, layers),
                             Block.UPDATE_ALL);
@@ -810,8 +880,7 @@ public final class RailLevel extends SavedData {
     }
 
     void bedLost(BlockPos pos, int layers) {
-        RailMap.Hit hit = map.nearest(pos.getX() + 0.5, pos.getY() + (layers - 0.5) / 8, pos.getZ() + 0.5,
-                RailMap.HALF_WIDTH + 0.75);
+        RailMap.Hit hit = map.nearest(pos.getX() + 0.5, pos.getY() + (layers - 0.5) / 8, pos.getZ() + 0.5, BED_REACH);
         if (hit != null) {
             change(RailChange.damage(hit.edge(), Math.max(0, hit.chainage() - GAP),
                     Math.min(map.path(hit.edge()).length(), hit.chainage() + GAP)));

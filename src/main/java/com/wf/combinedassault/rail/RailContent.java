@@ -64,9 +64,9 @@ public final class RailContent {
             VehicleContent.registerVehicle(ENTITIES, "rail_car", RailCar::new, false);
 
     static {
-        BLOCK_ITEMS.add(ITEMS.register("rail_pump", () -> new BlockItem(PUMP.get(), new Item.Properties())));
-        BLOCK_ITEMS.add(ITEMS.register("rail_charger", () -> new BlockItem(CHARGER.get(), new Item.Properties())));
-        BLOCK_ITEMS.add(ITEMS.register("rail_substation", () -> new BlockItem(SUBSTATION.get(), new Item.Properties())));
+        BLOCK_ITEMS.add(ITEMS.register("rail_pump", () -> new RailBlockItem("rail_pump", PUMP.get())));
+        BLOCK_ITEMS.add(ITEMS.register("rail_charger", () -> new RailBlockItem("rail_charger", CHARGER.get())));
+        BLOCK_ITEMS.add(ITEMS.register("rail_substation", () -> new RailBlockItem("rail_substation", SUBSTATION.get())));
     }
 
     private RailContent() {
@@ -76,7 +76,7 @@ public final class RailContent {
         DeferredHolder<Block, PostBlock> block = BLOCKS.register(name, () -> new PostBlock(kind,
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.METAL)
                         .pushReaction(PushReaction.BLOCK).noOcclusion()));
-        BLOCK_ITEMS.add(ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        BLOCK_ITEMS.add(ITEMS.register(name, () -> new RailBlockItem(name, block.get())));
         return block;
     }
 }

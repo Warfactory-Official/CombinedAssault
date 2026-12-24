@@ -6,8 +6,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /** Click an end of track to close it with a buffer stop, or to take that down again. */
 public class BufferItem extends Item {
@@ -22,6 +25,11 @@ public class BufferItem extends Item {
 
     /** {@code cost}: items used, negative = handed back. */
     public record Click(Component message, int cost) {
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        lines.add(RailBlockItem.hint("item.combinedassault.buffer_stop.hint"));
     }
 
     @Override

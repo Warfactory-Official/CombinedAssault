@@ -13,10 +13,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Optional;
 
 /** Click to start or to continue existing track, click again to lay up to there, sneak-click to start over. */
@@ -31,6 +33,11 @@ public class TrackItem extends Item {
     }
 
     @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        lines.add(RailBlockItem.hint("item.combinedassault.track.hint"));
+    }
+
+    @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getLevel() instanceof ServerLevel level && context.getPlayer() instanceof ServerPlayer player) {
             Vec3 at = context.getClickLocation();
@@ -39,6 +46,16 @@ public class TrackItem extends Item {
             boolean clear = player.isSecondaryUseActive();
             Pose start = start(stack);
             int held = Price.held(player, this);
+            if (clear && start == null) {
+                level.getServer().execute(() -> {
+                    RailLevel.TakenUp taken = RailLevel.get(level).takeUp(at, REACH);
+                    RailLevel.onOwner(level, player.blockPosition(), () -> {
+                        taken.items().forEach((item, count) -> Price.give(player, item, count));
+                        player.displayClientMessage(taken.message(), true);
+                    });
+                });
+                return InteractionResult.SUCCESS;
+            }
             level.getServer().execute(() -> {
                 Click click = clear ? new Click(null, Component.translatable("rail.combinedassault.cleared"), 0)
                         : click(RailLevel.get(level), start, at, heading, held);

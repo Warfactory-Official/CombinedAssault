@@ -8,9 +8,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Set;
 
 /** Click a piece of track to electrify it or take that down again; sneak-click for all the track joined to it. */
@@ -23,6 +25,11 @@ public class WireItem extends Item {
     public WireItem(Supply supply, Properties properties) {
         super(properties);
         this.supply = supply;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        lines.add(RailBlockItem.hint(supply == Supply.OVERHEAD ? "item.combinedassault.overhead_wire.hint" : "item.combinedassault.third_rail.hint"));
     }
 
     @Override
