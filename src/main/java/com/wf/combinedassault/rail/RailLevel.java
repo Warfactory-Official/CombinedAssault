@@ -18,6 +18,7 @@ import com.wf.combinedassault.rail.net.TrackCursor;
 import com.wf.combinedassault.rail.train.Dispatcher;
 import com.wf.combinedassault.rail.train.Train;
 import com.wf.combinedassault.rail.train.Trains;
+import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -260,6 +261,12 @@ public final class RailLevel extends SavedData {
         for (int end : trains.rammed()) {
             change(RailChange.unmark(map.buffer(end).id()));
         }
+        trains.bumps().forEach((id, bump) -> {
+            RailCar car = traffic.live.get(id);
+            if (car != null) {
+                HitRouter.apply(level, car, () -> car.bumped(level, bump));
+            }
+        });
         wreckage.stepped(trains);
         traffic.automatic.forEach((car, throttle) -> {
             if (trains.of(car) != null && dispatcher.state(trains.of(car)) != null) {

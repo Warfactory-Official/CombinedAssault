@@ -164,6 +164,10 @@ class TrainsTest {
         assertEquals(120 - 9, where().get(loco)[0], 1e-6);
         assertEquals(0, trains.of(loco).consist().speed(0), 1e-9);
         assertTrue(trains.derailing().isEmpty() && trains.rammed().isEmpty());
+        Trains.Bump bump = trains.bumps().get(loco);
+        assertTrue(bump.lost() == bump.speed() && bump.speed() > 5 && bump.speed() < 7, "" + bump);
+        drive(loco, 0, 0, 0, 20);
+        assertTrue(trains.bumps().isEmpty(), "standing against it");
     }
 
     @Test
@@ -178,6 +182,8 @@ class TrainsTest {
         assertEquals(List.of(end), trains.rammed());
         double left = trains.of(loco).consist().energy();
         assertTrue(left > 0.8 * (before - Trains.BUFFER) && left <= before - Trains.BUFFER, "left " + left + " of " + before);
+        Trains.Bump bump = trains.bumps().get(loco);
+        assertTrue(bump.lost() > 0 && bump.lost() < bump.speed(), "" + bump);
     }
 
     @Test

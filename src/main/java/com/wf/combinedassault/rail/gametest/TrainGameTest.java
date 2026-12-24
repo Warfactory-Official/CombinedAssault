@@ -198,12 +198,20 @@ public class TrainGameTest {
                     helper.assertTrue(loaded.buffer(loaded.openEnd(end.x, end.y, end.z, 1)) != null, "the save lost it");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
-                .thenExecute(() -> rail.trains().of(car[0].getUUID()).consist().push(8))
+                .thenExecute(() -> rail.trains().of(car[0].getUUID()).consist().push(2.5))
+                .thenIdle(80)
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].getHealth() == car[0].getMaxHealth(), "a gentle bump did harm");
+                    rail.trains().of(car[0].getUUID()).consist().stopShifted(-3);
+                    rail.trains().of(car[0].getUUID()).consist().push(8);
+                })
                 .thenIdle(40)
                 .thenExecute(() -> {
                     double gap = end.z - car[0].getZ() - rail.trains().of(car[0].getUUID()).consist().length(0) / 2;
                     helper.assertTrue(car[0].isRailed() && Math.abs(gap) < 0.01, "stands " + gap + " from the buffer stop");
                     helper.assertTrue(rail.map().buffer(rail.map().openEnd(end.x, end.y, end.z, 1)) != null, "gave way to a slow wagon");
+                    float left = car[0].getHealth() / car[0].getMaxHealth();
+                    helper.assertTrue(left < 0.95 && left > 0.7, "health left " + left);
                     rail.trains().of(car[0].getUUID()).consist().stopShifted(-1);
                     rail.trains().of(car[0].getUUID()).consist().push(20);
                 })

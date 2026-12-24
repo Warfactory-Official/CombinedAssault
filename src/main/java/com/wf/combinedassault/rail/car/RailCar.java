@@ -7,6 +7,7 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.train.Trains;
 import com.wf.combinedassault.render.animation.context.VehicleContext;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -111,6 +112,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private boolean seekTrack;
     /** Asked off the track; its place is stale until the railway has heard. */
     private volatile boolean leaving;
+    private boolean bumping;
     private int wreckAge;
     private boolean stored;
     private boolean reverserHeld;
@@ -279,7 +281,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
         boolean hurt = super.hurt(source, amount);
-        if (isRailed() && level() instanceof ServerLevel level && (isDestroyed() || before - getHealth() > DERAILING)) {
+        if (isRailed() && level() instanceof ServerLevel level && (isDestroyed() || !bumping && before - getHealth() > DERAILING)) {
             leave(RailTraffic.of(level));
         }
         return hurt;
@@ -551,6 +553,15 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private void move(EntityDataAccessor<Float> lever, boolean more, boolean less, float step) {
         float to = entityData.get(lever) + (more ? step : 0) - (less ? step : 0);
         entityData.set(lever, Mth.clamp(to, 0, 1));
+    }
+
+    /** Against a buffer stop, whose rams take {@link Trains#JOLT} without harm. */
+    public void bumped(ServerLevel level, Trains.Bump bump) {
+        if (bump.lost() > Trains.JOLT) {
+            bumping = true;
+            Ram.crumple(level, this, bump.lost() - Trains.JOLT, bump.speed());
+            bumping = false;
+        }
     }
 
     /** Main thread: stands in a chunk whose entities stopped ticking. */

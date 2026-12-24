@@ -50,6 +50,7 @@ public final class Trains {
     private final Map<UUID, Train> byCar = new HashMap<>();
     private final Set<UUID> thrown = new HashSet<>();
     private final Set<Integer> rammed = new TreeSet<>();
+    private final Map<UUID, Bump> bumps = new HashMap<>();
     private IntPredicate buffered = end -> false;
     private BiPredicate<UUID, Boolean> blocked = (car, front) -> false;
 
@@ -65,6 +66,17 @@ public final class Trains {
     /** Whether a buffer stop closes an edge end. */
     public void buffers(IntPredicate atEnd) {
         buffered = atEnd;
+    }
+
+    /** {@code lost} of {@code speed} went into a buffer stop, m/s. */
+    public record Bump(double lost, double speed) {
+    }
+
+    /** Cars that ran into a buffer stop since the last call. */
+    public Map<UUID, Bump> bumps() {
+        Map<UUID, Bump> out = Map.copyOf(bumps);
+        bumps.clear();
+        return out;
     }
 
     /** Edge ends whose buffer stop gave way since the last call. */
@@ -225,7 +237,12 @@ public final class Trains {
             int end = endOfTrack(train.path.cursor(ahead ? train.path.to() : train.path.from()));
             if (end != -1 && !rammed.contains(end) && buffered.test(end)) {
                 double energy = c.energy();
-                c.keep(Math.sqrt(Math.max(0, 1 - BUFFER / energy)));
+                double share = Math.sqrt(Math.max(0, 1 - BUFFER / energy));
+                double speed = Math.abs(c.speed(leading));
+                if (speed > 0) {
+                    bumps.put(train.cars.get(leading).id(), new Bump(speed * (1 - share), speed));
+                }
+                c.keep(share);
                 if (energy > BUFFER) {
                     rammed.add(end);
                 }
