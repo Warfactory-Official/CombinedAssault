@@ -103,6 +103,10 @@ public class CargoTransferGameTest {
             helper.fail("opening inside the range must succeed");
             return;
         }
+        if (pair.b.getName().equals(pair.b.getType().getDescription())) {
+            helper.fail("a vehicle must carry its def name, not " + pair.b.getName());
+            return;
+        }
         VehicleTransferMenu client = new VehicleTransferMenu(1, pair.player.getInventory(), pair.player.sent);
         if (client.size(0) != A_SLOTS || client.size(1) != B_SLOTS || client.slots.size() != A_SLOTS + B_SLOTS
                 || !client.name(1).equals(pair.b.getDisplayName())) {

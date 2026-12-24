@@ -237,7 +237,7 @@ public class VehiclePart extends AbstractVehicle {
     protected void tickEngineSpeed() {}
 
     @Override
-    public Component getDisplayName() {
+    protected Component getTypeName() {
         if (partUnit != null) {
             return Component.translatable(partUnit.getData().getName());
         }

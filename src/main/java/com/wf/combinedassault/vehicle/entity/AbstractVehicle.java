@@ -1107,9 +1107,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
     }
 
-    /** Fitted kit's hardpoint {@code vehicle_name} > def name. */
+    /** Fitted kit's hardpoint {@code vehicle_name} > def name; type name until the def is applied. */
     @Override
-    public Component getDisplayName() {
+    protected Component getTypeName() {
         for (PartUnit<?> part : partUnits) {
             if (part instanceof WeaponUnit unit && unit.kit() != null) {
                 String named = unit.hardpoint().vehicleName(unit.kit());
@@ -1118,7 +1118,7 @@ public abstract class AbstractVehicle extends ContainerCraft
                 }
             }
         }
-        return name;
+        return name == null ? super.getTypeName() : name;
     }
 
     @Override
