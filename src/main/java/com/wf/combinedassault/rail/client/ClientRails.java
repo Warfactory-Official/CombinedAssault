@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail.client;
 
+import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.map.RailChange;
 import com.wf.combinedassault.rail.map.RailMap;
 import net.minecraft.client.Minecraft;
@@ -24,7 +25,14 @@ public final class ClientRails {
             level = Minecraft.getInstance().level;
             map = change.apply(null);
             TrackRenderer.clear();
+            BedModel.reload(map);
+            for (int edge = 0; edge < map.net().edgeLimit(); edge++) {
+                if (map.net().isLive(edge)) {
+                    BedModel.redraw(map.path(edge));
+                }
+            }
         } else if (map() != null) {
+            TrackPath gone = change.kind() == RailChange.Kind.REMOVE ? map.path(change.edge()) : null;
             change.apply(map);
             switch (change.kind()) {
                 case REMOVE, DAMAGE, REPAIR, SUPPLY -> TrackRenderer.forget(change.edge());
@@ -32,7 +40,15 @@ public final class ClientRails {
                 }
             }
             switch (change.kind()) {
-                case LAY, REMOVE -> TrackRenderer.relaid();
+                case LAY -> {
+                    TrackRenderer.relaid();
+                    BedModel.laid(TrackPath.fromBytes(change.data()));
+                }
+                case REMOVE -> {
+                    TrackRenderer.relaid();
+                    BedModel.reload(map);
+                    BedModel.redraw(gone);
+                }
                 case DAMAGE, REPAIR, SWITCH, SET -> TrackRenderer.forgetSwitches();
                 default -> {
                 }

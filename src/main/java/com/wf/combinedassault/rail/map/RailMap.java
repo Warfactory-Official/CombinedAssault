@@ -604,7 +604,7 @@ public final class RailMap {
         return key(Math.floorDiv((int) Math.floor(x), CELL) + i, Math.floorDiv((int) Math.floor(z), CELL) + j);
     }
 
-    private static long key(int x, int z) {
+    static long key(int x, int z) {
         return (long) x << 32 | z & 0xFFFFFFFFL;
     }
 }
