@@ -644,13 +644,13 @@ public class AddonArmorGameTest {
             Vec3[] met = surface(vehicle, face[0].subtract(graze), face[0].add(graze.normalize().scale(0.1)));
             double incidence = Math.toDegrees(Math.acos(-graze.normalize().dot(met[1])));
             helper.assertTrue(incidence > 70, "graze met a face at " + incidence + " deg");
-            ProjectileStrikeEvent glanced = strike(vehicle, 1, face[0], graze, true);
+            ProjectileStrikeEvent glanced = strike(vehicle, -1, face[0], graze, true);
             helper.assertTrue(glanced.outcome() == ProjectileStrikeEvent.Outcome.RICOCHET, "graze " + glanced.outcome());
             helper.assertTrue(glanced.ricochet().dot(met[1]) > 0, "into the plate: " + glanced.ricochet());
-            helper.assertTrue(AddonStrikes.get(1L) == null, "glance left a pending hull result");
-            helper.assertTrue(strike(vehicle, 2, face[0], n.scale(-40), true).outcome()
+            helper.assertTrue(AddonStrikes.get(-1L) == null, "glance left a pending hull result");
+            helper.assertTrue(strike(vehicle, -2, face[0], n.scale(-40), true).outcome()
                     != ProjectileStrikeEvent.Outcome.RICOCHET, "head-on ricocheted");
-            helper.assertTrue(strike(vehicle, 3, face[0], graze, false).outcome()
+            helper.assertTrue(strike(vehicle, -3, face[0], graze, false).outcome()
                     != ProjectileStrikeEvent.Outcome.RICOCHET, "striker without ricochet ricocheted");
             helper.succeed();
         });

@@ -18,6 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -51,6 +53,14 @@ public class CargoLoadGameTest {
         vehicle.toggleEngine(true);
         vehicle.setPower(100);
         return vehicle;
+    }
+
+    /** Under both tanks: the kept test world has craters and water beside the arena. */
+    private static void floor(GameTestHelper helper, BlockState state) {
+        for (BlockPos at : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-6, 17, -7)),
+                helper.absolutePos(new BlockPos(21, 17, 9)))) {
+            helper.getLevel().setBlockAndUpdate(at, state);
+        }
     }
 
     private static void release(AbstractVehicle... vehicles) {
@@ -103,10 +113,11 @@ public class CargoLoadGameTest {
     /** One tick from rest: tracked FORWARD_SPEED = forward_acceleration / load. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void aLoadedTankAcceleratesSlower(GameTestHelper helper) {
+        floor(helper, Blocks.STONE.defaultBlockState());
         TrackedVehicle empty = (TrackedVehicle) spawn(helper, "m1a2", 1);
         TrackedVehicle loaded = (TrackedVehicle) spawn(helper, "m1a2", 14);
         fill(loaded, new ItemStack(Items.IRON_BLOCK, 64), 54);
-        // Spawned 20 blocks up: tracks grip only once landed (track_slip budget ~ wheel load share).
+        // Tracks grip only once settled (track_slip budget ~ wheel load share).
         helper.runAfterDelay(RECOUNT + LANDED, () -> {
             for (TrackedVehicle tank : new TrackedVehicle[]{empty, loaded}) {
                 tank.autopilotControl = true;
@@ -119,6 +130,7 @@ public class CargoLoadGameTest {
                 float fe = empty.getForwardSpeed();
                 float fl = loaded.getForwardSpeed();
                 release(empty, loaded);
+                floor(helper, Blocks.AIR.defaultBlockState());
                 helper.assertTrue(load > 1.3, "54 stacks of iron blocks: load " + load);
                 close(helper, fe / fl, load, 0.02, "empty / loaded acceleration");
                 helper.succeed();
