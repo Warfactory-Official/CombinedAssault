@@ -5,6 +5,7 @@ import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.aircraft.RotorStrike;
 import com.wf.combinedassault.ballistics.component.NodeSystems;
 import com.wf.combinedassault.naval.ShipVehicle;
+import com.wf.combinedassault.render.gem.shard.ShardCloud;
 import com.wf.combinedassault.render.gem.shard.ShardCut;
 import com.wf.combinedassault.render.entity.vehicle.VehicleFrame;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
@@ -23,6 +24,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.AxisAngle4f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -231,7 +233,7 @@ public final class VehicleShards {
                 }
                 track(state, entry.getKey());
                 destroyed(state, entry.getKey());
-                if (state.cutting != null && state.cutting.isDone()) {
+                if (state.cutting != null && state.cutting.isDone() && uploaded(state.cutting.join())) {
                     start(state, entry.getKey(), level);
                 }
             }
@@ -245,10 +247,17 @@ public final class VehicleShards {
         }
     }
 
+    private static boolean uploaded(@Nullable ShardCut cut) {
+        return cut == null || ShardCloud.ready(cut);
+    }
+
     private static void start(State state, AbstractVehicle vehicle, ClientLevel level) {
         ShardCut cut = state.cutting.join();
         state.held = null;
         if (cut == null || vehicle.level() != level) {
+            if (cut != null) {
+                ShardCloud.release(cut);
+            }
             state.alive = false;
             state.cutting = null;
             return;

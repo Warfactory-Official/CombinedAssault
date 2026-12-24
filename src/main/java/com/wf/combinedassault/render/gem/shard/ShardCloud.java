@@ -2,6 +2,7 @@ package com.wf.combinedassault.render.gem.shard;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DirectStaging;
 import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.texture.Paint;
@@ -34,8 +35,21 @@ public final class ShardCloud {
         rests = cut.groups.stream().map(g -> g.model().newPalette()).toArray(Matrix4f[][]::new);
     }
 
+    /** False => GPU meshes requested, ask again; drawn before that, they upload in one frame. */
+    public static boolean ready(ShardCut cut) {
+        boolean ready = true;
+        for (ShardCut.Group group : cut.groups) {
+            ready &= DirectStaging.ready(group.model());
+        }
+        return ready;
+    }
+
     /** Frees the GPU meshes. The cloud draws nothing after. */
     public void release() {
+        release(cut);
+    }
+
+    public static void release(ShardCut cut) {
         cut.groups.forEach(group -> DirectRenderer.release(group.model()));
         cut.groups.clear();
     }
