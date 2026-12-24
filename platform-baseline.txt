@@ -14,6 +14,8 @@ src/main/java/com/wf/combinedassault/aircraft/gametest/CrashGameTest.java:net.mi
 src/main/java/com/wf/combinedassault/aircraft/gametest/CrashGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/aircraft/gametest/FlapsGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/aircraft/gametest/FlapsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterCyclicGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterCyclicGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterLiftGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterLiftGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/aircraft/gametest/LevelTrimGameTest.java:net.minecraft.gametest.framework.GameTest
@@ -610,6 +612,8 @@ src/main/java/com/wf/combinedassault/vehicle/light/LightToggleMessage.java:net.m
 src/main/java/com/wf/combinedassault/vehicle/light/LightToggleMessage.java:net.neoforged.neoforge.network.handling.IPayloadContext
 src/main/java/com/wf/combinedassault/vehicle/light/client/VehicleLights.java:net.neoforged.fml.common.EventBusSubscriber
 src/main/java/com/wf/combinedassault/vehicle/light/client/VehicleLights.java:net.neoforged.neoforge.client.event.ClientTickEvent
+src/main/java/com/wf/combinedassault/vehicle/light/gametest/VehicleLightGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/vehicle/light/gametest/VehicleLightGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/vehicle/lock/VehicleBreach.java:net.neoforged.fml.common.EventBusSubscriber
 src/main/java/com/wf/combinedassault/vehicle/lock/VehicleBreach.java:net.neoforged.neoforge.event.tick.ServerTickEvent
 src/main/java/com/wf/combinedassault/vehicle/lock/VehicleLockMessage.java:net.minecraft.network.codec.StreamCodec

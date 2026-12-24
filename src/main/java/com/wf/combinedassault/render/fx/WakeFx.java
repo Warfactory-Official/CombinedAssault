@@ -105,7 +105,8 @@ public final class WakeFx {
         Vector3f e = main.obb().extents();
         Vec3 centre = world(v, rot, c);
         double surface = surface(level, centre.x, centre.y + e.y, centre.z, e.y * 2 + 2);
-        if (Double.isNaN(surface) || surface < centre.y - e.y - 0.5 || surface > centre.y + e.y + 0.5) {
+        double gap = 0.5 + (v instanceof ShipVehicle ship ? ship.params().airCushion : 0);
+        if (Double.isNaN(surface) || surface < centre.y - e.y - gap || surface > centre.y + e.y + 0.5) {
             return;
         }
         float k = (float) Mth.clamp((speed - WAKE_SPEED) / WAKE_FULL, 0, 1);
