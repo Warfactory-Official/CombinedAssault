@@ -5,6 +5,7 @@ import com.wf.combinedassault.ballistics.Ballistics;
 import com.wf.combinedassault.ballistics.addon.AddonArmorLayer;
 import com.wf.combinedassault.ballistics.addon.IntegralEra;
 import com.wf.combinedassault.ballistics.gametest.SmallArmsArmorGameTest.Aim;
+import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.armor.api.hull.HullResult;
@@ -37,7 +38,8 @@ public class ArmorEraGameTest {
     /** Past the lanes of {@code WalkGameTest} (20) and {@code BlastArmorGameTest} (30 to 41). */
     private static final int LANE = 50;
 
-    private static final Threat JET = new Threat(ThreatKind.HEAT, 85, 900);
+    /** Half of it still passes the UFP (~500 mm at 60 deg). */
+    private static final Threat JET = new Threat(ThreatKind.HEAT, 85, 1200);
     private static final Threat TANDEM = new Threat(ThreatKind.TANDEM_HEAT, 85, 900);
     private static final Threat ROD = new Threat(ThreatKind.KINETIC, 120, 2000, 1.0f, 90, 1.0f, 0, 0);
 
@@ -46,6 +48,23 @@ public class ArmorEraGameTest {
         Vec3 tangent = aim.normal().cross(new Vec3(0, 1, 0)).normalize();
         double a = Math.toRadians(incidence);
         return aim.normal().scale(-Math.cos(a)).add(tangent.scale(Math.sin(a))).normalize();
+    }
+
+    /** On the UFP by {@code plate}: first thing the shot meets, clear of a brick's edge (half effect there). */
+    private static Aim brick(AbstractVehicle v, Aim plate, Vec3 dir) {
+        Vec3 across = plate.normal().cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 up = across.cross(plate.normal());
+        for (int i = -10; i <= 10; i++) {
+            for (int j = -10; j <= 10; j++) {
+                Vec3 at = plate.point().add(across.scale(i * 0.05)).add(up.scale(j * 0.05));
+                VehicleHits.Hit hit = v.hits().surface(at.subtract(dir.scale(3)), at.add(dir.scale(0.1)));
+                if (hit != null && UFP.equals(hit.plate()) && hit.point().distanceTo(at) < 0.02
+                        && v.armorProfile.plates.get(UFP).eraEdge(v.hits(), hit.node(), hit.point(), hit.normal()) > 0.25f) {
+                    return new Aim(at, plate.normal());
+                }
+            }
+        }
+        throw new AssertionError("no open brick on " + UFP);
     }
 
     private static HullResult resolve(AbstractVehicle v, Aim aim, Vec3 dir, Threat threat) {
@@ -60,8 +79,9 @@ public class ArmorEraGameTest {
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void aJetSpendsTheIntegralBrickItHitsAndTheNextOneGoesThroughMore(GameTestHelper helper) {
         SmallArmsArmorGameTest.onLane(helper, LANE, T90, (seq, v) -> seq.thenExecute(() -> {
-            Aim aim = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
-            Vec3 dir = direction(aim, 60);
+            Aim plate = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
+            Vec3 dir = direction(plate, 60);
+            Aim aim = brick(v.get(), plate, dir);
             AddonArmorLayer layer = v.get().addonArmor();
             HullResult live = resolve(v.get(), aim, dir, JET);
             helper.assertTrue(live.walk().eraHits().size() == 1 && UFP.equals(live.walk().eraHits().get(0).plate()),
@@ -74,9 +94,9 @@ public class ArmorEraGameTest {
             HullResult hole = resolve(v.get(), aim, dir, JET);
             helper.assertTrue(hole.walk().eraHits().isEmpty(), "the spent brick set off again");
             float gained = hole.interiorPen() - live.interiorPen();
-            helper.assertTrue(Math.abs(gained - 450.0f) < 5.0f,
+            helper.assertTrue(Math.abs(gained - JET.penetrationMm() / 2) < 5.0f,
                     "behind the hole " + hole.interiorPen() + " vs behind the brick " + live.interiorPen()
-                            + ": the brick should have cost half of 900 mm, got " + gained);
+                            + ": the brick should have cost half of " + JET.penetrationMm() + " mm, got " + gained);
         }));
     }
 
@@ -84,8 +104,9 @@ public class ArmorEraGameTest {
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void aTandemPrecursorSpendsTheBrickAndTheMainJetIsUncut(GameTestHelper helper) {
         SmallArmsArmorGameTest.onLane(helper, LANE + 1, T90, (seq, v) -> seq.thenExecute(() -> {
-            Aim aim = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
-            Vec3 dir = direction(aim, 60);
+            Aim plate = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
+            Vec3 dir = direction(plate, 60);
+            Aim aim = brick(v.get(), plate, dir);
             HullResult live = resolve(v.get(), aim, dir, TANDEM);
             helper.assertTrue(live.walk().eraHits().size() == 1, "the precursor set off " + live.walk().eraHits());
             IntegralEra.commit(v.get(), live.walk(), aim.point());
@@ -99,9 +120,10 @@ public class ArmorEraGameTest {
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void theKontaktShareLivesInTheBricksNotInTheFace(GameTestHelper helper) {
         SmallArmsArmorGameTest.onLane(helper, LANE + 2, T90, (seq, v) -> seq.thenExecute(() -> {
-            Aim aim = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
+            Aim plate = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
             Vector3f forward = new Quaternionf(v.get().rotYXZ()).transform(new Vector3f(0, 0, -1));
             Vec3 dir = new Vec3(forward.x, forward.y, forward.z);
+            Aim aim = brick(v.get(), plate, dir);
             AddonArmorLayer layer = v.get().addonArmor();
             float whole = resolve(v.get(), aim, dir, ROD).walk().needed();
             for (int c = 0; c < UFP_CELLS; c++) {
