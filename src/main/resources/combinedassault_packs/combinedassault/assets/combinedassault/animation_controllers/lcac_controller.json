@@ -1,0 +1,9 @@
+{
+  "name": "lcac_controller",
+  "script": "combinedassault:lcac",
+  "parameters": {},
+  "graph": {
+    "type": "script",
+    "function": "updateBones"
+  }
+}

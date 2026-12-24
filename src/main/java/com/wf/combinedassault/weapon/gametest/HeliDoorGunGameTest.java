@@ -42,6 +42,8 @@ public class HeliDoorGunGameTest {
             new String[]{"mh60l", "door_gun_r", "gun_window_r", "m134"},
             new String[]{"mh60l", "door_gun_l", "gun_window_l", "m134"},
             new String[]{"w3", "door_gun", "cabin_door_r", "pkm"},
+            new String[]{"uh1d", "door_gun_r", "cabin_door_r", "m240b"},
+            new String[]{"uh1d", "door_gun_l", "cabin_door_l", "m240b"},
             new String[]{"ch47", "door_gun_r", "gun_window_r", "m134"},
             new String[]{"ch47", "door_gun_l", "gun_window_l", "m134"},
             new String[]{"ch47", "ramp_gun", "cargo_doors", "m2"});

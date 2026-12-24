@@ -971,7 +971,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
     }
 
+    private boolean ladders;
+
+    public boolean hasLadders() {
+        return ladders;
+    }
+
     private void initData(BaseVehicleData<?> vehicleData) {
+        ladders = vehicleData.hasLadders();
         if (getHealth() < 0) {
             setMaxHealth(vehicleData.getMaxHealth());
             setHealth(vehicleData.getMaxHealth());
@@ -2752,10 +2759,12 @@ public abstract class AbstractVehicle extends ContainerCraft
         return active(player) && getBoundingBox().inflate(REACH).contains(player.getEyePosition());
     }
 
-    /** Blocks {@code moving}'s client copy may lead/trail the server's: travel over (RTT + 2) ticks + 2. */
+    /** Blocks {@code moving}'s client copy may lead/trail the server's: travel over (RTT + unconsumed inputs + 2) ticks + 2. */
     public static double lagSlack(ServerPlayer player, Entity moving) {
+        int queued = moving instanceof AbstractVehicle vehicle && vehicle.operatorChannel.get() == player
+                ? vehicle.operatorChannel.queued() : 0;
         double travel = Math.max(moving.getDeltaMovement().length(), moving.position().distanceTo(new Vec3(moving.xo, moving.yo, moving.zo)));
-        return travel * (player.connection.latency() / 50.0 + 2) + 2;
+        return travel * (player.connection.latency() / 50.0 + queued + 2) + 2;
     }
 
     public boolean nearHull(ServerPlayer player, Vec3 point) {

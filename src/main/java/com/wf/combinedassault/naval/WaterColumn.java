@@ -1,12 +1,15 @@
 package com.wf.combinedassault.naval;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Surface + seabed under one column, from heightmaps: 2 heightmap reads + 1 fluid state, vs thousands
@@ -20,6 +23,8 @@ public final class WaterColumn {
 
     public double surfaceY = Double.NaN;
     public double bedY = Double.NaN;
+    /** Set by {@link #support}: water carries the cushion here, not ground. */
+    public boolean water;
     /** Whether the last sample fell in a chunk that is not loaded, which says nothing about water. */
     public boolean unloaded;
 
@@ -72,6 +77,43 @@ public final class WaterColumn {
             }
             bedY = floor;
             return true;
+        }
+        return false;
+    }
+
+    /**
+     * Highest ground or water an air cushion rides on under the point, at most {@code reach} below {@code top}.
+     *
+     * @return false: a wall rises past {@code top}, or nothing within reach
+     */
+    public boolean support(Level level, double x, double z, double top, double reach) {
+        surfaceY = Double.NaN;
+        bedY = Double.NaN;
+        unloaded = false;
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        ChunkAccess chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(bx),
+                SectionPos.blockToSectionCoord(bz));
+        if (chunk == null) {
+            unloaded = true;
+            return false;
+        }
+        for (int y = Mth.floor(top); y >= Mth.floor(top - reach); y--) {
+            BlockState state = chunk.getBlockState(cursor.set(bx, y, bz));
+            if (state.isAir()) {
+                continue;
+            }
+            FluidState fluid = state.getFluidState();
+            VoxelShape shape = state.getCollisionShape(level, cursor);
+            double solid = shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
+            double height = Math.max(solid, fluid.getOwnHeight());
+            if (height <= 0) {
+                continue;
+            }
+            surfaceY = y + height;
+            bedY = surfaceY;
+            water = !fluid.isEmpty() && fluid.getOwnHeight() >= solid;
+            return surfaceY <= top;
         }
         return false;
     }

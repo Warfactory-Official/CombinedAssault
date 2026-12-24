@@ -417,7 +417,7 @@ public class AccessGameTest {
 
     /** Doors worked from outside the hull by a player on the ground or the roof. */
     private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "m142",
-            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "m1a2", "merkava", "t90", "mim104", "ch47", "c5");
+            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "bmp2", "tos1m", "m1a2", "merkava", "t90", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "c130j", "mv22", "c130j", "mv22", "c130j", "lcac", "tu95ms", "b2a");
 
     /**
      * Every door part of {@link #HAND_WORKED}: some {@link #standingEye} within 3 m of its probe node sees
@@ -748,7 +748,7 @@ public class AccessGameTest {
         Vec3 closedB = humvee.hits().centre(b).subtract(humvee.position());
         SwitchableUnit<?> hatch = (SwitchableUnit<?>) humvee.getPartUnit("top_hatch").orElseThrow();
         boolean toggled = AccessActions.toggle(player(helper), humvee, hatch.getIndex());
-        for (int t = 0; t < 40; t++) {
+        for (int t = 0; t < 80; t++) {
             tracks.tick();
             humvee.hits().refreshClips();
         }
@@ -941,6 +941,21 @@ public class AccessGameTest {
         crewThroughHatches(helper, "merkava");
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void leopardCrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "leopard_2a4");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void pzhCrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "pzh_2000");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void gepardCrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "gepard");
+    }
+
     /** Unmanned ball mounts settle square to their plate and swing the same both ways. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void bobSempleGunsRestSquareToTheirPlates(GameTestHelper helper) {
@@ -975,8 +990,41 @@ public class AccessGameTest {
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void bmp2CrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "bmp2");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void tos1mCrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "tos1m");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void bmp2EntranceNeedsItsDoor(GameTestHelper helper) {
+        AbstractVehicle carrier = spawn(helper, "bmp2");
+        if (carrier == null) {
+            return;
+        }
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            String log = entrance(helper, carrier, player(helper), "rear_entrance_l", "rear_door_l", "rear_door_l", null);
+            carrier.ejectPassengers();
+            carrier.discard();
+            if (log != null) {
+                helper.fail(log);
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void m1129CrewBoardsThroughItsHatches(GameTestHelper helper) {
         crewThroughHatches(helper, "m1129");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void fennekCrewBoardsThroughDoorsAndHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "fennek");
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
@@ -987,6 +1035,11 @@ public class AccessGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void mi24CrewBoardsThroughItsDoors(GameTestHelper helper) {
         crewThroughHatches(helper, "mi24");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void ah64dCrewBoardsThroughItsDoors(GameTestHelper helper) {
+        crewThroughHatches(helper, "ah64d");
     }
 
     /**

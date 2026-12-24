@@ -10,6 +10,7 @@ import com.wf.combinedassault.weapon.part.WeaponBayUnit;
 import com.wf.wflib.probe.api.ProbeActions;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.carry.api.Carry;
@@ -100,6 +101,17 @@ public final class AccessActions {
         }
         PartUnit<?> part = vehicle.getPartUnits().get(index);
         return hits.probeReaches(player.getEyePosition(), VehicleHits.anchor(hits, part), hits.ofPart(part));
+    }
+
+    /** Lang key {@code access.combinedassault.<part id>.open|close}, if present, replaces the plain verb. */
+    public static Component verb(AbstractVehicle vehicle, SwitchableUnit<?> door) {
+        String key = "access.combinedassault.";
+        if (door.getId().equals(vehicle.towing.towable.stowedBy)) {
+            return Component.translatable(key + (door.isOn() ? "stow" : "deploy"));
+        }
+        String verb = door.isOn() ? "close" : "open";
+        String own = key + door.getId() + "." + verb;
+        return Component.translatable(Language.getInstance().has(own) ? own : key + verb);
     }
 
     public static boolean toggle(ServerPlayer player, AbstractVehicle vehicle, int index) {

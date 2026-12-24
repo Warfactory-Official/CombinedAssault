@@ -14,8 +14,10 @@ import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.missile.api.MissilePresets;
 import com.wf.wflib.missile.api.SeekerMode;
 import com.wf.wflib.packs.api.Pack;
+import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.VehicleOrdnance;
+import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -67,6 +69,23 @@ public final class Ordnance {
             KineticPresets.register(VehicleOrdnance.rocket(rl(id), 70, 11.3, 4520, 10, 0.0565, 100, 3));
         }
         KineticPresets.register(VehicleOrdnance.rocket(rl("s8"), 80, 11.3, 4520, 10, 0.0565, 100, 3));
+        KineticPresets.register(KineticPreset.builder(rl("mo_1_01_04"), MissileModels.rl("micro"),
+                        Warheads.rl("thermobaric"))
+                .item("rocket_mo_1_01_04")
+                .threat(ThreatKind.HE)
+                .blast(8, true)
+                .speed(2.0)
+                .drag(0.0)
+                .quadraticDrag(0.0081 / 217)
+                .motor(33500.0 / 217 / 400, 30)
+                .gravity(0.0245)
+                .life(1200)
+                .mass(217)
+                .impactDamage(200)
+                .headshot(1.5)
+                .caliber(220)
+                .stackSize(4)
+                .build());
         for (String id : new String[]{"mk_82", "fab_250", "cbu_87"}) {
             KineticPresets.register(VehicleOrdnance.bomb(rl(id), 227, 1.135, 2, 0));
         }

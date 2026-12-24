@@ -42,8 +42,8 @@ public class VehicleKeys {
     public static final KeyMapping TOGGLE_CARGO_DOOR = key("toggle_cargo_door", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN);
     public static final KeyMapping FLAPS_DOWN = key("flaps_down", Domain.AIR, GLFW.GLFW_KEY_UNKNOWN);
     public static final KeyMapping FLAPS_UP = key("flaps_up", Domain.AIR, GLFW.GLFW_KEY_UNKNOWN);
-    public static final KeyMapping SHIFT_UP = key("shift_up", Domain.GROUND, GLFW.GLFW_KEY_UNKNOWN);
-    public static final KeyMapping SHIFT_DOWN = key("shift_down", Domain.GROUND, GLFW.GLFW_KEY_UNKNOWN);
+    public static final KeyMapping SHIFT_UP = key("shift_up", Domain.GROUND, GLFW.GLFW_KEY_RIGHT_BRACKET);
+    public static final KeyMapping SHIFT_DOWN = key("shift_down", Domain.GROUND, GLFW.GLFW_KEY_LEFT_BRACKET);
     public static final KeyMapping TOGGLE_HOVER_MODE = key("toggle_hover_mode", Domain.ROTARY, GLFW.GLFW_KEY_Z);
     /** Held with the wheel: flaps (aircraft) / gear shift (ground). Direct keys: flaps_*, shift_*. */
     public static final KeyMapping WHEEL_ADJUST = key("wheel_adjust", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_CONTROL);

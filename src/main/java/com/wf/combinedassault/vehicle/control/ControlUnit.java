@@ -23,7 +23,10 @@ public class ControlUnit {
     public boolean xRotKeep;
     public float yRot;
     public boolean yRotKeep;
-    /** Fixed-wing cockpit mouse stick: replaces the {@link #xRot}/{@link #yRot} aim; -1..1, x = roll (+ right), y = pitch (+ nose down). */
+    /**
+     * Cockpit pilot. Fixed wing: {@link #stickX}/{@link #stickY} replace the {@link #xRot}/{@link #yRot} aim; -1..1,
+     * x = roll (+ right), y = pitch (+ nose down). Helicopter: {@link #xRot}/{@link #yRot} followed at cockpit response.
+     */
     public boolean stick;
     public float stickX;
     public float stickY;

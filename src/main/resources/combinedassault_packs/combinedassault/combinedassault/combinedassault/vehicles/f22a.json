@@ -56,6 +56,7 @@
             "id": "sighting_system",
             "name": "sighting_system",
             "type": "combinedassault:weapon",
+            "sub_part_unit_ids": ["radar"],
             "crew_roles": [
                 "driver",
                 "gunner"
@@ -79,6 +80,7 @@
                 {
                     "id": "combinedassault:aim_9",
                     "part_unit_id": "ir_missile",
+                    "round_bones": ["store_ir_missile_0", "store_ir_missile_1"],
                     "weapon_bay_unit_id": "bay_doors"
                 },
                 {
@@ -126,12 +128,32 @@
             }
         },
         {
+            "id": "radar",
+            "name": "radar",
+            "type": "combinedassault:radar",
+            "is_seat": false,
+            "radar_offset": [
+                0,
+                1.9,
+                3.0
+            ],
+            "radar_type": "AN/APG-77",
+            "scan_sector_angle": 90,
+            "max_scan_distance": 1024,
+            "rot_info": {
+                "x_rot_speed": 0,
+                "y_rot_speed": 30,
+                "y_rot_min": -60,
+                "y_rot_max": 60
+            }
+        },
+        {
             "id": "ar_missile",
             "name": "ar_missile",
             "type": "combinedassault:weapon",
             "is_seat": false,
             "ammo_capacity": 2,
-            "lock_sensor_type": "radar",
+            "lock_sensor_type": "rf",
             "parent_weapon_unit_aim": true,
             "crosshair_style": "none",
             "rot_info": {

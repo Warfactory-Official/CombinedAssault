@@ -156,11 +156,11 @@ def column():
     A, B = [v3((wide(y, z), y, z)) for z, y in wrap], [v3((-wide(y, z), y, z)) for z, y in wrap]
     band(N, A, B, quilt, out=lambda p: (0, p[1] - 1.25, p[2] - 1.45))
     band(N, [v3((half_width(0), y, P_LOW[1])) for y in (WELL, P_LOW[0])], [v3((-half_width(0), y, P_LOW[1])) for y in (WELL, P_LOW[0])], p_(CONSOLE, s="metal", density=0.8), out=(0, 0, -1))
-    asm("glare_hood")
+    asm("glare_hood")                                      # longer: caution row cut off from the pilots' eyes
     c = v3((0, P_TOP[0] + 0.008, P_TOP[1] + 0.010))
-    box(N, c, (0.430, 0.012, 0.150), p_((30, 30, 31), s="rubber", density=1.0))
+    box(N, c + (0, 0, 0.0225), (0.430, 0.012, 0.105), p_((30, 30, 31), s="rubber", density=1.0))
     for s in (1, -1):
-        box(N, c + (s * 0.2095, -0.022, -0.045), (0.006, 0.044, 0.060), p_((30, 30, 31), s="rubber"))
+        box(N, c + (s * 0.2095, -0.022, -0.0225), (0.006, 0.044, 0.015), p_((30, 30, 31), s="rubber"))
     asm("compass")
     q = c + (0.0, 0.034, 0.030)
     box(N, q, (0.062, 0.056, 0.052), BLACKP, faces={"-z": p_((24, 24, 25), [["compass"]], s="metal", density=4.0, unique=True)}, skip=("-y",))
@@ -387,7 +387,7 @@ def controls():
         for dx, h, c in ((-0.016, 0.142, (176, 36, 30)), (0.014, 0.146, (60, 62, 62)), (0.0, 0.118, (176, 36, 30))):
             q = g + up * h - fw * 0.016 + (dx, 0, 0)
             cyl(stick, q, q - fw * 0.014, 0.0068, p_(c, s="paint", density=2.0), n=7, cap0=False)
-        hand(stick, "hand_" + stick, seat_, "right", g + up * 0.060 - fw * 0.030)
+        hand(stick, "hand_" + stick, seat_, "right", g + up * 0.080 - fw * 0.030)
         asm("collective")
         cx = side * SEAT_X + 0.242
         cx = min(cx, 0.600)
@@ -403,7 +403,7 @@ def controls():
         q = e + d * 0.132 + (0, 0.006, 0)
         box(coll, q, (0.044, 0.052, 0.060), p_((34, 35, 36), s="metal", density=1.4), r=np.column_stack([v3((1, 0, 0)), norm(np.cross(d, (1, 0, 0))), d]), faces={"+z": p_((34, 35, 36), [["collective_head"]], s="metal", density=4.0)}, ch=0.0)
         cyl(coll, q + (0, 0.024, -0.006), q + (0, 0.036, -0.010), 0.007, REDP, n=7, cap0=False)
-        hand(coll, "hand_" + coll, seat_, "left", e + d * 0.030 + (0, 0.020, 0))
+        hand(coll, "hand_" + coll, seat_, "left", e + d * 0.110 + (0, 0.020, 0))
     asm("pedals")
     pivot = v3((0.0, 1.205, 1.535))                             # hung from a shaft between the column and the door frame
     for name, o, which in (("pedal_l", 0.100, "left"), ("pedal_r", -0.100, "right")):

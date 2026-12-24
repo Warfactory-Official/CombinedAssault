@@ -47,7 +47,7 @@ STATION_KEYS = {"pose", "dismount_offset", "protect_passenger", "passenger_can_u
                 "with_ir", "loading", "zoom_min", "zoom_max", "crosshair_style", "handling", "optic", "rangefinder"}
 KIT_INSTALL_TICKS = 100
 # ModelRig.COLLIDER_KEYS.
-COLLIDER_KEYS = {"main", "deck", "solid", "world", "name", "hit", "dig"}
+COLLIDER_KEYS = {"main", "deck", "solid", "world", "name", "hit", "dig", "boxes", "ladder"}
 # ModelDataManager.HIT_KEYS (untagged, frame, hit, hit_surface nodes); FRAME_KEYS on frames too.
 HIT_KEYS = {"system", "side", "unit", "spin", "health", "rha", "swept", "skip", "index", "road_wheel"}
 FRAME_KEYS = {"x_rot_min", "x_rot_max", "y_rot_min", "y_rot_max", "follows_clips"}
@@ -301,7 +301,14 @@ def roles(model, kit=False):
                 mains.append(name)
                 if not frame_is_body(model, i):
                     model.errors.append("main collider %s rides a part" % name)
-            if "mesh" not in node:
+            if meta.get("ladder") and set(meta) & {"main", "deck", "solid", "hit", "dig"}:
+                model.errors.append("collider %s: ladder excludes main, deck, solid, hit and dig" % name)
+            if "boxes" in meta:
+                if set(meta) & {"main", "hit", "dig"}:
+                    model.errors.append("collider %s: boxes excludes main, hit and dig" % name)
+                if not meta["boxes"] or any(len(b) != 6 or any(b[k] >= b[k + 3] for k in range(3)) for b in meta["boxes"]):
+                    model.errors.append("collider %s: boxes are [x0, y0, z0, x1, y1, z1]" % name)
+            elif "mesh" not in node:
                 model.errors.append("collider %s has no mesh" % name)
             else:
                 for problem in hull_problems(model, i):

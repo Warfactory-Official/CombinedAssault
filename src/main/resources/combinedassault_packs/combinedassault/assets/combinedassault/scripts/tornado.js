@@ -1,11 +1,12 @@
-// EMB4 tornado-gr4 (tools/internal/stage_emb4_jet.py).
+var SIDES = ["l", "r"];
+
 function updateBones(context) {
     var builder = createPoseBuilder();
-    builder.setRotation("wing_l", 35 * context.getPartYRot("wing_l") / -35, 0, 0);
-    builder.setRotation("pylon_l0", 35 * context.getPartYRot("wing_l") / -35, 0, 0);
-    builder.setRotation("pylon_l1", 35 * context.getPartYRot("wing_l") / -35, 0, 0);
-    builder.setRotation("wing_r", 35 * context.getPartYRot("wing_r") / 35, 0, 0);
-    builder.setRotation("pylon_r0", 35 * context.getPartYRot("wing_r") / 35, 0, 0);
-    builder.setRotation("pylon_r1", 35 * context.getPartYRot("wing_r") / 35, 0, 0);
+    for (var i = 0; i < 2; i++) {
+        var sweep = context.getPartYRot("wing_" + SIDES[i]);
+        builder.setRotation("wing_" + SIDES[i], 0, -sweep, 0);
+        builder.setRotation("pylon_" + SIDES[i] + "0", 0, sweep, 0);
+        builder.setRotation("pylon_" + SIDES[i] + "1", 0, sweep, 0);
+    }
     return builder;
 }

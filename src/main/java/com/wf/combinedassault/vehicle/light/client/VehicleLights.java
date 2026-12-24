@@ -120,7 +120,7 @@ public final class VehicleLights {
         if (!head && !search) {
             return;
         }
-        boolean driver = vehicle.getControllingPassenger() == player;
+        boolean driver = vehicle.getDriver() == player;
         VehicleLight.Kind kind = head && (driver || !search) ? VehicleLight.Kind.HEAD : VehicleLight.Kind.SEARCH;
         PacketDistributor.sendToServer(new LightToggleMessage(vehicle.getId(), kind));
     }
@@ -129,7 +129,7 @@ public final class VehicleLights {
     private static void driverToggle(VehicleLight.Kind first, VehicleLight.Kind second) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || !(player.getVehicle() instanceof AbstractVehicle vehicle)
-                || vehicle.getControllingPassenger() != player) {
+                || vehicle.getDriver() != player) {
             return;
         }
         VehicleLight.Kind kind = VehicleLight.has(vehicle, first) ? first : second;

@@ -53,7 +53,7 @@
             "render_bone": "turret",
             "pose": "stand",
             "operator_on_weapon_unit": false,
-            "optical_sight_type": "operator",
+            "optical_sight_type": "optical_scope",
             "crosshair_style": "cross",
             "zoom_max": 3,
             "rot_info": {

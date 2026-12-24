@@ -54,7 +54,7 @@ public final class ShipPlacement {
         HitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(reach)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
         if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK
-                || level.getFluidState(block.getBlockPos()).isEmpty()) {
+                || ship.params.airCushion <= 0 && level.getFluidState(block.getBlockPos()).isEmpty()) {
             return null;
         }
         Vec3 target = hit.getLocation();
@@ -71,6 +71,10 @@ public final class ShipPlacement {
     /** The same, for a point already known to be over water. */
     public static Spot at(Level level, ShipVehicleData ship, Vec3 target, float yaw) {
         WaterColumn column = new WaterColumn();
+        if (ship.params.airCushion > 0) {
+            return column.support(level, target.x, target.z, target.y + 0.5, 3)
+                    ? new Spot(new Vec3(target.x, column.surfaceY - ship.params.waterline, target.z), 0, 0) : null;
+        }
         if (!column.sample(level, target.x, target.z, target.y)) {
             return null;
         }

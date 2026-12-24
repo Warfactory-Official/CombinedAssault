@@ -1,0 +1,111 @@
+{
+  "name": "bmp2_controller",
+  "parameters": {},
+  "graph": {
+    "type": "bone_binding",
+    "special_bindings": [
+      {
+        "bones": [
+          "wheelL0",
+          "wheelL1",
+          "wheelL2",
+          "wheelL3",
+          "wheelL4",
+          "wheelL5"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.315
+      },
+      {
+        "bones": [
+          "wheelL6"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.28
+      },
+      {
+        "bones": [
+          "wheelL7"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.267
+      },
+      {
+        "bones": [
+          "wheelLReturn1",
+          "wheelLReturn2",
+          "wheelLReturn3"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.085
+      },
+      {
+        "bones": [
+          "wheelR0",
+          "wheelR1",
+          "wheelR2",
+          "wheelR3",
+          "wheelR4",
+          "wheelR5"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.315
+      },
+      {
+        "bones": [
+          "wheelR6"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.28
+      },
+      {
+        "bones": [
+          "wheelR7"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.267
+      },
+      {
+        "bones": [
+          "wheelRReturn1",
+          "wheelRReturn2",
+          "wheelRReturn3"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.085
+      },
+      {
+        "bones": [
+          "steer_wheel"
+        ],
+        "source": "steering_angle",
+        "axis": "y",
+        "multiplier": 3.0
+      },
+      {
+        "bones": [
+          "pedal_throttle"
+        ],
+        "source": "throttle_pedal",
+        "axis": "x",
+        "multiplier": -14.0
+      },
+      {
+        "bones": [
+          "pedal_brake"
+        ],
+        "source": "brake_pedal",
+        "axis": "x",
+        "multiplier": -14.0
+      }
+    ]
+  }
+}

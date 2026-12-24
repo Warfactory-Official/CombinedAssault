@@ -214,10 +214,8 @@ public class TrackedVehicle extends GroundVehicle
                 }
             }
         }
-        if (controlUnit.left || controlUnit.right) {
-            if (vf < 0 && !controlUnit.backward) {
-                vf += brake;
-            }
+        if (transmission == null && (controlUnit.left || controlUnit.right) && vf < 0 && !controlUnit.backward) {
+            vf += brake;
         }
         if (trackSlip != null && !gripApplied) {
             slipping = false;

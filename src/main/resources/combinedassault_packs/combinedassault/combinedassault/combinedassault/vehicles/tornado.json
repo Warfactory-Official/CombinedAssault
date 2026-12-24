@@ -5,8 +5,8 @@
         "thrust": 229000,
         "thrust_k": 1.5,
         "exhausts": [
-            {"offset": [0.515, 1.98, -10.3], "radius": 0.37, "smoke": 0.4},
-            {"offset": [-0.515, 1.98, -10.3], "radius": 0.37, "smoke": 0.4}
+            {"offset": [0.525, 1.98, -11.4], "radius": 0.34, "smoke": 0.4},
+            {"offset": [-0.525, 1.98, -11.4], "radius": 0.34, "smoke": 0.4}
         ],
         "ceiling": 700,
         "ceiling_hard": 900,
@@ -87,11 +87,13 @@
                 {
                     "id": "combinedassault:aim_132",
                     "part_unit_id": "ir_missile_l",
+                    "round_bones": ["store_ir_missile_l_0"],
                     "salvo": "ir_missile"
                 },
                 {
                     "id": "combinedassault:aim_132",
                     "part_unit_id": "ir_missile_r",
+                    "round_bones": ["store_ir_missile_r_0"],
                     "salvo": "ir_missile"
                 },
                 {
@@ -261,6 +263,8 @@
         "rhwr": {"layout": "combinedassault:mfd_sa", "kind": "mfd", "max_fps": 30},
         "gauges": {"layout": "combinedassault:tornado_gauges", "kind": "mfd", "max_fps": 30},
         "engine": {"layout": "combinedassault:tornado_engine", "kind": "mfd", "max_fps": 30},
+        "wso_left": {"layout": "combinedassault:mfd_tgp", "kind": "sight", "part": "sighting_system", "max_fps": 30, "scope_toggle": false, "objective": 4.0},
+        "wso_right": {"pages": [{"layout": "combinedassault:mfd_stores", "kind": "mfd", "max_fps": 30}, {"layout": "combinedassault:mfd_sa", "kind": "mfd", "max_fps": 30}, {"layout": "combinedassault:mfd_flight", "kind": "mfd", "max_fps": 30}]},
         "hud": {"layout": "combinedassault:hud_tornado", "kind": "mfd", "max_fps": 30, "overlay": true}
     },
     "model": "combinedassault:models/aircraft/tornado/tornado.glb",

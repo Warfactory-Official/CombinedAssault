@@ -482,8 +482,8 @@ def stitch(reach=0.006):
     print("stitched %d corners" % count)
 
 
-def finish(work, rects, extra, samples=48, distance=0.55):
-    """Pack, bake and write what the painter needs."""
+def finish(work, rects, extra, samples=48, distance=0.55, apart=()):
+    """Pack, bake and write what the painter needs. apart: nodes shaded alone (their rest pose is not the usual one)."""
     stitch()
     Free.RECTS = rects
     full = K.extents()
@@ -521,10 +521,12 @@ def finish(work, rects, extra, samples=48, distance=0.55):
     with open(os.path.join(work, "parts.json"), "w") as f:
         json.dump(K.PARTS, f, default=plain)
     with open(os.path.join(work, "outer.json"), "w") as f:
-        json.dump(extra, f, default=plain)
+        json.dump({**extra, "apart": list(apart)}, f, default=plain)
     np.savez_compressed(os.path.join(work, "mesh.npz"), **arrays)
     with open(os.path.join(work, "layout.json"), "w") as f:
         json.dump({"size": K.SIZE, "pad": K.PAD, "islands": islands}, f, default=plain)
+    for k, name in enumerate(apart, 1):
+        arrays[name + "|p"] = arrays[name + "|p"] + (0.0, 100.0 * k, 0.0)
     K.bake(work, arrays, samples=samples, distance=distance)
 
 

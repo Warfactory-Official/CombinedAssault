@@ -37,6 +37,10 @@ public final class GemRenderModelLoader {
         return new GemRenderVehicleModel(asset, handle(asset, reskin));
     }
 
+    static ModelCache.Handle<GemRenderGltfModel> mount(ResourceLocation asset) {
+        return handle(asset, Map.of());
+    }
+
     /** List position = {@link DamageSkin} variant index; order must match. No {@code _wrecked.png} => reuses {@code _damaged.png}. */
     private static ModelCache.Handle<GemRenderGltfModel> handle(ResourceLocation asset,
                                                                  Map<ResourceLocation, ResourceLocation> reskin) {

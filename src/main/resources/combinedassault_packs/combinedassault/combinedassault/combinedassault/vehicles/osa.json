@@ -138,7 +138,7 @@
             "pose": "drive",
             "operator_on_weapon_unit": false,
             "lock_sensor_type": "eo",
-            "optical_sight_type": "operator",
+            "optical_sight_type": "optical_scope",
             "crosshair_style": "cross",
             "zoom_max": 8,
             "rot_info": {
@@ -253,6 +253,7 @@
     "display": {
         "cabin_muffle": 0.4,
         "icon": "combinedassault:textures/slot/osa.png",
+        "controller": "combinedassault:osa_controller",
         "tab_index": 705,
         "description": ""
     },

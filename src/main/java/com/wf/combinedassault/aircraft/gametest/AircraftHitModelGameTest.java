@@ -40,11 +40,11 @@ public class AircraftHitModelGameTest {
     /** id -> engine pools. */
     private static final Map<String, Integer> ENGINES = Map.ofEntries(
             Map.entry("a10", 2), Map.entry("av8b", 1), Map.entry("f22a", 2), Map.entry("f35a", 1),
-            Map.entry("su33", 2), Map.entry("su47", 2), Map.entry("tornado", 2), Map.entry("c5", 4),
+            Map.entry("su33", 2), Map.entry("rafale", 2), Map.entry("f16c", 1), Map.entry("su47", 2), Map.entry("tornado", 2), Map.entry("c5", 4), Map.entry("tu95ms", 4), Map.entry("c130j", 4),
             Map.entry("b2a", 4), Map.entry("mq9", 1), Map.entry("mv22", 2), Map.entry("ah64d", 2),
-            Map.entry("mi24", 2), Map.entry("ka52", 2), Map.entry("ah_6", 1), Map.entry("w3", 2),
+            Map.entry("mi24", 2), Map.entry("ka52", 2), Map.entry("ah_6", 1), Map.entry("w3", 2), Map.entry("uh1d", 1),
             Map.entry("mh60l", 2), Map.entry("ch47", 2));
-    private static final List<String> WINGED = List.of("a10", "av8b", "f22a", "f35a", "su33", "su47", "tornado", "c5",
+    private static final List<String> WINGED = List.of("a10", "av8b", "f22a", "f35a", "su33", "rafale", "f16c", "su47", "tornado", "c5", "tu95ms", "c130j", "tu95ms",
             "b2a", "mq9", "mv22");
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)

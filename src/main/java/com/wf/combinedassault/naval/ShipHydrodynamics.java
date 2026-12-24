@@ -44,6 +44,15 @@ public final class ShipHydrodynamics {
     private static final double MAX_HEEL = 30.0;
     private static final double MAX_TRIM = 15.0;
 
+    /** Ticks to fill or empty an air cushion. */
+    private static final double LIFT_TICKS = 60.0;
+    /** Share of its height an air cushion sags by with no lift. */
+    private static final double SKIRT_SAG = 0.5;
+    /** Share of the speed a skirt lying on the ground takes off per tick. */
+    private static final double SKIRT_GRIP = 0.2;
+    /** Share of gravity along a slope an air cushion feels. */
+    private static final double SLOPE_SHARE = 0.35;
+
     /** Pack-declared tunables; defaults = mid-size surface ship. */
     public static final class Params {
         public double waterline = 0.0;          // blocks: origin Y -> waterline
@@ -73,6 +82,7 @@ public final class ShipHydrodynamics {
         public double sinkAt = 0.6;             // flood level past which the hull goes down
         public double floodDraft = 2.0;         // blocks the hull settles at sinkAt
         public double listMax = 20.0;           // deg of list at sinkAt, fully lopsided
+        public double airCushion = 0.0;         // blocks the skirt steps over; > 0 = hovercraft
     }
 
     public static final class Controls {
@@ -102,6 +112,9 @@ public final class ShipHydrodynamics {
         public double keelClearance = Double.NaN;
         /** Surface to seabed at the shallowest column; NaN when unknown. */
         public double waterDepth = Double.NaN;
+        /** Air cushion: no water under it, and the tilt of what carries it, degrees in {@link Pose} signs. */
+        public boolean overLand;
+        public double slopePitch, slopeRoll;
     }
 
     /** The hull's pose and velocity, read and written in place. Yaw is only read; it moves through the callback. */
@@ -116,6 +129,8 @@ public final class ShipHydrodynamics {
     public double rudder;
     /** Set on a direct helm order; rudder holds until the controls are touched. */
     public boolean rudderHeld;
+    /** Air cushion: 0 = skirt down, 1 = up. */
+    public double lift;
     /** Degrees per tick, positive to starboard. */
     public double yawRate;
     /** Submarines: blocks below the surface the waterline mark is set to. */
@@ -208,6 +223,16 @@ public final class ShipHydrodynamics {
         double x = u / dragRef;
         double drag = (dragRef / tauAcc) * massRatio * dragMul * (x * Math.abs(x) + LINEAR_DRAG * x);
         u += thrust - drag;
+        if (p.airCushion > 0) {
+            if (throttle != 0) {
+                u += G * SLOPE_SHARE * Math.sin(Math.toRadians(env.slopePitch));
+            }
+            if (env.overLand) {
+                double hold = 1 - SKIRT_GRIP * (1 - lift);
+                u *= hold;
+                w *= hold;
+            }
+        }
         u = clamp(u, -vMaxAstern * 1.05, vMaxAhead * 1.05);
 
         // Yaw: steady turn scales with speed; hull follows with its own lag.
@@ -237,6 +262,10 @@ public final class ShipHydrodynamics {
         // Heave: critically-damped spring onto waterline; afloat => no engine gravity.
         double settle = p.floodDraft * Math.min(1.0, c.flood / Math.max(1.0e-6, p.sinkAt));
         double target = env.surfaceY - p.waterline - depthSetting - settle;
+        if (p.airCushion > 0) {
+            lift = approach(lift, c.power > 0 ? 1 : 0, 1 / LIFT_TICKS);
+            target -= (1 - lift) * p.airCushion * SKIRT_SAG;
+        }
         boolean sinking = c.flood >= p.sinkAt;
         if (sinking) {
             double bed = Double.isNaN(env.waterDepth) ? 64.0 : env.waterDepth;
@@ -274,7 +303,7 @@ public final class ShipHydrodynamics {
         if (sinking) {
             pitchTarget -= p.listMax * 0.5;
         }
-        settleAttitude(p, pose, pitchTarget, rollTarget);
+        settleAttitude(p, pose, pitchTarget + env.slopePitch, rollTarget + env.slopeRoll);
     }
 
     private void stepControls(Params p, Controls c, Environment env) {

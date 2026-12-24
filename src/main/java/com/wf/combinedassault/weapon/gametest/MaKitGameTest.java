@@ -50,6 +50,8 @@ public class MaKitGameTest {
             {"w3", "door_gun", "ma_pkm", "ma_m240b", "ma_m249"},
             {"mh60l", "door_gun_r", "ma_m240b", "ma_m249"},
             {"mh60l", "door_gun_l", "ma_m240b", "ma_m249"},
+            {"uh1d", "door_gun_r", "ma_m240b", "ma_m249"},
+            {"uh1d", "door_gun_l", "ma_m240b", "ma_m249"},
             {"humvee", "roof_mount", "ma_pkm", "ma_m240b", "ma_m249"},
             {"at_tripod_sit", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},
             {"at_tripod_prone", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},

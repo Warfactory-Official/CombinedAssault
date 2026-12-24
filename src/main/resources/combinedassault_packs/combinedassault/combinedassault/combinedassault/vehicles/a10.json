@@ -5,8 +5,8 @@
         "thrust": 265000,
         "thrust_k": 1.0,
         "exhausts": [
-            {"offset": [1.82, 2.94, -10.3], "radius": 0.45, "smoke": 0.3},
-            {"offset": [-1.82, 2.94, -10.3], "radius": 0.45, "smoke": 0.3}
+            {"offset": [1.72, 3.45, -10.6], "radius": 0.35, "smoke": 0.3, "heat": 0},
+            {"offset": [-1.72, 3.45, -10.6], "radius": 0.35, "smoke": 0.3, "heat": 0}
         ],
         "ceiling": 550,
         "ceiling_hard": 900,

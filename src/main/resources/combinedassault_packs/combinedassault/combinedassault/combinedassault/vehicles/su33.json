@@ -5,8 +5,8 @@
         "thrust": 288000,
         "thrust_k": 1.5,
         "exhausts": [
-            {"offset": [1.175, 2.165, -7], "radius": 0.44, "smoke": 0.35},
-            {"offset": [-1.175, 2.165, -7], "radius": 0.44, "smoke": 0.35}
+            {"offset": [1.14, 2.2, -7.72], "radius": 0.44, "smoke": 0.35},
+            {"offset": [-1.14, 2.2, -7.72], "radius": 0.44, "smoke": 0.35}
         ],
         "ceiling": 750,
         "ceiling_hard": 900,
@@ -44,6 +44,9 @@
         "impact_multiplier": 3
     },
     "with_warning_receiver": true,
+    "interactions": {
+        "wings": {"node": ["handle_wings_l", "handle_wings_r"], "actions": [{"type": "combinedassault:toggle", "part": "wings"}]}
+    },
     "parts": [
         {"id": "right_aileron", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 0, "roll": -15, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
         {"id": "left_aileron", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 0, "roll": 15, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
@@ -56,6 +59,7 @@
             "id": "sighting_system",
             "name": "sighting_system",
             "type": "combinedassault:weapon",
+            "sub_part_unit_ids": ["radar"],
             "crew_roles": [
                 "driver",
                 "gunner"
@@ -89,11 +93,13 @@
                 {
                     "id": "combinedassault:r_73",
                     "part_unit_id": "ir_missile_l",
+                    "round_bones": ["store_ir_missile_l_0"],
                     "salvo": "ir_missile"
                 },
                 {
                     "id": "combinedassault:r_73",
                     "part_unit_id": "ir_missile_r",
+                    "round_bones": ["store_ir_missile_r_0"],
                     "salvo": "ir_missile"
                 },
                 {
@@ -128,12 +134,32 @@
             }
         },
         {
+            "id": "radar",
+            "name": "radar",
+            "type": "combinedassault:radar",
+            "is_seat": false,
+            "radar_offset": [
+                0,
+                2.5,
+                12.9
+            ],
+            "radar_type": "N001K",
+            "scan_sector_angle": 90,
+            "max_scan_distance": 1024,
+            "rot_info": {
+                "x_rot_speed": 0,
+                "y_rot_speed": 30,
+                "y_rot_min": -60,
+                "y_rot_max": 60
+            }
+        },
+        {
             "id": "ar_missile",
             "name": "ar_missile",
             "type": "combinedassault:weapon",
             "is_seat": false,
             "ammo_capacity": 2,
-            "lock_sensor_type": "radar",
+            "lock_sensor_type": "rf",
             "parent_weapon_unit_aim": true,
             "crosshair_style": "none",
             "rot_info": {

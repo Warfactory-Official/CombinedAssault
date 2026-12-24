@@ -2,13 +2,20 @@
     "type": "combinedassault:tracked_vehicle",
     "attributes": {
         "brake_acceleration": 0.025,
-        "forward_acceleration": 0.01,
+        "forward_acceleration": 0.014,
         "backward_acceleration": 0.008,
         "engine_power": 24,
         "max_speed_forward": 0.2,
         "max_speed_backward": 0.1,
         "turn_acceleration": 0.6,
         "max_turn": 1.5,
+        "transmission": {
+            "shift": "manual",
+            "gears": [3.0, 2.41, 1.93, 1.55, 1.25, 1.0],
+            "idle_rpm": 500,
+            "max_rpm": 850,
+            "shift_ticks": 1
+        },
         "track_slip": {
             "drive_grip": 0.8,
             "kinetic_ratio": 0.7

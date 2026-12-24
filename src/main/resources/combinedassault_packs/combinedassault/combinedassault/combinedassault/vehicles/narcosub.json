@@ -129,6 +129,13 @@
     },
     "parts": [
         {
+            "id": "crew_hatch",
+            "name": "part.combinedassault.narcosub.crew_hatch",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "opens_on_dismount": false
+        },
+        {
             "id": "helm",
             "name": "helm",
             "type": "combinedassault:generic",
@@ -167,5 +174,9 @@
         "tab_index": 706,
         "description": ""
     },
-    "screens": {"helm": {"layout": "combinedassault:narcosub_helm", "kind": "mfd", "max_fps": 20}}
+    "screens": {"helm": {"layout": "combinedassault:narcosub_helm", "kind": "mfd", "max_fps": 20}},
+    "interactions": {
+        "crew_hatch": {"node": ["handle_crew_hatch", "handle_crew_hatch_in"], "name": "part.combinedassault.narcosub.crew_hatch", "actions": [{"type": "combinedassault:toggle", "part": "crew_hatch"}]},
+        "enter_crew_hatch": {"node": "enter_crew_hatch", "actions": [{"type": "combinedassault:board"}]}
+    }
 }

@@ -78,6 +78,10 @@ public class ShipVehicleDataPojo extends BaseVehicleDataPojo {
         @SerializedName("list_max")
         public double listMax = 20.0;
 
+        /** Blocks the skirt steps over; {@code > 0}: rides on ground as on water. */
+        @SerializedName("air_cushion")
+        public double airCushion = 0.0;
+
         /** {@code [x, y, z, radius]} per screw. */
         @SerializedName("propellers")
         public List<double[]> propellers = List.of();

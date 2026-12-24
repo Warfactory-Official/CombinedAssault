@@ -10,7 +10,6 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.data.PartMount;
 import com.wf.combinedassault.weapon.client.StationPip;
-import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
@@ -95,6 +94,10 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         PartClips clips;
         @Nullable
         MountNodes nodes;
+        int[] damageKeys;
+        float[] damageUv;
+        boolean damaged;
+        int damageTick;
         float[] state = new float[0];
         Matrix4f[] palette;
         final GltfPose.Scratch scratch = new GltfPose.Scratch();
@@ -128,7 +131,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
             this.part = part;
             this.mount = mount;
             this.bone = mount.node();
-            this.handle = GemRenderModels.handle(mount.model());
+            this.handle = GemRenderModelLoader.mount(mount.model());
         }
     }
 
@@ -259,6 +262,9 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
                 mount.instance.colorArgb(0xFFFFFFFF);
                 mount.clipsTracks = null;
                 mount.nodes = MountNodes.of(gltf.layout().nodeTable());
+                mount.damageKeys = gltf.variantCount() > 1 ? DamageSkin.slotKeys(gltf) : null;
+                mount.damageUv = mount.damageKeys == null ? null : new float[mount.damageKeys.length * 2];
+                mount.damageTick = -DAMAGE_REFRESH_TICKS;
             }
             PartClipTracks tracks = entity.clipTracks();
             if (mount.clipsTracks != tracks) {
@@ -271,6 +277,15 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
                     : BoneBuffer.getInstance().addPalette(mount.posed(gltf, partialTick), gltf.jointCount());
             instance.boneBase = palette;
             instance.boneSphere.set(mount.sphere);
+            if (mount.damageKeys != null) {
+                if (entity.tickCount - mount.damageTick >= DAMAGE_REFRESH_TICKS || entity.tickCount < mount.damageTick) {
+                    mount.damageTick = entity.tickCount;
+                    mount.damaged = DamageSkin.fill(gltf, mount.damageKeys, entity, mount.damageUv);
+                }
+                instance.jointUvBase = mount.damaged
+                        ? BoneBuffer.getInstance().addFloatBlock(mount.damageUv, mount.damageUv.length)
+                        : GemRenderInstance.NO_JOINT_VARIANTS;
+            }
             Paint own = gltf.paintable() ? paint : Paint.NONE;
             instance.paint(own, gltf.paintReference(), own.isNone() ? 0 : palette);
             instance.light(light);

@@ -248,19 +248,19 @@ Zone: `name`, `min` / `max` (glTF model coords, part at rest), `ke` (> 0), `ce` 
 - Unarmoured vehicles: weighted blast damage through the old path (`damage_threshold`, core-line falloff).
 - Estimates: HE pen constants, fragment pen / decay, jet damage per mm, interior shares.
 
-Shipped plate sets: `humvee`, `m113`, `m1129`, `centauro`, `bob_semple`, `m1a2`, `t90`, `t84`, `merkava`; every outer hull / turret face bound, residual clutter = soft `*_fittings` / `curved` plate (`hull` 0.15, rha 4). Unbound by design: tracks, wheels, `*_back`, `interior_*`, `hit_*`, enclosed faces.
+Shipped plate sets: `humvee`, `fennek`, `m113`, `bmp2`, `tos1m`, `m1129`, `centauro`, `bob_semple`, `m1a2`, `t90`, `t84`, `merkava`, `leopard_2a4`, `pzh_2000`, `gepard`; every outer hull / turret face bound, residual clutter = soft `*_fittings` / `curved` plate (`hull` 0.15, rha 4). Unbound by design: tracks, wheels, `*_back`, `interior_*`, `hit_*`, enclosed faces.
 - Soft skin (doors, glass, hatches, ramps, fenders, skirts, thin sheet) `hull` 0.15; structural shell 1.
 - Aircraft: coarse tiers = thin skin (2 mm RHAe, mq9 1; ESTIMATE) + glazing plates + sourced plates; all curved => no chip decals except `window` side plates:
 
 | vehicle | plates | faces |
 | --- | --- | --- |
 | `a10` | `tub` rha 34 (Ti 38 x 0.9), `canopy` laminated 38 | cockpit shell below the canopy line; dark texels of node `canopy` |
-| `av8b` `f22a` `f35a` `su33` `su47` `tornado` `b2a` `c5` | `canopy` laminated 20 | dark texels / body-mesh window faces |
+| `av8b` `f22a` `f35a` `su33` `su47` `tornado` `rafale` `f16c` `b2a` `c5` `c130j` `tu95ms` | `canopy` laminated 20 | dark texels / body-mesh window faces |
 | `ah64d` | `crew_tub` nera 20 (ESTIMATE, stands in for boron carbide), `canopy` + `window` laminated 40 | cockpit sides |
 | `mi24` | `cockpit_side` rha 10, `canopy` + `window` laminated 40 | cockpit sides |
 | `ka52` | `crew_tub` rha 17 (Ti approximated), `canopy` laminated 40 | crew tub |
 | `mh60l` | `crew_seat` nera 15 (ESTIMATE), `window` glass 6, `windshield` laminated 12 | seat region |
-| `ah_6` `ch47` `w3` `mv22` `mq9` | glazing only (`mq9` none) | no sourced armour |
+| `ah_6` `ch47` `w3` `uh1d` `mv22` `mq9` | glazing only (`mq9` none) | no sourced armour |
 
 - Aircraft hit modules (`tools/aircraft_hits.py`): `hit_engine_*` per real engine, `hit_fuel_*`, `hit_ammo_*`; positions = mesh features where drawn, else ESTIMATE. Engines: A-10 2, AV-8B 1, F-22 2, F-35 1, Su-33 2, Su-47 2, Tornado 2, C-5 4 (on the wings), B-2 4 (centre body), MQ-9 1, V-22 2 (nacelles), helicopters 1-2.
 - Engines: thrust x mean engine pool effectiveness; stops only when every engine pool BROKEN.
@@ -496,7 +496,7 @@ Both ground types also take a top-level `landing_gear_part_id` where applicable.
 | `lever` | `[x, z]`[] | none | degrees per position R, N, 1..n (length = gears + 2) |
 
 - Gear g: top speed = `max_speed_forward * gears[last] / gears[g-1]`; drive = forward force / acceleration x `gears[g-1] / gears[0]`. R = `max_speed_backward`, backward force / acceleration. rpm = idle..max over 0..gear top; rev limiter at top.
-- Automatic: W / S = throttle / brake by travel; stopped, the other pedal selects R / 1; upshift > 0.9 gear top, downshift < 0.8 lower gear top. Manual: W throttle (in R: backward), S brake; `shift_up` / `shift_down` (default `]` / `[`); R only while stopped. Throttle off in gear => engine braking 5 % of brake. Handbrake (`up`, Space): wheeled only.
+- Automatic: W / S = throttle / brake by travel; stopped, the other pedal selects R / 1; upshift > 0.9 gear top, downshift < 0.8 lower gear top. Manual: W throttle (in R: backward; stopped in N: selects 1), S brake; `shift_up` / `shift_down` (default `]` / `[`, or Ctrl + wheel); R only while stopped. Throttle off in gear => engine braking 15 % of brake. Handbrake (`up`, Space): wheeled only.
 - Synced: gear, pedals (throttle / brake / handbrake), rpm (as engine speed, audio `RPM`).
 
 **`track_slip`** (tracked, in `attributes`; absent => tracks never slip)
@@ -989,6 +989,7 @@ Role `collider`: a mesh node, the convex solid it bounds, in its frame. Collisio
 | `deck` | bool | `false` | others may stand / park / drive on it (wheels probe it; tilted piece = oriented box, lip <= 1 climbable) |
 | `world` | bool | `true` | false => vehicles only: blocks, hill fill, providers pass through. Ramp opened past the ground (C-5, CH-47: lip under the ground, no lift of the carrier) |
 | `name` | string | node name | readout label |
+| `ladder` | bool | `false` | climb zone, never collided: feet inside (+ half body width sideways) => vanilla ladder rules + hull carry; excludes `main` `deck` `solid` `hit` `dig`; lowest box reaches below the first rung to where the feet stand (`tools/ladder_zones.py`) |
 | `dig` | object | absent | block-breaking zone, selected by a `tool` weapon ([§5.1](#51-type)); `{id, tool, level, speed, drops}` below |
 | `boxes` | number[6][] | absent | `[x0,y0,z0,x1,y1,z1]` in the node frame: one collider per box, sharing the node's other keys; node needs no mesh; excludes `main` / `hit` / `dig` |
 
@@ -1298,7 +1299,7 @@ body heading.
 
 ## 9. Indirect fire
 
-- Per station: `indirect_fire` ([§4.4](#44-weapon-stations--weapon-auto_weapon)); absent => `Y` refused. Shipped: `m252a1`, `m1129` (map), `krupp_c34`, `oto127`, `m142` (map), `m777`.
+- Per station: `indirect_fire` ([§4.4](#44-weapon-stations--weapon-auto_weapon)); absent => `Y` refused. Shipped: `m252a1`, `m1129` (map), `pzh_2000` (map), `tos1m` (map), `krupp_c34`, `oto127`, `m142` (map), `m777`.
 - Solved for the loaded round ([§11](#11-indirect-fire-and-ccip-rounds)). Missile station = self-guided: laid on the bearing at `launch_elevation`; the round flies its own guidance to the point.
 - `Y` cycles `DIRECT` -> `MANUAL` -> `AUTO` -> `DIRECT`; a missile station skips `MANUAL`.
 
@@ -1509,6 +1510,7 @@ forced to 0 for every ship.
 | `righting_rate` | float | `4` | degrees per second heel and trim move toward their targets |
 | `min_keel_clearance` | float | `1` | blocks under the keel below which the water reads as shallow |
 | `shallow_drag` | float | `2` | drag multiplier reached at zero clearance |
+| `air_cushion` | float | `0` | `> 0`: hovercraft. Highest ground step the skirt rides over; rides land as water, `waterline` = skirt edge, tilts to and is slowed by slopes, sags half this with the engine off. Physics hull underside must sit above it |
 | `submarine` | object | absent | present makes the hull a submarine: |
 | `submarine.max_depth` | float | `40` | deepest setting, blocks below the surface; server `depthCaps = false` => unbounded (seabed still stops it) |
 | `submarine.crush_depth` | float | `60` | past this the hull loses health: 2%/s at the line, ramping to 20%/s at `implode_depth` |
@@ -1661,7 +1663,7 @@ sling's length, so the aircraft carries the weight. Hanging: heading follows
 the aircraft at 2°/tick, hull righted and spin damped. More than 3 blocks past its length in a tick
 => parted. Released (couple key again) => free fall, landing damage ([§17](#17-cargo-holds-and-parachutes)).
 Shipped hooks (`max_mass` = real external-load limit, 8-block sling): `mh60l` 4082 kg, `mi24` 2400,
-`w3` 2100. Slingable: `humvee*`, `m252a1`.
+`w3` 2100, `uh1d` 1760. Slingable: `humvee*`, `m252a1`.
 
 Trains chain: anything towed can itself tow, and a whole train is solved together. A train cannot be
 closed into a loop.

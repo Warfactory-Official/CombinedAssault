@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ch47_paint as C  # noqa: E402
 import interior_kamaz_paint as Z  # noqa: E402
 import interior_m1a2_paint as P  # noqa: E402
+import pedal_feet  # noqa: E402
 import truck_paint as Q  # noqa: E402
 import tunnelbore_paint as B  # noqa: E402
 import ural_paint as U  # noqa: E402
@@ -466,22 +467,20 @@ def assemble(work, info):
     at("mortar", c, **role("part", "mortar"))
     at("mortar_tube", c, "mortar", c, **role("pitch", "mortar", combinedassault={"x_rot_min": -85, "x_rot_max": -45}))
     Q.child(m, "socket_bolt_mortar_0", "mortar_tube", translation=[0.0, 0.0, -0.250], scale=[1.0, 1.0, 1.31], extras=role("bolt", "mortar", **HIDDEN, combinedassault={"index": 0}))
-    eyes = {"mortar": (-0.470, 1.865, -2.560), "loader": (0.470, 1.865, -2.560), "commander": (-0.560, 1.865, -0.360), "driver": (0.460, 1.450, 1.150), "driver_out": (0.460, 2.260, 1.440)}
+    eyes = {"mortar": (-0.470, 1.865, -2.560), "loader": (0.470, 1.865, -2.560), "commander": (-0.560, 1.865, -0.360), "driver": (0.460, 1.450, 1.180), "driver_out": (0.460, 2.260, 1.440)}
     for part, q in eyes.items():
         for kind in ("seat", "view"):
             at("socket_%s_%s" % (kind, part), q, **role(kind, part, **HIDDEN))
     at("socket_sight_driver", (0.460, 1.935, 1.960), **role("sight", "driver", **HIDDEN))
     at("socket_sight_commander", (g[0], 2.440, g[2] + 0.560), **role("sight", "commander", **HIDDEN))
     at("socket_sight_mortar", (0.0, 2.950, -1.922), "mortar", c, **role("sight", "mortar", **HIDDEN))   # clears the open doors
-    limb = lambda kind, side, action=None: role(kind, "driver", **HIDDEN, combinedassault={kind: side, **({"action": action} if action else {})})
+    limb = lambda kind, side: role(kind, "driver", **HIDDEN, combinedassault={kind: side})
     w = np.array(piv["steering_wheel"])
     # the wheel's node stands upright in its column: x across, y along the shaft
     for e, side, s in (("l", "left", 1), ("r", "right", -1)):
-        Q.child(m, "hand_wheel_" + e, "steering_wheel", translation=[s * 0.142, 0.0, 0.050], extras=limb("hand", side))
-    for name, node, side, act in (("foot_throttle_r", "pedal_throttle", "right", None), ("foot_brake_r", "pedal_brake", "right", "brake")):
-        q = piv[node]
-        at(name, (q[0], q[1] + 0.100, q[2] - 0.020), node, q, **limb("foot", side, act))
-    at("foot_floor_l", (0.590, 0.900, 2.640), **limb("foot", "left"))
+        Q.child(m, "hand_wheel_" + e, "steering_wheel", translation=[s * 0.1304, 0.0, -0.0753], extras=limb("hand", side))
+    pedal_feet.place(doc, NAME)
+    m.index, m.worlds = {o["name"]: i for i, o in enumerate(doc["nodes"])}, Z.worlds_of(doc)
     # what a hand reaches for
     at("handle_driver_hatch", (0.460, 2.000, 1.700), "driver_hatch_lid", dh)
     at("handle_driver_hatch_in", (0.460, 1.840, 1.700), "driver_hatch_lid", dh)

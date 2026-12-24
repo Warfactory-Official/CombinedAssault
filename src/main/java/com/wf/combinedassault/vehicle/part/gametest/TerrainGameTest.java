@@ -32,7 +32,7 @@ import com.wf.wflib.platform.ids.Ids;
 @GameTestHolder(CombinedAssault.MOD_ID)
 public class TerrainGameTest {
 
-    private static final String[] BUILTIN_VEHICLES = {"humvee", "centauro", "m983", "m1a2", "t90", "m113", "m1129", "walker_quad", "walker_biped"};
+    private static final String[] BUILTIN_VEHICLES = {"humvee", "fennek", "centauro", "m983", "m1a2", "t90", "m113", "m1129", "walker_quad", "walker_biped"};
     /** `-PoptionalPacks` namespaces + `-PoptionalOnly` paths (same properties as OptionalPackGameTest) => those instead. */
     private static final List<String> PACKS = split(System.getProperty("combinedassault.optionalPacks", ""));
     private static final String[] VEHICLES = PACKS.isEmpty() || System.getProperty("combinedassault.optionalPacks.only", "").isEmpty()

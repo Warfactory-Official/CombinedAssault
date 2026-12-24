@@ -65,6 +65,13 @@ public class RotaryWingVehicle extends AbstractVehicle
     private static final float TORQUE_YAW = 8;
     /** Deg/tick^2 every rotation rate loses per tick. */
     public static final float ROT_FRICTION = 0.1f;
+    /**
+     * {@link com.wf.combinedassault.vehicle.control.ControlUnit#stick}: the view rides the hull, so hull lag = mouse lag.
+     * Gain on the accelerations toward the commanded attitude; third person, keys and autopilots keep the plain ones.
+     */
+    private static final float COCKPIT_RESPONSE = 4;
+    /** Airborne floor of the cockpit authority, x rotor output: cruise trims the collective, and with it {@code scale}, away. */
+    private static final double COCKPIT_AUTHORITY = 0.6;
     public float mainRotorForce = 1.4f * PhysicsHelper.GRAVITY * physicsEngine.mass;
     public float ceiling = 256;
     public float ceilingHard;
@@ -386,6 +393,12 @@ public class RotaryWingVehicle extends AbstractVehicle
         float xRotSpeedAcceleration = (float) (this.xRotSpeedAcceleration * inertia);
         float yRotSpeedAcceleration = (float) (this.yRotSpeedAcceleration * inertia);
         float zRotSpeedAcceleration = (float) (this.zRotSpeedAcceleration * inertia);
+        boolean cockpit = controlUnit.stick;
+        double aim = !cockpit ? inertia : COCKPIT_RESPONSE / load()
+                * (onGround() ? scale : Math.max(scale, COCKPIT_AUTHORITY * getPower() / 100 * strain() * rotors.lift()));
+        float xAimAcceleration = (float) (this.xRotSpeedAcceleration * aim);
+        float yAimAcceleration = (float) (this.yRotSpeedAcceleration * aim);
+        float zAimAcceleration = (float) (this.zRotSpeedAcceleration * aim);
         boolean yawAimControl = !(controlUnit.leftYaw || controlUnit.rightYaw) && !controlUnit.yRotKeep && scale > 0;
         applyYawStability();
         float yDiff = yawAimControl ? Mth.wrapDegrees(controlUnit.yRot - this.getYRot()) : 0;
@@ -394,11 +407,11 @@ public class RotaryWingVehicle extends AbstractVehicle
             setYRot(getYRot() + (float) ((1 - rotors.antiTorque()) * TORQUE_YAW * scale));
         }
         if (yawAimControl) {
-            float shrink = Math.min(1, Math.abs(yDiff) / yRotSpeedAcceleration);
+            float shrink = Math.min(1, Math.abs(yDiff) / yAimAcceleration);
             if (yDiff > 0) {
-                yRotSpeed = Math.min(yRotSpeedMax, yRotSpeed + yRotSpeedAcceleration * shrink);
+                yRotSpeed = Math.min(yRotSpeedMax, yRotSpeed + yAimAcceleration * shrink);
             } else if (yDiff < 0) {
-                yRotSpeed = Math.max(-yRotSpeedMax, yRotSpeed - yRotSpeedAcceleration * shrink);
+                yRotSpeed = Math.max(-yRotSpeedMax, yRotSpeed - yAimAcceleration * shrink);
             }
             if (yRotSpeed != 0) {
                 if (Math.abs(yDiff) > 3) {
@@ -431,15 +444,15 @@ public class RotaryWingVehicle extends AbstractVehicle
 
         if (!(controlUnit.forward || controlUnit.backward) && !controlUnit.xRotKeep) {
             float xDiff = Mth.wrapDegrees(controlUnit.xRot - this.getXRot());
-            float shrink = Math.min(1, Math.abs(xDiff) / xRotSpeedAcceleration);
+            float shrink = Math.min(1, Math.abs(xDiff) / xAimAcceleration);
             if (xDiff > 0) {
-                xRotSpeed = Math.min(xRotSpeedMax, xRotSpeed + xRotSpeedAcceleration * shrink);
+                xRotSpeed = Math.min(xRotSpeedMax, xRotSpeed + xAimAcceleration * shrink);
             } else if (xDiff < 0) {
-                xRotSpeed = Math.max(-xRotSpeedMax, xRotSpeed - xRotSpeedAcceleration * shrink);
+                xRotSpeed = Math.max(-xRotSpeedMax, xRotSpeed - xAimAcceleration * shrink);
             }
             if (xRotSpeed != 0) {
                 if (Math.abs(xDiff) > 3) {
-                    this.setXRot(this.getXRot() + xRotSpeed);
+                    this.setXRot(this.getXRot() + (cockpit ? Mth.clamp(xRotSpeed, -Math.abs(xDiff), Math.abs(xDiff)) : xRotSpeed));
                 } else {
                     xRotSpeed = 0;
                     this.setXRot(controlUnit.xRot);
@@ -466,15 +479,15 @@ public class RotaryWingVehicle extends AbstractVehicle
             zRotSpeed = 0;
         } else if (!(controlUnit.left || controlUnit.right)) {
             float zDiff = Mth.wrapDegrees(targetZRot - this.getZRot());
-            float shrink = Math.min(1, Math.abs(zDiff) / zRotSpeedAcceleration);
+            float shrink = Math.min(1, Math.abs(zDiff) / zAimAcceleration);
             if (zDiff > 0) {
-                zRotSpeed = Math.min(zRotSpeedMax, zRotSpeed + zRotSpeedAcceleration * shrink);
+                zRotSpeed = Math.min(zRotSpeedMax, zRotSpeed + zAimAcceleration * shrink);
             } else if (zDiff < 0) {
-                zRotSpeed = Math.max(-zRotSpeedMax, zRotSpeed - zRotSpeedAcceleration * shrink);
+                zRotSpeed = Math.max(-zRotSpeedMax, zRotSpeed - zAimAcceleration * shrink);
             }
             if (zRotSpeed != 0) {
                 if (Math.abs(zDiff) > 3) {
-                    this.setZRot(this.getZRot() + zRotSpeed);
+                    this.setZRot(this.getZRot() + (cockpit ? Mth.clamp(zRotSpeed, -Math.abs(zDiff), Math.abs(zDiff)) : zRotSpeed));
                 } else {
                     zRotSpeed = 0;
                     this.setZRot(targetZRot);

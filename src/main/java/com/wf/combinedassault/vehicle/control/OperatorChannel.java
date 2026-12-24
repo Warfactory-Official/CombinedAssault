@@ -58,6 +58,12 @@ public final class OperatorChannel {
         queued.add(input);
     }
 
+    // TODO: a server hitch leaves up to QUEUE inputs waiting for good (one in, one out per tick): that much input delay.
+    /** Server: inputs received, not yet in effect = ticks the operator's prediction leads by, on top of the RTT. */
+    public int queued() {
+        return queued.size();
+    }
+
     /** Server tick start: next queued input into {@code live}; false => none arrived, last held, ack unchanged. */
     public boolean consume(ControlUnit live) {
         ControlUnit input = queued.poll();

@@ -35,8 +35,7 @@ final class BuiltinActions {
                     return;
                 }
                 AbstractVehicle vehicle = ctx.vehicle();
-                Component label = Component.translatable(KEY + (part.equals(vehicle.towing.towable.stowedBy)
-                        ? (door.isOn() ? "stow" : "deploy") : door.isOn() ? "close" : "open"));
+                Component label = AccessActions.verb(vehicle, door);
                 Component refusal = door.isDestroyed() ? Component.translatable("door.combinedassault.jammed")
                         : Hardpoints.doorRefusal(vehicle, door);
                 out.add(0, label, refusal != null ? refusal : vehicle.openRefusal(door));

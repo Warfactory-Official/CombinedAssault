@@ -1,0 +1,677 @@
+{
+  "type": "combinedassault:tracked_vehicle",
+  "attributes": {
+    "brake_acceleration": 0.025,
+    "forward_acceleration": 0.01,
+    "backward_acceleration": 0.01,
+    "engine_power": 1103,
+    "max_speed_forward": 0.55,
+    "max_speed_backward": 0.2,
+    "turn_acceleration": 1,
+    "max_turn": 2,
+    "track_slip": {
+      "drive_grip": 0.8,
+      "kinetic_ratio": 0.7
+    }
+  },
+  "physics_info": {
+    "mass": 55150,
+    "friction": 110300,
+    "can_destroy_block": true
+  },
+  "max_health": 2700,
+  "armor": {
+    "front": 590,
+    "side": 60,
+    "rear": 30,
+    "top": 30,
+    "bottom": 25,
+    "ce": {
+      "front": 710,
+      "side": 80,
+      "rear": 30,
+      "top": 30,
+      "bottom": 25
+    },
+    "parts": {
+      "turret": {
+        "front": 640,
+        "side": 250,
+        "rear": 45,
+        "top": 40,
+        "bottom": 25,
+        "ce": {
+          "front": 1000,
+          "side": 400,
+          "rear": 45,
+          "top": 40,
+          "bottom": 25
+        }
+      }
+    },
+    "plates": {
+      "ufp": {
+        "facing": "front",
+        "slope": 83,
+        "los": {
+          "ke": 590,
+          "ce": 710
+        }
+      },
+      "hull_nose": {
+        "facing": "front",
+        "slope": 55,
+        "los": {
+          "ke": 590,
+          "ce": 710
+        }
+      },
+      "lfp": {
+        "facing": "front",
+        "slope": -57,
+        "los": {
+          "ke": 500,
+          "ce": 600
+        }
+      },
+      "hull_side": {
+        "facing": "side",
+        "los": {
+          "ke": 60,
+          "ce": 80
+        }
+      },
+      "skirt_front": {
+        "facing": "side",
+        "los": {
+          "ke": 90,
+          "ce": 250
+        },
+        "hull": 0.5
+      },
+      "skirt_rear": {
+        "facing": "side",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "rha"
+          }
+        ]
+      },
+      "sponson": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 45,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 30,
+            "mat": "rha"
+          }
+        ]
+      },
+      "engine_deck": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 15,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_belly": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_rear": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 30,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_rear_lower": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 30,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_fittings": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_front": {
+        "facing": "front",
+        "los": {
+          "ke": 640,
+          "ce": 1000
+        }
+      },
+      "turret_cheek_a": {
+        "facing": "45",
+        "los": {
+          "ke": 450,
+          "ce": 700
+        }
+      },
+      "turret_cheek_b": {
+        "facing": "-45",
+        "los": {
+          "ke": 450,
+          "ce": 700
+        }
+      },
+      "turret_side": {
+        "facing": "side",
+        "los": {
+          "ke": 250,
+          "ce": 400
+        }
+      },
+      "turret_bustle": {
+        "facing": "side",
+        "los": {
+          "ke": 60,
+          "ce": 90
+        }
+      },
+      "turret_rear": {
+        "facing": "rear",
+        "layers": [
+          {
+            "mm": 45,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 40,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_belly": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      },
+      "mantlet": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 420,
+            "mat": "cast"
+          }
+        ]
+      },
+      "barrel": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 60,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_fittings": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 10
+  },
+  "energy_info": {
+    "energy_capacity": 1000,
+    "energy_consumption_per_tick": 0.004166667
+  },
+  "storage": {
+    "slots": 27
+  },
+  "screens": {
+    "computer": {
+      "layout": "combinedassault:gun_computer",
+      "part": "turret"
+    },
+    "commander": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "turret",
+      "max_fps": 20
+    },
+    "dash": {
+      "layout": "combinedassault:merkava_dash",
+      "kind": "dash",
+      "max_fps": 20
+    }
+  },
+  "entry": [
+    "driver_hatch",
+    "commander_hatch",
+    "loader_hatch"
+  ],
+  "parts": [
+    {
+      "id": "turret",
+      "entry_via": "commander_hatch",
+      "rangefinder": {
+        "mode": "zero",
+        "max_range": 4000
+      },
+      "crew_roles": [
+        "gunner"
+      ],
+      "loading": "manual",
+      "name": "turret",
+      "type": "combinedassault:weapon",
+      "max_health": 1000,
+      "render_bone": "turret",
+      "rot_info": {
+        "x_rot_speed": 1.5,
+        "y_rot_speed": 1.8
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "zoom_max": 8,
+      "weapons": [
+        "combinedassault:cannon_120mm",
+        {
+          "id": "combinedassault:gun_7.62mm",
+          "part_unit_id": "turret_machine_gun",
+          "secondary": true
+        },
+        {
+          "id": "combinedassault:launcher_smoke_grenade",
+          "part_unit_id": "turret_smoke_grenade"
+        }
+      ]
+    },
+    {
+      "id": "turret_machine_gun",
+      "name": "turret_machine_gun",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 1.5,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "turret_smoke_grenade",
+      "name": "turret_smoke_grenade",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "seat",
+      "crew_roles": [
+        "driver"
+      ],
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "turn_out": "driver_out",
+      "pose": "recline"
+    },
+    {
+      "id": "commander",
+      "name": "commander",
+      "type": "combinedassault:generic",
+      "crew_roles": [
+        "commander"
+      ],
+      "turn_out": "commander_out"
+    },
+    {
+      "id": "loader",
+      "name": "loader",
+      "type": "combinedassault:generic",
+      "crew_roles": [
+        "loader"
+      ],
+      "turn_out": "loader_out"
+    },
+    {
+      "id": "driver_out",
+      "name": "part.combinedassault.leopard_2a4.driver_out",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "hatch": "driver_hatch",
+      "protect_passenger": false
+    },
+    {
+      "id": "commander_out",
+      "name": "part.combinedassault.leopard_2a4.commander_out",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "hatch": "commander_hatch",
+      "pose": "stand",
+      "protect_passenger": false
+    },
+    {
+      "id": "loader_out",
+      "name": "part.combinedassault.leopard_2a4.loader_out",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "loader"
+      ],
+      "hatch": "loader_hatch",
+      "pose": "stand",
+      "protect_passenger": false
+    },
+    {
+      "id": "anti_aircraft_machine_gun",
+      "crew_roles": [
+        "loader",
+        "gunner"
+      ],
+      "name": "part.combinedassault.leopard_2a4.mg",
+      "handling": "manual",
+      "type": "combinedassault:weapon",
+      "max_health": 200,
+      "render_bone": "mg",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 4.5,
+        "y_rot_speed": 4.5,
+        "need_power": false
+      },
+      "hardpoint": {
+        "node": "anti_aircraft_machine_gun_barrel",
+        "accepts": [
+          "pintle"
+        ],
+        "fitted": "combinedassault:m240b"
+      },
+      "hatch": "loader_hatch",
+      "pose": "stand",
+      "protect_passenger": false
+    },
+    {
+      "id": "driver_hatch",
+      "name": "driver_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "commander_hatch",
+      "name": "commander_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "loader_hatch",
+      "name": "loader_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "suspension_left",
+      "name": "suspension_left",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "spring_stiffness": 1000000,
+      "damping": 92000,
+      "rest_length": 0.7,
+      "max_compression": 0.7,
+      "max_extension": 0.1,
+      "max_droop": 0.12,
+      "track_width": 0.635
+    },
+    {
+      "id": "suspension_right",
+      "name": "suspension_right",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "spring_stiffness": 1000000,
+      "damping": 92000,
+      "rest_length": 0.7,
+      "max_compression": 0.7,
+      "max_extension": 0.1,
+      "max_droop": 0.12,
+      "track_width": 0.635
+    }
+  ],
+  "interactions": {
+    "driver_hatch": {
+      "node": [
+        "handle_driver_hatch",
+        "handle_driver_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "driver_hatch"
+        },
+        {
+          "type": "combinedassault:board",
+          "via": "driver_hatch"
+        }
+      ]
+    },
+    "commander_hatch": {
+      "node": [
+        "handle_commander_hatch",
+        "handle_commander_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "commander_hatch"
+        },
+        {
+          "type": "combinedassault:board",
+          "via": "commander_hatch"
+        }
+      ]
+    },
+    "loader_hatch": {
+      "node": [
+        "handle_loader_hatch",
+        "handle_loader_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "loader_hatch"
+        },
+        {
+          "type": "combinedassault:board",
+          "via": "loader_hatch"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/leopard_2a4/leopard_2a4.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/leopard_2a4.png",
+    "controller": "combinedassault:leopard_2a4_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:ztz99a_engine_start",
+        "range": 144
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:ztz99a_engine_idle",
+            "range": 144
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:ztz99a_engine_run",
+            "range": 240
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:track_run",
+            "range": 144
+          },
+          "input": "speed",
+          "volume": [
+            [
+              0.01,
+              0
+            ],
+            [
+              0.1,
+              0.6
+            ],
+            [
+              0.6,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.85,
+    "tab_index": 112,
+    "track": {
+      "model": "combinedassault:models/effect/leopard_2a4_track_link.glb",
+      "module_length": 0.16
+    },
+    "variants": {
+      "leopard_2a4_black": {
+        "paint": "combinedassault:black"
+      },
+      "leopard_2a4_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "leopard_2a4_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "leopard_2a4_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "leopard_2a4_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "leopard_2a4_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  }
+}

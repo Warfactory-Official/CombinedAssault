@@ -34,6 +34,7 @@ public class VehicleCubeOBB implements HullPiece {
     /** Block-breaking zone this piece is, or null. */
     @Nullable
     private DigSpec dig;
+    private boolean ladder;
     public VehicleCubeGroup group;
     private boolean deck;
     private final Vector3f localCenter = new Vector3f();
@@ -86,6 +87,7 @@ public class VehicleCubeOBB implements HullPiece {
         this.hull = origin.hull;
         this.tag = origin.tag;
         this.dig = origin.dig;
+        this.ladder = origin.ladder;
         this.deck = origin.deck;
         this.initSpacing();
         this.offset = origin.offset;
@@ -147,6 +149,16 @@ public class VehicleCubeOBB implements HullPiece {
 
     public VehicleCubeOBB withDig(@Nullable DigSpec dig) {
         this.dig = dig;
+        return this;
+    }
+
+    /** Climb zone. */
+    public boolean ladder() {
+        return ladder;
+    }
+
+    public VehicleCubeOBB withLadder(boolean ladder) {
+        this.ladder = ladder;
         return this;
     }
 

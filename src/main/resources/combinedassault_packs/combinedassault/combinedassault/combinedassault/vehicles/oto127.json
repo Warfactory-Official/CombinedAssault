@@ -10,10 +10,18 @@
         "energy_capacity": 1000,
         "energy_consumption_per_tick": 0.01
     },
+    "screens": {
+        "gun": {
+            "layout": "combinedassault:tank_sight",
+            "kind": "sight",
+            "part": "gun",
+            "max_fps": 20
+        }
+    },
     "parts": [
         {
             "id": "gun",
-            "name": "gun",
+            "name": "part.combinedassault.gunner",
             "type": "combinedassault:weapon",
             "max_health": 200,
             "component": "turret",
@@ -33,8 +41,35 @@
                 "combinedassault:cannon_127mm"
             ],
             "with_thermal_imager": true
+        },
+        {
+            "id": "side_door",
+            "name": "part.combinedassault.door",
+            "type": "combinedassault:switchable",
+            "is_seat": false
         }
     ],
+    "entry": [
+        "side_door"
+    ],
+    "interactions": {
+        "side_door": {
+            "node": [
+                "handle_side_door",
+                "handle_side_door_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "side_door"
+                },
+                {
+                    "type": "combinedassault:board",
+                    "via": "side_door"
+                }
+            ]
+        }
+    },
     "model": "combinedassault:models/emplacement/oto127/oto127.glb",
     "display": {
         "icon": "combinedassault:textures/slot/oto127.png",

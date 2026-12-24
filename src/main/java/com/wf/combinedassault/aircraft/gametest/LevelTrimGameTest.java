@@ -28,7 +28,7 @@ public class LevelTrimGameTest {
     private static final int LANE_X = -2600;
     private static final int FLY_TICKS = 40;
 
-    private static final String[] JETS = {"a10", "av8b", "b2a", "f22a", "f35a", "su33", "su47", "tornado"};
+    private static final String[] JETS = {"a10", "av8b", "b2a", "f22a", "f35a", "su33", "su47", "tornado", "rafale", "f16c"};
     /** b/t: 270 km/h cruise (level trim AoA 0.5 deg), 320 km/h top (thrust == drag). */
     private static final double CRUISE = 3.75;
     private static final double TOP = 320 / 72.0;
@@ -71,6 +71,16 @@ public class LevelTrimGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void tornadoHoldsHeightAtLevelNose(GameTestHelper helper) {
         holdsHeight(helper, 7);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void rafaleHoldsHeightAtLevelNose(GameTestHelper helper) {
+        holdsHeight(helper, 8);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void f16cHoldsHeightAtLevelNose(GameTestHelper helper) {
+        holdsHeight(helper, 9);
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
@@ -173,10 +183,20 @@ public class LevelTrimGameTest {
         autopilot(helper, "c5", 1, false);
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void tu95msAutopilotHoldsHeightAndHeading(GameTestHelper helper) {
+        autopilot(helper, "tu95ms", 3, false);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void c130jAutopilotHoldsHeightAndHeading(GameTestHelper helper) {
+        autopilot(helper, "c130j", 2, false);
+    }
+
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void stickOrKeysDisengageTheAutopilot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 1200, 120, 0);
+        BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 2200, 120, 0);
         force(level, lane, true, 10);
         FixedWingVehicle jet = spawn(helper, lane, "f22a");
         if (jet == null) {
@@ -210,7 +230,7 @@ public class LevelTrimGameTest {
     /** Engaged mid-flight; nose kicked 8 deg up and heading 15 deg off; holds the engage height and heading. */
     private static void autopilot(GameTestHelper helper, String id, int slot, boolean kick) {
         ServerLevel level = helper.getLevel();
-        BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 1000 - 64 * slot, 120, 0);
+        BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 1700 - 128 * slot, 120, 0);
         force(level, lane, true, 14);
         FixedWingVehicle jet = spawn(helper, lane, id);
         if (jet == null) {

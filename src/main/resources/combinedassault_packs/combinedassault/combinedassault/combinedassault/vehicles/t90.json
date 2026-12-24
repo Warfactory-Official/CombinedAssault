@@ -2,13 +2,20 @@
     "type": "combinedassault:tracked_vehicle",
     "attributes": {
         "brake_acceleration": 0.025,
-        "forward_acceleration": 0.01,
+        "forward_acceleration": 0.0126,
         "backward_acceleration": 0.01,
         "engine_power": 840,
         "max_speed_forward": 0.5,
         "max_speed_backward": 0.2,
         "turn_acceleration": 1,
         "max_turn": 2,
+        "transmission": {
+            "shift": "manual",
+            "gears": [1.9, 1.71, 1.53, 1.38, 1.24, 1.11, 1.0],
+            "idle_rpm": 800,
+            "max_rpm": 2000,
+            "shift_ticks": 1
+        },
         "track_slip": {
             "drive_grip": 0.8,
             "kinetic_ratio": 0.7
@@ -89,7 +96,7 @@
         "energy_capacity": 1525,
         "energy_consumption_per_tick": 0.004166667
     },
-    "screens": {"gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30}, "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 20}, "dash": {"layout": "combinedassault:t90_dash", "kind": "dash", "max_fps": 20}},
+    "screens": {"gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30}, "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "commander", "max_fps": 20}, "dash": {"layout": "combinedassault:t90_dash", "kind": "dash", "max_fps": 20}},
     "entry": ["driver_hatch", "commander_hatch", "gunner_hatch"],
     "parts": [
         {
@@ -159,11 +166,23 @@
         },
         {
             "id": "commander",
-            "name": "commander",
-            "type": "combinedassault:generic",
+            "rangefinder": {"mode": "info", "max_range": 4000},
             "crew_roles": [
                 "commander"
             ],
+            "name": "commander",
+            "type": "combinedassault:weapon",
+            "max_health": 200,
+            "render_bone": "mg",
+            "operator_on_weapon_unit": false,
+            "rot_info": {
+                "x_rot_speed": 4.5,
+                "y_rot_speed": 4.5,
+                "need_power": false
+            },
+            "optical_sight_type": "crt",
+            "zoom_max": 2,
+            "hardpoint": {"node": "mg_gun", "accepts": ["remote"], "fitted": "combinedassault:kord_remote"},
             "turn_out": "commander_out"
         },
         {

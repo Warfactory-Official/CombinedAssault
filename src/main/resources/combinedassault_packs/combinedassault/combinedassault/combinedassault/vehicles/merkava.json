@@ -150,11 +150,7 @@
                 "y_rot_speed": 4.5,
                 "need_power": false
             },
-            "optical_sight_type": "operator",
-            "zoom_max": 2,
-            "weapons": [
-                "combinedassault:gun_7.62mm"
-            ],
+            "hardpoint": {"node": "anti_aircraft_machine_gun_barrel", "accepts": ["pintle"], "fitted": "combinedassault:m240b"},
             "hatch": "commander_hatch",
             "pose": "stand",
             "protect_passenger": false

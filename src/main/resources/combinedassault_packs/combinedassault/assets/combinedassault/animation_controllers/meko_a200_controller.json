@@ -1,0 +1,9 @@
+{
+    "name": "meko_a200_controller",
+    "script": "combinedassault:meko_a200",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

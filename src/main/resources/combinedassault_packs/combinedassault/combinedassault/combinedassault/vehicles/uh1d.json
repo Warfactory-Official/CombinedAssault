@@ -1,0 +1,379 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 2,
+    "rear": 2,
+    "top": 2,
+    "bottom": 2,
+    "plates": {
+      "windshield": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "laminated"
+          }
+        ]
+      },
+      "window": {
+        "facing": "side",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "glass"
+          }
+        ]
+      },
+      "crew_seat": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 15,
+            "mat": "nera"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:rotary_wing_vehicle",
+  "attributes": {
+    "main_rotor_force": 84500,
+    "ceiling": 256,
+    "x_rot_speed_acceleration": 1.1,
+    "x_rot_speed_max": 3.8,
+    "y_rot_speed_acceleration": 1.1,
+    "y_rot_speed_max": 3.8,
+    "z_rot_speed_acceleration": 1.1,
+    "z_rot_speed_max": 3.8,
+    "max_air_speed": 2.83
+  },
+  "physics_info": {
+    "mass": 4300,
+    "friction": 8600
+  },
+  "max_health": 600,
+  "storage": {
+    "max_payload": 1760
+  },
+  "view_info": {
+    "third_person_distance": 13,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 840,
+    "energy_consumption_per_tick": 0.005,
+    "engine_particle_offsets": []
+  },
+  "defense_stats": {
+    "damage_threshold": 10,
+    "impact_multiplier": 2
+  },
+  "towing": {
+    "hitches": [
+      {
+        "id": "cargo_hook",
+        "name": "hitch.combinedassault.cargo_hook",
+        "modes": [
+          "sling"
+        ],
+        "max_mass": 1760,
+        "cable_length": 8
+      }
+    ]
+  },
+  "entry": [
+    "cockpit_door_r",
+    "cockpit_door_l",
+    "cabin_door_r",
+    "cabin_door_l"
+  ],
+  "interactions": {
+    "cockpit_door_r": {
+      "node": [
+        "handle_cockpit_door_r",
+        "handle_cockpit_door_r_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "cockpit_door_r"
+        }
+      ]
+    },
+    "cockpit_door_l": {
+      "node": [
+        "handle_cockpit_door_l",
+        "handle_cockpit_door_l_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "cockpit_door_l"
+        }
+      ]
+    },
+    "cabin_door_r": {
+      "node": [
+        "handle_cabin_door_r",
+        "handle_cabin_door_r_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "cabin_door_r"
+        }
+      ]
+    },
+    "cabin_door_l": {
+      "node": [
+        "handle_cabin_door_l",
+        "handle_cabin_door_l_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "cabin_door_l"
+        }
+      ]
+    },
+    "cockpit_door_r_entrance": {
+      "node": "enter_cockpit_door_r",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "cockpit_door_r"
+        }
+      ]
+    },
+    "cockpit_door_l_entrance": {
+      "node": "enter_cockpit_door_l",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "cockpit_door_l"
+        }
+      ]
+    },
+    "cabin_door_r_entrance": {
+      "node": "enter_cabin_door_r",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "cabin_door_r"
+        }
+      ]
+    },
+    "cabin_door_l_entrance": {
+      "node": "enter_cabin_door_l",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "cabin_door_l"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "pilot",
+      "name": "part.combinedassault.pilot",
+      "pose": "sit",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ]
+    },
+    {
+      "id": "copilot",
+      "name": "part.combinedassault.copilot",
+      "pose": "sit",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ]
+    },
+    {
+      "id": "door_gun_r",
+      "pose": "sit",
+      "crew_roles": [
+        "gunner"
+      ],
+      "name": "door_gun_r",
+      "handling": "manual",
+      "type": "combinedassault:weapon",
+      "render_bone": "door_gun_r",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 5,
+        "y_rot_speed": 5,
+        "y_rot": 90,
+        "need_power": false
+      },
+      "optical_sight_type": "operator",
+      "zoom_max": 2,
+      "crosshair_style": "cross",
+      "hardpoint": {
+        "node": "door_gun_r_up",
+        "accepts": [
+          "door"
+        ],
+        "fitted": "combinedassault:m240b",
+        "door": "cabin_door_r"
+      }
+    },
+    {
+      "id": "door_gun_l",
+      "pose": "sit",
+      "crew_roles": [
+        "gunner"
+      ],
+      "name": "door_gun_l",
+      "handling": "manual",
+      "type": "combinedassault:weapon",
+      "render_bone": "door_gun_l",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 5,
+        "y_rot_speed": 5,
+        "y_rot": -90,
+        "need_power": false
+      },
+      "optical_sight_type": "operator",
+      "zoom_max": 2,
+      "crosshair_style": "cross",
+      "hardpoint": {
+        "node": "door_gun_l_up",
+        "accepts": [
+          "door"
+        ],
+        "fitted": "combinedassault:m240b",
+        "door": "cabin_door_l"
+      }
+    },
+    {
+      "id": "seat5",
+      "name": "part.combinedassault.passenger",
+      "pose": "sit",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "seat6",
+      "name": "part.combinedassault.passenger",
+      "pose": "sit",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "seat7",
+      "name": "part.combinedassault.passenger",
+      "pose": "sit",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "cockpit_door_r",
+      "name": "part.combinedassault.cockpit_door_r",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "pilot"
+    },
+    {
+      "id": "cockpit_door_l",
+      "name": "part.combinedassault.cockpit_door_l",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "copilot"
+    },
+    {
+      "id": "cabin_door_r",
+      "name": "part.combinedassault.cabin_door_r",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "cabin_door_l",
+      "name": "part.combinedassault.cabin_door_l",
+      "type": "combinedassault:door",
+      "is_seat": false
+    }
+  ],
+  "screens": {
+    "gauges_pilot": {
+      "layout": "combinedassault:mh60l_flight",
+      "kind": "mfd",
+      "max_fps": 30
+    },
+    "gauges_copilot": {
+      "layout": "combinedassault:mh60l_flight",
+      "kind": "mfd",
+      "max_fps": 30
+    },
+    "gauges_engine": {
+      "layout": "combinedassault:uh1d_engine",
+      "kind": "mfd",
+      "max_fps": 15
+    }
+  },
+  "model": "combinedassault:models/aircraft/uh1d/uh1d.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/uh1d.png",
+    "controller": "combinedassault:uh1d_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:z10_engine_start",
+        "range": 360
+      },
+      "stop": {
+        "event": "combinedassault:z10_engine_stop",
+        "range": 360
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:z10_engine_run",
+            "range": 600
+          },
+          "input": "power",
+          "volume": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.5,
+              0.8
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.5,
+    "tab_index": 111,
+    "variants": {
+      "uh1d_woodland": {
+        "paint": "combinedassault:woodland"
+      },
+      "uh1d_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "uh1d_winter": {
+        "paint": "combinedassault:winter"
+      }
+    }
+  }
+}

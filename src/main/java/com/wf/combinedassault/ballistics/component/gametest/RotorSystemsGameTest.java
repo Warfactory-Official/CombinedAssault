@@ -80,7 +80,7 @@ public class RotorSystemsGameTest {
     // Own batch: a neighbour's pass discards whatever overlaps its arena.
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200, batch = "rotorJoints")
     public static void aRotorIsOnePieceWhateverItsJoints(GameTestHelper helper) {
-        Map<String, Integer> discs = Map.of("ah64d", 1, "ah_6", 1, "ch47", 2, "ka52", 2, "mh60l", 1, "mi24", 1, "w3", 1);
+        Map<String, Integer> discs = Map.of("ah64d", 1, "ah_6", 1, "ch47", 2, "ka52", 2, "mh60l", 1, "mi24", 1, "w3", 1, "uh1d", 1);
         List<AbstractVehicle> helis = new ArrayList<>();
         for (Map.Entry<String, Integer> rotor : discs.entrySet()) {
             AbstractVehicle heli = spawn(helper, CombinedAssault.modLocation(rotor.getKey()));

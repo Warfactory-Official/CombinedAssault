@@ -239,6 +239,7 @@
     "display": {
         "cabin_muffle": 0.6,
         "icon": "combinedassault:textures/slot/meko_a200.png",
+        "controller": "combinedassault:meko_a200_controller",
         "tab_index": 703,
         "description": ""
     },

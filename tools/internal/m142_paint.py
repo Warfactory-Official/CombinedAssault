@@ -22,6 +22,7 @@ import interior_kamaz_paint as Z  # noqa: E402
 import interior_m1a2_paint as P  # noqa: E402
 import m142_dash  # noqa: E402
 import m142_shape as U  # noqa: E402
+import pedal_feet  # noqa: E402
 import truck_paint as Q  # noqa: E402
 import ural_paint as R  # noqa: E402
 from truck_paint import S, mix, shade  # noqa: E402
@@ -603,9 +604,9 @@ EYES = {"driver": (0.560, 2.335, 2.620), "launcher": (-0.560, 2.335, 2.620), "ch
 SIGHT = (0.0, 4.050, 0.960)                 # launcher's camera: over the hoist yoke, level with the stowed launcher
 
 
-def grip(side, who, at, action=None, foot=False):
+def grip(side, who, at, foot=False):
     kind = "foot" if foot else "hand"
-    return {"translation": list(map(float, at)), "extras": {"combinedassaultRole": kind, "gemrenderHidden": True, "combinedassault": {kind: side, **({"action": action} if action else {})}, "combinedassaultInterface": who}}
+    return {"translation": list(map(float, at)), "extras": {"combinedassaultRole": kind, "gemrenderHidden": True, "combinedassault": {kind: side}, "combinedassaultInterface": who}}
 
 
 def reshape(m, node, scale):
@@ -724,15 +725,13 @@ def assemble(work, info, size):
     for name in ("pedal_throttle", "pedal_brake", "handbrake"):
         Q.child(m, name, translation=piv[name])
     # where the crew's hands and feet go
-    rel = lambda n, q: np.array(q) - np.array(piv[n])
     for name, parent, spec in (("hand_wheel_r", "steering_wheel", grip("right", "driver", (-0.184, 0.0, 0.090))), ("hand_wheel_l", "steering_wheel", grip("left", "driver", (0.184, 0.0, 0.090))),
-                               ("foot_throttle_r", "pedal_throttle", grip("right", "driver", rel("pedal_throttle", (0.405, 1.262, 3.120)), foot=True)),
-                               ("foot_brake_r", "pedal_brake", grip("right", "driver", rel("pedal_brake", (0.580, 1.290, 3.045)), "brake", True)),
-                               ("foot_floor_l", None, grip("left", "driver", (0.700, 1.155, 3.060), foot=True)),
                                ("hand_fire_r", None, grip("right", "launcher", (-0.770, 1.850, 3.030))), ("hand_fire_l", None, grip("left", "launcher", (-0.440, 1.715, 2.940))),
                                ("foot_fire_r", None, grip("right", "launcher", (-0.650, 1.155, 2.980), foot=True)), ("foot_fire_l", None, grip("left", "launcher", (-0.470, 1.155, 2.980), foot=True)),
                                ("foot_chief_r", None, grip("right", "chief", (-0.100, 1.155, 2.900), foot=True)), ("foot_chief_l", None, grip("left", "chief", (0.100, 1.155, 2.900), foot=True))):
         Q.child(m, name, parent, **spec)
+    pedal_feet.place(doc, NAME)
+    m.index = {o["name"]: i for i, o in enumerate(doc["nodes"])}
     for s, e in ((1, "L"), (-1, "R")):                        # jacks and covers are moved by scripts/m142.js
         Q.child(m, "RAM_" + e, "launcher", translation=list(map(float, np.array((s * RAM_FOOT[0], RAM_FOOT[1], RAM_FOOT[2])) - ring)))
         Q.child(m, "RAM_%s_MID" % e, "RAM_" + e)

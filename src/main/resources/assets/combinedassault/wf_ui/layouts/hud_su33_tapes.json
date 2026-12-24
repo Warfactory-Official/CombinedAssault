@@ -1,8 +1,8 @@
 {
  "scaling": "absolute",
  "size": [
-  269,
-  163
+  120,
+  159
  ],
  "use": [
   "combinedassault:hud"
@@ -17,14 +17,14 @@
   "children": [
    {
     "type": "combinedassault:mfd_hud_tapes",
-    "w": 269,
-    "h": 163,
-    "deg": 10.462
+    "w": 120,
+    "h": 159,
+    "deg": 6.864
    },
    {
     "type": "place",
-    "x": 134.5,
-    "y": 40.75,
+    "x": 60.0,
+    "y": 39.75,
     "child": {
      "type": "when",
      "if": "mfd.launch",
@@ -49,8 +49,8 @@
    },
    {
     "type": "place",
-    "x": 2.24,
-    "y": 138.1,
+    "x": 1.0,
+    "y": 134.71,
     "child": {
      "type": "when",
      "if": "fixed_wing.gear_up",
@@ -70,8 +70,8 @@
    },
    {
     "type": "place",
-    "x": 156.92,
-    "y": 123.38,
+    "x": 70.0,
+    "y": 120.35,
     "child": {
      "type": "when",
      "if": "station.weapon_count > 0",
@@ -87,8 +87,8 @@
    },
    {
     "type": "place",
-    "x": 165.88,
-    "y": 122.82,
+    "x": 74.0,
+    "y": 119.81,
     "child": {
      "type": "when",
      "if": "station.weapon_count > 0",

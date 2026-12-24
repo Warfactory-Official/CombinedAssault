@@ -105,4 +105,55 @@ public final class SeaProbe {
         return env;
     }
 
+    /** Blocks under the cushion's lower edge at which its air is lost. */
+    private static final double CUSHION_REACH = 2.5;
+    private final double[] support = new double[5];
+
+    /**
+     * The same for an air cushion: ground carries it as well as water, and the plane through the columns tilts it.
+     *
+     * @param baseY  the world Y of the cushion's lower edge amidships
+     * @param step   highest rise the skirt rides over
+     */
+    public ShipHydrodynamics.Environment cushion(Level level, double x, double z, float yaw, float pitch, float roll,
+                                                 double halfLength, double halfBeam, double baseY, double step) {
+        double yawRad = Math.toRadians(yaw);
+        double fx = -Math.sin(yawRad), fz = Math.cos(yawRad);
+        double along = Math.max(halfLength - END_INSET, halfLength * 0.5);
+        double across = halfBeam * INSET;
+        double rise = -Math.tan(Math.toRadians(pitch)), bank = Math.tan(Math.toRadians(roll));
+        columns = support.length;
+        wet = 0;
+        unloadedColumns = 0;
+        double sum = 0;
+        boolean water = false;
+        for (int i = 0; i < support.length; i++) {
+            double a = i == 0 ? along : i == 1 ? -along : 0, b = i == 2 ? across : i == 3 ? -across : 0;
+            support[i] = Double.NaN;
+            if (!column.support(level, x + fx * a + fz * b, z + fz * a - fx * b, baseY + a * rise + b * bank + step,
+                    step + CUSHION_REACH)) {
+                unloadedColumns += column.unloaded ? 1 : 0;
+                continue;
+            }
+            wet++;
+            support[i] = column.surfaceY;
+            sum += column.surfaceY;
+            water |= column.water;
+        }
+        ShipHydrodynamics.Environment env = environment;
+        if (wet == 0 && unloadedColumns == columns) {
+            return env;
+        }
+        env.afloat = wet > 0 && wet >= Mth.ceil((columns - unloadedColumns) * AFLOAT_FRACTION);
+        env.surfaceY = env.afloat ? sum / wet : Double.NaN;
+        env.keelClearance = Double.NaN;
+        env.waterDepth = Double.NaN;
+        env.overLand = !water;
+        double pitched = Math.toDegrees(Math.atan2(support[0] - support[1], along * 2));
+        double rolled = Math.toDegrees(Math.atan2(support[2] - support[3], across * 2));
+        env.slopePitch = Double.isNaN(pitched) ? 0 : -pitched;
+        env.slopeRoll = Double.isNaN(rolled) ? 0 : rolled;
+        return env;
+    }
+
 }

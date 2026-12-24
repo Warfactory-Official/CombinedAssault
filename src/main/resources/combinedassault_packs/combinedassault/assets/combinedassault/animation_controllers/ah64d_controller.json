@@ -29,6 +29,50 @@
                         "source": "stick_roll",
                         "axis": "z",
                         "multiplier": 10.0
+                    },
+                    {
+                        "bones": [
+                            "collective",
+                            "collective_2"
+                        ],
+                        "source": "collective",
+                        "axis": "x",
+                        "multiplier": -22.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_l",
+                            "pedal_l_2"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": 11.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_r",
+                            "pedal_r_2"
+                        ],
+                        "source": "pedals",
+                        "axis": "x",
+                        "multiplier": -11.0
+                    },
+                    {
+                        "bones": [
+                            "gear_wheel_l",
+                            "gear_wheel_r"
+                        ],
+                        "source": "wheel_rotation",
+                        "axis": "x",
+                        "param": 0.33
+                    },
+                    {
+                        "bones": [
+                            "gear_wheel_t"
+                        ],
+                        "source": "wheel_rotation",
+                        "axis": "x",
+                        "param": 0.205
                     }
                 ]
             }

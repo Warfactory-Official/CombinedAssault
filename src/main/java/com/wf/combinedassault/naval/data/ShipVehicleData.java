@@ -46,6 +46,7 @@ public class ShipVehicleData extends BaseVehicleData<ShipVehicle> {
         params.shallowDrag = a.shallowDrag;
         params.sinkAt = a.sinkAt;
         params.listMax = a.listMax;
+        params.airCushion = a.airCushion;
         ShipVehicleDataPojo.Submarine sub = a.submarine;
         params.submarine = sub != null;
         if (sub != null) {

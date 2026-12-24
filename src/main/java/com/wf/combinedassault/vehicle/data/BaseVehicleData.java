@@ -100,6 +100,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected final List<VehicleCubeGroup> frameGroups = new ArrayList<>();
     private int[] frameParent = new int[0];
     private boolean hasDeckGeometry;
+    private boolean hasLadders;
 
     public BaseVehicleData() {}
 
@@ -355,7 +356,8 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         List<ConvexHull> bodyHulls = new ArrayList<>();
         for (ModelRig.Collider collider : rig.colliders()) {
             VehicleCubeOBB built = VehicleCubeOBB.init(frameGroups.get(collider.frame()), collider.hull(), collider.deck(),
-                    new HullTag(collider.name(), collider.solid(), collider.world())).withDig(collider.dig());
+                    new HullTag(collider.name(), collider.solid(), collider.world())).withDig(collider.dig()).withLadder(collider.ladder());
+            hasLadders |= collider.ladder();
             hasDeckGeometry |= collider.deck();
             if (collider.frame() != ModelRig.BODY) {
                 continue;
@@ -460,6 +462,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     }
 
     /** Vehicles of this type can be landed on. */
+    public boolean hasLadders() {
+        return hasLadders;
+    }
+
     public boolean hasDeckGeometry() {
         return hasDeckGeometry;
     }

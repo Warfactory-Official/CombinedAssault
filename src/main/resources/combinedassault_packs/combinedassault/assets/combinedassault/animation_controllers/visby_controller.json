@@ -1,0 +1,9 @@
+{
+    "name": "visby_controller",
+    "script": "combinedassault:visby",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

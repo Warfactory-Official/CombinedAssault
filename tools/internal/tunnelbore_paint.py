@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ch47_paint as C  # noqa: E402
 import interior_kamaz_paint as Z  # noqa: E402
 import interior_m1a2_paint as P  # noqa: E402
+import pedal_feet  # noqa: E402
 import truck_paint as Q  # noqa: E402
 import ural_paint as U  # noqa: E402
 from truck_paint import S, mix, shade  # noqa: E402
@@ -447,15 +448,12 @@ def assemble(work, info):
     at("socket_view_drill", eye, **ROLE("view", "drill", **hidden))
     at("socket_camera", (0.0, 3.069, 0.0), **ROLE("camera", **hidden))
     at("socket_center_of_mass", (0.0, 0.548, 0.300), **ROLE("center_of_mass", **hidden))
-    limb = lambda kind, side, action=None: ROLE(kind, "drill", **hidden, combinedassault={kind: side, **({"action": action} if action else {})})
+    limb = lambda kind, side: ROLE(kind, "drill", **hidden, combinedassault={kind: side})
     for e, side in (("l", "left"), ("r", "right")):
         q = info["pivots"]["tiller_" + e]
         at("hand_tiller_" + e, (q[0], q[1] + 0.150, q[2] - 0.020), "tiller_" + e, q, **limb("hand", side))
-    f = info["floor"]
-    for name, node, act in (("foot_throttle_r", "pedal_throttle", None), ("foot_brake_r", "pedal_brake", "brake")):
-        q = info["pivots"][node]
-        at(name, (q[0], f + 0.110, q[2] - 0.040), node, q, **limb("foot", "right", act))
-    at("foot_floor_l", (eye[0] + 0.130, f + 0.020, 1.420), **limb("foot", "left"))
+    pedal_feet.place(doc, NAME)
+    m.index, m.worlds = {o["name"]: i for i, o in enumerate(doc["nodes"])}, Z.worlds_of(doc)
     for k, x in (("l", 0.970), ("r", 0.190)):
         at("socket_light_head_" + k, (0, 0, 0))
         Q.child(m, "socket_light_head_" + k, **lamp(x, 2.395, 2.000, "head", down=9.0))

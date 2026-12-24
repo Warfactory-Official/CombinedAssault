@@ -53,6 +53,16 @@ public class PlateRegionsGameTest {
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void bmp2PlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 7, "bmp2");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void tos1mPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 9, "tos1m");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void m1a2PlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
         probe(helper, 2, "m1a2");
     }
@@ -65,6 +75,26 @@ public class PlateRegionsGameTest {
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void bobSemplePlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
         probe(helper, 4, "bob_semple");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void fennekPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 12, "fennek");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void leopardPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 8, "leopard_2a4");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void pzhPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 6, "pzh_2000");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void gepardPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 5, "gepard");
     }
 
     private static void probe(GameTestHelper helper, int lane, String vehicle) {

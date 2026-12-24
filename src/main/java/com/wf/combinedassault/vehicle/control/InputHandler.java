@@ -330,6 +330,7 @@ public class InputHandler {
                 controlUnit.functionalLeft = FUNCTIONAL_LEFT.isDown();
                 controlUnit.functionalRight = FUNCTIONAL_RIGHT.isDown();
                 if (vehicle instanceof GroundVehicle ground) {
+                    ground.pullAway(controlUnit);
                     controlUnit.gearRequest = ground.selectedGear;
                 }
                 if (instance.wheelDriver()) {
@@ -338,8 +339,8 @@ public class InputHandler {
                 }
                 instance.tickCockpitPilot();
                 if (instance.cockpitPilot()) {
+                    controlUnit.stick = true;
                     if (vehicle instanceof FixedWingVehicle) {
-                        controlUnit.stick = true;
                         controlUnit.stickX = input().freeCamera ? 0 : instance.cockpit.stickX;
                         controlUnit.stickY = input().freeCamera ? 0 : instance.cockpit.stickY;
                     } else {

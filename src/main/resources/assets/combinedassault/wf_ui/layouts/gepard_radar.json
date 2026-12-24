@@ -1,0 +1,31 @@
+{
+  "scaling": "absolute",
+  "size": [
+    112,
+    112
+  ],
+  "use": [
+    "combinedassault:hud"
+  ],
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "rect",
+        "w": 112,
+        "h": 112,
+        "color": "#ff07140d"
+      },
+      {
+        "type": "place",
+        "x": 2,
+        "y": 2,
+        "child": {
+          "type": "combinedassault:mfd_situation",
+          "w": 108,
+          "h": 108
+        }
+      }
+    ]
+  }
+}

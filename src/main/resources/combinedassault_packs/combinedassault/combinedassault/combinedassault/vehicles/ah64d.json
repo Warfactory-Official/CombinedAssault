@@ -30,6 +30,13 @@
         "impact_multiplier": 2
     },
     "with_warning_receiver": true,
+    "entry": ["pilot_door", "cpg_door"],
+    "interactions": {
+        "pilot_door": {"node": ["handle_pilot_door", "handle_pilot_door_in"], "actions": [{"type": "combinedassault:toggle", "part": "pilot_door"}]},
+        "pilot_door_entrance": {"node": "enter_pilot_door", "actions": [{"type": "combinedassault:board", "via": "pilot_door"}]},
+        "cpg_door": {"node": ["handle_cpg_door", "handle_cpg_door_in"], "actions": [{"type": "combinedassault:toggle", "part": "cpg_door"}]},
+        "cpg_door_entrance": {"node": "enter_cpg_door", "actions": [{"type": "combinedassault:board", "via": "cpg_door"}]}
+    },
     "parts": [
         {"id": "right_stabilator", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 30, "roll": 0, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
         {"id": "left_stabilator", "name": "part.combinedassault.control_surface", "type": "combinedassault:control_surface", "is_seat": false, "pitch": 30, "roll": 0, "yaw": 0, "rot_info": {"x_rot_speed": 1}},
@@ -40,6 +47,7 @@
                 "driver",
                 "gunner"
             ],
+            "pose": "sit",
             "type": "combinedassault:weapon",
             "operator_on_weapon_unit": false,
             "rot_info": {
@@ -65,7 +73,8 @@
                 },
                 {
                     "id": "combinedassault:rocket",
-                    "part_unit_id": "rocket"
+                    "part_unit_id": "rocket",
+                    "round_bones": ["rocket0", "rocket1", "rocket2", "rocket3", "rocket4", "rocket5", "rocket6", "rocket7", "rocket8", "rocket9", "rocket10", "rocket11", "rocket12", "rocket13", "rocket14", "rocket15", "rocket16", "rocket17", "rocket18", "rocket19", "rocket20", "rocket21", "rocket22", "rocket23", "rocket24", "rocket25", "rocket26", "rocket27", "rocket28", "rocket29", "rocket30", "rocket31"]
                 },
                 {
                     "id": "combinedassault:decoy_flare",
@@ -138,7 +147,8 @@
         },
         {
             "id": "seat2",
-            "name": "passenger_seat",
+            "name": "part.combinedassault.gunner",
+            "pose": "sit",
             "type": "combinedassault:generic",
             "is_seat": true
         }

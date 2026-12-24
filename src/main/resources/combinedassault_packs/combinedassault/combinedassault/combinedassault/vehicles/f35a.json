@@ -78,6 +78,7 @@
                 {
                     "id": "combinedassault:magic",
                     "part_unit_id": "ir_missile",
+                    "round_bones": ["store_ir_missile_0", "store_ir_missile_1"],
                     "weapon_bay_unit_id": "bay_doors"
                 },
                 {

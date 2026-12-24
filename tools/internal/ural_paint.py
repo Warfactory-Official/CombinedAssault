@@ -555,7 +555,7 @@ def painted(work, fontfile, info):
     if lint:
         print("  lettering:", ascii(sorted(set(lint))[:10]), len(set(lint)))
     rgb = np.asarray(img, np.float32).copy()
-    pos, nrm, hit = Q.places(work, size)
+    pos, nrm, hit = Q.places(work, size, info.get("apart", ()))
     pos, nrm, hit = pos[:H_], nrm[:H_], hit[:H_]
     at = np.nonzero(hit & ~glass)
     p, n, col = pos[at].astype(np.float64), nrm[at], rgb[at]

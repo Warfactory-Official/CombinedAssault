@@ -86,8 +86,8 @@ def warnings(x, y, scale):
 
 def flight():
     c = [place(3, 15, {"type": "combinedassault:mfd_adi", "w": 84, "h": 58})]
-    for x, value, label in ((2, "{trunc(%s)}" % KNOTS, "KT"), (60, "{trunc(vehicle.altitude)}", "ALT")):
-        c += [rect(x, 2, 28, 11, "#ff0a1018")] + frame(x, 2, 28, 11, "$fg", 0.6) + [text(x + 26.5, 4, value, "$green", 1.0, "top_right"), text(x + 2, 5, label, "$dim", 0.6)]
+    for x, wide, value, label, k in ((2, 28, "{trunc(%s)}" % KNOTS, "KT", 1.0), (57, 32, "{trunc(vehicle.altitude)}", "ALT", 0.8)):
+        c += [rect(x, 2, wide, 11, "#ff0a1018")] + frame(x, 2, wide, 11, "$fg", 0.6) + [text(x + wide - 1.5, 8 - 4 * k, value, "$green", k, "top_right"), text(x + 1.5, 5.3, label, "$dim", 0.55)]
     c += [text(45, 3.5, "{trunc(mfd.heading)|03}", "$fg", 1.15, "top")]
     c += [text(3, 76, "TRQ", "$dim", 0.75), text(3, 83, "{trunc(%s)}%%" % TORQUE, "%s > 100 ? $warn : $green" % TORQUE, 1.0),
           text(87, 76, "AGL", "$dim", 0.75, "top_right"), text(87, 83, "{trunc(mfd.agl)}", "mfd.agl < 10 ? $warn : $green", 1.0, "top_right")]
@@ -190,9 +190,9 @@ def dial(cell, names, minor, title, unit):
         c.append(line(cx + x, cy + y, cx + u, cy + v, "$ink", 2.0))
         c.append(text(round(cx + p, 1), round(cy + q, 1), n, "$ink", 1.45, "center"))
     if title:
-        c.append(text(cx, cy - 22, title, "$dim", 0.95, "top"))
+        c.append(text(cx, cy + 7.5, title, "$dim", 0.7, "top"))
     if unit:
-        c.append(text(cx, cy - 13.5, unit, "$dim", 0.8, "top"))
+        c.append(text(cx, cy + 14.5, unit, "$dim", 0.65, "top"))
     return c
 
 
@@ -212,7 +212,7 @@ def gauges():
     # altimeter: one turn a hundred, hundreds in the window
     cell = CELLS["alt"]
     c += dial(cell, [(36 * k, str(k)) for k in range(10)], [36 * k + 7.2 * j for k in range(10) for j in range(1, 5)], None, None)
-    c += [rect(cell[0] + 34, 60, 32, 13, "#ff000000")] + frame(cell[0] + 34, 60, 32, 13, "$dim", 0.8) + [text(cell[0] + 64, 62.5, "{trunc(vehicle.altitude)}", "$ink", 1.2, "top_right"), text(cell[0] + 50, 34, "ALT", "$dim", 0.95, "top")]
+    c += [rect(cell[0] + 36.5, 57, 27, 11, "#ff000000")] + frame(cell[0] + 36.5, 57, 27, 11, "$dim", 0.8) + [text(cell[0] + 62, 59, "{trunc(vehicle.altitude)}", "$ink", 1.0, "top_right"), text(cell[0] + 50, 34, "ALT", "$dim", 0.95, "top")]
     c += [needle(cell[0] + 50, 50, "vehicle.altitude * 3.6", 37), hub(cell)]
     # radar altimeter: wide below fifty, warning lamp under ten
     cell = CELLS["radalt"]
@@ -257,14 +257,16 @@ def gauges():
 def control_units():
     w, h = CDU
     c = []
-    pages = (("COMM / LIGHTS", [("RADIO", "{vehicle.radio_station}", "vehicle.radio ? $green : $dim"), ("NAV LT", "{vehicle.light_nav ? 1 : 0}", "vehicle.light_nav ? $green : $dim"), ("SRCH LT", "{vehicle.light_search ? 1 : 0}", "vehicle.light_search ? $green : $dim"), ("XPDR", "4721", "$fg")]),
+    show = lambda t, col: {"type": "text", "text": t, "color": col, "scale": 1.35, "max_width": 84}
+    value = lambda v, col: dict(when(v, show("ON", col)), **{"else": show("OFF", col)}) if v.startswith("vehicle.") else show(v, col)
+    pages = (("COMM / LIGHTS", [("RADIO", "{vehicle.radio_station}", "vehicle.radio ? $green : $dim"), ("NAV LT", "vehicle.light_nav", "vehicle.light_nav ? $green : $dim"), ("SRCH LT", "vehicle.light_search", "vehicle.light_search ? $green : $dim"), ("XPDR", "4721", "$fg")]),
              ("FLIGHT PLAN", [("BRG", "{trunc(mfd.heading)|03}", "$green"), ("GS", "{trunc(vehicle.ground_speed * 0.54)} KT", "$green"), ("ENDUR", "{trunc(nz(vehicle.fuel_seconds, 0) / 60)} MIN", "vehicle.fuel < 15 ? $alarm : $fg"), ("FUEL", "{trunc(vehicle.fuel)} %", "vehicle.fuel < 15 ? $alarm : $fg")]))
     for k, (title, rows) in enumerate(pages):                 # the first half is the starboard unit's
         x = w * k
         c += [text(x + w / 2, 5, title, "$fg", 1.35, "top"), line(x + 5, 19, x + w - 5, 19, "$dim", 0.8)]
         for j, (n, v, col) in enumerate(rows):
             y = 24 + 16.5 * j
-            c += [text(x + 7, y, n, "$dim", 1.35), place(x + w - 7, y, {"type": "text", "text": v, "color": col, "scale": 1.35, "max_width": 84}, "top_right")]
+            c += [text(x + 7, y, n, "$dim", 1.35), place(x + w - 7, y, value(v, col), "top_right")]
         c += [line(x + 5, 91, x + w - 5, 91, "$dim", 0.8), text(x + 7, 94.5, "{mfd.time}", "$cyan", 1.1)]
     c.append(line(w, 0, w, h, "#ff000000", 2.0))
     return layout(c, w * 2, h)

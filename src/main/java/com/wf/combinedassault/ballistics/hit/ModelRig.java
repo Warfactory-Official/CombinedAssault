@@ -20,7 +20,7 @@ import java.util.*;
  */
 public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colliders) {
 
-    private static final Set<String> COLLIDER_KEYS = Set.of("main", "deck", "solid", "world", "name", "hit", "dig",
+    private static final Set<String> COLLIDER_KEYS = Set.of("main", "deck", "solid", "world", "name", "hit", "dig", "ladder",
             "boxes");
     /** Vertex weld and coplanarity, blocks. */
     private static final float WELD = 1.0e-4f;
@@ -37,7 +37,7 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
 
     /** @param world false => vehicles only: blocks, hill fill, providers pass through (ramp lip below the ground) */
     public record Collider(int frame, String node, ConvexHull hull, boolean main, boolean deck, boolean solid, boolean world,
-                           String name, @Nullable DigSpec dig) {
+                           String name, @Nullable DigSpec dig, boolean ladder) {
     }
 
     public static final int BODY = 0;
@@ -130,6 +130,11 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
                 throw new IllegalArgumentException(source + ": collider " + node.name()
                         + ": boxes excludes main, hit and dig");
             }
+            boolean ladder = meta.has("ladder") && meta.get("ladder").getAsBoolean();
+            if (ladder && (main || meta.has("deck") || meta.has("solid") || meta.has("hit") || meta.has("dig"))) {
+                throw new IllegalArgumentException(source + ": collider " + node.name()
+                        + ": ladder excludes main, deck, solid, hit and dig");
+            }
             List<ConvexHull> hulls;
             try {
                 hulls = boxed ? boxes(node.world(), meta.getAsJsonArray("boxes")) : List.of(hull(node));
@@ -139,11 +144,11 @@ public record ModelRig(List<Frame> frames, int[] nodeFrame, List<Collider> colli
             for (int h = 0; h < hulls.size(); h++) {
                 colliders.add(new Collider(nodeFrame[i], boxed ? node.name() + "#" + h : node.name(), hulls.get(h), main,
                         meta.has("deck") && meta.get("deck").getAsBoolean(),
-                        !meta.has("solid") || meta.get("solid").getAsBoolean(),
+                        !ladder && (!meta.has("solid") || meta.get("solid").getAsBoolean()),
                         !meta.has("world") || meta.get("world").getAsBoolean(),
                         meta.has("name") ? meta.get("name").getAsString() : node.name(),
                         meta.has("dig") ? DigSpec.parse(meta.getAsJsonObject("dig"), source + ": collider " + node.name())
-                                : null));
+                                : null, ladder));
             }
         }
         if (colliders.stream().filter(Collider::main).count() > 1) {

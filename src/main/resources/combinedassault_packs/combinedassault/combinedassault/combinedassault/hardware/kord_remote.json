@@ -1,0 +1,6 @@
+{
+  "model": "combinedassault:models/weapon/kord/kord_remote.glb",
+  "weapons": ["combinedassault:kord"],
+  "fits": ["remote"],
+  "install_ticks": 120
+}

@@ -68,6 +68,11 @@ public class CargoGameTest {
         stowAndUnload(helper, 5, "ch47", "humvee", new Vec3(0, 0.3, -21), -6.8);
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aHerculesStowsAndUnloadsAHumvee(GameTestHelper helper) {
+        stowAndUnload(helper, 8, "c130j", "humvee", new Vec3(0, 0.3, -15), -1.5);
+    }
+
     /** Walking pace; brakes once inside. */
     private static void driveIn(AbstractVehicle carrier, AbstractVehicle cargo, double driveTo) {
         boolean inside = cargo.getZ() - carrier.getZ() > driveTo;

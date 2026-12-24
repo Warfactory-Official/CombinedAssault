@@ -30,9 +30,9 @@ public class ShipSteeringGameTest {
     private static final int DEPTH = 14;
     private static final int SETTLE = 60;
     private static final int RUN = 160;
-    private static final List<String> SHIPS = List.of("riverine", "narcosub", "osa", "visby", "kilo", "meko_a200");
+    private static final List<String> SHIPS = List.of("riverine", "lcac", "narcosub", "osa", "visby", "kilo", "meko_a200");
 
-    @GameTest(template = "empty", batch = "naval_steering", timeoutTicks = 12 * (SETTLE + RUN + 5) + 100)
+    @GameTest(template = "empty", batch = "naval_steering", timeoutTicks = 14 * (SETTLE + RUN + 5) + 100)
     public static void everyShipTurnsWithItsRudder(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos centre = helper.absolutePos(BlockPos.ZERO).offset(0, 0, LANE_Z);

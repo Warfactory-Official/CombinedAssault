@@ -1,0 +1,9 @@
+{
+  "type": "combinedassault:missile",
+  "name": "Rotary launcher",
+  "recoil": 0,
+  "shoot_interval": 1500,
+  "max_capacity": 6,
+  "missile_holder": "drum_rack",
+  "holder_only": true
+}

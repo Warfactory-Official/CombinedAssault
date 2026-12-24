@@ -1,0 +1,9 @@
+{
+    "name": "flak36_controller",
+    "script": "combinedassault:flak36",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

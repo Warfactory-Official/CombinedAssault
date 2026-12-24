@@ -1,0 +1,614 @@
+{
+  "type": "combinedassault:tracked_vehicle",
+  "attributes": {
+    "brake_acceleration": 0.025,
+    "forward_acceleration": 0.01,
+    "backward_acceleration": 0.01,
+    "engine_power": 610,
+    "max_speed_forward": 0.5,
+    "max_speed_backward": 0.2,
+    "turn_acceleration": 1,
+    "max_turn": 2,
+    "track_slip": {
+      "drive_grip": 0.8,
+      "kinetic_ratio": 0.7
+    }
+  },
+  "physics_info": {
+    "mass": 47500,
+    "friction": 95000,
+    "can_destroy_block": true
+  },
+  "max_health": 1600,
+  "armor": {
+    "front": 70,
+    "side": 35,
+    "rear": 25,
+    "top": 10,
+    "bottom": 15,
+    "ce": {
+      "front": 70,
+      "side": 35,
+      "rear": 25,
+      "top": 10,
+      "bottom": 15
+    },
+    "parts": {
+      "turret": {
+        "front": 40,
+        "side": 25,
+        "rear": 20,
+        "top": 15,
+        "bottom": 15,
+        "ce": {
+          "front": 40,
+          "side": 25,
+          "rear": 20,
+          "top": 15,
+          "bottom": 15
+        }
+      }
+    },
+    "plates": {
+      "ufp": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 70,
+            "mat": "rha"
+          }
+        ]
+      },
+      "lfp": {
+        "facing": "front",
+        "slope": -46,
+        "layers": [
+          {
+            "mm": 70,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_front_flank": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 35,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 35,
+            "mat": "rha"
+          }
+        ]
+      },
+      "sponson": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 35,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "rha"
+          }
+        ]
+      },
+      "engine_deck": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_belly": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 15,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_rear": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hull_rear_upper": {
+        "facing": "rear",
+        "slope": -13,
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      },
+      "skirt": {
+        "facing": "side",
+        "hull": 0.15,
+        "los": {
+          "ke": 4,
+          "ce": 10
+        }
+      },
+      "hull_fittings": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_base": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 40,
+            "mat": "cast"
+          }
+        ]
+      },
+      "turret_side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_front": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 35,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_rear": {
+        "facing": "rear",
+        "slope": 9,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_roof": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 15,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_belly": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 15,
+            "mat": "rha"
+          }
+        ]
+      },
+      "gun_pod": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "rha"
+          }
+        ]
+      },
+      "barrel": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "rha"
+          }
+        ]
+      },
+      "radar": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 3,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret_fittings": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 15,
+            "mat": "rha"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 8
+  },
+  "energy_info": {
+    "energy_capacity": 985,
+    "energy_consumption_per_tick": 0.004166667
+  },
+  "screens": {
+    "gunner_sight": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "turret",
+      "max_fps": 30
+    },
+    "radar": {
+      "layout": "combinedassault:gepard_radar",
+      "kind": "mfd",
+      "max_fps": 15
+    },
+    "dash": {
+      "layout": "combinedassault:merkava_dash",
+      "kind": "dash",
+      "max_fps": 20
+    }
+  },
+  "entry": [
+    "driver_hatch",
+    "turret_hatch"
+  ],
+  "parts": [
+    {
+      "id": "turret",
+      "rangefinder": {
+        "mode": "zero",
+        "max_range": 5000
+      },
+      "crew_roles": [
+        "gunner"
+      ],
+      "loading": "autoloader",
+      "name": "turret",
+      "type": "combinedassault:weapon",
+      "max_health": 700,
+      "render_bone": "turret",
+      "rot_info": {
+        "x_rot_speed": 2.25,
+        "y_rot_speed": 4.5
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_thermal_imager": false,
+      "with_night_vision": true,
+      "zoom_max": 6,
+      "weapons": [
+        "combinedassault:kda_35mm",
+        {
+          "id": "combinedassault:launcher_smoke_grenade",
+          "part_unit_id": "turret_smoke_grenade"
+        }
+      ],
+      "turn_out": "gunner_out"
+    },
+    {
+      "id": "turret_smoke_grenade",
+      "name": "turret_smoke_grenade",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "seat",
+      "crew_roles": [
+        "driver"
+      ],
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "turn_out": "driver_out",
+      "pose": "recline"
+    },
+    {
+      "id": "commander",
+      "name": "commander",
+      "type": "combinedassault:generic",
+      "crew_roles": [
+        "commander"
+      ],
+      "turn_out": "commander_out"
+    },
+    {
+      "id": "driver_out",
+      "name": "part.combinedassault.gepard.driver_out",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "hatch": "driver_hatch",
+      "protect_passenger": false
+    },
+    {
+      "id": "commander_out",
+      "name": "part.combinedassault.gepard.commander_out",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "hatch": "turret_hatch",
+      "pose": "stand",
+      "protect_passenger": false
+    },
+    {
+      "id": "gunner_out",
+      "name": "part.combinedassault.gepard.gunner_out",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "gunner"
+      ],
+      "hatch": "turret_hatch",
+      "pose": "stand",
+      "protect_passenger": false
+    },
+    {
+      "id": "radar_search",
+      "name": "radar_search",
+      "type": "combinedassault:radar",
+      "is_seat": false,
+      "radar_offset": [
+        0,
+        3.9,
+        -1.95
+      ],
+      "radar_type": "air_surface_search",
+      "scan_sector_angle": 360,
+      "max_scan_distance": 512,
+      "recon_role": "BOTH"
+    },
+    {
+      "id": "driver_hatch",
+      "name": "driver_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "turret_hatch",
+      "name": "turret_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "suspension_left",
+      "name": "suspension_left",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "spring_stiffness": 1000000,
+      "damping": 92000,
+      "rest_length": 0.7,
+      "max_compression": 0.7,
+      "max_extension": 0.1,
+      "max_droop": 0.12,
+      "track_width": 0.462
+    },
+    {
+      "id": "suspension_right",
+      "name": "suspension_right",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "spring_stiffness": 1000000,
+      "damping": 92000,
+      "rest_length": 0.7,
+      "max_compression": 0.7,
+      "max_extension": 0.1,
+      "max_droop": 0.12,
+      "track_width": 0.462
+    }
+  ],
+  "interactions": {
+    "driver_hatch": {
+      "node": [
+        "handle_driver_hatch",
+        "handle_driver_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "driver_hatch"
+        },
+        {
+          "type": "combinedassault:board",
+          "via": "driver_hatch"
+        }
+      ]
+    },
+    "turret_hatch": {
+      "node": [
+        "handle_turret_hatch",
+        "handle_turret_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "turret_hatch"
+        },
+        {
+          "type": "combinedassault:board",
+          "via": "turret_hatch"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/gepard/gepard.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/gepard.png",
+    "controller": "combinedassault:gepard_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:ztz99a_engine_start",
+        "range": 144
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:ztz99a_engine_idle",
+            "range": 144
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:ztz99a_engine_run",
+            "range": 240
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:track_run",
+            "range": 144
+          },
+          "input": "speed",
+          "volume": [
+            [
+              0.01,
+              0
+            ],
+            [
+              0.1,
+              0.6
+            ],
+            [
+              0.6,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.85,
+    "tab_index": 108,
+    "track": {
+      "model": "combinedassault:models/effect/gepard_track_link.glb",
+      "module_length": 0.16
+    },
+    "variants": {
+      "gepard_black": {
+        "paint": "combinedassault:black"
+      },
+      "gepard_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "gepard_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "gepard_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "gepard_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "gepard_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  }
+}

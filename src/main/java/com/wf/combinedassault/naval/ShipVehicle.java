@@ -162,6 +162,7 @@ public class ShipVehicle extends AbstractVehicle
         compound.putDouble("Throttle", model.throttle);
         compound.putDouble("Rudder", model.rudder);
         compound.putDouble("DepthSetting", model.depthSetting);
+        compound.putDouble("Lift", model.lift);
     }
 
     @Override
@@ -170,6 +171,7 @@ public class ShipVehicle extends AbstractVehicle
         model.throttle = Nbt.getDouble(compound, "Throttle");
         model.rudder = Nbt.getDouble(compound, "Rudder");
         model.depthSetting = Nbt.getDouble(compound, "DepthSetting");
+        model.lift = Nbt.getDouble(compound, "Lift");
     }
 
     @Override
@@ -239,7 +241,9 @@ public class ShipVehicle extends AbstractVehicle
         double waterlineY = getY() + params.waterline;
         double keelY = waterlineY - params.draft;
         long probeAt = TrialProfile.start();
-        environment = probe.probe(level(), getX(), getZ(), getYRot(), halfLength, halfBeam, waterlineY, keelY);
+        environment = params.airCushion > 0
+                ? probe.cushion(level(), getX(), getZ(), getYRot(), getXRot(), getZRot(), halfLength, halfBeam, waterlineY, params.airCushion)
+                : probe.probe(level(), getX(), getZ(), getYRot(), halfLength, halfBeam, waterlineY, keelY);
         TrialProfile.stop(TrialProfile.Stage.SEA, probeAt);
 
         Vec3 asked = deltaMovementO == null ? Vec3.ZERO : deltaMovementO;
@@ -352,6 +356,7 @@ public class ShipVehicle extends AbstractVehicle
         buf.writeDouble(model.rudder);
         buf.writeBoolean(model.rudderHeld);
         buf.writeDouble(model.yawRate);
+        buf.writeDouble(model.lift);
         buf.writeDouble(model.depthSetting);
         buf.writeDouble(model.surge);
         buf.writeDouble(model.sway);
@@ -378,6 +383,7 @@ public class ShipVehicle extends AbstractVehicle
         model.rudder = buf.readDouble();
         model.rudderHeld = buf.readBoolean();
         model.yawRate = buf.readDouble();
+        model.lift = buf.readDouble();
         model.depthSetting = buf.readDouble();
         model.surge = buf.readDouble();
         model.sway = buf.readDouble();
@@ -408,6 +414,7 @@ public class ShipVehicle extends AbstractVehicle
     protected boolean controlsNeutral() {
         return super.controlsNeutral() && model.throttle == 0 && model.rudder == 0 && controls.flood <= 0
                 && Math.abs(model.yawRate) < YAW_REST
+                && (params.airCushion <= 0 || model.lift == (hasPower() ? 1 : 0))
                 && (!params.submarine || Math.abs(model.depth - model.depthSetting) < DEPTH_REST);
     }
 
@@ -502,7 +509,7 @@ public class ShipVehicle extends AbstractVehicle
     protected boolean updateInWaterStateAndDoFluidPushing() {
         this.fluidHeight.clear();
         this.forgeFluidTypeHeight.clear();
-        boolean wet = entityData.get(AFLOAT);
+        boolean wet = entityData.get(AFLOAT) && params.airCushion <= 0;
         if (wet) {
             double surface = level().isClientSide() || Double.isNaN(environment.surfaceY)
                     ? getY() + params.waterline : environment.surfaceY;

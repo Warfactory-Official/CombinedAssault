@@ -34,8 +34,8 @@ SCALE = {"speed": ((-110, 115), (0, 180), 9, 3, {v: str(v) for v in range(0, 181
          "fuel": ((118, 42), (0, 1), 2, 1, {0: "E", 1: "F"}, None),
          "volt": ((-122, -46), (8, 18), 2, 1, {8: "8", 18: "18"}, None),
          "temp": ((-118, -46), (0, 1), 2, 1, {0: "C", 1: "H"}, (0.86, 1))}
-UNITS = {"speed": ("km/h", (0, -13.0), 0.8), "rpm": ("x1000r/min", (0, -13.0), 0.5), "sub": ("SUB", (9.0, -2.5), 0.5), "fuel": ("FUEL", (9.0, 0.5), 0.5),
-         "volt": ("V", (-9.0, -1.0), 0.6), "temp": ("TEMP", (-9.0, 0.5), 0.5)}
+UNITS = {"speed": ("km/h", (0, -13.0), 0.8), "rpm": ("x1000r/min", (0, -13.0), 0.5), "sub": ("SUB", (0, 8.0), 0.5), "fuel": ("FUEL", (0, 8.0), 0.5),
+         "volt": ("V", (0, 8.0), 0.6), "temp": ("TEMP", (0, 8.0), 0.5)}
 ON = "dash.engine_on"
 RPM = "max(nz(dash.rpm, 0), 700)"          # the driver's client stops working out a parked truck's revs: not under idle_rpm
 REST = {"volt": 8, "temp": 0, "speed": 0, "rpm": 0, "sub": 0, "fuel": 0}
@@ -52,7 +52,7 @@ TILT = (-40, -30, -20, -10, 0, 10, 20, 30, 40)
 
 
 def lamp_x(k):
-    return 115.0 + (k - (len(LAMPS) - 1) / 2) * (LAMP[0] + 2.6)
+    return 115.0 + (k - (len(LAMPS) - 1) / 2) * (LAMP[0] + 2.6) + (6 if k == len(LAMPS) - 1 else 0)          # clear of the trip knob
 
 
 def angle(scale, value):

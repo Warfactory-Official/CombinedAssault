@@ -699,7 +699,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
     }
 
     public boolean hasStorageAmmo() {
-        if (vehicle.level().isClientSide()) {
+        if (vehicle.level().isClientSide() || data.getReload() == null) {
             return false;
         }
         for (int i = 0; i < vehicle.getItemHandler().getSlots(); i++) {

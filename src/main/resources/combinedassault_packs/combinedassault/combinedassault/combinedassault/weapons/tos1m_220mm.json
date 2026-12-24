@@ -1,0 +1,30 @@
+{
+  "type": "combinedassault:rocket",
+  "name": "220mm Rocket Pod",
+  "inaccuracy": 0.5,
+  "shoot_interval": 400,
+  "max_capacity": 30,
+  "reload": {
+    "time": 600,
+    "ammo": [
+      "combinedassault:rocket_mo_1_01_04"
+    ]
+  },
+  "backblast": {
+    "length": 10,
+    "half_angle": 25,
+    "damage": 14,
+    "knockback": 0.9
+  },
+  "sounds": {
+    "fire": {
+      "event": "combinedassault:rocket_launch",
+      "range": 500,
+      "pitch_random": 0.1
+    },
+    "reload": {
+      "event": "combinedassault:common_reload",
+      "range": 24
+    }
+  }
+}

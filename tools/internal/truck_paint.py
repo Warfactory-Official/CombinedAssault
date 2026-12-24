@@ -659,13 +659,13 @@ def noise3(p, scale, seed):
     return out
 
 
-def places(work, size):
-    """World position and normal under every texel of the bodywork, and whether one is there."""
+def places(work, size, apart=()):
+    """World position and normal under every texel of the bodywork, and whether one is there. apart: nodes no side of which counts as an underside."""
     data = np.load(os.path.join(work, "mesh.npz"))
     pos, nrm, hit = np.zeros((size, size, 3), np.float32), np.zeros((size, size, 3), np.float32), np.zeros((size, size), bool)
     for own in (True, False):                              # the patch's own faces first, then those that only share it
         for name in sorted(k[:-2] for k in data.files if k.endswith("|p")):
-            p, n, t = data[name + "|p"], data[name + "|n"], data[name + "|t"] * size
+            p, n, t = data[name + "|p"], data[name + "|n"] * ((1, 1, 1) if name not in apart else np.where(data[name + "|n"][:, 1:2] < 0, -1, 1)), data[name + "|t"] * size
             idx = data[name + "|i"].reshape(-1, 3)
             skip = np.zeros(len(idx), bool)
             skip[data[name + "|u"].astype(int)] = True

@@ -1,6 +1,6 @@
 {
     "type": "combinedassault:aerial_bomb",
-    "name": "aerial_bomb",
+    "name": "Aerial Bomb",
     "recoil": 0,
     "shoot_interval": 100,
     "max_capacity": 8,

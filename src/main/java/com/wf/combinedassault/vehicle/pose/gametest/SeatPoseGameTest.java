@@ -8,6 +8,8 @@ import com.wf.combinedassault.ballistics.hit.ModelData;
 import com.wf.combinedassault.ballistics.hit.ModelMounts;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.pack.serialize.GsonUtil;
+import com.wf.combinedassault.vehicle.crew.CrewRole;
+import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.hands.RiderHand;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -22,11 +24,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.ToDoubleFunction;
@@ -317,12 +321,44 @@ public class SeatPoseGameTest {
                 part -> part.equals("sighting_system") || part.equals("nose_gun") ? W3_COCKPIT_ROOF : W3_ROOF);
     }
 
+    private static final double UH1D_FLOOR = 0.520, UH1D_ROOF = 2.200, UH1D_COCKPIT_ROOF = 2.171;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void uh1dCrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "uh1d", "cabin_door_r", UH1D_FLOOR,
+                part -> part.equals("pilot") || part.equals("copilot") ? UH1D_COCKPIT_ROOF : UH1D_ROOF);
+    }
+
+    /** Pilot's floor is higher, gunner's floor / roofs over the two heads, vehicle frame. */
+    private static final double AH64D_FLOOR = 1.005, AH64D_PILOT_ROOF = 3.095, AH64D_GUNNER_ROOF = 2.755;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void ah64dCrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "ah64d", "pilot_door", AH64D_FLOOR,
+                part -> part.equals("sighting_system") ? AH64D_PILOT_ROOF : AH64D_GUNNER_ROOF);
+    }
+
     /** Hanging feet of the unposed rig pass the floor; the drawn legs end on their contacts. */
     private static final double HUMVEE_RIG_BOTTOM = 0.110, HUMVEE_ROOF = 1.800;
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void humveeCrewFitsInside(GameTestHelper helper) {
         cabinSeatsFit(helper, "humvee", "door_rl", HUMVEE_RIG_BOTTOM, part -> HUMVEE_ROOF);
+    }
+
+    private static final double FENNEK_RIG_BOTTOM = 0.110, FENNEK_LID = 1.812, FENNEK_ROOF = 1.760;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void fennekCrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "fennek", "door_l", FENNEK_RIG_BOTTOM, part -> part.equals("driver") ? FENNEK_LID : FENNEK_ROOF);
+    }
+
+    private static final double BMP2_RIG_BOTTOM = 0.080, BMP2_ROOF = 1.765, BMP2_TURRET_ROOF = 2.212;
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void bmp2CrewFitsInside(GameTestHelper helper) {
+        cabinSeatsFit(helper, "bmp2", "rear_door_l", BMP2_RIG_BOTTOM,
+                part -> part.equals("turret") || part.equals("crew") ? BMP2_TURRET_ROOF : BMP2_ROOF);
     }
 
     private static void cabinSeatsFit(GameTestHelper helper, String vehicle, String entry, double belly, ToDoubleFunction<String> roofOf) {
@@ -444,15 +480,32 @@ public class SeatPoseGameTest {
             {"m983", "seat0", false, "RLrl", 0.568}, {"m983", "seat1", false, "rl", 0.0}, {"m983", "seat2", false, "rl", 0.0},
             {"kamaz4310", "driver", false, "RLrl", 0.568}, {"kamaz4310", "passenger", false, "rl", 0.0},
             {"kamaz_tanker", "driver", false, "RLrl", 0.568}, {"kamaz_tanker", "rear_left", false, "rl", 0.0},
+            {"humvee", "driver", false, "RLrl", 0.568}, {"fennek", "driver", false, "RLrl", 0.65}, {"fennek", "commander", false, "RLrl", 0.65}, {"fennek", "gun", false, "RLrl", 0.65},
+            {"m1129", "driver", true, "RLrl", 0.60},
+            {"m142", "driver", false, "RLrl", 0.568}, {"tunnelbore", "drill", false, "RLrl", 0.60},
+            {"centauro", "driver", false, "rl", 0.0}, {"su47", "sighting_system", false, "RLrl", 0.65}, {"rafale", "sighting_system", false, "RLrl", 0.65}, {"f16c", "sighting_system", false, "RLrl", 0.65}, {"tornado", "sighting_system", false, "RLrl", 0.65}, {"tornado", "wso", false, "RL", 0.65}, {"f35a", "sighting_system", false, "RLrl", 0.65}, {"f22a", "sighting_system", false, "RLrl", 0.65}, {"su33", "sighting_system", false, "RLrl", 0.65}, {"av8b", "sighting_system", false, "RLrl", 0.65}, {"a10", "sighting_system", false, "RLrl", 0.65},
             {"ural_4320", "driver", false, "RLrl", 0.568}, {"ural_4320", "passenger", false, "rl", 0.0},
             {"m113", "driver", false, "RLrl", 0.60}, {"m113", "commander", false, "rl", 0.0},
+            {"bmp2", "seat", false, "RLrl", 0.568}, {"bmp2", "commander", false, "RLrl", 0.568},
+            {"bmp2", "turret", false, "RLrl", 0.568}, {"bmp2", "crew", false, "RLrl", 0.568},
+            {"tos1m", "seat", true, "RLrl", 0.65}, {"tos1m", "turret", false, "RLrl", 0.568}, {"tos1m", "commander", false, "RLrl", 0.568},
             {"m1a2", "seat", true, "RLrl", 0.65}, {"m1a2", "turret", false, "RLrl", 0.568},
-            {"merkava", "seat", false, "RLrl", 0.568}, {"merkava", "turret", false, "RLrl", 0.63},
-            {"ch47", "pilot", false, "RLrl", 0.68}, {"ch47", "copilot", false, "RLrl", 0.68},
-            {"ch47", "door_gun_r", false, "rl", 0.0}, {"ch47", "troop_7", false, "rl", 0.0},
-            {"c5", "pilot", false, "RLrl", 0.568}, {"c5", "copilot", false, "RLrl", 0.568},
-            {"toyota_technical", "driver", false, "RLrl", 0.568}, {"toyota_technical_bmp1", "driver", false, "RLrl", 0.568},
+            {"merkava", "seat", false, "RLrl", 0.568}, {"merkava", "turret", false, "RLrl", 0.63}, {"leopard_2a4", "seat", true, "RLrl", 0.65}, {"leopard_2a4", "turret", false, "RLrl", 0.65}, {"leopard_2a4", "commander", false, "RLrl", 0.65},
+            {"pzh_2000", "seat", true, "RLrl", 0.65}, {"pzh_2000", "turret", false, "RLrl", 0.65}, {"pzh_2000", "commander", false, "RLrl", 0.65},
+            {"gepard", "seat", true, "RLrl", 0.65}, {"gepard", "turret", false, "RLrl", 0.65},
+           
+            {"ch47", "pilot", false, "RLrl", 0.568}, {"ch47", "copilot", false, "RLrl", 0.568}, {"mv22", "pilot", false, "RLrl", 0.65}, {"mv22", "copilot", false, "RLrl", 0.65}, {"mv22", "troop_3", false, "rl", 0.0},
+            {"ch47", "door_gun_r", false, "rl", 0.0}, {"ch47", "ramp_gun", false, "rl", 0.0}, {"ch47", "troop_7", false, "rl", 0.0},
+            {"ah_6", "sighting_system", false, "RLrl", 0.568}, {"ah_6", "seat2", false, "RLrl", 0.568}, {"ah_6", "seat3", false, "rl", 0.0}, {"ah_6", "seat4", false, "rl", 0.0},
+            {"ah64d", "sighting_system", false, "RLrl", 0.70}, {"ah64d", "seat2", false, "RLrl", 0.70},
+            {"uh1d", "pilot", false, "RLrl", 0.65}, {"uh1d", "copilot", false, "RLrl", 0.65}, {"uh1d", "seat5", false, "rl", 0.0},
+            {"riverine", "helm", false, "RLrl", 0.568}, {"riverine", "gun_stern", false, "RLrl", 0.568}, {"riverine", "gun_bow_port", false, "rl", 0.0}, {"riverine", "gun_bow_starboard", false, "rl", 0.0}, {"riverine", "crew_1", false, "rl", 0.0}, {"riverine", "crew_2", false, "rl", 0.0}, {"osa", "helm", false, "RLrl", 0.60}, {"osa", "gun_fwd", false, "RLrl", 0.60}, {"osa", "gun_aft", false, "RLrl", 0.60}, {"visby", "helm", false, "RLrl", 0.60}, {"visby", "officer", false, "RLrl", 0.60}, {"visby", "gun_57mm", false, "RLrl", 0.60}, {"meko_a200", "helm", false, "RLrl", 0.60}, {"meko_a200", "officer", false, "RLrl", 0.60}, {"meko_a200", "main_gun", false, "RLrl", 0.60}, {"narcosub", "helm", false, "RLrl", 0.60}, {"narcosub", "crew_1", false, "rl", 0.0}, {"lcac", "helm", false, "RLrl", 0.60}, {"lcac", "engineer", false, "rl", 0.0}, {"lcac", "navigator", false, "rl", 0.0}, {"lcac", "loadmaster", false, "rl", 0.0}, {"lcac", "troop_0", false, "rl", 0.0},
+            {"c5", "pilot", false, "RLrl", 0.568}, {"c5", "copilot", false, "RLrl", 0.568}, {"c5", "troop_0", false, "rl", 0.0}, {"c5", "troop_1", false, "rl", 0.0}, {"c5", "troop_2", false, "rl", 0.0}, {"c5", "troop_3", false, "rl", 0.0}, {"b2a", "sighting_system", false, "RLrl", 0.60}, {"b2a", "commander", false, "RLrl", 0.60}, {"tu95ms", "pilot", false, "RLrl", 0.60}, {"tu95ms", "copilot", false, "RLrl", 0.60}, {"tu95ms", "sighting_system", false, "rl", 0.0}, {"tu95ms", "engineer", false, "rl", 0.0}, {"tu95ms", "tail_turret", false, "RLrl", 0.65}, {"c130j", "pilot", false, "RLrl", 0.60}, {"c130j", "copilot", false, "RLrl", 0.60}, {"c130j", "troop_3", false, "rl", 0.0},
+            {"toyota_technical", "driver", false, "RLrl", 0.568}, {"toyota_technical_bmp1", "driver", false, "RLrl", 0.568}, {"toyota_technical_bmp1", "turret", false, "RLrl", 0.568},
             {"toyota_land_cruiser_79", "driver", false, "RLrl", 0.568},
+            {"flak36", "gun", false, "RLrl", 0.568},
+            {"krupp_c34", "gun", false, "RLrl", 0.60},
+            {"oto127", "gun", false, "RLrl", 0.60},
             {"t90", "seat", true, "RLrl", 0.568}, {"t90", "turret", false, "RLrl", 0.63}};
 
     /** Rest contacts present, once each; soles within a stretched leg (0.885 m) of the hip. */
@@ -462,9 +515,11 @@ public class SeatPoseGameTest {
         for (Object[] row : CREW_CONTACTS) {
             ModelData model = CommonAssetsManager.modelData(CombinedAssault.modLocation((String) row[0])).orElseThrow();
             Vector3f eye = null;
+            Quaternionf facing = null;
             for (ModelMounts.Link link : model.mounts().links()) {
                 if (link.name().equals("socket_seat_" + row[1])) {
                     eye = link.origin();
+                    facing = link.rotation();
                 }
             }
             String limbs = (String) row[3];
@@ -483,7 +538,7 @@ public class SeatPoseGameTest {
                 boolean lying = (boolean) row[2];
                 Vector3f joint = foot ? new Vector3f(0.119f * side, lying ? -0.47f : -0.95f, lying ? 0.70f : 0)
                         : new Vector3f(0.3125f * side, lying ? -0.20f : -0.245f, lying ? 0.08f : 0);
-                float reach = joint.add(eye).distance(model.mounts().links().get(found.getFirst().node()).origin());
+                float reach = joint.rotate(facing).add(eye).distance(model.mounts().links().get(found.getFirst().node()).origin());
                 if (reach > (foot ? 0.885 : (double) row[4])) {
                     log.append(String.format("%s/%s %s %.3f m; ", row[0], row[1], limb, reach));
                 }
@@ -491,6 +546,39 @@ public class SeatPoseGameTest {
         }
         helper.assertTrue(log.isEmpty(), log.toString());
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void bothFeetOfADriverRestOnPedals(GameTestHelper helper) {
+        StringBuilder log = new StringBuilder();
+        int checked = 0;
+        for (ResourceLocation id : CommonAssetsManager.vehicleDataManager().getVehicleData().keySet().stream().sorted().toList()) {
+            ModelData model = CommonAssetsManager.modelData(id).orElse(null);
+            if (model == null || model.mounts().links().stream().noneMatch(SeatPoseGameTest::pedal)) {
+                continue;
+            }
+            checked++;
+            AbstractVehicle vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
+                    .construct(helper.getLevel(), helper.absoluteVec(Vec3.ZERO), 0, 0);
+            vehicle.setDisplayId(id);
+            vehicle.initData();
+            String seat = vehicle.seats.stream().filter(s -> CrewRules.roles(s).contains(CrewRole.DRIVER)).findFirst()
+                    .orElseThrow().partUnit.getId();
+            for (boolean left : new boolean[]{false, true}) {
+                List<RiderHand> rest = model.hands().stream().filter(hand -> hand.foot() && hand.action() == null
+                        && hand.part().equals(seat) && hand.left() == left).toList();
+                if (rest.size() != 1 || !pedal(model.mounts().links().get(
+                        model.mounts().links().get(rest.getFirst().node()).parent()))) {
+                    log.append(id).append('/').append(seat).append(left ? " left " : " right ").append(rest).append("; ");
+                }
+            }
+        }
+        helper.assertTrue(checked > 0 && log.isEmpty(), checked + " with pedals; " + log);
+        helper.succeed();
+    }
+
+    private static boolean pedal(ModelMounts.Link link) {
+        return link.name().toLowerCase(Locale.ROOT).startsWith("pedal");
     }
 
     /** Rig-local point (x right, y up, z front, feet origin, body yaw) -> vehicle frame. */

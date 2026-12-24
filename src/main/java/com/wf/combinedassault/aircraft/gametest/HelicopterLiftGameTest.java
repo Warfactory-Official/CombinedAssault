@@ -18,7 +18,7 @@ public class HelicopterLiftGameTest {
     private static final int LANE_X = -4100;
     private static final int SPACING = 48;
     private static final int PAD = 12;
-    private static final String[] HELIS = {"ah64d", "ah_6", "ch47", "ka52", "mh60l", "mi24", "w3"};
+    private static final String[] HELIS = {"ah64d", "ah_6", "ch47", "ka52", "mh60l", "mi24", "uh1d", "w3"};
 
     /** Fuelled, engine started cold, collective key held from the first tick. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 500)

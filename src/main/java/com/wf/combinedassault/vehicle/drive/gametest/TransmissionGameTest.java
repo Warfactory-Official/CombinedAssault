@@ -6,7 +6,9 @@ import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.drive.Transmission;
 import com.wf.combinedassault.vehicle.drive.WheelSpin;
+import com.wf.combinedassault.vehicle.control.ControlUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.entity.TrackedVehicle;
 import com.wf.combinedassault.vehicle.entity.WheeledVehicle;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
@@ -14,6 +16,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -349,6 +354,120 @@ public class TransmissionGameTest {
                     if (peak[0] < 0.3 || stoppedAt[0] < 0 || stoppedAt[0] > 80) {
                         helper.fail(report);
                     }
+                })
+                .thenSucceed();
+    }
+
+    private static final String[] MANUAL_TRACKED = {"t90", "tos1m", "bmp2", "bob_semple"};
+    /** {@code forward_acceleration} of the gearless rival, blocks/tick². */
+    private static final float GEARLESS_PULL = 0.01f;
+    private static final int MANUAL_TICKS = 200;
+
+    /** Each manual tank against itself without a gearbox: the box must not cost distance. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 1200)
+    public static void manualTracksPullAwayShiftAndSteerInReverse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int n = MANUAL_TRACKED.length;
+        BlockPos[] start = new BlockPos[2 * n];
+        TrackedVehicle[] cars = new TrackedVehicle[2 * n];
+        double[] driven = new double[2 * n];
+        double[] peak = new double[n];
+        double[] back = new double[n];
+        float[] yaw = new float[n];
+        int[] top = new int[n];
+        for (int i = 0; i < 2 * n; i++) {
+            start[i] = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 400 - 40 * i, 0, 0);
+            lane(level, start[i], LANE_LENGTH, true);
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    for (BlockPos at : start) {
+                        helper.assertTrue(level.isPositionEntityTicking(at.offset(0, 1, 8)), "lane not ticking");
+                    }
+                })
+                .thenExecute(() -> {
+                    for (int i = 0; i < 2 * n; i++) {
+                        ResourceLocation id = CombinedAssault.modLocation(MANUAL_TRACKED[i % n]);
+                        AbstractVehicle vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
+                                .construct(level, new Vec3(start[i].getX() + 0.5, start[i].getY() + 1.5, start[i].getZ() + 8.5), 0, 0);
+                        vehicle.setDisplayId(id);
+                        level.addFreshEntity(vehicle);
+                        cars[i] = (TrackedVehicle) vehicle;
+                        Player driver = helper.makeMockPlayer(GameType.CREATIVE);
+                        cars[i].operatorChannel.set(driver);
+                        cars[i].setEnergy(cars[i].energyInfo.capacityUnits());
+                        cars[i].autopilotControl = true;
+                        cars[i].toggleEngine(true);
+                        if (i >= n) {
+                            cars[i].transmission = null;
+                            cars[i].forwardAcceleration = GEARLESS_PULL;
+                            continue;
+                        }
+                        helper.assertTrue(cars[i].getDriver() == driver && !cars[i].automatic(), id + " is no manual with a driver");
+                    }
+                })
+                .thenIdle(40)
+                .thenExecuteFor(MANUAL_TICKS, () -> {
+                    for (int i = 0; i < n; i++) {
+                        TrackedVehicle car = cars[i];
+                        ControlUnit input = car.controlUnit;
+                        input.forward = true;
+                        car.pullAway(input);
+                        if (car.getGear() == car.selectedGear && car.rpm() > 0.9f * car.transmission.maxRpm) {
+                            car.selectGear(1);
+                        }
+                        input.gearRequest = car.selectedGear;
+                        peak[i] = Math.max(peak[i], car.getForwardSpeed());
+                        top[i] = Math.max(top[i], car.getGear());
+                        cars[n + i].controlUnit.forward = true;
+                    }
+                })
+                .thenExecute(() -> {
+                    for (int i = 0; i < 2 * n; i++) {
+                        driven[i] = cars[i].getZ() - start[i].getZ() - 8.5;
+                    }
+                    for (int i = n; i < 2 * n; i++) {
+                        cars[i].discard();
+                        lane(level, start[i], LANE_LENGTH, false);
+                    }
+                })
+                .thenExecuteFor(60, () -> {
+                    for (int i = 0; i < n; i++) {
+                        cars[i].controlUnit.forward = false;
+                        cars[i].controlUnit.backward = true;
+                    }
+                })
+                .thenExecute(() -> {
+                    for (int i = 0; i < n; i++) {
+                        cars[i].selectedGear = Transmission.REVERSE;
+                        yaw[i] = cars[i].getYRot();
+                    }
+                })
+                .thenExecuteFor(60, () -> {
+                    for (int i = 0; i < n; i++) {
+                        ControlUnit input = cars[i].controlUnit;
+                        input.backward = false;
+                        input.forward = true;
+                        input.left = true;
+                        input.gearRequest = cars[i].selectedGear;
+                        back[i] = Math.min(back[i], cars[i].getForwardSpeed());
+                    }
+                })
+                .thenExecute(() -> {
+                    StringBuilder report = new StringBuilder();
+                    boolean bad = false;
+                    for (int i = 0; i < n; i++) {
+                        TrackedVehicle car = cars[i];
+                        float turned = Math.abs(Mth.wrapDegrees(car.getYRot() - yaw[i]));
+                        report.append(String.format(Locale.ROOT, "%s drove %.1f, gearless %.1f, peak %.3f gear %d back %.3f turned %.0f; ", MANUAL_TRACKED[i],
+                                driven[i], driven[n + i], peak[i], top[i], back[i], turned));
+                        bad |= driven[i] < 0.97 * driven[n + i] || top[i] < 3
+                                || back[i] > -0.05 || turned < 10;
+                        car.discard();
+                        lane(level, start[i], LANE_LENGTH, false);
+                    }
+                    CombinedAssault.LOGGER.info("[transmission] {}", report);
+                    helper.assertFalse(bad, report.toString());
                 })
                 .thenSucceed();
     }

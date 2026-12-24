@@ -6,14 +6,14 @@
         "special_bindings": [
             {
                 "bones": [
-                    "04_WHEEL_00_L",
-                    "04_WHEEL_00_R",
-                    "04_WHEEL_01_L",
-                    "04_WHEEL_01_R"
+                    "wheel_0_l",
+                    "wheel_0_r",
+                    "wheel_1_l",
+                    "wheel_1_r"
                 ],
                 "source": "wheel_rotation",
                 "axis": "x",
-                "param": 0.619
+                "param": 0.6
             }
         ]
     }

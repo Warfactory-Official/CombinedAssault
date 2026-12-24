@@ -1,0 +1,9 @@
+{
+    "name": "osa_controller",
+    "script": "combinedassault:osa",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

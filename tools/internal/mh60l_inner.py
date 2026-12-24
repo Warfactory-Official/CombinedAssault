@@ -140,6 +140,9 @@ def consoles():
     for s in (1, -1):
         T.fan(N, [(s * w, y, z) for z, y in prof] + [(s * w, FOOT, 1.945), (s * w, FOOT, 0.930)], PANELP, (s, 0, 0))
     T.fan(N, [(w, FOOT, 0.930), (w, 0.960, 0.930), (-w, 0.960, 0.930), (-w, FOOT, 0.930)], PANELP, (0, 0, -1))
+
+
+def overhead():
     asm("overhead_panel")
     y = 2.415
     box(N, (0, y, 1.060), (0.540, 0.110, 0.560), PANELP, faces={"-y": part(PANELC, [["uh_overhead"]], s="metal", density=2.6, dirt=0)}, skip=("+y",))
@@ -148,6 +151,9 @@ def consoles():
         box(N, (s * 0.060, y - 0.125, 1.200), (0.034, 0.030, 0.056), BLACKP)
         box(N, (s * 0.135, y - 0.085, 1.220), (0.050, 0.058, 0.026), part((178, 40, 32), s="paint", density=1.6, dirt=0.1))
         cyl(N, (s * 0.200, y - 0.055, 0.84), (s * 0.200, y - 0.110, 0.86), 0.022, BLACKP, n=10, r1=0.030, cap1=part((226, 222, 204), s="paint", density=1.4, dirt=0))
+
+
+def bottles():
     asm("bottles")
     for s in (1, -1):
         b = v3((s * 0.270, 0.900, 0.700))
@@ -155,8 +161,8 @@ def consoles():
         cyl(N, b + (0, 0.330, 0), b + (0, 0.390, 0), 0.020, BLACKP, n=8)
 
 
-def crew_seat(s):
-    x, y0 = s * SEAT_X, S.EYE[1] - 0.930
+def crew_seat(s, seat_x=SEAT_X):
+    x, y0 = s * seat_x, S.EYE[1] - 0.930
     z0 = S.EYE[2] - 0.250
     steel = part((58, 60, 62), s="metal", density=1.0, dirt=0.2)
     back = norm(v3((0, 1, -0.10)))
@@ -195,13 +201,13 @@ def crew_seat(s):
     cyl(N, c, c + (0, 0.020, 0), 0.034, STEELP, n=12)
 
 
-def controls():
+def controls(seat_x=SEAT_X):
     piv = {}
     asm("cyclics")
     gripp = part((34, 35, 37), [["grip"]], s="rubber", density=2.0, dirt=0)
     metal = part((58, 60, 62), s="metal", density=1.4, dirt=0.1)
     for s, name in ((-1, "stick"), (1, "stick_2")):
-        b = v3((s * SEAT_X, FOOT + 0.030, 1.560))
+        b = v3((s * seat_x, FOOT + 0.030, 1.560))
         piv[name] = b.tolist()
         turned(N, b, (0, 1, 0), [(0.095, -0.030), (0.095, -0.005), (0.075, 0.010), (0.070, 0.030), (0.045, 0.050), (0.022, 0.080)], part((38, 39, 41), s="rubber", density=1.4, dirt=0.1), 18)
         pipe(name, [b + (0, 0.04, 0), b + (0, 0.300, 0.030), b + (0, 0.420, -0.010), b + (0, 0.490, -0.050)], 0.016, metal, sides=8)
@@ -210,7 +216,7 @@ def controls():
         for dx, c in ((-0.014, (176, 40, 32)), (0.014, (70, 72, 72))):
             cyl(name, g + (dx, 0.140, -0.028), g + (dx, 0.146, -0.040), 0.007, part(c, s="paint", density=2.0, dirt=0), n=8, cap0=False)
     asm("collectives")
-    for x, name in ((-SEAT_X + 0.300, "collective"), (SEAT_X + 0.300, "collective_2")):
+    for x, name in ((-seat_x + 0.300, "collective"), (seat_x + 0.300, "collective_2")):
         b = v3((x, 0.900, 0.870))
         piv[name] = b.tolist()
         box(N, (x, (FOOT + 0.92) / 2, 0.870), (0.055, 0.92 - FOOT, 0.100), PANELP, skip=("-y",))
@@ -223,11 +229,11 @@ def controls():
     for name, o in (("pedal_l", 0.110), ("pedal_r", -0.110)):
         piv[name] = [0.0, 1.080, 2.130]
         for s in (1, -1):
-            x = s * SEAT_X + o
+            x = s * seat_x + o
             pipe(name, [(x, 1.080, 2.130), (x, 0.940, 2.140), (x, 0.880, 2.115)], 0.012, metal, sides=6)
             box(name, (x, 0.880, 2.102), (0.110, 0.150, 0.016), part((54, 56, 58), s="metal", density=1.2, dirt=0.1), r=rot(0, -24, 0), faces={"-z": part((54, 56, 58), [["pedal"]], s="metal", density=2.2, dirt=0.2)})
     for s in (1, -1):
-        cyl(N, (s * SEAT_X - 0.18, 1.080, 2.130), (s * SEAT_X + 0.18, 1.080, 2.130), 0.014, STEELP, n=8)
+        cyl(N, (s * seat_x - 0.18, 1.080, 2.130), (s * seat_x + 0.18, 1.080, 2.130), 0.014, STEELP, n=8)
     return piv
 
 
@@ -335,6 +341,8 @@ def build():
     floors()
     panel()
     consoles()
+    overhead()
+    bottles()
     crew_seat(1)
     crew_seat(-1)
     seats()

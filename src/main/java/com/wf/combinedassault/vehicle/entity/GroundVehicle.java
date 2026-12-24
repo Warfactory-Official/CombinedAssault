@@ -216,6 +216,15 @@ public abstract class GroundVehicle extends AbstractVehicle {
         return true;
     }
 
+    /** Driver client, manual box in N: throttle selects 1, unless N was chosen on the move. */
+    public void pullAway(ControlUnit input) {
+        if (transmission != null && !automatic() && input.forward && !input.backward && getGear() == Transmission.NEUTRAL
+                && (selectedGear == ControlUnit.NO_GEAR
+                || selectedGear == Transmission.NEUTRAL && Math.abs(getForwardSpeed()) < STOPPED)) {
+            selectedGear = 1;
+        }
+    }
+
     /** rpm; NaN without a transmission. */
     public float rpm() {
         return transmission == null ? Float.NaN : getEngineSpeed() / 100 * transmission.maxRpm;

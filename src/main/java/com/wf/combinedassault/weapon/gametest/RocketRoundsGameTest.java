@@ -12,6 +12,8 @@ import com.wf.wflib.round.api.Rounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -58,6 +60,38 @@ public class RocketRoundsGameTest {
             return;
         }
         helper.succeed();
+    }
+
+    /** tos1m tubes load the 220 mm round; climbs on its motor, opens a stone pad. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void aThermobaricRocketFliesAndBursts(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var index = CommonAssetsManager.vehicleWeaponManager().getIndex(CombinedAssault.modLocation("tos1m_220mm"));
+        ItemStack round = BombRoundsGameTest.own("rocket_mo_1_01_04");
+        KineticPreset preset = Munitions.kinetic(round);
+        if (index.isEmpty() || index.get().data().getReload() == null
+                || !index.get().data().getReload().isAmmo(round) || preset == null) {
+            helper.fail("tos1m_220mm does not load combinedassault:rocket_mo_1_01_04");
+            return;
+        }
+        BlockPos pad = helper.absolutePos(new BlockPos(1, 90, 1));
+        for (BlockPos p : BlockPos.betweenClosed(pad.offset(-1, 0, -1), pad.offset(1, 0, 1))) {
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        }
+        RocketEntity rocket = RocketEntity.fire(level, preset, Vec3.atCenterOf(pad).add(0.0, 60.0, 0.0),
+                new Vec3(0.0, -1.0, 0.0), 0.0f, Vec3.ZERO, null, null, null);
+        double fastest = 0.0;
+        for (int i = 0; i < 40 && !rocket.isRemoved(); i++) {
+            rocket.tick();
+            fastest = Math.max(fastest, rocket.getDeltaMovement().length());
+        }
+        boolean burst = rocket.isRemoved();
+        rocket.discard();
+        if (!burst || !(fastest > preset.muzzleSpeed() * 2.0)) {
+            helper.fail(String.format("burst %s, fastest %.3f (launch %.3f)", burst, fastest, preset.muzzleSpeed()));
+            return;
+        }
+        helper.succeedWhen(() -> helper.assertTrue(level.getBlockState(pad).isAir(), "pad stands"));
     }
 
     /** One APS charge per threat: a rocket inside the radius is removed, then a round is. */

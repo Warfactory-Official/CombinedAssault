@@ -39,6 +39,7 @@ public final class AircraftSystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         GameTestSetup.testsNeeding(modBus, Set.of("uav"), FlapsGameTest.class, WingLossGameTest.class);
         GameTestSetup.tests(modBus, AircraftPartsGameTest.class, CrashGameTest.class, LevelTrimGameTest.class, HelicopterLiftGameTest.class,
+                HelicopterCyclicGameTest.class,
                 ControlSurfaceGameTest.class, AircraftHitModelGameTest.class);
         BuiltinPartUnits.add(AircraftPartTypes.THRUST);
         BuiltinPartUnits.add(AircraftPartTypes.VARIABLE_SWEEP);

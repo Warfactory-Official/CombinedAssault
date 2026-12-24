@@ -13,7 +13,7 @@
     "parts": [
         {
             "id": "gun",
-            "name": "gun",
+            "name": "part.combinedassault.gunner",
             "type": "combinedassault:weapon",
             "max_health": 600,
             "component": "turret",
@@ -31,8 +31,35 @@
             "weapons": [
                 "combinedassault:cannon_406mm"
             ]
+        },
+        {
+            "id": "side_door",
+            "name": "part.combinedassault.door",
+            "type": "combinedassault:switchable",
+            "is_seat": false
         }
     ],
+    "entry": [
+        "side_door"
+    ],
+    "interactions": {
+        "side_door": {
+            "node": [
+                "handle_side_door",
+                "handle_side_door_in"
+            ],
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "side_door"
+                },
+                {
+                    "type": "combinedassault:board",
+                    "via": "side_door"
+                }
+            ]
+        }
+    },
     "model": "combinedassault:models/emplacement/krupp_c34/krupp_c34.glb",
     "display": {
         "icon": "combinedassault:textures/slot/krupp_c34.png",

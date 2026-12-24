@@ -37,6 +37,7 @@ public class ShipGameTest {
     private static final String TRENCH = "sea_trench";
     private static final ResourceLocation BOAT = CombinedAssault.modLocation("riverine");
     private static final ResourceLocation SUB = CombinedAssault.modLocation("kilo");
+    private static final ResourceLocation LCAC = CombinedAssault.modLocation("lcac");
     private static final ResourceLocation RIDER = CombinedAssault.modLocation("humvee");
 
     /**
@@ -271,6 +272,67 @@ public class ShipGameTest {
                     }
                 })
                 .thenExecute(() -> discard(sub))
+                .thenSucceed();
+    }
+
+    /** Off the water onto a bank inside the skirt's step, level on top, down on the skirt with the engine off. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = TRENCH, timeoutTicks = 1000)
+    public static void anAirCushionClimbsTheBankAndSettles(GameTestHelper helper) {
+        for (int x = 40; x < 95; x++) {
+            for (int z = 1; z < 23; z++) {
+                for (int y = 34; y <= 38; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                }
+            }
+        }
+        ShipVehicle craft = spawn(helper, LCAC, 17, 39, 12, -90);
+        if (craft == null) {
+            return;
+        }
+        BlockPos zero = helper.absolutePos(BlockPos.ZERO);
+        double land = zero.getY() + 39;
+        float[] pitch = {0};
+        craft.toggleEngine(true);
+        craft.setPower(100);
+        helper.startSequence()
+                .thenIdle(120)
+                .thenExecute(() -> {
+                    if (!craft.afloat() || Math.abs(craft.getY() - zero.getY() - TRENCH_SURFACE) > 0.15) {
+                        helper.fail("over water at " + (craft.getY() - zero.getY()) + ", surface " + TRENCH_SURFACE);
+                    }
+                    craft.setHelm(0.4, 0.0);
+                })
+                .thenWaitUntil(() -> {
+                    craft.setPower(100);
+                    pitch[0] = Math.min(pitch[0], craft.getXRot());
+                    if (craft.getX() - zero.getX() < 62) {
+                        helper.fail("stopped at " + (craft.getX() - zero.getX()));
+                    }
+                })
+                .thenExecute(() -> craft.setHelm(0.0, 0.0))
+                .thenWaitUntil(() -> {
+                    if (Math.abs(craft.surge()) > 0.02) {
+                        helper.fail("still at " + craft.surge());
+                    }
+                })
+                .thenExecute(() -> {
+                    if (Math.abs(craft.getY() - land) > 0.15 || !craft.environment().overLand) {
+                        helper.fail("on the bank at " + (craft.getY() - land) + " over land " + craft.environment().overLand);
+                    }
+                    if (pitch[0] > -1) {
+                        helper.fail("nose never rose: " + pitch[0]);
+                    }
+                    craft.toggleEngine(false);
+                    craft.setPower(0);
+                })
+                .thenIdle(200)
+                .thenExecute(() -> {
+                    double sag = land - craft.getY();
+                    if (Math.abs(sag - craft.params().airCushion * 0.5) > 0.1) {
+                        helper.fail("skirt sagged " + sag);
+                    }
+                })
+                .thenExecute(() -> discard(craft))
                 .thenSucceed();
     }
 

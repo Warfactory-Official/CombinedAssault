@@ -103,4 +103,38 @@ class ShipHydrodynamicsTest {
         assertTrue(free.depthSetting > p.maxDepth + 10, "setting " + free.depthSetting);
         assertTrue(free.depthSetting <= sea().waterDepth - p.draft - p.minKeelClearance, "seabed still bounds " + free.depthSetting);
     }
+
+    @Test
+    void anAirCushionTakesTheSlopeSlowsUphillAndSagsWithoutPower() {
+        double[] speed = new double[2];
+        for (int uphill = 0; uphill < 2; uphill++) {
+            ShipHydrodynamics.Params p = params(false);
+            p.waterline = 0;
+            p.airCushion = 1.25;
+            ShipHydrodynamics m = new ShipHydrodynamics();
+            ShipHydrodynamics.Pose pose = level(p);
+            ShipHydrodynamics.Controls c = new ShipHydrodynamics.Controls();
+            ShipHydrodynamics.Environment ground = sea();
+            ground.overLand = true;
+            ground.slopePitch = -4 * uphill;
+            m.throttle = 1;
+            p.trim = 0;
+            for (int i = 0; i < 600; i++) {
+                m.step(p, pose, c, ground, 1000, 1000, 25, 10, d -> d);
+                pose.y += pose.vy;
+            }
+            speed[uphill] = m.surge;
+            assertEquals(-4 * uphill, pose.pitch, 0.1);
+            assertEquals(64, pose.y, 0.05);
+            m.throttle = 0;
+            c.power = 0;
+            for (int i = 0; i < 300; i++) {
+                m.step(p, pose, c, ground, 1000, 1000, 25, 10, d -> d);
+                pose.y += pose.vy;
+            }
+            assertEquals(64 - 0.625, pose.y, 0.05);
+            assertEquals(0, m.surge, 1e-3);
+        }
+        assertTrue(speed[1] > 0.1 && speed[1] < speed[0] * 0.9, speed[0] + " level, " + speed[1] + " uphill");
+    }
 }

@@ -48,7 +48,7 @@ GROUPS = {"CABIN": ["CABIN_FRONT_ARMOR", "CABIN_QUARTER_ARMOR", "CABIN_SIDE_ARMO
           "CANOPY": ["CANOPY_FABRIC", "CANOPY_FRAME"], "COLLAR": ["COLLAR_TUBE", "COLLAR_FITTINGS"],
           "FITTINGS": ["FITTINGS_DECK", "FITTINGS_STERN_ARMOR"], "HELM": ["HELM_CONSOLE", "HELM_SEATS"]}
 # riders raised so that a seated one sits on a seat instead of through the deck (boat frame)
-SOCKETS = {"socket_seat_helm": (0.30, 2.00, -0.60), "socket_view_helm": (0.30, 2.13, -0.51),
+SOCKETS = {"socket_seat_helm": (0.30, 2.00, -0.455), "socket_view_helm": (0.30, 2.13, -0.455),
            # depressed over the transom the stern gun no longer points into its own armour, so those views count
            "socket_view_gun_stern": (0.0, 2.09, -2.43),
            "socket_seat_crew_1": (-0.42, 2.00, -0.60), "socket_seat_crew_2": (0.0, 2.00, -1.68),

@@ -1,0 +1,143 @@
+{
+  "name": "tu95ms_controller",
+  "script": "combinedassault:tu95ms",
+  "parameters": {},
+  "graph": {
+    "type": "merge",
+    "inputs": [
+      {
+        "type": "script",
+        "function": "updateBones"
+      },
+      {
+        "type": "bone_binding",
+        "special_bindings": [
+          {
+            "bones": [
+              "gear_nose_wheel0"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.505
+          },
+          {
+            "bones": [
+              "gear_nose_wheel1"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.505
+          },
+          {
+            "bones": [
+              "gear_l_wheel0"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_r_wheel0"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_l_wheel1"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_r_wheel1"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_l_wheel2"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_r_wheel2"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_l_wheel3"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "gear_r_wheel3"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.645
+          },
+          {
+            "bones": [
+              "yoke_l",
+              "yoke_r"
+            ],
+            "source": "stick_pitch",
+            "axis": "x",
+            "multiplier": 8.0
+          },
+          {
+            "bones": [
+              "yoke_wheel_l",
+              "yoke_wheel_r"
+            ],
+            "source": "stick_roll",
+            "axis": "z",
+            "multiplier": 50.0
+          },
+          {
+            "bones": [
+              "throttles"
+            ],
+            "source": "throttle_lever",
+            "axis": "x",
+            "multiplier": 36.0
+          },
+          {
+            "bones": [
+              "pedal_ll",
+              "pedal_rl"
+            ],
+            "source": "pedals",
+            "axis": "x",
+            "multiplier": 12.0
+          },
+          {
+            "bones": [
+              "pedal_lr",
+              "pedal_rr"
+            ],
+            "source": "pedals",
+            "axis": "x",
+            "multiplier": -12.0
+          }
+        ]
+      }
+    ]
+  }
+}

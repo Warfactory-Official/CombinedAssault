@@ -114,8 +114,7 @@ public final class VehicleNodes {
             if (AccessActions.isDoor(part) && !vehicle.interactionClaims(part.getId())) {
                 Vec3 at = VehicleHits.anchor(hits, part);
                 if (hits == null || hits.probeReaches(player.getEyePosition(partialTick).subtract(drift), at, hits.ofPart(part))) {
-                    door(out, vehicle, player, (SwitchableUnit<?>) part, at.add(drift), part == looked,
-                            vehicle.towing.towable.stowedBy);
+                    door(out, vehicle, player, (SwitchableUnit<?>) part, at.add(drift), part == looked);
                 }
             } else if (tool && part instanceof WeaponUnit unit && unit.isInteractive() && unit.weapons.size() > 1
                     && !unit.isHardpoint()) {
@@ -187,13 +186,12 @@ public final class VehicleNodes {
 
     /** Vehicle {@code entry} open and in reach: + board, one row per free seat it leads to. */
     private static void door(List<ProbeNode> out, AbstractVehicle vehicle, Player player, SwitchableUnit<?> door, Vec3 at,
-                             boolean looked, String stowedBy) {
+                             boolean looked) {
         boolean jammed = door.isDestroyed();
         out.add(new ProbeNode("door:" + door.getIndex(), at, info -> {
             info.title(PartNames.name(door));
             ProbeAction toggle = ProbeAction.of(AccessActions.TOGGLE, door.getIndex(),
-                    Component.translatable(KEY + (door.getId().equals(stowedBy) ? (door.isOn() ? "stow" : "deploy")
-                            : door.isOn() ? "close" : "open")));
+                    AccessActions.verb(vehicle, door));
             Component refusal = Hardpoints.doorRefusal(vehicle, door);
             if (refusal == null) {
                 refusal = vehicle.openRefusal(door);

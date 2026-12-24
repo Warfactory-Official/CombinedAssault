@@ -277,7 +277,7 @@ def build_glb(vid, spec, bvp_root, out_pack):
         w.doc["nodes"][i]["scale"] = [1.0, 1.0, length]
         cam = np.array([ya[0], 3.75, ya[2] - 0.5])
         seat = np.array([ya[0], 0.78 + STAND_EYE, ya[2]])
-        for name, at in (("seat", seat), ("view", cam)):
+        for name, at in (("seat", seat), ("view", cam), ("sight", np.array(ya) + (0.328, 0.787, 0.414))):
             i = w.node(f"socket_{name}_turret", translation=P(at) - t_origin, parent=t_frame)
             w.doc["nodes"][i]["extras"] = role(name, "turret", None, True)
         info["turret"] = {"pivot": t_origin, "gun_pivot": g_origin, "muzzle": g_origin + (bolt_o - g_origin) + [0, 0, length]}
@@ -368,7 +368,7 @@ def write_def(vid, spec, info, out_pack):
         parts.insert(0, {
             "id": "turret", "name": f"part.{NS}.{vid}.turret", "type": f"{NS}:weapon", "crew_roles": ["gunner"],
             "max_health": 120, "component": "barrel", "render_bone": "turret", "pose": "stand",
-            "operator_on_weapon_unit": False, "optical_sight_type": "operator", "crosshair_style": "cross", "zoom_max": 3,
+            "operator_on_weapon_unit": False, "optical_sight_type": "optical_scope", "crosshair_style": "cross", "zoom_max": 3,
             "rot_info": {"x_rot_speed": round(pitch / 20, 3), "y_rot_speed": round(yaw / 20, 3), "x_rot_min": x_rot_min,
                          "x_rot_max": x_rot_max, "need_power": False},
             "weapons": [f"{NS}:spg9"], "protect_passenger": False})

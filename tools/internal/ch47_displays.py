@@ -124,7 +124,7 @@ def engine():
     c = [text(60, 10, "ENGINE / ROTOR", "$fg", 0.62, "top")]
     for x, n, k in ((14, "1", "1.0"), (25, "2", "0.985")):
         c += bar(x, n, TORQUE % k, 0, 120, [(100, "$warn"), (115, "$alarm")])
-    for x, n, k in ((47, "1", "1.0"), (58, "2", "0.992")):
+    for x, n, k in ((45.5, "1", "1.0"), (59.5, "2", "0.992")):
         c += bar(x, n, PTIT % k, 0, 1000, [(815, "$warn"), (900, "$alarm")])
     for x, n, k in ((80, "1", "1.0"), (91, "2", "0.99")):
         c += bar(x, n, N1 % k, 0, 110, [(105, "$alarm")])
@@ -188,7 +188,7 @@ def avionics():
         c += [text(105, y, n, "$dim", 1.0), text(194, y, "{trunc(%s)}" % v, "%s > %g ? $warn : $green" % (v, a), 1.15, "top_right"), line(105, y + 11.5, 195, y + 11.5, "$line", 0.6)]
     for x, pg in ((0, 0), (100, 1)):
         c += [text(x + 50, 91, "COMM" if pg else "FLIGHT PLAN", "$fg", 0.8, "top")]
-        rows = [("WPT", "ALPHA 01", "$green"), ("BRG", "{trunc(mfd.heading)|03}", "$green"), ("ETE", "{trunc(nz(vehicle.fuel_seconds, 0) / 60)} MIN", "$fg"), ("GS", "{trunc(vehicle.ground_speed * 0.54)} KT", "$fg")] if not pg else \
+        rows = [("ALT", "{trunc(vehicle.altitude)}", "$green"), ("BRG", "{trunc(mfd.heading)|03}", "$green"), ("ETE", "{trunc(nz(vehicle.fuel_seconds, 0) / 60)} MIN", "$fg"), ("GS", "{trunc(vehicle.ground_speed * 0.54)} KT", "$fg")] if not pg else \
                [("FM 1", "36.500", "$green"), ("VHF", "118.350", "$green"), ("RADIO", "{vehicle.radio ? 1 : 0}", "$fg"), ("XPDR", "4721", "$fg")]
         for k, (n, v, col) in enumerate(rows):
             y = 102 + 14 * k
