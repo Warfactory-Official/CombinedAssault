@@ -1,6 +1,8 @@
 package com.wf.combinedassault.render.gem;
 
+import com.wf.combinedassault.render.gem.shard.ShardBody;
 import com.wf.combinedassault.render.gem.shard.ShardCloud;
+import com.wf.combinedassault.render.gem.shard.ShardContacts;
 import com.wf.combinedassault.render.gem.shard.ShardCut;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
@@ -62,19 +64,20 @@ final class Breakup {
     private static final float BURST_SHED = 0.03f, BURST_SHED_SPEED = 0.05f;
     /** Share of all plates blown out around the hit. */
     private static final float STANDING_SHED = 0.1f;
+    /** Motion a hard landing leaves in the crushed piece. */
+    private static final float CRUSH = 0.6f;
     private static final float SUBSTEP = 0.6f;
-    private static final float STEP_UP = 1.2f;
     /** Tumble of a torn section, rad/tick at {@link #TUMBLE_SIZE} blocks extent; smaller pieces faster. */
     private static final float TUMBLE = 0.13f;
     private static final float TUMBLE_SIZE = 4;
     private static final float TUMBLE_MAX = 0.36f;
     /** rad/tick^2 per block of arm and block/tick of airspeed: one-sided lift after a loss. */
     private static final float ROLL_OFF = 0.0008f;
-    private static final int SETTLE = 160;
-    /** Points this far above the ground still bear. */
-    private static final float BEAR = 0.4f;
-    /** Balanced on a base this narrow for its height (blocks): topples. */
-    private static final float SLENDER = 1.5f, SQUAT = 1;
+    /** Ticks since the last contact before the air turns a piece again. */
+    private static final int ALOFT = 3;
+    /** Asleep after this many ticks slower than STILL (blocks/tick, rad/tick), or this many of contact. */
+    private static final int REST = 12, SETTLE = 400;
+    private static final float STILL = 0.02f, STILL_SPIN = 0.006f;
     /** Ticks between looks at the ground under a resting piece, and how far under it that is. */
     private static final int RECHECK = 10;
     private static final float UNDER = 0.15f;
@@ -112,7 +115,10 @@ final class Breakup {
     private final Vector3f[] lost;
     private final Quaternionf[] sr, srO;
     private final boolean[] broken, asleep, burst;
-    private final int[] breakAt, brokenAt, contact, wound;
+    private final int[] breakAt, brokenAt, contact, touched, still, wound;
+    /** Per root; null = plates or parts changed. */
+    private final ShardBody[] body;
+    private final ShardContacts contacts = new ShardContacts();
     private final int[] root;
     private final Matrix4f[] frame;
 
@@ -158,6 +164,10 @@ final class Breakup {
         breakAt = new int[sections];
         brokenAt = new int[sections];
         contact = new int[sections];
+        touched = new int[sections];
+        still = new int[sections];
+        body = new ShardBody[sections];
+        Arrays.fill(touched, -ALOFT);
         wound = new int[sections];
         root = new int[sections];
         frame = new Matrix4f[sections];
@@ -312,6 +322,7 @@ final class Breakup {
         w[i] = jitter(1, new Vector3f()).normalize().mul(0.12f + random.nextFloat() * 0.45f).add(sw[k]);
         state[i] = FREE;
         freed[i] = age;
+        body[k] = null;
         for (int other : shard.near()) {
             exposed[other] = true;
         }
@@ -332,8 +343,11 @@ final class Breakup {
         lost[k].add(a.x, 0, a.z);
         lost[s].sub(a.x, 0, a.z);
         sw[s].set(sw[k]).mul(0.7f).add(tumble(s, 1));
-        sw[k].add(tumble(k, 0.4f));
+        if (aloft(k)) {
+            sw[k].add(tumble(k, 0.4f));
+        }
         broken[s] = true;
+        body[k] = null;
         brokenAt[s] = age;
         roots();
         b.zero();
@@ -398,6 +412,7 @@ final class Breakup {
                 if (asleep[s] && (age + s) % RECHECK == 0 && !supported(s)) {
                     asleep[s] = false;
                     contact[s] = 1;
+                    still[s] = 0;
                 }
                 if (!asleep[s]) {
                     fly(s, whole);
@@ -429,80 +444,60 @@ final class Breakup {
         sv[s].y -= GRAVITY * (whole ? WHOLE_GRAVITY : 1);
         sv[s].mul(SECTION_DRAG);
         float speed = sv[s].length();
-        // Lift is missing at `lost`, still there opposite.
-        sr[s].transform(a.set(lost[s].z, 0, -lost[s].x)).mul(ROLL_OFF * Math.min(speed, 2));
-        sw[s].mul(0.985f).add(a).add(jitter(0.004f * Math.min(speed, 2), a));
+        if (aloft(s)) {
+            // Lift is missing at `lost`, still there opposite.
+            sr[s].transform(a.set(lost[s].z, 0, -lost[s].x)).mul(ROLL_OFF * Math.min(speed, 2));
+            sw[s].mul(0.985f).add(a).add(jitter(0.004f * Math.min(speed, 2), a));
+        }
         float most = TUMBLE_MAX * Math.min(1.2f, quick(s));
         if (sw[s].length() > most) {
             sw[s].normalize(most);
         }
-        spin(sr[s], sw[s]);
-        int steps = Math.max(1, Mth.ceil(speed / SUBSTEP));
+        int steps = Math.max(1, Mth.ceil((speed + sw[s].length() * cut.sections[s].extent()) / SUBSTEP));
+        boolean hit = false;
         for (int k = 0; k < steps; k++) {
-            sp[s].fma(1f / steps, sv[s]);
-            if (land(s, 1f / steps)) {
-                break;
+            body(s).move(sp[s], sr[s], sv[s], sw[s], 1f / steps);
+            int feet = feet(s);
+            if (feet == 0) {
+                asleep[s] = true;
+                return;
+            }
+            if (contacts.find(foot, feet, sp[s], sv[s], sw[s], this::top) > 0) {
+                hit = true;
+                if (!burst[s] && sv[s].length() > BURST_SPEED) {
+                    burst(s, contacts.where);
+                }
+                contacts.solve(body(s), sp[s], sr[s], sv[s], sw[s], 1f / steps);
             }
         }
+        if (hit) {
+            touched[s] = age;
+            contact[s]++;
+        }
+        still[s] = hit && sv[s].length() < STILL && sw[s].length() < STILL_SPIN ? still[s] + 1 : 0;
+        asleep[s] = still[s] > REST || contact[s] > SETTLE;
     }
 
-    /** Contact of root {@code s}'s hull points: burst on the first hard one, then lean and settle. True on contact. */
-    private boolean land(int s, float step) {
-        Vector3f arm = new Vector3f();
-        float lift = 0;
-        int hits = 0;
-        int feet = feet(s);
-        if (feet == 0) {
-            asleep[s] = true;
-            return true;
-        }
-        int bearing = 0;
-        float x0 = Float.MAX_VALUE, z0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, z1 = -Float.MAX_VALUE;
-        for (int f = 0; f < feet; f++) {
-            Vector3f at = foot[f];
-            float top = top(b.set(at.x, at.y - BEAR, at.z));
-            if (top > at.y) {
-                lift = Math.max(lift, top - at.y);
-                hits++;
+    private boolean aloft(int s) {
+        return age - touched[s] >= ALOFT;
+    }
+
+    private ShardBody body(int s) {
+        if (body[s] == null) {
+            Vector3f[] points = new Vector3f[state.length];
+            float[] masses = new float[state.length], radii = new float[state.length];
+            int count = 0;
+            for (int i = 0; i < state.length; i++) {
+                ShardCut.Shard shard = cut.shards[i];
+                if (state[i] == ATTACHED && root[shard.section()] == s) {
+                    points[count] = shard.centre();
+                    masses[count] = shard.area();
+                    radii[count++] = shard.extent() * 0.5f;
+                }
             }
-            if (top > at.y - BEAR) {
-                arm.add(at).sub(sp[s]);
-                bearing++;
-                x0 = Math.min(x0, at.x);
-                z0 = Math.min(z0, at.z);
-                x1 = Math.max(x1, at.x);
-                z1 = Math.max(z1, at.z);
-            }
+            body[s] = new ShardBody(cut.sections[s].centre(), points, masses, radii, count);
         }
-        if (hits == 0) {
-            return false;
-        }
-        arm.div(bearing);
-        boolean topples = -arm.y > SLENDER * 0.5f * Math.min(x1 - x0, z1 - z0) + SQUAT;
-        if (topples && arm.x * arm.x + arm.z * arm.z < 0.25f) {
-            arm.add(0.5f * (float) Math.cos(s * 2.4), 0, 0.5f * (float) Math.sin(s * 2.4));
-        }
-        if (!burst[s] && sv[s].length() > BURST_SPEED) {
-            burst(s, new Vector3f(arm).add(sp[s]));
-        }
-        if (lift > STEP_UP) {
-            sp[s].fma(-step, sv[s]);
-            sv[s].x *= -0.15f;
-            sv[s].z *= -0.15f;
-        } else {
-            sp[s].y += Math.min(lift, 0.35f);
-        }
-        if (sv[s].y < 0) {
-            sv[s].y *= -0.12f;
-        }
-        sv[s].x *= 0.78f;
-        sv[s].z *= 0.78f;
-        float e = Math.max(0.8f, cut.sections[s].extent());
-        sw[s].fma(1.5f * GRAVITY / (e * e), arm.cross(0, 1, 0)).mul(topples ? 0.96f : 0.8f);
-        if (++contact[s] > SETTLE || contact[s] > 6 && !topples && sv[s].length() < 0.04f && sw[s].length() < 0.02f) {
-            asleep[s] = true;
-        }
-        return true;
+        return body[s];
     }
 
     private void burst(int s, Vector3f where) {
@@ -531,8 +526,8 @@ final class Breakup {
                 wound[k] = pick(k, false);
             }
         }
-        sv[s].set(in.x * 0.45f, Math.abs(in.y) * 0.2f, in.z * 0.45f);
-        sw[s].add(jitter(0.08f, a));
+        sv[s].mul(CRUSH, 1, CRUSH);
+        sw[s].mul(CRUSH);
     }
 
     private void scatter(Vector3f velocity, Vector3f from, Vector3f where, Vector3f in, float speed) {
