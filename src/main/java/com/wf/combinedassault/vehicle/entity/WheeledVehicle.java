@@ -70,6 +70,12 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
     private int sinceTap = DOUBLE_TAP_TICKS + 1;
     /** Mouse wheel: lock slew in {@link #turnStep}s per tick; the client already ramps keyed input at 1. */
     private static final float WHEEL_SLEW = 4;
+    /** Degrees of hull pitch or roll at which the steering lever is the body length again. */
+    private static final double LEVEL_TILT = 8;
+    /** Blocks/tick: manoeuvring speed, then the band the short lever fades out over. */
+    private static final double CREEP_SPEED = 0.2, CREEP_FADE = 0.1;
+    /** Wheeled {@code brake_force} raised 1.35x for stopping distance; coasting kept. */
+    private static final float WHEELED_ENGINE_BRAKE = ENGINE_BRAKE / 1.35F;
     /** Grip fraction with the handbrake on. */
     private static final double HANDBRAKE_GRIP = 0.3;
     /** Drive per unit belly share (frictionless belly): 1 = as if the wheels carried it. */
@@ -174,7 +180,9 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
             float slew = turnStep * WHEEL_SLEW;
             turnAngle += Mth.clamp(controlUnit.wheel * maxTurn - turnAngle, -slew, slew);
         } else if (controlUnit.left || controlUnit.right) {
-            turnAngle += controlUnit.right ? turnStep : -turnStep;
+            // Against the current lock: double rate (keyboard counter-steer).
+            float side = controlUnit.right ? 1 : -1;
+            turnAngle += side * turnStep * (turnAngle * side < 0 ? 2 : 1);
             turnAngle = Mth.clamp(turnAngle, -maxTurn, maxTurn);
         } else {
             if (turnAngle < 0) {
@@ -264,7 +272,7 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
         float turnStep = (float) Math.toDegrees(Math.atan2(motion * share
                 * (turnAngle / maxTurn)
                 * (1 - Math.min(motion / steerFadeSpeed, 1) * 0.5)
-                * (loseTraction ? 0.8 : 1) * circle, bodyDepth));
+                * (loseTraction ? 0.8 : 1) * circle, steerLength(motion, turnAngle / maxTurn)));
         // Yaw <= grip / speed (v*w <= grip*g); uncapped: m1129 at full lock ~1 g lateral, wheel friction rolled it.
         if (!handbrake && motion > 1.0e-3) {
             float limit = (float) Math.toDegrees(PhysicsEngine.TYRE_GRIP * PhysicsEngine.G * share * circle / motion);
@@ -346,11 +354,32 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
         return sum;
     }
 
+    /**
+     * Yaw lever: body length -> axle span as the lock builds up (square: taps unchanged, held lock tight), faded back by
+     * speed above {@link #CREEP_SPEED} and by hull tilt (rough-ground weave nearly flipped; 1:1 stairs weaved and stalled).
+     */
+    private double steerLength(double speed, double lock) {
+        double front = Double.NEGATIVE_INFINITY, rear = Double.POSITIVE_INFINITY;
+        for (SuspensionUnit<?> unit : suspensionUnits) {
+            if (!unit.isLeg()) {
+                double z = unit.getPivotOffset().z;
+                front = Math.max(front, z);
+                rear = Math.min(rear, z);
+            }
+        }
+        double span = front - rear;
+        if (!(span > 0 && span < bodyDepth)) {
+            return bodyDepth;
+        }
+        double level = Math.max(0, 1 - Math.max(Math.abs(getXRot()), Math.abs(getZRot())) / LEVEL_TILT);
+        return Mth.lerp(lock * lock * Mth.clamp(1 - (speed - CREEP_SPEED) / CREEP_FADE, 0, 1) * level, bodyDepth, span);
+    }
+
     /** {@link #drivetrain}'s command as force along the heading. */
     private double transmissionForce(double along, double driveScale) {
         float perForce = (float) PhysicsHelper.accelerationPerTick(1, physicsEngine.mass);
         if (braking || engineBraking) {
-            return -Math.signum(along) * Math.min(brakeForce * (braking ? 1 : ENGINE_BRAKE), Math.abs(along) / perForce);
+            return -Math.signum(along) * Math.min(brakeForce * (braking ? 1 : WHEELED_ENGINE_BRAKE), Math.abs(along) / perForce);
         }
         if (push != 0 && push * along < pushCap) {
             return Math.signum(push) * powerLimited(Math.abs(push) * (push > 0 ? forwardForce * pushScale : backwardForce) * driveScale, along);
@@ -504,5 +533,10 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
     @Override
     public Mobility mobility() {
         return Mobility.SURFACE;
+    }
+
+    @Override
+    protected boolean pivotsWhenBlocked() {
+        return !towedOnWheels();
     }
 }

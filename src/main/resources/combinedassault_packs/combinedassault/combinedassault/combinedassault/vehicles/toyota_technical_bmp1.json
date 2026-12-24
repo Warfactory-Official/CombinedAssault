@@ -1,7 +1,7 @@
 {
     "type": "combinedassault:wheeled_vehicle",
     "attributes": {
-        "brake_force": 14035,
+        "brake_force": 18900,
         "forward_force": 15438,
         "backward_force": 7860,
         "max_speed_forward": 1.81,

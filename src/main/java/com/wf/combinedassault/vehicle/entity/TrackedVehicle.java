@@ -39,8 +39,14 @@ public class TrackedVehicle extends GroundVehicle
     public static final EntityDataAccessor<Float> TRACK_SLIP = SynchedEntityData.defineId(TrackedVehicle.class, EntityDataSerializers.FLOAT);
     /** Drive force per unit belly share (frictionless belly), as a fraction of {@code drive_grip * G}. */
     private static final double BELLY_DRIVE = 0.5;
+    /** Rolling resistance coefficient under power straight ahead; the rest of the pack friction is track scrub. */
+    private static final double TRACK_ROLLING = 0.04;
+    /** Per tick: scrub fades out / in over 0.5 s. */
+    private static final float CRUISE_STEP = 0.1f;
     @Nullable
     public TrackSlip trackSlip;
+    /** 0 scrubbing .. 1 rolling free; in the prediction snapshot. */
+    private float cruise;
     /** Drive on the kinetic budget ({@link TrackSlip#slipping}). */
     private boolean slipping;
     private boolean gripApplied;
@@ -84,6 +90,7 @@ public class TrackedVehicle extends GroundVehicle
         buf.writeFloat(entityData.get(TURN_SPEED));
         buf.writeFloat(entityData.get(TRACK_SLIP));
         buf.writeBoolean(slipping);
+        buf.writeFloat(cruise);
     }
 
     @Override
@@ -93,6 +100,7 @@ public class TrackedVehicle extends GroundVehicle
         entityData.set(TURN_SPEED, buf.readFloat());
         entityData.set(TRACK_SLIP, buf.readFloat());
         slipping = buf.readBoolean();
+        cruise = buf.readFloat();
     }
 
     /** Drive gain (blocks/tick) after the grip cap; identity without {@code track_slip}. */
@@ -168,6 +176,7 @@ public class TrackedVehicle extends GroundVehicle
         double grip = PhysicsEngine.TYRE_GRIP * PhysicsEngine.G;
         sideways = slide <= grip ? Vec3.ZERO : sideways.scale((slide - grip) / slide);
         if (!hasPower()) {
+            cruise = 0;
             if (transmission != null) {
                 drivetrain(transmission, vf, maxSpeedForward, maxSpeedBackward, false);
             }
@@ -239,22 +248,34 @@ public class TrackedVehicle extends GroundVehicle
         }
         entityData.set(TURN_SPEED, vt);
 
+        boolean powered = transmission != null ? push != 0 : controlUnit.forward ? vf > 0 : controlUnit.backward && vf < 0;
+        boolean opposed = transmission != null ? braking : controlUnit.forward && vf < 0 || controlUnit.backward && vf > 0;
+        // Brake: full scrub at once.
+        cruise = opposed ? 0 : Mth.clamp(cruise + (powered && vt == 0 ? CRUISE_STEP : -CRUISE_STEP), 0, 1);
+
         if (transmission == null && !(controlUnit.forward || controlUnit.backward)) {
             setPedals(0);
         }
         if (hasTraction() || (isInWater() && canWade)) {
-            if (transmission != null ? getGear() == Transmission.REVERSE : controlUnit.backward) {
+            // No gearbox: S while still rolling forward is the brake, steering stays.
+            if (transmission != null ? getGear() == Transmission.REVERSE : controlUnit.backward && vf <= 0) {
                 vt *= -1;
             }
             float yaw = vt + Math.abs(vf) / maxSpeedForward * vt / 5;
             this.turnBy(trackSlip == null ? yaw : (float) (yaw * trackSlip.turnScale(slipping)));
             if (Math.abs(vt) > 0) {
-                vf *= 0.98f;
+                vf *= 1 - 0.02f * (1 - cruise);
             }
 
             // Horizontal: speed is read back from the planar velocity; along the pitched look => vf x (1 - cos pitch)
             // lost per tick (T-90 stalled on a 1:4 stair hill). Steps lift via rigid-step rows at travel x CLIMB_GRADIENT.
-            Vec3 motion = heading.scale(vf).add(sideways);
+            double drive = vf;
+            // The step takes the whole pack friction off: prepay the faded scrub.
+            if (cruise > 0 && physicsEngine.tractionShare() > 0) {
+                drive += Math.signum(vf) * cruise * Math.max(0, PhysicsHelper.accelerationPerTick(physicsEngine.friction,
+                        physicsEngine.mass) - TRACK_ROLLING * PhysicsEngine.G);
+            }
+            Vec3 motion = heading.scale(drive).add(sideways);
             motion = motion.add(0, Math.min(0, getDeltaMovement().y), 0);
             this.setDeltaMovement(motion);
         }
@@ -336,5 +357,10 @@ public class TrackedVehicle extends GroundVehicle
     @Override
     public Mobility mobility() {
         return Mobility.SURFACE;
+    }
+
+    @Override
+    protected boolean pivotsWhenBlocked() {
+        return !towedOnWheels();
     }
 }

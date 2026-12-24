@@ -477,6 +477,10 @@ Pickup bed: `"mount_zones": [{"id": "bed", "min": [-0.9,1.2,-2.4], "max": [0.9,1
 | `turn_acceleration`, `max_turn` | float | — |
 | `track_size` | float | `0.3` |
 
+- Tracked `physics_info.friction`: all of it while turning, braking, coasting; under power straight ahead only rolling resistance 0.04 `m g` (fades over 0.5 s).
+- Wheeled steering lever: body length -> wheel span as lock builds up on the level (tighter); body length above 0.3 blocks/tick and on tilted ground.
+- Tracked / wheeled hull refused a turn about its centre => turns about a corner.
+
 Both ground types: `engine_power` (float, kW, default 0 = none). Drive force = `min(force, P / v)`, both directions (tracked: acceleration x pack mass x load); full force below `P / force`. Rated against pack `physics_info.mass`: pack mass below real => scale power by the same ratio (power-to-weight decides climb speed `P / (m g sin a)` and acceleration).
 
 Both ground types also take a top-level `landing_gear_part_id` where applicable.

@@ -24,7 +24,7 @@
     },
     "attributes": {
         "backward_force": 23550,
-        "brake_force": 42500,
+        "brake_force": 57400,
         "engine_power": 164,
         "forward_force": 47090,
         "max_speed_backward": 0.2,

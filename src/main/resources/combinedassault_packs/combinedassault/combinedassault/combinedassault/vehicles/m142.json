@@ -7,7 +7,7 @@
         }
     },
     "attributes": {
-        "brake_force": 8000,
+        "brake_force": 10800,
         "forward_force": 8800,
         "backward_force": 4800,
         "engine_power": 23,

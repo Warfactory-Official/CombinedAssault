@@ -3983,7 +3983,34 @@ public abstract class AbstractVehicle extends ContainerCraft
             return degrees;
         }
         physicsEngine.ramByRotation(rammed, tipSwing);
-        return 0;
+        return pivotsWhenBlocked() && turnAboutCorner(degrees, deckNear) ? degrees : 0;
+    }
+
+    /** A turn refused about the centre is retried about a hull corner. */
+    protected boolean pivotsWhenBlocked() {
+        return false;
+    }
+
+    /** Tail or nose against a wall: the corner stays, the free end swings out. {@link #turnBy} has gathered the boxes. */
+    private boolean turnAboutCorner(float degrees, boolean deckNear) {
+        OBB obb = mainCubeOBB.obb();
+        double radians = Math.toRadians(-degrees);
+        double cos = Math.cos(radians), sin = Math.sin(radians);
+        Vector3f arm = new Vector3f();
+        for (int corner = 0; corner < 4; corner++) {
+            arm.set((corner & 1) == 0 ? obb.extents().x : -obb.extents().x, 0,
+                    (corner & 2) == 0 ? -obb.extents().z : obb.extents().z);
+            obb.rotation().transform(arm);
+            double x = obb.centerX() + arm.x, z = obb.centerZ() + arm.z;
+            if (body.turnRam(degrees, x, getY(), z) != null || deckNear && carrierLink.overlaps(body.turnTrial())) {
+                continue;
+            }
+            double dx = getX() - x, dz = getZ() - z;
+            setPos(x + dx * cos + dz * sin, getY(), z - dx * sin + dz * cos);
+            setYRot(getYRot() + degrees);
+            return true;
+        }
+        return false;
     }
 
     public CompoundBody collisionBody() {
