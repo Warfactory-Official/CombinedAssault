@@ -9,11 +9,15 @@ import com.wf.combinedassault.vehicle.entity.TrackedVehicle;
 import com.wf.combinedassault.vehicle.entity.WheeledVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /**
@@ -39,6 +43,15 @@ public final class HullComponents {
     private boolean dirty;
     /** A strike ({@link #hurt}), not hull overflow, reached the ammunition and left it BROKEN. */
     private boolean ammoStruck;
+    /** Pool behind a ship's skin the latest strike took health from, -1 = none. */
+    private int holed = -1;
+    private static final Set<ComponentKind> BEHIND_SKIN = EnumSet.of(ComponentKind.COMPARTMENT, ComponentKind.ENGINE,
+            ComponentKind.FUEL, ComponentKind.BALLAST);
+    private static final String BREACHES_KEY = "HullBreaches";
+    private static final int BREACHES_PER_POOL = 2;
+    /** Blocks: a strike this near an open hole only widens it. */
+    private static final float BREACH_SPACING = 3;
+    private final List<HullBreach> breaches = new ArrayList<>();
 
     private HullComponents(List<String> ids, List<ComponentKind> kinds, List<String> units, float[] maxHealth,
                            boolean[] implicit) {
@@ -165,6 +178,9 @@ public final class HullComponents {
         if (clamped != health[index]) {
             health[index] = clamped;
             dirty = true;
+            if (clamped == maxHealth[index]) {
+                breaches.removeIf(b -> b.pool.equals(ids.get(index)));
+            }
         }
     }
 
@@ -204,6 +220,9 @@ public final class HullComponents {
         if (at < 0 || amount <= 0) {
             return false;
         }
+        if (BEHIND_SKIN.contains(kinds.get(at)) && kinds.contains(ComponentKind.COMPARTMENT)) {
+            holed = at;
+        }
         setHealth(at, health[at] - amount);
         ammoStruck |= kinds.get(at) == ComponentKind.AMMO && state(at) == ComponentState.BROKEN;
         return true;
@@ -214,6 +233,57 @@ public final class HullComponents {
         boolean struck = ammoStruck;
         ammoStruck = false;
         return struck;
+    }
+
+    /** Clears it. */
+    int takeHoled() {
+        int at = holed;
+        holed = -1;
+        return at;
+    }
+
+    void breach(HullBreach hole) {
+        int own = 0;
+        for (HullBreach b : breaches) {
+            if (b.point.distanceSquared(hole.point) < BREACH_SPACING * BREACH_SPACING) {
+                return;
+            }
+            own += b.pool.equals(hole.pool) ? 1 : 0;
+        }
+        if (own < BREACHES_PER_POOL) {
+            breaches.add(hole);
+            dirty = true;
+        }
+    }
+
+    public List<HullBreach> breaches() {
+        return breaches;
+    }
+
+    /** Health share lost by the breach's pool. */
+    public float lost(HullBreach hole) {
+        int at = indexOf(hole.pool);
+        return at < 0 ? 0 : 1 - health[at] / maxHealth[at];
+    }
+
+    private void saveBreaches(CompoundTag tag) {
+        if (!breaches.isEmpty()) {
+            ListTag list = new ListTag();
+            breaches.forEach(b -> list.add(b.save()));
+            tag.put(BREACHES_KEY, list);
+        }
+    }
+
+    /** Known holes keep their instance. */
+    private void loadBreaches(CompoundTag tag) {
+        List<HullBreach> known = List.copyOf(breaches);
+        breaches.clear();
+        if (tag.get(BREACHES_KEY) instanceof ListTag list) {
+            for (Tag entry : list) {
+                HullBreach read = HullBreach.load((CompoundTag) entry);
+                breaches.add(known.stream().filter(read::same).findFirst().orElse(read));
+            }
+        }
     }
 
     /** Changed since the last {@link #toSync()}. */
@@ -228,6 +298,7 @@ public final class HullComponents {
         for (int i = 0; i < health.length; i++) {
             tag.putFloat(ids.get(i), health[i]);
         }
+        saveBreaches(tag);
         return tag;
     }
 
@@ -237,6 +308,7 @@ public final class HullComponents {
                 health[i] = Mth.clamp(Nbt.getFloat(tag, ids.get(i)), 0, maxHealth[i]);
             }
         }
+        loadBreaches(tag);
     }
 
     /** Damaged pools only. */
@@ -250,6 +322,7 @@ public final class HullComponents {
                 stored.putFloat(ids.get(i), health[i]);
             }
         }
+        saveBreaches(stored);
         if (!stored.isEmpty()) {
             compound.put(HEALTH_KEY, stored);
         }
@@ -277,6 +350,7 @@ public final class HullComponents {
                     ? Mth.clamp(Nbt.getFloat(stored, ids.get(i)), 0, maxHealth[i])
                     : maxHealth[i];
         }
+        loadBreaches(stored);
         dirty = true;
     }
 

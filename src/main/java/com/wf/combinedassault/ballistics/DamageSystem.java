@@ -5,6 +5,7 @@ import com.wf.combinedassault.ballistics.addon.AddonStrike;
 import com.wf.combinedassault.ballistics.addon.AddonStrikes;
 import com.wf.combinedassault.ballistics.addon.IntegralEra;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.HullBreach;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
 import com.wf.combinedassault.ballistics.event.HitVehicleEvent;
@@ -236,6 +237,7 @@ public class DamageSystem {
         }
         // Hull-geometry systems (track/engine deck/fuel cell) add a failure mode; do not reduce hull damage.
         hurtHullSystem(vehicle, hitPos, damageSource, systemAmount, ballistic);
+        HullBreach.strike(vehicle, hitPos, ballistic != null ? ballistic.normal() : round != null ? round.velocity().reverse() : null);
         CombinedAssault.LOGGER.debug("{} damaged by {} with amount: {}", vehicle, damageSource, amount);
         float hull = vehicle.getHealth() - amount;
         vehicle.setHealth(Math.max(0, hull));
@@ -257,6 +259,7 @@ public class DamageSystem {
      */
     private static void hurtBlast(AbstractVehicle vehicle, DamageSource damageSource, VehicleBlastResolver.Damage blast) {
         struck(vehicle, blast.at, damageSource);
+        HullBreach.strike(vehicle, blast.at, blast.normal == null ? null : new Vec3(blast.normal));
         float amount = blast.hull;
         if (amount < 0.1) {
             amount = 0;

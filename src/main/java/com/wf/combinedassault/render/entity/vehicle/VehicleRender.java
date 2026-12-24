@@ -13,6 +13,7 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.render.animation.VehicleAnimationInstance;
 import com.wf.combinedassault.render.animation.context.EntityContext;
+import com.wf.combinedassault.render.fx.BreachFx;
 import com.wf.combinedassault.render.fx.GlassChips;
 import com.wf.combinedassault.render.gem.GemScreens;
 import com.wf.combinedassault.render.gem.VehicleShards;
@@ -131,6 +132,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
                 bulletHoleParticle.renderOnVehicle(pPartialTick, pPoseStack, bufferSource, modelInstance);
             }
             GlassChips.render(vehicle, pPoseStack, bufferSource, modelLight, pPartialTick);
+            BreachFx.render(vehicle, pPoseStack, bufferSource, modelLight);
         } finally {
             pPoseStack.popPose();
         }

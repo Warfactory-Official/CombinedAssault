@@ -1,6 +1,7 @@
 package com.wf.combinedassault.naval.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.ballistics.component.HullBreach;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleMobility;
 import com.wf.combinedassault.naval.ShipVehicle;
@@ -138,6 +139,38 @@ public class ShipDamageGameTest {
                     if (boat.surge() < 0.1) {
                         helper.fail("rudder pool 0 stopped the boat: surge " + boat.surge());
                     }
+                })
+                .thenExecute(() -> discard(boat))
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 200)
+    public static void aStruckCompartmentIsHoled(GameTestHelper helper) {
+        ShipVehicle boat = spawn(helper, 24, 13, 10);
+        if (boat == null) {
+            return;
+        }
+        helper.startSequence()
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    HullComponents pools = boat.hullComponents();
+                    Vec3 side = new Vec3(boat.mainBox().center())
+                            .add(boat.mainBox().getAxes()[0].x * boat.mainBox().extents().x, 0, 0);
+                    HullBreach.strike(boat, side, null);
+                    helper.assertTrue(pools.breaches().isEmpty(), "holed without compartment damage");
+                    for (int i = 0; i < 2; i++) {
+                        pools.hurt("compartment left", 1);
+                        HullBreach.strike(boat, side, null);
+                    }
+                    helper.assertTrue(pools.breaches().size() == 1, "two strikes on one spot: " + pools.breaches().size() + " holes");
+                    HullComponents copy = HullComponents.of(boat);
+                    copy.fromSync(pools.toSync());
+                    HullBreach seen = copy.breaches().getFirst();
+                    copy.fromSync(pools.toSync());
+                    helper.assertTrue(copy.breaches().getFirst() == seen, "a sync replaced a known hole");
+                    int left = pools.indexOf("compartment left");
+                    pools.setHealth(left, pools.maxHealth(left));
+                    helper.assertTrue(pools.breaches().isEmpty(), "repaired compartment still holed");
                 })
                 .thenExecute(() -> discard(boat))
                 .thenSucceed();
