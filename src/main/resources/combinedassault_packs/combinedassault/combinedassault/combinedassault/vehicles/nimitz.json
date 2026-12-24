@@ -101,7 +101,7 @@
             "id": "helm",
             "name": "helm",
             "type": "combinedassault:generic",
-            "is_seat": true,
+            "is_seat": true, "pose": "drive",
             "periscope_yaw": 180,
             "periscope_zoom": [1, 4, 10]
         },
@@ -130,6 +130,7 @@
     "display": {
         "cabin_muffle": 0.8,
         "icon": "combinedassault:textures/slot/nimitz.png",
+        "controller": "combinedassault:nimitz_controller",
         "tab_index": 700,
         "description": ""
     },

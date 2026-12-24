@@ -254,6 +254,7 @@
         },
         {
             "id": "bridge",
+            "pose": "stand",
             "name": "part.combinedassault.kilo.bridge",
             "type": "combinedassault:generic",
             "is_seat": true,

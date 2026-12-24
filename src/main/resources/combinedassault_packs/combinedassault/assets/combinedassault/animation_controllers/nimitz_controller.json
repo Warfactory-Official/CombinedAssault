@@ -1,0 +1,9 @@
+{
+    "name": "nimitz_controller",
+    "script": "combinedassault:nimitz",
+    "parameters": {},
+    "graph": {
+        "type": "script",
+        "function": "updateBones"
+    }
+}

@@ -128,6 +128,7 @@ public class SightlineGameTest {
             Map.entry("combinedassault:narcosub helm view", new Known(0, 1.000f)),
             Map.entry("combinedassault:visby helm view", new Known(0, 0.406f)),
             Map.entry("combinedassault:meko_a200 helm view", new Known(0, 0.224f)),
+            Map.entry("combinedassault:nimitz helm view", new Known(0, 0.181f)),
             Map.entry("combinedassault:osa helm view", new Known(0, 0.590f)),
             Map.entry("combinedassault:osa gun_fwd view", new Known(0, 1.000f)),
             Map.entry("combinedassault:osa gun_fwd sight", new Known(240, 1.000f)),
