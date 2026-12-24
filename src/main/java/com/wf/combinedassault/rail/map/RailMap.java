@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /** The network on the ground: laying, joining and finding track. */
 public final class RailMap {
@@ -71,6 +72,8 @@ public final class RailMap {
     private final Map<Long, Set<Integer>> cells = new HashMap<>();
     private final Map<Integer, Pose> nodes = new HashMap<>();
     private final Map<Integer, Mark> marks = new TreeMap<>();
+    /** Null after a change to {@link #marks}. */
+    private Map<Integer, List<Mark>> marksByEdge;
     /** Edge -> {@link Supply} bits. */
     private final Map<Integer, Integer> supplies = new TreeMap<>();
     private int nextMark;
@@ -150,7 +153,10 @@ public final class RailMap {
     }
 
     public List<Mark> marksOn(int edge) {
-        return marks.values().stream().filter(m -> m.edge() == edge).toList();
+        if (marksByEdge == null) {
+            marksByEdge = marks.values().stream().collect(Collectors.groupingBy(Mark::edge));
+        }
+        return marksByEdge.getOrDefault(edge, List.of());
     }
 
     /** Returns its id; the one given is ignored. */
@@ -160,18 +166,20 @@ public final class RailMap {
         }
         version++;
         marks.put(nextMark, mark.withId(nextMark));
+        marksByEdge = null;
         return nextMark++;
     }
 
     public void unmark(int id) {
         version++;
         marks.remove(id);
+        marksByEdge = null;
     }
 
     /** The buffer stop at an edge end, or null. */
     public Mark buffer(int end) {
-        for (Mark m : marks.values()) {
-            if (m.kind() == Mark.Kind.BUFFER && m.edge() == RailNetwork.edgeOf(end) && m.rising() == RailNetwork.atTo(end)) {
+        for (Mark m : marksOn(RailNetwork.edgeOf(end))) {
+            if (m.kind() == Mark.Kind.BUFFER && m.rising() == RailNetwork.atTo(end)) {
                 return m;
             }
         }
@@ -237,6 +245,7 @@ public final class RailMap {
     public void damage(int edge, double from, double to) {
         version++;
         marks.values().removeIf(m -> m.kind() == Mark.Kind.BUFFER && m.edge() == edge && m.at() >= from && m.at() <= to);
+        marksByEdge = null;
         net.breakSpan(edge, from, to);
     }
 
@@ -353,6 +362,7 @@ public final class RailMap {
     public void remove(int edge) {
         version++;
         marks.values().removeIf(m -> m.edge() == edge);
+        marksByEdge = null;
         supplies.remove(edge);
         int from = net.from(edge);
         int to = net.to(edge);
@@ -421,6 +431,7 @@ public final class RailMap {
             index(rest);
             marks.replaceAll((id, m) -> m.edge() == hit.edge() && m.at() > hit.chainage()
                     ? m.on(rest, Math.min(m.at() - hit.chainage(), parts[1].length())) : m);
+            marksByEdge = null;
             if (supplies.containsKey(hit.edge())) {
                 supplies.put(rest, supplies.get(hit.edge()));
             }
