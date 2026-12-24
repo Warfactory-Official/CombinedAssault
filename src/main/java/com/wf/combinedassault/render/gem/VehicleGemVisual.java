@@ -304,7 +304,8 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         packed = LightTexture.pack(
                 Math.max(EnclosedSeatView.cabinLight(entity), VehicleRender.probeMax(entity, LightLayer.BLOCK, blockCentre)),
                 VehicleRender.probeMax(entity, LightLayer.SKY, skyCentre));
-        if (!entity.isDestroyed()) {
+        // Shader packs: sky light under full = out of the sun, black hull until its pieces take over.
+        if (!entity.isDestroyed() || entity.shredded() && ShaderPacks.inUse()) {
             return packed;
         }
         int block = (int) (LightTexture.block(packed) / 1.5f);

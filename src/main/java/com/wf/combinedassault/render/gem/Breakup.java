@@ -836,9 +836,13 @@ final class Breakup implements VehicleShards.Wreck {
             z1 = Math.max(z1, at.z + e);
         }
         bounds = new AABB(x0, y0, z0, x1, y1, z1).move(anchor);
-        int lit = LevelRenderer.getLightColor(level, BlockPos.containing(at(sp[ShardCut.CENTRE]).add(0, 1.5, 0)));
+        light = light(level, at(sp[ShardCut.CENTRE]));
+    }
+
+    static int light(ClientLevel level, Vec3 at) {
+        int lit = LevelRenderer.getLightColor(level, BlockPos.containing(at.add(0, 1.5, 0)));
         // Packed light: block level << 4 | sky level << 20.
-        light = (int) ((lit >> 4 & 15) / 1.5f) << 4 | (int) ((lit >> 20 & 15) / 1.5f) << 20;
+        return (int) ((lit >> 4 & 15) / 1.5f) << 4 | (int) ((lit >> 20 & 15) / 1.5f) << 20;
     }
 
     @Override

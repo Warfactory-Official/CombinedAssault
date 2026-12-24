@@ -48,7 +48,8 @@ public final class VehicleShards {
 
     /** Alive-velocity smoothing: weight of the newest tick. */
     private static final float TRACK = 0.7f;
-    private static final int SCORCHED = 1;
+    /** Blocks/tick^2 on a hull waiting for its pieces: {@link Breakup} before anything has broken off. */
+    private static final double SINK = 0.025;
 
     private static final Map<AbstractVehicle, State> STATES = new WeakHashMap<>();
     private static final List<Wreck> LIVE = new ArrayList<>();
@@ -75,6 +76,8 @@ public final class VehicleShards {
         CompletableFuture<ShardCut> cutting;
         /** Set while cutting: the entity may leave the level first. */
         AbstractVehicle held;
+        /** Set while cutting: what {@link #adrift} draws. */
+        GemRenderModelInstance hull;
         WeakReference<GemRenderModelInstance> model = new WeakReference<>(null);
         VariantUv variant;
         Paint paint;
@@ -176,9 +179,10 @@ public final class VehicleShards {
         int[] rotors = rotors(gltf);
         long seed = seed(vehicle);
         Vector3f hit = vehicle.killPoint();
-        state.variant = gltf.variant(Math.min(SCORCHED, gltf.variantCount() - 1));
+        state.variant = DamageSkin.destroyed(gltf, vehicle);
         state.paint = VehiclePaints.forVehicle(vehicle, gltf);
         state.held = vehicle;
+        state.hull = gem;
         state.cutting = CompletableFuture.supplyAsync(() -> ShardCut.of(gltf, death, rest, rotors, hit, seed),
                 Util.backgroundExecutor());
     }
@@ -233,6 +237,9 @@ public final class VehicleShards {
                 }
                 track(state, entry.getKey());
                 destroyed(state, entry.getKey());
+                if (adrift(state)) {
+                    drift(state);
+                }
                 if (state.cutting != null && state.cutting.isDone() && uploaded(state.cutting.join())) {
                     start(state, entry.getKey(), level);
                 }
@@ -247,6 +254,30 @@ public final class VehicleShards {
         }
     }
 
+    /** Removed by the server, pieces not ready: hull flown and drawn here. */
+    private static boolean adrift(State state) {
+        return state.held != null && state.held.isRemoved();
+    }
+
+    private static void drift(State state) {
+        AbstractVehicle vehicle = state.held;
+        vehicle.setOldPosAndRot();
+        if (!vehicle.implodes()) {
+            state.velocity = state.velocity.subtract(0, SINK, 0);
+        }
+        vehicle.setPos(vehicle.position().add(state.velocity));
+    }
+
+    private static void drawAdrift(State state, Vec3 camera, float partial) {
+        AbstractVehicle vehicle = state.held;
+        Vec3 at = vehicle.getPosition(partial).subtract(camera);
+        Vector3f pivot = vehicle.centerOffset.toVector3f();
+        Matrix4f pose = new Matrix4f().translation((float) at.x, (float) at.y, (float) at.z).translate(pivot)
+                .rotate(vehicle.rotYXZ(partial)).translate(pivot.negate());
+        GemRenderPreview.drawLevel(vehicle, state.hull, pose,
+                Breakup.light((ClientLevel) vehicle.level(), vehicle.position()));
+    }
+
     private static boolean uploaded(@Nullable ShardCut cut) {
         return cut == null || ShardCloud.ready(cut);
     }
@@ -254,6 +285,7 @@ public final class VehicleShards {
     private static void start(State state, AbstractVehicle vehicle, ClientLevel level) {
         ShardCut cut = state.cutting.join();
         state.held = null;
+        state.hull = null;
         if (cut == null || vehicle.level() != level) {
             if (cut != null) {
                 ShardCloud.release(cut);
@@ -275,10 +307,17 @@ public final class VehicleShards {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || LIVE.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             return;
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        synchronized (STATES) {
+            for (State state : STATES.values()) {
+                if (adrift(state) && state.held.level() == Minecraft.getInstance().level) {
+                    drawAdrift(state, event.getCamera().getPosition(), partial);
+                }
+            }
+        }
         for (Wreck wreck : LIVE) {
             if (wreck.bounds() != null && event.getFrustum().isVisible(wreck.bounds())) {
                 wreck.draw(event.getCamera().getPosition(), partial);

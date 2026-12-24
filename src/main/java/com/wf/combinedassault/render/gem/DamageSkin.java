@@ -17,16 +17,20 @@ import java.util.Locale;
 /**
  * Per-joint damage tile: variant 0 base, 1 {@code _damaged}, 2 {@code _wrecked} ({@link GemRenderModelLoader}).
  * Node -> system: {@link NodeSystems}; a system the vehicle lacks -> HULL. WORN reads as base; DAMAGED -> 1;
- * BROKEN or destroyed -> 2.
+ * BROKEN or destroyed -> 2; {@link AbstractVehicle#shredded} -> 1, skin of its pieces.
  */
 @OnlyIn(Dist.CLIENT)
 final class DamageSkin {
 
-    static final int WRECKED = 2;
+    private static final int DAMAGED = 1, WRECKED = 2;
     /** Kind bits for "running gear": TRACK or WHEEL, whichever the vehicle has. */
     private static final int RUNNING_GEAR = 0xFF;
 
     private DamageSkin() {
+    }
+
+    static VariantUv destroyed(GemRenderGltfModel model, AbstractVehicle vehicle) {
+        return model.variant(Math.min(vehicle.shredded() ? DAMAGED : WRECKED, model.variantCount() - 1));
     }
 
     /** Per joint: {@code kind.ordinal() (or RUNNING_GEAR) | side << 8}. */
@@ -69,26 +73,29 @@ final class DamageSkin {
         List<VehicleSystems.Cell> cells = VehicleSystems.cells(vehicle);
         boolean tracked = cells.stream().anyMatch(c -> c.kind() == ComponentKind.TRACK);
         ComponentState hull = state(cells, ComponentKind.HULL, VehicleSystems.Side.NONE, ComponentState.PRISTINE);
-        for (int slot = 0; slot < keys.length; slot++) {
-            int variant;
-            if (vehicle.isDestroyed()) {
-                variant = WRECKED;
-            } else {
-                int kindBits = keys[slot] & 0xFF;
-                VehicleSystems.Side side = VehicleSystems.Side.values()[keys[slot] >> 8];
-                ComponentKind kind = kindBits == RUNNING_GEAR
-                        ? (tracked ? ComponentKind.TRACK : ComponentKind.WHEEL)
-                        : ComponentKind.values()[kindBits];
-                ComponentState state = state(cells, kind, side, null);
-                if (state == null) {
-                    state = state(cells, kind, VehicleSystems.Side.NONE, hull);
-                }
-                variant = switch (state) {
-                    case PRISTINE, WORN -> 0;
-                    case DAMAGED -> 1;
-                    case BROKEN -> 2;
-                };
+        if (vehicle.isDestroyed()) {
+            VariantUv uv = destroyed(model, vehicle);
+            for (int slot = 0; slot < keys.length; slot++) {
+                out[slot * 2] = uv.u();
+                out[slot * 2 + 1] = uv.v();
             }
+            return true;
+        }
+        for (int slot = 0; slot < keys.length; slot++) {
+            int kindBits = keys[slot] & 0xFF;
+            VehicleSystems.Side side = VehicleSystems.Side.values()[keys[slot] >> 8];
+            ComponentKind kind = kindBits == RUNNING_GEAR
+                    ? (tracked ? ComponentKind.TRACK : ComponentKind.WHEEL)
+                    : ComponentKind.values()[kindBits];
+            ComponentState state = state(cells, kind, side, null);
+            if (state == null) {
+                state = state(cells, kind, VehicleSystems.Side.NONE, hull);
+            }
+            int variant = switch (state) {
+                case PRISTINE, WORN -> 0;
+                case DAMAGED -> 1;
+                case BROKEN -> 2;
+            };
             VariantUv uv = model.variant(variant);
             out[slot * 2] = uv.u();
             out[slot * 2 + 1] = uv.v();
