@@ -2674,13 +2674,13 @@ public abstract class AbstractVehicle extends ContainerCraft
     @OnlyIn(Dist.CLIENT)
     private void setSeats(int[] ids) {
         LocalVehiclePlayer instance = LocalVehiclePlayer.instance();
-        Player player = instance.getPlayer();
+        // -2: a replay server reads spawn data too, before there is a player
+        int self = level().isClientSide ? instance.getPlayer().getId() : -2;
         List<Integer> passengerIdsBySeat = new ArrayList<>();
         for (int id : ids) {
             passengerIdsBySeat.add(id);
         }
-        if (seats.stream().anyMatch(seat -> seat.passengerId == player.getId())
-                && !passengerIdsBySeat.contains(player.getId())) {
+        if (seats.stream().anyMatch(seat -> seat.passengerId == self) && !passengerIdsBySeat.contains(self)) {
             instance.toLeave = true;
         }
         for (int index = 0; index < passengerIdsBySeat.size(); index += 1) {
@@ -2689,7 +2689,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             if (id != -1) {
                 seat.partUnit.setOwnerId(id);
                 seat.passengerId = id;
-                if (seat.passengerId == player.getId()) {
+                if (seat.passengerId == self) {
                     instance.toSeat(seat, this);
                 }
             } else {

@@ -18,6 +18,7 @@ import com.wf.combinedassault.rail.net.TrackCursor;
 import com.wf.combinedassault.rail.train.Dispatcher;
 import com.wf.combinedassault.rail.train.Train;
 import com.wf.combinedassault.rail.train.Trains;
+import com.wf.combinedassault.replay.ReplayHost;
 import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
@@ -843,6 +844,9 @@ public final class RailLevel extends SavedData {
     }
 
     static void sendAll(ServerPlayer player) {
+        if (player.server instanceof ReplayHost) {
+            return;
+        }
         player.server.execute(() -> PacketDistributor.sendToPlayer(player,
                 new RailMessage(RailChange.all(get(player.serverLevel()).map))));
     }

@@ -23,7 +23,7 @@ import java.util.List;
 @Mixin(targets = "com.moulberry.flashback.record.Recorder", remap = false)
 abstract class FlashbackRecorderMixin {
 
-    @ModifyArg(method = "writeSnapshot", index = 1, at = @At(value = "INVOKE", ordinal = 0,
+    @ModifyArg(method = "writeSnapshot", index = 1, at = @At(value = "INVOKE", ordinal = 1,
             target = "Lcom/moulberry/flashback/io/AsyncReplaySaver;writeGamePackets(Lnet/minecraft/network/codec/StreamCodec;Ljava/util/List;)V"))
     private List<Packet<? super ClientGamePacketListener>> combinedassault$modState(List<Packet<? super ClientGamePacketListener>> packets) {
         List<Packet<? super ClientGamePacketListener>> all = new ArrayList<>(packets.size());
