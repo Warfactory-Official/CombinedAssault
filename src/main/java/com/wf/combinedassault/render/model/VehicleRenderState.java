@@ -1,14 +1,9 @@
 package com.wf.combinedassault.render.model;
 
-import com.google.common.collect.MapMaker;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 
-import java.util.Map;
-
-/** Client-side drawing state of one vehicle entity; identity-keyed (entity equality is by id). */
+/** Client-side drawing state of one vehicle entity, held by it: a model instance refers back to its vehicle. */
 public final class VehicleRenderState {
-
-    private static final Map<AbstractVehicle, VehicleRenderState> STATES = new MapMaker().weakKeys().makeMap();
 
     /** Hull model; null until the display is known. */
     public VehicleModelInstance hull;
@@ -33,6 +28,11 @@ public final class VehicleRenderState {
     }
 
     public static VehicleRenderState of(AbstractVehicle vehicle) {
-        return STATES.computeIfAbsent(vehicle, v -> new VehicleRenderState());
+        VehicleRenderState state = (VehicleRenderState) vehicle.renderState;
+        if (state == null) {
+            state = new VehicleRenderState();
+            vehicle.renderState = state;
+        }
+        return state;
     }
 }

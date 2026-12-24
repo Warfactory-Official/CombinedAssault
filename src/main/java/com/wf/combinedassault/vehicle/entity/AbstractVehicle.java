@@ -313,6 +313,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** {@code VehicleScreens.State}; untyped: absent on a dedicated server. */
     @Nullable
     public Object screenState;
+    /** {@code VehicleRenderState}; untyped likewise. */
+    @Nullable
+    public Object renderState;
     @Nullable
     private CargoHold cargoHold;
     /** Saved hold of a def that no longer declares {@code cargo}: written back unread, never dropped. */
