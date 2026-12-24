@@ -62,7 +62,7 @@ public class WreckGameTest {
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aTankKilledMovingStopsOnItsBelly(GameTestHelper helper) {
-        groundWreck(helper, -6200, CombinedAssault.modLocation("m1a2"));
+        groundWreck(helper, -5800, CombinedAssault.modLocation("m1a2"));
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)

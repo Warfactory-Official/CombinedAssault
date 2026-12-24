@@ -385,10 +385,12 @@ public class CrashGameTest {
                     }
                     double speedAfter = a10.getDeltaMovement().length();
                     boolean destroyed = a10.isDestroyed();
+                    // Shredded airframe: gone before the spin builds up.
+                    boolean pivoted = a10.isRemoved() ? Math.abs(a10.getYRot() - yaw[0]) > 45 : spin[0] >= 0.01;
                     a10.discard();
                     force(level, at, false);
                     // Wing pools: the wing shears, the airframe flies on. None: the hull pivots on the post.
-                    if (spin[0] < 0.01 || id == MQ9 && (wings[0] != 0 || wings[1] != 1 || destroyed || speedAfter < 0.6 * speed)) {
+                    if (!pivoted || id == MQ9 && (wings[0] != 0 || wings[1] != 1 || destroyed || speedAfter < 0.6 * speed)) {
                         helper.fail(state);
                     }
                 })

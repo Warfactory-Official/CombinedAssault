@@ -47,16 +47,21 @@ final class Breakup {
     private static final int TEAR = 3;
     /** Ticks a fresh break keeps dropping plates, and the odds of one per tick and side. */
     private static final int RAGGED = 18;
-    private static final float RAGGED_SHED = 0.5f;
+    private static final float RAGGED_SHED = 0.25f;
     /** Plates stripped per tick, share of those attached per block/tick of airspeed. */
-    private static final float PEEL = 0.0032f;
+    private static final float PEEL = 0.0009f;
     private static final float PEEL_AIRSPEED = 3;
     /** Odds of a plate with all its neighbours going, against one beside a hole. */
-    private static final float PEEL_FRESH = 0.1f;
+    private static final float PEEL_FRESH = 0.012f;
     private static final float HOLE = 1.7f;
-    private static final float SEAM_SHED = 0.45f;
-    private static final float BURST_SHED = 0.6f;
-    private static final float STANDING_SHED = 0.45f;
+    private static final float SEAM_SHED = 0.12f;
+    /** Odds of a section other than the struck one breaking off in the air, or where the airframe stands. */
+    private static final float WEAK = 0.4f;
+    /** Hard landing, at 0 and per block/tick: odds of each section coming off, share of plates knocked out around the contact. */
+    private static final float BURST_PART = 0.15f, BURST_PART_SPEED = 0.15f;
+    private static final float BURST_SHED = 0.03f, BURST_SHED_SPEED = 0.05f;
+    /** Share of all plates blown out around the hit. */
+    private static final float STANDING_SHED = 0.1f;
     private static final float SUBSTEP = 0.6f;
     private static final float STEP_UP = 1.2f;
     /** Tumble of a torn section, rad/tick at {@link #TUMBLE_SIZE} blocks extent; smaller pieces faster. */
@@ -65,17 +70,28 @@ final class Breakup {
     private static final float TUMBLE_MAX = 0.36f;
     /** rad/tick^2 per block of arm and block/tick of airspeed: one-sided lift after a loss. */
     private static final float ROLL_OFF = 0.0008f;
-    private static final int SETTLE = 100;
+    private static final int SETTLE = 160;
+    /** Points this far above the ground still bear. */
+    private static final float BEAR = 0.4f;
+    /** Balanced on a base this narrow for its height (blocks): topples. */
+    private static final float SLENDER = 1.5f, SQUAT = 1;
     /** Ticks between looks at the ground under a resting piece, and how far under it that is. */
     private static final int RECHECK = 10;
     private static final float UNDER = 0.15f;
     /** Attached plates cut off from the main body in groups smaller than this drop. */
     private static final int CLUMP = 8;
     private static final int LOOSE_EVERY = 4;
-    /** Landed section: plates with more air than this under them come down. */
+    /** A piece keeping less than this share of the edge it was joined along lets go, at these odds per look. */
+    private static final float HOLD = 0.3f;
+    /** Neighbours that let go themselves still count this much, else one loss unzips the skin; below BARE nothing helps. */
+    private static final float LET_GO_COUNTS = 0.6f, BARE = 0.12f;
+    private static final float LET_GO = 0.6f;
+    /** Landed section: plates on a torn edge with more air than this under them come down. */
     private static final float STACK = 1.6f;
     private static final int CRUMBLE_EVERY = 6;
-    private static final float CRUMBLE = 0.5f;
+    private static final float CRUMBLE = 0.03f;
+    /** Ticks of ground contact during which a body sheds; after it only plates below {@link #BARE}. */
+    private static final int CRUMBLE_FOR = 24;
     private static final int BURN = 700;
     private static final int PLATE_SMOKE = 24;
 
@@ -101,7 +117,7 @@ final class Breakup {
     private final Matrix4f[] frame;
 
     private final byte[] state;
-    private final boolean[] exposed;
+    private final boolean[] exposed, letGo;
     private final int[] freed;
     private final Vector3f[] p, o, v, w;
     private final Quaternionf[] r, rO;
@@ -152,6 +168,7 @@ final class Breakup {
         int n = cut.shards.length;
         state = new byte[n];
         exposed = new boolean[n];
+        letGo = new boolean[n];
         freed = new int[n];
         clump = new int[n];
         queue = new int[n];
@@ -174,29 +191,31 @@ final class Breakup {
 
         boolean standing = velocity.length() < STANDING && solidBelow(sp[c], 4);
         for (int s = 1; s < sections; s++) {
-            breakAt[s] = standing ? 1 + random.nextInt(4) : FIRST_BREAK + random.nextInt(BREAK_SPREAD);
+            breakAt[s] = random.nextFloat() >= WEAK ? Integer.MAX_VALUE
+                    : standing ? TEAR + random.nextInt(4) : FIRST_BREAK + random.nextInt(BREAK_SPREAD);
         }
-        if (cut.torn > 0 && !standing) {
+        if (cut.torn > 0) {
             breakAt[cut.torn] = TEAR + random.nextInt(3);
         }
         roots();
         float size = cut.sections[c].extent();
         ShredFx.burst(level, at(sp[c]), standing ? size : size * 0.5f);
+        int middle = cut.struck >= 0 ? cut.struck : pick(random.nextInt(sections), false);
         if (standing) {
             Arrays.fill(burst, true);
-            for (int i = 0; i < n; i++) {
-                if (random.nextFloat() < STANDING_SHED) {
+            if (middle >= 0) {
+                Vector3f from = carried(cut.shards[middle].section(), cut.shards[middle].centre(), new Vector3f());
+                for (int i : around(c, from, STANDING_SHED)) {
                     shed(i);
-                    v[i].fma(0.12f + random.nextFloat() * 0.33f, a.set(p[i]).sub(sp[c]).normalize());
+                    a.set(p[i]).sub(from);
+                    if (a.lengthSquared() > 1e-4f) {
+                        v[i].fma(0.12f + random.nextFloat() * 0.33f, a.normalize());
+                    }
                     v[i].y += 0.1f + random.nextFloat() * 0.25f;
                 }
             }
-            for (int s = 0; s < sections; s++) {
-                wound[s] = pick(s, false);
-            }
-        } else {
-            hole(cut.struck >= 0 ? cut.struck : pick(random.nextInt(sections), false));
         }
+        hole(middle);
     }
 
     private static Vector3f[] vectors(int n) {
@@ -262,6 +281,21 @@ final class Breakup {
                 shed(i);
             }
         }
+    }
+
+    /** The {@code share} of body {@code s}'s attached plates nearest {@code from}, ragged at the rim. */
+    private List<Integer> around(int s, Vector3f from, float share) {
+        List<Integer> own = new ArrayList<>();
+        float[] far = new float[state.length];
+        for (int i = 0; i < state.length; i++) {
+            int k = cut.shards[i].section();
+            if (state[i] == ATTACHED && root[k] == s) {
+                own.add(i);
+                far[i] = carried(k, cut.shards[i].centre(), b).distance(from) * (0.8f + random.nextFloat() * 0.4f);
+            }
+        }
+        own.sort((i, j) -> Float.compare(far[i], far[j]));
+        return own.subList(0, Math.round(own.size() * share));
     }
 
     /** Plate {@code i} leaves its section with that section's motion at its place, lifting off along its normal. */
@@ -422,18 +456,32 @@ final class Breakup {
             asleep[s] = true;
             return true;
         }
+        int bearing = 0;
+        float x0 = Float.MAX_VALUE, z0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, z1 = -Float.MAX_VALUE;
         for (int f = 0; f < feet; f++) {
-            float top = top(foot[f]);
-            if (top > foot[f].y) {
-                lift = Math.max(lift, top - foot[f].y);
-                arm.add(foot[f]).sub(sp[s]);
+            Vector3f at = foot[f];
+            float top = top(b.set(at.x, at.y - BEAR, at.z));
+            if (top > at.y) {
+                lift = Math.max(lift, top - at.y);
                 hits++;
+            }
+            if (top > at.y - BEAR) {
+                arm.add(at).sub(sp[s]);
+                bearing++;
+                x0 = Math.min(x0, at.x);
+                z0 = Math.min(z0, at.z);
+                x1 = Math.max(x1, at.x);
+                z1 = Math.max(z1, at.z);
             }
         }
         if (hits == 0) {
             return false;
         }
-        arm.div(hits);
+        arm.div(bearing);
+        boolean topples = -arm.y > SLENDER * 0.5f * Math.min(x1 - x0, z1 - z0) + SQUAT;
+        if (topples && arm.x * arm.x + arm.z * arm.z < 0.25f) {
+            arm.add(0.5f * (float) Math.cos(s * 2.4), 0, 0.5f * (float) Math.sin(s * 2.4));
+        }
         if (!burst[s] && sv[s].length() > BURST_SPEED) {
             burst(s, new Vector3f(arm).add(sp[s]));
         }
@@ -450,8 +498,8 @@ final class Breakup {
         sv[s].x *= 0.78f;
         sv[s].z *= 0.78f;
         float e = Math.max(0.8f, cut.sections[s].extent());
-        sw[s].fma(1.5f * GRAVITY / (e * e), arm.cross(0, 1, 0)).mul(0.8f);
-        if (++contact[s] > SETTLE || contact[s] > 6 && sv[s].length() < 0.04f && sw[s].length() < 0.02f) {
+        sw[s].fma(1.5f * GRAVITY / (e * e), arm.cross(0, 1, 0)).mul(topples ? 0.96f : 0.8f);
+        if (++contact[s] > SETTLE || contact[s] > 6 && !topples && sv[s].length() < 0.04f && sw[s].length() < 0.02f) {
             asleep[s] = true;
         }
         return true;
@@ -467,21 +515,19 @@ final class Breakup {
                 carriedBy.add(k);
             }
         }
+        for (int i : around(s, where, BURST_SHED + BURST_SHED_SPEED * speed)) {
+            shed(i);
+            scatter(v[i], p[i], where, in, speed);
+        }
         for (int k : carriedBy) {
-            if (k != s) {
+            if (k != s && random.nextFloat() < BURST_PART + BURST_PART_SPEED * speed) {
                 part(k);
                 scatter(sv[k], sp[k], where, in, speed);
             }
             burst[k] = true;
         }
         for (int k : carriedBy) {
-            for (int i : cut.sections[k].shards()) {
-                if (state[i] == ATTACHED && random.nextFloat() < BURST_SHED) {
-                    shed(i);
-                    scatter(v[i], p[i], where, in, speed);
-                }
-            }
-            if (wound[k] < 0) {
+            if (wound[k] < 0 && broken[k]) {
                 wound[k] = pick(k, false);
             }
         }
@@ -671,8 +717,10 @@ final class Breakup {
             while (head < tail) {
                 int at = queue[head++];
                 torn |= exposed[at];
-                for (int other : cut.shards[at].near()) {
-                    if (clump[other] < 0 && state[other] == ATTACHED && root[cut.shards[other].section()] == body) {
+                int[] near = cut.shards[at].near();
+                for (int n = 0; n < near.length; n++) {
+                    int other = near[n];
+                    if (cut.shards[at].grip()[n] > 0 && clump[other] < 0 && state[other] == ATTACHED && root[cut.shards[other].section()] == body) {
                         clump[other] = id;
                         queue[tail++] = other;
                     }
@@ -695,22 +743,42 @@ final class Breakup {
                 for (int other : shard.near()) {
                     held |= state[other] == ATTACHED && root[cut.shards[other].section()] == body;
                 }
-                if (!held) {
+                if (!held || dangles(i, body)) {
                     shed(i);
                 }
             } else {
                 int[] own = clumps.get(clump[i]);
-                if (clump[i] != main[body] && own[1] == 1 && own[0] < CLUMP) {
+                if (clump[i] != main[body] && own[1] == 1 && own[0] < CLUMP || dangles(i, body)) {
                     shed(i);
                 }
             }
         }
     }
 
+    private boolean dangles(int i, int body) {
+        ShardCut.Shard shard = cut.shards[i];
+        if (random.nextFloat() >= LET_GO) {
+            return false;
+        }
+        float held = 0, gone = 0;
+        for (int n = 0; n < shard.near().length; n++) {
+            int other = shard.near()[n];
+            if (state[other] == ATTACHED && root[cut.shards[other].section()] == body) {
+                held += shard.grip()[n];
+            } else if (letGo[other]) {
+                gone += shard.grip()[n];
+            }
+        }
+        letGo[i] = held < BARE * shard.held() || contact[body] <= CRUMBLE_FOR
+                && held + LET_GO_COUNTS * gone < HOLD * shard.held();
+        return letGo[i];
+    }
+
     private void crumble() {
         for (int i = age % CRUMBLE_EVERY; i < state.length; i += CRUMBLE_EVERY) {
             ShardCut.Shard shard = cut.shards[i];
-            if (state[i] == ATTACHED && contact[root[shard.section()]] > 0 && random.nextFloat() < CRUMBLE) {
+            int ground = contact[root[shard.section()]];
+            if (state[i] == ATTACHED && exposed[i] && ground > 0 && ground <= CRUMBLE_FOR && random.nextFloat() < CRUMBLE) {
                 carried(shard.section(), shard.centre(), b).y -= shard.extent() + STACK;
                 if (top(b) <= b.y && level.isLoaded(cell)) {
                     shed(i);
@@ -772,7 +840,9 @@ final class Breakup {
             z1 = Math.max(z1, at.z + e);
         }
         bounds = new AABB(x0, y0, z0, x1, y1, z1).move(anchor);
-        light = LevelRenderer.getLightColor(level, BlockPos.containing(at(sp[ShardCut.CENTRE]).add(0, 1.5, 0)));
+        int lit = LevelRenderer.getLightColor(level, BlockPos.containing(at(sp[ShardCut.CENTRE]).add(0, 1.5, 0)));
+        // Packed light: block level << 4 | sky level << 20.
+        light = (int) ((lit >> 4 & 15) / 1.5f) << 4 | (int) ((lit >> 20 & 15) / 1.5f) << 20;
     }
 
     AABB bounds() {

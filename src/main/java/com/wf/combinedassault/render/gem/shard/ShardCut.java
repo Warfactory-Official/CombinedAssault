@@ -58,6 +58,8 @@ public final class ShardCut {
     private static final float THIN = 0.12f;
     private static final float DEPTH = 0.08f;
     private static final float DEPTH_MIN = 0.012f;
+    /** Gap (blocks) still counted as touching. */
+    private static final float TOUCH = 0.06f;
     /** Torn edge and underside tint. */
     private static final int WALL = 0xFF8A8A8A;
     private static final int UNDERSIDE = 0xFF2C2C2E;
@@ -69,9 +71,10 @@ public final class ShardCut {
     public record Section(int parent, Vector3f centre, int[] shards, float extent, Vector3f[] hull, boolean rotor) {
     }
 
-    /** {@code centre}, {@code normal} (thinnest way through), {@code thick} (half, along it): posed, model space. {@code near}: adjacent shards. */
+    /** {@code centre}, {@code normal} (thinnest way through), {@code thick} (half, along it): posed, model space. {@code near}: adjacent shards;
+     * {@code grip}: length shared with each; {@code held}: their sum. */
     public record Shard(int section, boolean core, Vector3f centre, Vector3f normal, float thick, float extent, float area,
-                        boolean seam, int[] near) {
+                        boolean seam, int[] near, float[] grip, float held) {
     }
 
     record Group(GemRenderGltfModel model, int first, int count) {
@@ -497,14 +500,18 @@ public final class ShardCut {
 
         Shard[] shards = new Shard[n];
         int[] near = new int[n];
+        float[] grip = new float[n];
+        Vector3f[][] box = plates.stream().map(ShardCut::box).toArray(Vector3f[][]::new);
         for (int i = 0; i < n; i++) {
             Plate plate = plates.get(i);
             int count = 0;
             boolean seam = false;
+            float held = 0;
             float reach = edge * 1.25f;
             for (int k = 0; k < n; k++) {
                 Plate other = plates.get(k);
                 if (k != i && other.side >= 0 && other.centre.distanceSquared(plate.centre) < reach * reach) {
+                    held += grip[count] = shared(box[i], box[k]);
                     near[count++] = k;
                     seam |= other.section != plate.section;
                 }
@@ -521,7 +528,7 @@ public final class ShardCut {
             }
             float thick = plate.side >= 0 ? 0.03f : flat(plate, normal);
             shards[i] = new Shard(plate.section, plate.side < 0, plate.centre, normal, thick, extent, plate.area, seam,
-                    Arrays.copyOf(near, count));
+                    Arrays.copyOf(near, count), Arrays.copyOf(grip, count), held);
         }
 
         Section[] sections = new Section[sectionCount];
@@ -543,6 +550,31 @@ public final class ShardCut {
                     && rotor[plates.get(own[0]).joint] != 0);
         }
         return new ShardCut(shards, sections, found.struck(), hit == null ? -1 : nearest(plates, hit), lead, groups, model.paintReference());
+    }
+
+    private static Vector3f[] box(Plate plate) {
+        Vector3f min = new Vector3f(Float.MAX_VALUE), max = new Vector3f(-Float.MAX_VALUE), at = new Vector3f();
+        for (Poly poly : plate.polys) {
+            for (int v = POSED; v < poly.v.length; v += STRIDE) {
+                at.set(poly.v[v], poly.v[v + 1], poly.v[v + 2]);
+                min.min(at);
+                max.max(at);
+            }
+        }
+        return new Vector3f[]{min, max};
+    }
+
+    /** Longest side of the overlap of two boxes: a shared edge = its length, a shared corner = 0. */
+    private static float shared(Vector3f[] a, Vector3f[] b) {
+        float longest = 0;
+        for (int k = 0; k < 3; k++) {
+            float side = Math.min(a[1].get(k), b[1].get(k)) - Math.max(a[0].get(k), b[0].get(k));
+            if (side < -TOUCH) {
+                return 0;
+            }
+            longest = Math.max(longest, side);
+        }
+        return longest;
     }
 
     /** Extreme posed vertices of a section along 26 directions. */
