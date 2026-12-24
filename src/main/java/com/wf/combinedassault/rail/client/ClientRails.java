@@ -35,7 +35,8 @@ public final class ClientRails {
             TrackPath gone = change.kind() == RailChange.Kind.REMOVE ? map.path(change.edge()) : null;
             change.apply(map);
             switch (change.kind()) {
-                case REMOVE, DAMAGE, REPAIR, SUPPLY -> TrackRenderer.forget(change.edge());
+                case REMOVE, DAMAGE, REPAIR -> TrackRenderer.forget(change.edge());
+                case SUPPLY -> TrackRenderer.supplied(change.edge());
                 default -> {
                 }
             }

@@ -26,6 +26,7 @@ import org.joml.Matrix4fc;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class TrackRenderer {
@@ -52,11 +53,13 @@ public final class TrackRenderer {
         final boolean wired;
         final boolean[] baked;
         final double[] blades;
+        final boolean[] open;
         final AABB whole;
 
-        Edge(TrackPath path, boolean wired, double[] blades) {
+        Edge(TrackPath path, boolean wired, double[] blades, boolean[] open) {
             this.path = path;
             this.blades = blades;
+            this.open = open;
             this.wired = wired;
             int n = Math.max(1, (int) Math.round(path.length() / STRETCH));
             bounds = new AABB[n];
@@ -135,11 +138,39 @@ public final class TrackRenderer {
         return out;
     }
 
+    /** Whether the overhead wire of {@code edge} ends at its start and at its end. */
+    private static boolean[] open(RailMap map, int edge) {
+        boolean[] out = new boolean[2];
+        for (int end = 0; map.supplied(edge, Supply.OVERHEAD) && end < 2; end++) {
+            out[end] = map.net().from(edge) != map.net().to(edge);
+            for (int other : neighbours(map, edge, end == 1)) {
+                out[end] &= !map.supplied(other, Supply.OVERHEAD);
+            }
+        }
+        return out;
+    }
+
+    private static List<Integer> neighbours(RailMap map, int edge, boolean atTo) {
+        int node = atTo ? map.net().to(edge) : map.net().from(edge);
+        TrackSample s = new TrackSample();
+        map.path(edge).sample(atTo ? map.path(edge).length() : 0, s);
+        return map.near(s.x, s.z).stream().filter(other -> other != edge && (map.net().from(other) == node || map.net().to(other) == node)).toList();
+    }
+
+    /** Wire strung or taken down on {@code edge}. */
+    static void supplied(int edge) {
+        forget(edge);
+        for (boolean atTo : new boolean[] {false, true}) {
+            neighbours(ClientRails.map(), edge, atTo).forEach(TrackRenderer::forget);
+        }
+    }
+
     /** Track came or went: rails elsewhere may have become blades. */
     static void relaid() {
         RailMap map = ClientRails.map();
         EDGES.entrySet().removeIf(e -> {
-            boolean same = map.net().isLive(e.getKey()) && Arrays.equals(e.getValue().blades, blades(map, e.getKey()));
+            boolean same = map.net().isLive(e.getKey()) && Arrays.equals(e.getValue().blades, blades(map, e.getKey()))
+                    && Arrays.equals(e.getValue().open, open(map, e.getKey()));
             if (!same) {
                 e.getValue().release();
             }
@@ -195,7 +226,7 @@ public final class TrackRenderer {
             Edge edge = EDGES.get(id);
             if (edge == null || edge.path != map.path(id)) {
                 forget(id);
-                edge = new Edge(map.path(id), map.supplied(id, Supply.OVERHEAD), blades(map, id));
+                edge = new Edge(map.path(id), map.supplied(id, Supply.OVERHEAD), blades(map, id), open(map, id));
                 EDGES.put(id, edge);
             }
             if (edge.whole.distanceToSqr(camera) > range * range || !frustum.isVisible(edge.whole)) {
@@ -212,7 +243,7 @@ public final class TrackRenderer {
                             length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s), edge.blades);
                     if (edge.wired) {
                         edge.wires[i] = WireMesh.bake(edge.path, length * i / edge.meshes.length,
-                                length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s));
+                                length * (i + 1) / edge.meshes.length, edge.open, s -> map.net().broken(at, s));
                     }
                     if (map.supplied(id, Supply.THIRD_RAIL)) {
                         edge.powerRails[i] = WireMesh.thirdRail(edge.path, length * i / edge.meshes.length,

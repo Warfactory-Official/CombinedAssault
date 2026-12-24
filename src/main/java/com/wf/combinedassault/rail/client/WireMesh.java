@@ -32,8 +32,12 @@ final class WireMesh {
     private WireMesh() {
     }
 
-    /** {@code gone}: chainages without wire. Null when nothing is left of the stretch. */
-    static TrackMesh bake(TrackPath path, double from, double to, DoublePredicate gone) {
+    /**
+     * @param open whether the wire ends at the start and at the end of the piece
+     * @param gone chainages without wire
+     * @return null when nothing is left of the stretch
+     */
+    static TrackMesh bake(TrackPath path, double from, double to, boolean[] open, DoublePredicate gone) {
         TrackSample origin = new TrackSample();
         path.sample((from + to) / 2, origin);
         TrackSample s = new TrackSample();
@@ -56,9 +60,9 @@ final class WireMesh {
             Frame b = new Frame(s, origin);
             if (!gone.test((start + end) / 2)) {
                 beam(mesh, COPPER, a.point(0, 0, CONTACT), b.point(0, 0, CONTACT), a.right, a.up, 0.02F);
-                beam(mesh, COPPER, a.point(0, 0, carrier(start, span)), b.point(0, 0, carrier(end, span)), a.right, a.up, 0.022F);
+                beam(mesh, COPPER, a.point(0, 0, carrier(start, span, path.length(), open)), b.point(0, 0, carrier(end, span, path.length(), open)), a.right, a.up, 0.022F);
                 if (i % 2 == 0) {
-                    beam(mesh, COPPER, a.point(0, 0, CONTACT), a.point(0, 0, carrier(start, span)), a.right, a.along, 0.012F);
+                    beam(mesh, COPPER, a.point(0, 0, CONTACT), a.point(0, 0, carrier(start, span, path.length(), open)), a.right, a.along, 0.012F);
                 }
                 any = true;
             }
@@ -67,6 +71,14 @@ final class WireMesh {
         for (long i = (long) Math.ceil(from / span - 0.5); (i + 0.5) * span < to; i++) {
             double at = (i + 0.5) * span;
             if (!gone.test(at)) {
+                path.sample(at, s);
+                mast(mesh, new Frame(s, origin));
+                any = true;
+            }
+        }
+        for (int end = 0; end < 2; end++) {
+            double at = end == 0 ? 0 : path.length();
+            if (open[end] && (end == 0 ? from <= 0 : to >= at - 1e-6) && !gone.test(at)) {
                 path.sample(at, s);
                 mast(mesh, new Frame(s, origin));
                 any = true;
@@ -101,8 +113,11 @@ final class WireMesh {
         return any ? new TrackMesh(mesh.build(), origin) : null;
     }
 
-    private static float carrier(double at, double span) {
+    private static float carrier(double at, double span, double length, boolean[] open) {
         double toMast = Math.abs(at / span - Math.floor(at / span) - 0.5) * 2;
+        if (open[0] && at < span / 2 || open[1] && at > length - span / 2) {
+            toMast = 1 - Math.abs(2 * toMast - 1);
+        }
         return (float) (SAG + (CARRIER - SAG) * (1 - toMast) * (1 - toMast));
     }
 
