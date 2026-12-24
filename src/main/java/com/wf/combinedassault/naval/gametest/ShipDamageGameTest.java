@@ -25,6 +25,7 @@ public class ShipDamageGameTest {
 
     private static final String POOL = "water_pool";
     private static final ResourceLocation BOAT = CombinedAssault.modLocation("riverine");
+    private static final ResourceLocation SUBMARINE = CombinedAssault.modLocation("narcosub");
     private static final String[] COMPARTMENTS = {"compartment bow", "compartment left", "compartment right", "compartment stern"};
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 1200)
@@ -176,6 +177,23 @@ public class ShipDamageGameTest {
                 .thenSucceed();
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 200)
+    public static void aSubmarineKilledUnderItsCrushDepthImplodes(GameTestHelper helper) {
+        ShipVehicle deep = spawn(helper, SUBMARINE, 24, 13, 10), shallow = spawn(helper, SUBMARINE, 24, 13, 34);
+        if (deep == null || shallow == null) {
+            return;
+        }
+        helper.assertTrue(!shallow.implodes(), "implodes at the surface");
+        shallow.interceptKill();
+        helper.assertTrue(shallow.isDestroyed() && !shallow.shredded(), "killed at the surface: no wreck left");
+        deep.getEntityData().set(ShipVehicle.DEPTH, (float) deep.params().crushDepth + 1);
+        deep.interceptKill();
+        helper.assertTrue(deep.shredded(), "killed under the crush depth: still a solid wreck");
+        discard(shallow);
+        discard(deep);
+        helper.succeed();
+    }
+
     private static boolean declared(GameTestHelper helper, ShipVehicle boat, String... ids) {
         for (String id : ids) {
             if (boat.hullComponents().indexOf(id) < 0) {
@@ -193,21 +211,26 @@ public class ShipDamageGameTest {
 
     @Nullable
     private static ShipVehicle spawn(GameTestHelper helper, int x, int y, int z) {
-        Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(BOAT);
+        return spawn(helper, BOAT, x, y, z);
+    }
+
+    @Nullable
+    private static ShipVehicle spawn(GameTestHelper helper, ResourceLocation type, int x, int y, int z) {
+        Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(type);
         if (data.isEmpty()) {
-            helper.fail(BOAT + " is not in the roster");
+            helper.fail(type + " is not in the roster");
             return null;
         }
         BlockPos at = helper.absolutePos(new BlockPos(x, y, z));
         AbstractVehicle vehicle = data.get().construct(helper.getLevel(),
                 new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
-        vehicle.setDisplayId(BOAT);
+        vehicle.setDisplayId(type);
         if (!(vehicle instanceof ShipVehicle ship)) {
-            helper.fail(BOAT + " is not a ship");
+            helper.fail(type + " is not a ship");
             return null;
         }
         if (!helper.getLevel().addFreshEntity(vehicle)) {
-            helper.fail(BOAT + " could not be added to the world");
+            helper.fail(type + " could not be added to the world");
             return null;
         }
         vehicle.setEnergy(vehicle.energyInfo.capacityUnits());

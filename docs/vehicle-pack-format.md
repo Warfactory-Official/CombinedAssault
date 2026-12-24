@@ -1514,7 +1514,7 @@ forced to 0 for every ship.
 | `air_cushion` | float | `0` | `> 0`: hovercraft. Highest ground step the skirt rides over; rides land as water, `waterline` = skirt edge, tilts to and is slowed by slopes, sags half this with the engine off. Physics hull underside must sit above it |
 | `submarine` | object | absent | present makes the hull a submarine: |
 | `submarine.max_depth` | float | `40` | deepest setting, blocks below the surface; server `depthCaps = false` => unbounded (seabed still stops it) |
-| `submarine.crush_depth` | float | `60` | past this the hull loses health: 2%/s at the line, ramping to 20%/s at `implode_depth` |
+| `submarine.crush_depth` | float | `60` | past this the hull loses health: 2%/s at the line, ramping to 20%/s at `implode_depth`; destroyed below it => implodes: no explosion, no wreck |
 | `submarine.implode_depth` | float | 1.5 x `crush_depth` | past this the hull is destroyed at once; `crush_depth` / `implode_depth` ignored when `depthCaps = false` |
 | `submarine.dive_rate` | float | `0.15` | blocks per tick the setting moves while space or shift is held |
 | `submarine.max_speed_submerged` | float | `0.4` | replaces `max_speed_forward` once the hull is under |

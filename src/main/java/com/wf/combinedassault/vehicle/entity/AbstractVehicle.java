@@ -514,6 +514,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     protected boolean dataInitialized;
     /** Shredded airframe stays this long: its hull draws until the client's cut is ready. */
     private static final int SHRED_TICKS = 10;
+    /** Not {@link #destroyedTick}: a wreck sinks past its crush depth long after it was destroyed. */
+    private int shreddedTick;
     protected int destroyedTick;
     protected int engineParticleTick;
 
@@ -1217,7 +1219,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
             if (isDestroyed()) {
                 destroyedTick += 1;
-                if (destroyedTick > (shredsWhenDestroyed() ? SHRED_TICKS : 20 * 60)) {
+                if (shredded() ? ++shreddedTick > SHRED_TICKS : destroyedTick > 20 * 60) {
                     this.discard();
                 }
             }
@@ -1601,7 +1603,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                         Spall.onDestroyed(this);
                         this.getPassengers().forEach(Entity::stopRiding);
                         setDestroyed();
-                        VehicleExplosion.detonate(this, damageSource.getEntity(), ammunition);
+                        if (!implodes()) {
+                            VehicleExplosion.detonate(this, damageSource.getEntity(), ammunition);
+                        }
                         if (!shredsWhenDestroyed()) {
                             VehiclePartSpawner.spawnDestroyedParts(this, ammunition);
                         }
@@ -3620,6 +3624,11 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     protected boolean shredsWhenDestroyed() {
+        return false;
+    }
+
+    /** Destroyed now, the sea crushes it: no explosion. */
+    public boolean implodes() {
         return false;
     }
 

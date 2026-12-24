@@ -1,5 +1,7 @@
 {
   "tab.misc": "CombinedAssault - Misc",
+  "subtitles.combinedassault.hull_groan": "Hull groans",
+  "subtitles.combinedassault.hull_implosion": "Hull implodes",
   "item.combinedassault.fuel_tank": "Fuel Can",
   "item.combinedassault.battery_small": "Small Battery",
   "item.combinedassault.battery_medium": "Medium Battery",

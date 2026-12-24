@@ -1541,6 +1541,8 @@ com.wf.combinedassault.render.fx.HitFx -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.render.fx.HitFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.render.fx.HitFx -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.render.fx.HitFx -> net.neoforged.neoforge.common.NeoForge
+com.wf.combinedassault.render.fx.ImplosionFx -> net.minecraft.util.Mth#clamp
+com.wf.combinedassault.render.fx.ImplosionFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.minecraft.client.Camera#getPosition
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.minecraft.client.DeltaTracker
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.minecraft.client.Minecraft#getTimer
@@ -1563,6 +1565,10 @@ com.wf.combinedassault.render.gem.GemScreens -> net.minecraft.client.Camera#getL
 com.wf.combinedassault.render.gem.HardwareItemClient -> com.mojang.blaze3d.vertex.PoseStack#mulPose
 com.wf.combinedassault.render.gem.HeldRopeVisual -> net.minecraft.client.renderer.LevelRenderer#getLightColor
 com.wf.combinedassault.render.gem.HoseVisual -> net.minecraft.client.renderer.LevelRenderer#getLightColor
+com.wf.combinedassault.render.gem.Implosion -> net.minecraft.client.renderer.LevelRenderer#getLightColor
+com.wf.combinedassault.render.gem.Implosion -> net.minecraft.util.Mth#clamp
+com.wf.combinedassault.render.gem.Implosion -> net.minecraft.util.Mth#sin
+com.wf.combinedassault.render.gem.Implosion -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.render.gem.PartClips -> net.minecraft.world.level.Level#playSound
 com.wf.combinedassault.render.gem.PlacementGhost -> net.minecraft.client.Camera#getPosition
 com.wf.combinedassault.render.gem.PlacementGhost -> net.minecraft.client.DeltaTracker

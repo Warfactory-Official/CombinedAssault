@@ -31,7 +31,7 @@ import java.util.Random;
  * plates fall behind, sections carry on. Coordinates relative to {@code anchor}, blocks and ticks.
  */
 @OnlyIn(Dist.CLIENT)
-final class Breakup {
+final class Breakup implements VehicleShards.Wreck {
 
     private static final int LIFE = 1200;
     private static final int SHRINK = 40;
@@ -100,7 +100,7 @@ final class Breakup {
 
     private static final byte ATTACHED = 0, FREE = 1, RESTING = 2;
 
-    final ClientLevel level;
+    private final ClientLevel level;
     private final Vec3 anchor;
     private final ShardCut cut;
     private final ShardCloud cloud;
@@ -394,7 +394,8 @@ final class Breakup {
     }
 
     /** @return false once it is over */
-    boolean tick() {
+    @Override
+    public boolean tick() {
         if (++age > LIFE) {
             return false;
         }
@@ -840,11 +841,18 @@ final class Breakup {
         light = (int) ((lit >> 4 & 15) / 1.5f) << 4 | (int) ((lit >> 20 & 15) / 1.5f) << 20;
     }
 
-    AABB bounds() {
+    @Override
+    public ClientLevel level() {
+        return level;
+    }
+
+    @Override
+    public AABB bounds() {
         return bounds;
     }
 
-    void draw(Vec3 camera, float t) {
+    @Override
+    public void draw(Vec3 camera, float t) {
         for (int s = 0; s < sections; s++) {
             if (broken[s]) {
                 Vector3f c = cut.sections[s].centre();
@@ -868,7 +876,8 @@ final class Breakup {
                 (float) (anchor.z - camera.z)), light, variant, paint);
     }
 
-    void release() {
+    @Override
+    public void release() {
         cloud.release();
     }
 }

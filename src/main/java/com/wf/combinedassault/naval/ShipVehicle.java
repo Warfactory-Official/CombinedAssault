@@ -13,11 +13,13 @@ import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.vehicle.VehicleConfig;
+import com.wf.combinedassault.vehicle.audio.VehicleSounds;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.audio.api.AudioCategory;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -65,6 +67,9 @@ public class ShipVehicle extends AbstractVehicle
     private static final float CRUSH_DAMAGE = 0.02f;
     /** Crush damage at {@code implode_depth} as a multiple of the rate at {@code crush_depth}, minus one. */
     private static final float IMPLODE_RAMP = 9.0f;
+    /** Of {@code crush_depth}. */
+    private static final double GROANS_FROM = 0.8;
+    private int nextGroan;
     /** Smoothing of the tick-cost readout. */
     private static final double COST_SMOOTHING = 0.05;
     private static final double STUCK_SMOOTHING = 0.2;
@@ -181,9 +186,21 @@ public class ShipVehicle extends AbstractVehicle
         super.tick();
         if (server) {
             airEnclosedSeats();
+            groan();
             lastTickNanos = System.nanoTime() - start;
             tickCostNanos += (lastTickNanos - tickCostNanos) * COST_SMOOTHING;
         }
+    }
+
+    /** Heard before {@code crush_depth} costs any health, more often towards {@code implode_depth}. */
+    private void groan() {
+        double from = params.crushDepth * GROANS_FROM;
+        if (!params.submarine || !VehicleConfig.server().depthCaps() || isDestroyed() || depth() <= from || tickCount < nextGroan) {
+            return;
+        }
+        float strain = (float) Math.clamp((depth() - from) / (params.implodeDepth - from), 0, 1);
+        VehicleSounds.at(this, getBoundingBox().getCenter(), VehicleSounds.groan(strain), AudioCategory.VEHICLES);
+        nextGroan = tickCount + (int) (Mth.lerp(strain, 320, 60) * (0.7f + 0.6f * random.nextFloat()));
     }
 
     /**
@@ -544,6 +561,16 @@ public class ShipVehicle extends AbstractVehicle
 
     public float depth() {
         return entityData.get(DEPTH);
+    }
+
+    @Override
+    public boolean implodes() {
+        return params.submarine && VehicleConfig.server().depthCaps() && depth() > params.crushDepth;
+    }
+
+    @Override
+    protected boolean shredsWhenDestroyed() {
+        return implodes();
     }
 
     public float depthSetting() {

@@ -4,6 +4,7 @@ import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.aircraft.RotorStrike;
 import com.wf.combinedassault.ballistics.component.NodeSystems;
+import com.wf.combinedassault.naval.ShipVehicle;
 import com.wf.combinedassault.render.gem.shard.ShardCut;
 import com.wf.combinedassault.render.entity.vehicle.VehicleFrame;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
@@ -15,6 +16,7 @@ import com.wf.gemrender.texture.VariantUv;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -36,8 +38,8 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Aircraft destroyed while in the client level, drawn or not: cut into plates off thread while the hull still
- * draws, then replaced by a {@link Breakup}, which outlives the entity.
+ * Aircraft and crushed submarines destroyed while in the client level, drawn or not: cut into plates off thread while
+ * the hull still draws, then replaced by a {@link Breakup} / {@link Implosion}, which outlives the entity.
  */
 @OnlyIn(Dist.CLIENT)
 public final class VehicleShards {
@@ -47,9 +49,22 @@ public final class VehicleShards {
     private static final int SCORCHED = 1;
 
     private static final Map<AbstractVehicle, State> STATES = new WeakHashMap<>();
-    private static final List<Breakup> LIVE = new ArrayList<>();
+    private static final List<Wreck> LIVE = new ArrayList<>();
 
     private VehicleShards() {
+    }
+
+    interface Wreck {
+        ClientLevel level();
+
+        /** False = gone. */
+        boolean tick();
+
+        AABB bounds();
+
+        void draw(Vec3 camera, float partial);
+
+        void release();
     }
 
     private static final class State {
@@ -78,7 +93,7 @@ public final class VehicleShards {
 
     /** Joined the client level. Entity ids repeat across levels and are the map's equality: a stale state goes first. */
     public static void added(AbstractVehicle vehicle) {
-        if (vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle) {
+        if (vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle || vehicle instanceof ShipVehicle) {
             synchronized (STATES) {
                 STATES.remove(vehicle);
                 STATES.put(vehicle, new State());
@@ -112,7 +127,7 @@ public final class VehicleShards {
     }
 
     private static void destroyed(State state, AbstractVehicle vehicle) {
-        if (!vehicle.isDestroyed() || !state.alive || state.replaced || state.cutting != null) {
+        if (!vehicle.shredded() || !state.alive || state.replaced || state.cutting != null) {
             return;
         }
         GemRenderModelInstance gem = state.model.get();
@@ -198,11 +213,11 @@ public final class VehicleShards {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        LIVE.removeIf(breakup -> {
-            if (breakup.level == level) {
+        LIVE.removeIf(wreck -> {
+            if (wreck.level() == level) {
                 return false;
             }
-            breakup.release();
+            wreck.release();
             return true;
         });
         if (level == null || minecraft.isPaused() || !level.tickRateManager().runsNormally()) {
@@ -221,10 +236,10 @@ public final class VehicleShards {
                 }
             }
         }
-        for (Iterator<Breakup> it = LIVE.iterator(); it.hasNext(); ) {
-            Breakup breakup = it.next();
-            if (!breakup.tick()) {
-                breakup.release();
+        for (Iterator<Wreck> it = LIVE.iterator(); it.hasNext(); ) {
+            Wreck wreck = it.next();
+            if (!wreck.tick()) {
+                wreck.release();
                 it.remove();
             }
         }
@@ -238,10 +253,14 @@ public final class VehicleShards {
             state.cutting = null;
             return;
         }
-        // Last tick's pose: the break-up steps once before it is drawn.
-        LIVE.add(new Breakup(level, cut, state.variant, state.paint, new Vec3(vehicle.xo, vehicle.yo, vehicle.zo),
-                vehicle.centerOffset.toVector3f(), new Quaternionf(vehicle.rotYXZ(0)), state.velocity, state.omega,
-                seed(vehicle)));
+        // Last tick's pose: the wreck steps once before it is drawn.
+        Vec3 anchor = new Vec3(vehicle.xo, vehicle.yo, vehicle.zo);
+        Vector3f pivot = vehicle.centerOffset.toVector3f();
+        Quaternionf rotation = new Quaternionf(vehicle.rotYXZ(0));
+        LIVE.add(vehicle.implodes()
+                ? new Implosion(level, cut, state.variant, state.paint, anchor, pivot, rotation, seed(vehicle))
+                : new Breakup(level, cut, state.variant, state.paint, anchor, pivot, rotation, state.velocity, state.omega,
+                        seed(vehicle)));
         state.replaced = true;
     }
 
@@ -251,9 +270,9 @@ public final class VehicleShards {
             return;
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        for (Breakup breakup : LIVE) {
-            if (breakup.bounds() != null && event.getFrustum().isVisible(breakup.bounds())) {
-                breakup.draw(event.getCamera().getPosition(), partial);
+        for (Wreck wreck : LIVE) {
+            if (wreck.bounds() != null && event.getFrustum().isVisible(wreck.bounds())) {
+                wreck.draw(event.getCamera().getPosition(), partial);
             }
         }
     }

@@ -207,6 +207,25 @@
     "sounds": ["combinedassault:misc/landing"],
     "subtitle": "combinedassault.sounds.landing"
   },
+  "hull_groan": {
+    "sounds": [
+      "combinedassault:hull/groan_01",
+      "combinedassault:hull/groan_02",
+      "combinedassault:hull/groan_03",
+      "combinedassault:hull/groan_04",
+      "combinedassault:hull/groan_05",
+      "combinedassault:hull/groan_06"
+    ],
+    "subtitle": "subtitles.combinedassault.hull_groan"
+  },
+  "hull_implosion": {
+    "sounds": [
+      "combinedassault:hull/implosion_01",
+      "combinedassault:hull/implosion_02",
+      "combinedassault:hull/implosion_03"
+    ],
+    "subtitle": "subtitles.combinedassault.hull_implosion"
+  },
   "aerobatics_smoke_start": {
     "sounds": [
       "combinedassault:misc/aerobatics_smoke_start_01",

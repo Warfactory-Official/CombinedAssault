@@ -23,6 +23,7 @@ public final class VehicleSounds {
     public static final SoundSpec MISSILE_LAUNCH_WARN = spec(VehicleSoundEvents.MISSILE_LAUNCH_WARN, 16);
     public static final SoundSpec TIRE_SQUEAL = spec(VehicleSoundEvents.TIRE_SQUEAL, 64);
     public static final SoundSpec LANDING = spec(VehicleSoundEvents.LANDING, 96);
+    public static final SoundSpec HULL_IMPLOSION = spec(VehicleSoundEvents.HULL_IMPLOSION, 400);
     public static final SoundSpec SMOKE_START = spec(VehicleSoundEvents.AEROBATICS_SMOKE_START, 64);
     public static final SoundSpec SMOKE_LOOP = spec(VehicleSoundEvents.AEROBATICS_SMOKE_LOOP, 96);
     public static final SoundSpec SERVO_H = spec(VehicleSoundEvents.TURRET_TURN_SERVO_H, 24);
@@ -33,6 +34,11 @@ public final class VehicleSounds {
 
     private static SoundSpec spec(DeferredHolder<SoundEvent, SoundEvent> event, float range) {
         return SoundSpec.of(event.getId(), 1, range);
+    }
+
+    /** Pressure on a hull, {@code strain} 0..1: louder and lower. */
+    public static SoundSpec groan(float strain) {
+        return new SoundSpec(VehicleSoundEvents.HULL_GROAN.getId(), 0.5f + 0.5f * strain, 1.1f - 0.25f * strain, 0.1f, 96, 0);
     }
 
     /** Server: {@code spec} at world {@code at} for everyone in range. */

@@ -36,6 +36,8 @@ public class VehicleSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> DECOY_FLARE_LAUNCH = registerSoundEvent("decoy_flare_launch", CombinedAssault.modLocation("decoy_flare_launch"));
     public static final DeferredHolder<SoundEvent, SoundEvent> TIRE_SQUEAL = registerSoundEvent("tire_squeal", CombinedAssault.modLocation("tire_squeal"));
     public static final DeferredHolder<SoundEvent, SoundEvent> LANDING = registerSoundEvent("landing", CombinedAssault.modLocation("landing"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> HULL_GROAN = registerSoundEvent("hull_groan", CombinedAssault.modLocation("hull_groan"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> HULL_IMPLOSION = registerSoundEvent("hull_implosion", CombinedAssault.modLocation("hull_implosion"));
     public static final DeferredHolder<SoundEvent, SoundEvent> AEROBATICS_SMOKE_START = registerSoundEvent("aerobatics_smoke_start", CombinedAssault.modLocation("aerobatics_smoke_start"));
     public static final DeferredHolder<SoundEvent, SoundEvent> AEROBATICS_SMOKE_LOOP = registerSoundEvent("aerobatics_smoke_loop", CombinedAssault.modLocation("aerobatics_smoke_loop"));
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_TURN_SERVO_V = registerSoundEvent("turret_turn_servo_v", CombinedAssault.modLocation("turret_turn_servo_v"));
