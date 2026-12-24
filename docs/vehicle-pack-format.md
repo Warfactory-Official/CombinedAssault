@@ -30,7 +30,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 
 | origin | location |
 | --- | --- |
-| jar | `combinedassault_packs/<dir>/` in any mod jar; built-in = `combinedassault_packs/combinedassault` |
+| jar | `combinedassault_packs/<dir>/` in any mod jar; built-in = `combinedassault_packs/combinedassault` (absent from `-slim` jars) |
 | directory | `<gamedir>/combinedassault/packs/<dir>/` |
 | archive | `<gamedir>/combinedassault/packs/<name>.zip` |
 
@@ -1797,7 +1797,7 @@ carried): fit / refill / remove / weld. Weld = carried `#hull_tool`; bent bar fr
 
 ### 16.3 `era_types`
 
-`combinedassault/<ns>/era_types/<path>.json`, id `<ns>:<path>`; parsed before vehicles, replaced on `/reload`; bad value => load error naming the type. Items `era_brick` / `heavy_era_brick` need `combinedassault:era_light` / `era_heavy`; other types serve integral arrays and any pack-registered fit.
+`combinedassault/<ns>/era_types/<path>.json`, id `<ns>:<path>`; parsed before vehicles, replaced on `/reload`; bad value => load error naming the type. Items `era_brick` / `heavy_era_brick` need `combinedassault:era_light` / `era_heavy`; other types serve integral arrays and any pack-registered fit. Both ship with the mod, not a pack; a pack def of the same id replaces them.
 
 | field | default | notes |
 | --- | ---: | --- |

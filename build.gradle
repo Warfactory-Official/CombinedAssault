@@ -280,6 +280,23 @@ def standaloneJar = tasks.register('standaloneJar', Jar) {
     from(configurations.wflibSlim) { into 'META-INF/jarjar' }
     from(standaloneMeta) { into 'META-INF/jarjar' }
 }
+// slimJar / slimStandaloneJar: jar / standalone jar without built-in packs (`combinedassault_packs/`); user supplies packs.
+def slimJar = tasks.register('slimJar', Jar) {
+    archiveClassifier = 'slim'
+    dependsOn tasks.named('jar')
+    manifest.from(tasks.named('jar', Jar).get().manifest)
+    from(zipTree(tasks.named('jar', Jar).flatMap { it.archiveFile })) {
+        exclude 'combinedassault_packs/**', 'META-INF/MANIFEST.MF'
+    }
+}
+def slimStandaloneJar = tasks.register('slimStandaloneJar', Jar) {
+    archiveClassifier = 'slim-standalone'
+    dependsOn standaloneJar
+    manifest.from(tasks.named('jar', Jar).get().manifest)
+    from(zipTree(standaloneJar.flatMap { it.archiveFile })) {
+        exclude 'combinedassault_packs/**', 'META-INF/MANIFEST.MF'
+    }
+}
 
 // GemRender + clientRunMods -> client run mods/, not run classpath: client only, server run must not see them.
 // Also staged in build/clientRunMods for mc-harness.
@@ -451,6 +468,8 @@ publishing {
         register('mavenJava', MavenPublication) {
             artifact tasks.named('jar')
             artifact standaloneJar
+            artifact slimJar
+            artifact slimStandaloneJar
             groupId = mod_group_id
             artifactId = mod_id
             version = "${mod_version}-SNAPSHOT"

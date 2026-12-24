@@ -53,13 +53,24 @@ class EraTypePacksTest {
         defs.put(Ids.of("ns", "bad"), json("{\"sympathetic\":2}"));
         EraTypePacks.load(defs, problems);
         assertTrue(problems.stream().anyMatch(p -> p.contains("ns:bad")), problems.toString());
-        assertTrue(problems.stream().anyMatch(p -> p.contains(EraTypePacks.LIGHT)), "the item types must exist");
+        assertEquals(1, problems.size(), problems.toString());
+    }
+
+    @Test
+    void theItemTypesExistWithoutPacksAndAPackReplacesThem() {
+        List<String> problems = new ArrayList<>();
+        EraTypePacks.load(Map.of(), problems);
+        assertEquals(List.of(), problems);
+        assertEquals(0.75f, EraTypes.get(EraTypePacks.HEAVY).heatCut());
+        EraTypePacks.load(Map.of(Ids.of("combinedassault", "era_light"), json("{\"heat_cut\":0.1}")), problems);
+        assertEquals(List.of(), problems);
+        assertEquals(0.1f, EraTypes.get(EraTypePacks.LIGHT).heatCut());
     }
 
     @Test
     void theShippedTypesLoadAndKeepThePreviousConstants() throws IOException {
         Map<ResourceLocation, JsonObject> defs = new LinkedHashMap<>();
-        for (String name : new String[] {"era_light", "era_heavy", "kontakt_5", "relikt"}) {
+        for (String name : new String[] {"kontakt_5", "relikt"}) {
             defs.put(Ids.of("combinedassault", name), shipped(name));
         }
         List<String> problems = new ArrayList<>();

@@ -1,61 +1,4 @@
 {
-    "gun_7.62mm_shot": {
-        "sounds": [
-            "combinedassault:weapon/gun/gun_7.62mm_shot_01",
-            "combinedassault:weapon/gun/gun_7.62mm_shot_02",
-            "combinedassault:weapon/gun/gun_7.62mm_shot_03"
-        ],
-        "subtitle": "combinedassault.sounds.gun_7.62mm_shot"
-    },
-    "gun_12.7mm_shot": {
-        "sounds": [
-            "combinedassault:weapon/gun/gun_12.7mm_shot_01",
-            "combinedassault:weapon/gun/gun_12.7mm_shot_02",
-            "combinedassault:weapon/gun/gun_12.7mm_shot_03"
-        ],
-        "subtitle": "combinedassault.sounds.gun_12.7mm_shot"
-    },
-    "gun_14.5mm_shot": {
-        "sounds": [
-            "combinedassault:weapon/gun/gun_14.5mm_shot_01",
-            "combinedassault:weapon/gun/gun_14.5mm_shot_02",
-            "combinedassault:weapon/gun/gun_14.5mm_shot_03"
-        ],
-        "subtitle": "combinedassault.sounds.gun_14.5mm_shot"
-    },
-    "auto_cannon_shot": {
-        "sounds": [
-            "combinedassault:weapon/auto_cannon/auto_cannon_shot_01",
-            "combinedassault:weapon/auto_cannon/auto_cannon_shot_02",
-            "combinedassault:weapon/auto_cannon/auto_cannon_shot_03"
-        ],
-        "subtitle": "combinedassault.sounds.auto_cannon_shot"
-    },
-    "cannon_125mm_shot": {
-        "sounds": [
-            "combinedassault:weapon/artillery/cannon_125mm_shot_01",
-            "combinedassault:weapon/artillery/cannon_125mm_shot_02",
-            "combinedassault:weapon/artillery/cannon_125mm_shot_03"
-        ],
-        "subtitle": "combinedassault.sounds.cannon_125mm_shot"
-    },
-    "rocket_launch": {
-        "sounds": [
-            "combinedassault:weapon/rocket/rocket_start_01",
-            "combinedassault:weapon/rocket/rocket_start_02",
-            "combinedassault:weapon/rocket/rocket_start_03",
-            "combinedassault:weapon/rocket/rocket_start_04"
-        ],
-        "subtitle": "combinedassault.sounds.rocket_launch"
-    },
-    "missile_launch": {
-        "sounds": [
-            "combinedassault:weapon/missile/missile_start_light_01",
-            "combinedassault:weapon/missile/missile_start_light_02",
-            "combinedassault:weapon/missile/missile_start_light_03"
-        ],
-        "subtitle": "combinedassault.sounds.missile_launch"
-    },
     "large_missile_launch": {
         "sounds": [
             "combinedassault:weapon/missile/missile_start_med_001",
@@ -63,56 +6,6 @@
             "combinedassault:weapon/missile/missile_start_med_003"
         ],
         "subtitle": "combinedassault.sounds.large_missile_launch"
-    },
-    "rocket_flying": {
-        "sounds": [
-            "combinedassault:weapon/rocket/rocket_loop_very_close"
-        ],
-        "subtitle": "combinedassault.sounds.rocket_flying"
-    },
-    "bomb_drop": {
-        "sounds": [
-            "combinedassault:weapon/bomb/bomb_drop"
-        ],
-        "subtitle": "combinedassault.sounds.bomb_drop"
-    },
-    "bomb_whistle": {
-        "sounds": [
-            "combinedassault:weapon/bomb/bomb_whistle"
-        ],
-        "subtitle": "combinedassault.sounds.bomb_whistle"
-    },
-    "bombs_incoming": {
-        "sounds": [
-            "combinedassault:weapon/bomb/bombs_incoming_01",
-            "combinedassault:weapon/bomb/bombs_incoming_02",
-            "combinedassault:weapon/bomb/bombs_incoming_03"
-        ],
-        "subtitle": "combinedassault.sounds.bombs_incoming"
-    },
-    "cannon_shell_drop": {
-        "sounds": [
-            "combinedassault:weapon/artillery/cannon_shell_drop_01",
-            "combinedassault:weapon/artillery/cannon_shell_drop_02",
-            "combinedassault:weapon/artillery/cannon_shell_drop_03"
-        ],
-        "subtitle": "combinedassault.sounds.cannon_shell_drop"
-    },
-    "smoke_grenade_launch": {
-        "sounds": [
-            "combinedassault:weapon/grenade/smoke_grenade_launch_01",
-            "combinedassault:weapon/grenade/smoke_grenade_launch_02",
-            "combinedassault:weapon/grenade/smoke_grenade_launch_03"
-        ],
-        "subtitle": "combinedassault.sounds.smoke_grenade_launch"
-    },
-    "decoy_flare_launch": {
-        "sounds": [
-            "combinedassault:weapon/decoy_flare/decoy_flare_launch_01",
-            "combinedassault:weapon/decoy_flare/decoy_flare_launch_02",
-            "combinedassault:weapon/decoy_flare/decoy_flare_launch_03"
-        ],
-        "subtitle": "combinedassault.sounds.decoy_flare_launch"
     },
     "gun_reload": {
         "sounds": [
@@ -229,24 +122,6 @@
             "combinedassault:vehicle/piston/piston_passby"
         ],
         "subtitle": "combinedassault.sounds.piston_passby"
-    },
-    "lav150_engine_start": {
-        "sounds": [
-            "combinedassault:vehicle/lav150/lav150_engine_start"
-        ],
-        "subtitle": "combinedassault.sounds.lav150_engine_start"
-    },
-    "lav150_engine_idle": {
-        "sounds": [
-            "combinedassault:vehicle/lav150/lav150_engine_idle"
-        ],
-        "subtitle": "combinedassault.sounds.lav150_engine_idle"
-    },
-    "lav150_engine_run": {
-        "sounds": [
-            "combinedassault:vehicle/lav150/lav150_engine_run"
-        ],
-        "subtitle": "combinedassault.sounds.lav150_engine_run"
     },
     "ztz99a_engine_start": {
         "sounds": [

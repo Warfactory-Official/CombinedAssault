@@ -32,18 +32,38 @@ Java per vehicle required.
 Full doc index: [docs/README.md](docs/README.md).
 
 
+## Install
+
+Requires NeoForge 21.1 and these mods: **WFLib**, **AHF**, and **GemRender** on the client. Server and every client run
+the same mods and packs.
+
+### Build types
+| jar | default pack | WFLib |
+|---|---|---|
+| `combinedassault-1.21.1-<ver>.jar` | included | install separately |
+| `combinedassault-1.21.1-<ver>-standalone.jar` | included | bundled |
+| `combinedassault-1.21.1-<ver>-slim.jar` | none | install separately |
+| `combinedassault-1.21.1-<ver>-slim-standalone.jar` | none | bundled |
+
+- **Slim**: no vehicles, weapons or hardware kits; you supply packs
+  ([vehicle-pack-format](docs/vehicle-pack-format.md)). Packs that build on the default pack need a non-slim jar.
+- **Standalone**: bundles a reduced WFLib (no anomaly zones, doors, artifacts) and enables only the WFLib parts
+  CombinedAssault uses. A full WFLib jar in `mods/` with a higher version replaces it. AHF and GemRender are always
+  separate jars.
+
 ## Building
 
 NeoForge ModDevGradle project:
 
 ```bash
 ./gradlew build            # produces the mod jar in versions/1.21.1-neoforge/build/libs
+./gradlew standaloneJar slimJar slimStandaloneJar   # the other build types
 ./gradlew runClient        # launch a dev client
 ./gradlew runServer        # launch a dev server
 ```
 
-A push to `main` builds a nightly jar via GitHub Actions (`.github/workflows/nightly.yml`), uploaded as a
-build artifact.
+A push to `main` builds a nightly via GitHub Actions (`.github/workflows/nightly.yml`), published to
+`repo.warfactory.co/snapshots` with all four build types.
 
 # Fork note
 This is a complete departure from upstream limitless, we will only merge in features we like. **All proprietary assets have been removed**

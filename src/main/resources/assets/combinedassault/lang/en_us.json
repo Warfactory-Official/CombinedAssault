@@ -960,5 +960,8 @@
   "vehicle_ai.combinedassault.queue": "Queued points",
   "vehicle_ai.combinedassault.queue_add": "Add target point...",
   "vehicle_ai.combinedassault.queue_prompt": "x y z",
-  "vehicle_ai.combinedassault.queue_clear": "Clear queued points"
+  "vehicle_ai.combinedassault.queue_clear": "Clear queued points",
+  "ui.combinedassault.ship.no_water": "No water in front of you to launch into",
+  "ui.combinedassault.ship.placed_shallow": "Shallow: %s blocks of water, hull wants %s",
+  "hitch.combinedassault.tow_rope": "tow rope"
 }

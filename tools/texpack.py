@@ -3,7 +3,7 @@
 Windows Pillow wheels ship without libimagequant (GPL): there the palette gate is skipped (lossless only, larger jar).
 
 GemRender's NativeImage.read hook decodes them (>= 0.1.25). Writes only files that pass the gates to <out>/<rel>; the rest ship unchanged.
-Palette gate: 256-colour quantization kept iff alpha-premultiplied PSNR >= MIN_PSNR (and the PNG was not already a smaller palette).
+Colour sheets >= LOSSY px: WebP q90, alpha exact, 4096 px 4.5 -> 1.5 MB. Else palette gate: 256-colour quantization kept iff alpha-premultiplied PSNR >= MIN_PSNR (and the PNG was not already a smaller palette).
 WebP gate: size < MAX_RATIO of the original PNG, original >= MIN_BYTES.
 """
 import io
@@ -18,7 +18,11 @@ from PIL import Image, features
 MIN_PSNR = 40.0
 MAX_RATIO = 0.9
 MIN_BYTES = 4096
+LOSSY = 1024
+EXACT = ('_paint.png', '_orm.png')  # values, not colours
 SKIP = {'pack.png', 'combinedassault_logo.png'}  # launchers read the logo without GemRender
+WORKERS = 8  # a 4096 px sheet costs ~0.5 GB
+ROWS = 256
 
 
 def premultiplied(rgba):
@@ -26,15 +30,20 @@ def premultiplied(rgba):
     return np.concatenate([a[..., :3] * (a[..., 3:] / 255.0), a[..., 3:]], -1)
 
 
-def webp(image):
+def error(image, quant):
+    a, b = np.asarray(image), np.asarray(quant)
+    return sum(((premultiplied(a[y:y + ROWS]) - premultiplied(b[y:y + ROWS])) ** 2).sum() for y in range(0, len(a), ROWS)) / a.size
+
+
+def webp(image, **mode):
     buf = io.BytesIO()
-    image.save(buf, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+    image.save(buf, 'WEBP', method=6, exact=True, **(mode or dict(lossless=True, quality=100)))
     return buf.getvalue()
 
 
 def palettized(image):
     quant = image.quantize(256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.NONE).convert('RGBA')
-    mse = ((premultiplied(np.asarray(image)) - premultiplied(np.asarray(quant))) ** 2).mean()
+    mse = error(image, quant)
     psnr = 99.0 if mse == 0 else 10 * np.log10(255.0 ** 2 / mse)
     return quant if psnr >= MIN_PSNR else image
 
@@ -44,7 +53,10 @@ def convert(path, palette):
     if len(raw) < MIN_BYTES:
         return None
     image = Image.open(io.BytesIO(raw)).convert('RGBA')
-    out = webp(palettized(image) if palette else image)
+    if min(image.size) >= LOSSY and not path.endswith(EXACT):
+        out = webp(image, quality=90, alpha_quality=100, use_sharp_yuv=True)
+    else:
+        out = webp(palettized(image) if palette else image)
     return out if len(out) < len(raw) * MAX_RATIO else None
 
 
@@ -58,7 +70,7 @@ def main(src, out):
         print('texpack: Pillow lacks libimagequant, lossless only')
     shutil.rmtree(out, ignore_errors=True)
     paths = sorted(os.path.join(r, n) for r, _, ns in os.walk(src) for n in ns if n.endswith('.png') and n not in SKIP)
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
+    with ThreadPoolExecutor(min(WORKERS, os.cpu_count())) as pool:
         results = list(pool.map(lambda p: convert(p, palette), paths))
     before = after = converted = 0
     for path, data in zip(paths, results):
