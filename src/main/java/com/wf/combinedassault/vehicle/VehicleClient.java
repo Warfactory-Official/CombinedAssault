@@ -1,6 +1,7 @@
 package com.wf.combinedassault.vehicle;
 
 import com.wf.combinedassault.vehicle.audio.CabinAcoustics;
+import com.wf.combinedassault.vehicle.compat.EntityCullingCompat;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.client.VehicleNodes;
 import com.wf.wflib.audio.api.client.AudioMixer;
@@ -23,6 +24,7 @@ public final class VehicleClient {
         modBus.addListener(FMLClientSetupEvent.class, event -> {
             AudioMixer.addCabin(CabinAcoustics::muffle);
             event.enqueueWork(VehicleNodes::register);
+            event.enqueueWork(EntityCullingCompat::init);
         });
         NeoForge.EVENT_BUS.register(VehicleClient.class);
     }

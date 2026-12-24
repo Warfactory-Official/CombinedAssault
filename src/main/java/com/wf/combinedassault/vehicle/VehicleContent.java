@@ -77,6 +77,10 @@ public final class VehicleContent {
         return holder;
     }
 
+    public static EntityType<VehiclePart> partType() {
+        return VEHICLE_PART.get();
+    }
+
     /** Resolved vehicle types. Only safe once the registry has fired. */
     public static List<EntityType<? extends AbstractVehicle>> vehicleTypes() {
         List<EntityType<? extends AbstractVehicle>> types = new ArrayList<>(VEHICLE_TYPES.size());

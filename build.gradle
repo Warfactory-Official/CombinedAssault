@@ -202,6 +202,7 @@ dependencies {
     clientRunMods "maven.modrinth:sodium:${sodium_version}"
     implementation "maven.modrinth:iris:${iris_version}"
     compileOnly "curse.maven:accelerated-rendering-1314021:${accelerated_rendering_file}"
+    compileOnly "maven.modrinth:entityculling:${entityculling_version}"
     // JEI
     implementation "curse.maven:jei-238222:${jei_file}"
     // worldedit
