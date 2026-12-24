@@ -190,7 +190,7 @@ public class WreckGameTest {
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aWaterTankerOnlySpills(GameTestHelper helper) {
-        tanker(helper, -8600, Fluids.WATER, false);
+        tanker(helper, -8800, Fluids.WATER, false);
     }
 
     private static void tanker(GameTestHelper helper, int lane, Fluid cargo, boolean burns) {

@@ -176,6 +176,9 @@ src/main/java/com/wf/combinedassault/deck/gametest/DeckParentingGameTest.java:ne
 src/main/java/com/wf/combinedassault/deck/gametest/DeckParentingGameTest.java:net.minecraft.world.entity.animal.Chicken
 src/main/java/com/wf/combinedassault/deck/gametest/DeckParentingGameTest.java:net.minecraft.world.entity.animal.IronGolem
 src/main/java/com/wf/combinedassault/deck/gametest/DeckParentingGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/deck/gametest/LadderGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/deck/gametest/LadderGameTest.java:net.minecraft.world.entity.monster.Husk
+src/main/java/com/wf/combinedassault/deck/gametest/LadderGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/deck/gametest/MountZoneGameTest.java:net.minecraft.core.component.DataComponents
 src/main/java/com/wf/combinedassault/deck/gametest/MountZoneGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/deck/gametest/MountZoneGameTest.java:net.minecraft.world.item.component.CustomData
