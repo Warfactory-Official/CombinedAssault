@@ -14,7 +14,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * Screens of one vehicle against its model: each {@code screen_<id>} slot mesh gives pose, size and bone, the pack's
@@ -23,7 +22,6 @@ import java.util.WeakHashMap;
  */
 @OnlyIn(Dist.CLIENT)
 public final class VehicleScreens {
-    private static final Map<AbstractVehicle, State> STATES = new WeakHashMap<>();
     /** Look ray within this many screen half-diagonals of a screen centre => that screen is aimed at. */
     private static final float AIM_SLACK = 1.5f;
 
@@ -115,10 +113,10 @@ public final class VehicleScreens {
         if (vehicle.screens.isEmpty()) {
             return null;
         }
-        State state = STATES.get(vehicle);
+        State state = (State) vehicle.screenState;
         if (state == null || state.model != model) {
             state = resolve(vehicle, model);
-            STATES.put(vehicle, state);
+            vehicle.screenState = state;
         }
         return state.count == 0 ? null : state;
     }
@@ -126,7 +124,7 @@ public final class VehicleScreens {
     /** Resolved screens of {@code vehicle}, or null if none drawn yet. */
     @Nullable
     public static State of(AbstractVehicle vehicle) {
-        State state = STATES.get(vehicle);
+        State state = (State) vehicle.screenState;
         return state == null || state.count == 0 ? null : state;
     }
 

@@ -310,6 +310,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** What this vehicle can pull and what can pull it. Empty for everything that declares none. */
     public TowInfo towing = TowInfo.NONE;
     public Map<String, ScreenInfo> screens = Map.of();
+    /** {@code VehicleScreens.State}; untyped: absent on a dedicated server. */
+    @Nullable
+    public Object screenState;
     @Nullable
     private CargoHold cargoHold;
     /** Saved hold of a def that no longer declares {@code cargo}: written back unread, never dropped. */
