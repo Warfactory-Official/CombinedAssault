@@ -5,6 +5,7 @@ import com.wf.combinedassault.hud.FirstPersonHandler;
 import com.wf.combinedassault.render.fx.BurstFx;
 import com.wf.combinedassault.render.fx.ScorchFx;
 import com.wf.combinedassault.render.particle.SmokeCloudOption;
+import com.wf.combinedassault.vehicle.audio.HitSounds;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.Blasts;
 import com.wf.wflib.audio.api.client.Sounds;
@@ -41,9 +42,9 @@ public final class VehicleExplosionFx {
         if (radius <= 2) {
             smallExplosionEffect(level, player, x, y, z);
         } else if (radius <= 8) {
-            mediumExplosionEffect(level, player, x, y, z);
+            mediumExplosionEffect(level, player, x, y, z, serverVehicleExplosion.ammunition());
         } else if (radius <= 32) {
-            largeExplosionEffect(level, player, x, y, z, radius);
+            largeExplosionEffect(level, player, x, y, z, radius, serverVehicleExplosion.ammunition());
         } else {
             nuclearExplosionEffect(level, player, x, y, z, radius);
         }
@@ -68,8 +69,8 @@ public final class VehicleExplosionFx {
         addParticles(level, ParticleTypes.LARGE_SMOKE, x, y, z, 1, 0.2, 0.2, 0.2, 0.02);
     }
 
-    private static void mediumExplosionEffect(Level level, Player player, double x, double y, double z) {
-        Sounds.at(Blasts.large(150), x, y, z, AudioCategory.EXPLOSIONS, seed(x, y, z));
+    private static void mediumExplosionEffect(Level level, Player player, double x, double y, double z, boolean ammunition) {
+        Sounds.at(HitSounds.detonation(ammunition, 150), x, y, z, AudioCategory.EXPLOSIONS, seed(x, y, z));
         addParticles(level, ParticleTypes.FLASH, x, y + 0.5, z, 1, 0, 0, 0, 0);
         addParticles(level, ParticleTypes.LARGE_SMOKE, x, y + 1, z, 10, 16, 1, 16, 0.01);
         addParticlesOnSolid(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y + 0.25, z, 40, 16, 0.05, 16, 0);
@@ -85,9 +86,10 @@ public final class VehicleExplosionFx {
         }
     }
 
-    private static void largeExplosionEffect(Level level, Player player, double x, double y, double z, double radius) {
-        Sounds.at(Blasts.large((float) Math.clamp(radius * 10, 200, 350)), x, y, z, AudioCategory.EXPLOSIONS,
-                seed(x, y, z));
+    private static void largeExplosionEffect(Level level, Player player, double x, double y, double z, double radius,
+                                             boolean ammunition) {
+        Sounds.at(HitSounds.detonation(ammunition, (float) Math.clamp(radius * 10, 200, 350)), x, y, z,
+                AudioCategory.EXPLOSIONS, seed(x, y, z));
         addParticles(level, ParticleTypes.FLASH, x, y + 3, z, 60, radius / 2, 5, radius / 2, 0);
         addParticlesOnSolid(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y + 0.25, z, 120, radius, 0.05, radius, 0);
         for (int i = 0; i < 200; i++) {

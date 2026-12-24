@@ -18,14 +18,17 @@ import com.wf.combinedassault.ballistics.spall.Spall;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.vehicle.VehicleDamageTypes;
+import com.wf.combinedassault.vehicle.audio.HitSounds;
 import com.wf.combinedassault.vehicle.audio.VehicleSounds;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
+import com.wf.wflib.armor.api.hull.HullOutcome;
 import com.wf.wflib.armor.api.hull.HullResult;
 import com.wf.wflib.armor.api.hull.HullWear;
 import com.wf.wflib.armor.api.hull.WalkResult;
 import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.damage.api.StrikeContext;
 import com.wf.wflib.damage.api.WFDamageTypes;
 import com.wf.wflib.geom.api.OBB;
@@ -191,14 +194,14 @@ public class DamageSystem {
             MutableComponent message;
             float damageScale = amount / vehicle.getMaxHealth();
             if (damageScale >= 0.5) {
-                VehicleSounds.at(vehicle, hitPos, VehicleSounds.HIT_BIG, AudioCategory.WEAPONS);
+                unvoicedHit(vehicle, round, hitPos, VehicleSounds.HIT_BIG);
                 message = Component.translatable("message.vehicle.damage_system.critical");
             } else if (damageScale >= 0.25) {
-                VehicleSounds.at(vehicle, hitPos, VehicleSounds.HIT_MED, AudioCategory.WEAPONS);
+                unvoicedHit(vehicle, round, hitPos, VehicleSounds.HIT_MED);
                 message = Component.translatable("message.vehicle.damage_system.hurt");
             } else if (damageScale > 0 || ballistic != null) {
                 // Zero-damage bounce still reported, not dropped.
-                VehicleSounds.at(vehicle, hitPos, VehicleSounds.HIT_SMALL, AudioCategory.WEAPONS);
+                unvoicedHit(vehicle, round, hitPos, VehicleSounds.HIT_SMALL);
                 message = Component.translatable("message.vehicle.damage_system.hit");
             } else {
                 return;
@@ -243,6 +246,13 @@ public class DamageSystem {
         vehicle.setHealth(Math.max(0, hull));
         if (hull < 0 && !vehicle.isDestroyed()) {
             VehicleSystems.overflow(vehicle, -hull);
+        }
+    }
+
+    /** A round is voiced by its strike ({@link #hitEffect}). */
+    private static void unvoicedHit(AbstractVehicle vehicle, @Nullable StrikeContext round, Vec3 at, SoundSpec sound) {
+        if (round == null) {
+            VehicleSounds.at(vehicle, at, sound, AudioCategory.WEAPONS);
         }
     }
 
@@ -325,10 +335,13 @@ public class DamageSystem {
                 : vehicle.hits().surface(hitPos.subtract(direction.scale(0.5)), hitPos.add(direction.scale(0.1)));
         Vec3 normal = ballistic != null ? ballistic.normal()
                 : surface != null ? new Vec3(surface.normal()) : direction.reverse();
+        Vec3 point = surface != null ? surface.point() : hitPos;
+        HullOutcome outcome = ballistic == null ? null : ballistic.outcome();
+        SurfaceMaterial material = surface != null ? surface.material() : SurfaceMaterial.STEEL;
+        VehicleSounds.at(vehicle, point, HitSounds.strike(material, round.threat().kind(), round.threat().caliberMm(),
+                outcome), AudioCategory.WEAPONS);
         PacketDistributor.sendToPlayersTrackingEntity(vehicle, new ServerHitEffect(vehicle.getId(),
-                surface != null ? surface.point() : hitPos, direction, normal,
-                ballistic == null ? null : ballistic.outcome(),
-                surface != null ? surface.material() : SurfaceMaterial.STEEL,
+                point, direction, normal, outcome, material,
                 round.threat().kind(), round.threat().caliberMm(),
                 ballistic == null ? 0 : ballistic.nominalThickness()));
     }

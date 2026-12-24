@@ -527,57 +527,7 @@
         "range": 720
       },
       "loops": [
-        {
-          "sound": {
-            "event": "combinedassault:jet_engine_run",
-            "range": 1200
-          },
-          "input": "throttle",
-          "volume": [
-            [
-              0,
-              0.55
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "pitch": [
-            [
-              0,
-              0.85
-            ],
-            [
-              1,
-              1.05
-            ],
-            [
-              1.5,
-              1.15
-            ]
-          ],
-          "aspect": [
-            [
-              0,
-              0.55
-            ],
-            [
-              120,
-              1
-            ]
-          ],
-          "gate": [
-            [
-              0.2,
-              0
-            ],
-            [
-              0.5,
-              1
-            ]
-          ]
-        }
+          {"sound": {"event": "combinedassault:stealth_jet_run", "range": 1200}, "input": "throttle", "volume": [[0, 0.55], [1, 1]], "pitch": [[0, 0.85], [1, 1.05], [1.5, 1.15]], "aspect": [[0, 0.55], [120, 1]], "gate": [[0.2, 0], [0.5, 1]]}
       ]
     },
     "cabin_muffle": 0.9,

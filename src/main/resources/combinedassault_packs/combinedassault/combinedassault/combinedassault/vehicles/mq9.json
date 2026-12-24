@@ -124,7 +124,7 @@
         "engine": {
             "start": {"event": "combinedassault:ah_6_engine_start", "range": 180},
             "loops": [
-                {"sound": {"event": "combinedassault:ah_6_engine_run", "range": 300}, "input": "throttle", "volume": [[0, 0.55], [1, 1]], "pitch": [[0, 0.85], [1, 1.05], [1.5, 1.15]], "aspect": [[0, 0.55], [120, 1]], "gate": [[0.2, 0], [0.5, 1]]}
+                {"sound": {"event": "combinedassault:drone_prop_run", "range": 300}, "input": "throttle", "volume": [[0, 0.55], [1, 1]], "pitch": [[0, 0.85], [1, 1.05], [1.5, 1.15]], "aspect": [[0, 0.55], [120, 1]], "gate": [[0.2, 0], [0.5, 1]]}
             ]
         },
         "tab_index": 510

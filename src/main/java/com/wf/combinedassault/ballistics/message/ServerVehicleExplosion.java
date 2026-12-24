@@ -13,7 +13,8 @@ public record ServerVehicleExplosion(
         double x,
         double y,
         double z,
-        float radius
+        float radius,
+        boolean ammunition
 ) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ServerVehicleExplosion> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "server_vehicle_explosion"));
@@ -25,6 +26,7 @@ public record ServerVehicleExplosion(
         buf.writeDouble(msg.y);
         buf.writeDouble(msg.z);
         buf.writeFloat(msg.radius);
+        buf.writeBoolean(msg.ammunition);
     }
 
     public static ServerVehicleExplosion decode(FriendlyByteBuf buf) {
@@ -33,7 +35,8 @@ public record ServerVehicleExplosion(
                 buf.readDouble(),
                 buf.readDouble(),
                 buf.readDouble(),
-                buf.readFloat()
+                buf.readFloat(),
+                buf.readBoolean()
         );
     }
 

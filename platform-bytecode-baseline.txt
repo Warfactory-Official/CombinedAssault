@@ -327,6 +327,7 @@ com.wf.combinedassault.ballistics.message.ServerHitVehicleEvent -> net.minecraft
 com.wf.combinedassault.ballistics.message.ServerHitVehicleEvent -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.combinedassault.ballistics.message.ServerHitVehicleEvent -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.ballistics.message.ServerHitVehicleEvent -> net.neoforged.neoforge.network.handling.IPayloadContext
+com.wf.combinedassault.ballistics.message.ServerVehicleExplosion -> net.minecraft.network.FriendlyByteBuf#writeBoolean
 com.wf.combinedassault.ballistics.message.ServerVehicleExplosion -> net.minecraft.network.FriendlyByteBuf#writeDouble
 com.wf.combinedassault.ballistics.message.ServerVehicleExplosion -> net.minecraft.network.FriendlyByteBuf#writeFloat
 com.wf.combinedassault.ballistics.message.ServerVehicleExplosion -> net.minecraft.network.FriendlyByteBuf#writeInt

@@ -270,7 +270,7 @@
             "start": {"event": "combinedassault:z10_engine_start", "range": 360},
             "stop": {"event": "combinedassault:z10_engine_stop", "range": 360},
             "loops": [
-                {"sound": {"event": "combinedassault:z10_engine_run", "range": 600}, "input": "power", "volume": [[0.2, 0], [0.5, 1]], "pitch": [[0.5, 0.8], [1, 1]]}
+                {"sound": {"event": "combinedassault:attack_heli_run", "range": 600}, "input": "power", "volume": [[0.2, 0], [0.5, 1]], "pitch": [[0.5, 0.8], [1, 1]]}
             ]
         },
         "cabin_muffle": 0.5,

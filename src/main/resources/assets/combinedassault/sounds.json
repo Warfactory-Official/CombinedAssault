@@ -7,6 +7,151 @@
     ],
     "subtitle": "combinedassault.sounds.vehicle_hurt"
   },
+  "hit.bullet.ricochet": {
+    "sounds": [
+      "combinedassault:hit/bullet_ricochet_1",
+      "combinedassault:hit/bullet_ricochet_2",
+      "combinedassault:hit/bullet_ricochet_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.bullet.stop": {
+    "sounds": [
+      "combinedassault:hit/bullet_stop_1",
+      "combinedassault:hit/bullet_stop_2",
+      "combinedassault:hit/bullet_stop_3",
+      "combinedassault:hit/bullet_stop_4"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.bullet.pen": {
+    "sounds": [
+      "combinedassault:hit/bullet_pen_1",
+      "combinedassault:hit/bullet_pen_2",
+      "combinedassault:hit/bullet_pen_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.auto.ricochet": {
+    "sounds": [
+      "combinedassault:hit/auto_ricochet_1",
+      "combinedassault:hit/auto_ricochet_2",
+      "combinedassault:hit/auto_ricochet_3",
+      "combinedassault:hit/auto_ricochet_4"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.auto.stop": {
+    "sounds": [
+      "combinedassault:hit/auto_stop_1",
+      "combinedassault:hit/auto_stop_2",
+      "combinedassault:hit/auto_stop_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.auto.pen": {
+    "sounds": [
+      "combinedassault:hit/auto_pen_1",
+      "combinedassault:hit/auto_pen_2",
+      "combinedassault:hit/auto_pen_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.shell.ricochet": {
+    "sounds": [
+      "combinedassault:hit/shell_ricochet_1",
+      "combinedassault:hit/shell_ricochet_2",
+      "combinedassault:hit/shell_ricochet_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.shell.stop": {
+    "sounds": [
+      "combinedassault:hit/shell_stop_1",
+      "combinedassault:hit/shell_stop_2"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.shell.pen": {
+    "sounds": [
+      "combinedassault:hit/shell_pen_1",
+      "combinedassault:hit/shell_pen_2",
+      "combinedassault:hit/shell_pen_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.shell.overmatch": {
+    "sounds": [
+      "combinedassault:hit/shell_overmatch_1",
+      "combinedassault:hit/shell_overmatch_2",
+      "combinedassault:hit/shell_overmatch_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.heat.stop": {
+    "sounds": [
+      "combinedassault:hit/heat_stop_1",
+      "combinedassault:hit/heat_stop_2",
+      "combinedassault:hit/heat_stop_3",
+      "combinedassault:hit/heat_stop_4"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.heat.pen": {
+    "sounds": [
+      "combinedassault:hit/heat_pen_1",
+      "combinedassault:hit/heat_pen_2",
+      "combinedassault:hit/heat_pen_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.era": {
+    "sounds": [
+      "combinedassault:hit/era_1",
+      "combinedassault:hit/era_2",
+      "combinedassault:hit/era_3",
+      "combinedassault:hit/era_4"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.tyre": {
+    "sounds": [
+      "combinedassault:hit/tyre_1",
+      "combinedassault:hit/tyre_2",
+      "combinedassault:hit/tyre_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.glass": {
+    "sounds": [
+      "combinedassault:hit/glass_1",
+      "combinedassault:hit/glass_2",
+      "combinedassault:hit/glass_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "hit.canvas": {
+    "sounds": [
+      "combinedassault:hit/canvas_1",
+      "combinedassault:hit/canvas_2",
+      "combinedassault:hit/canvas_3"
+    ],
+    "subtitle": "combinedassault.sounds.vehicle_hit_small"
+  },
+  "blast.fuel": {
+    "sounds": [
+      "combinedassault:blast/fuel_1",
+      "combinedassault:blast/fuel_2",
+      "combinedassault:blast/fuel_3"
+    ]
+  },
+  "blast.ammunition": {
+    "sounds": [
+      "combinedassault:blast/ammunition_1",
+      "combinedassault:blast/ammunition_2",
+      "combinedassault:blast/ammunition_3"
+    ]
+  },
   "vehicle_hit_small": {
     "sounds": [
       "combinedassault:misc/vehicle_hit_small_01",

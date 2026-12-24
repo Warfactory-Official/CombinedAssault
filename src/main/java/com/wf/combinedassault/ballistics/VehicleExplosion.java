@@ -65,7 +65,8 @@ public final class VehicleExplosion {
                 })
                 .setPlayerProcessor(new PlayerProcessorStandard())
                 .setSFX((explosion, level, x, y, z, size) -> {
-                    ServerVehicleExplosion packet = new ServerVehicleExplosion(killer == null ? -1 : killer.getId(), x, y, z, size);
+                    ServerVehicleExplosion packet = new ServerVehicleExplosion(killer == null ? -1 : killer.getId(), x, y, z, size,
+                            ammunition);
                     double range = ViewRange.fx();
                     for (ServerPlayer player : ((ServerLevel) level).getPlayers(p -> p.distanceToSqr(x, y, z) < range * range)) {
                         PacketDistributor.sendToPlayer(player, packet);

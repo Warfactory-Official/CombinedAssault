@@ -254,57 +254,7 @@
         "range": 360
       },
       "loops": [
-        {
-          "sound": {
-            "event": "combinedassault:ah_6_engine_run",
-            "range": 600
-          },
-          "input": "throttle",
-          "volume": [
-            [
-              0,
-              0.55
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "pitch": [
-            [
-              0,
-              0.62
-            ],
-            [
-              1,
-              0.78
-            ],
-            [
-              1.5,
-              0.85
-            ]
-          ],
-          "aspect": [
-            [
-              0,
-              0.55
-            ],
-            [
-              120,
-              1
-            ]
-          ],
-          "gate": [
-            [
-              0.2,
-              0
-            ],
-            [
-              0.5,
-              1
-            ]
-          ]
-        }
+          {"sound": {"event": "combinedassault:hovercraft_run", "range": 600}, "input": "throttle", "volume": [[0, 0.55], [1, 1]], "pitch": [[0, 0.62], [1, 0.78], [1.5, 0.85]], "aspect": [[0, 0.55], [120, 1]], "gate": [[0.2, 0], [0.5, 1]]}
       ]
     },
     "variants": {
