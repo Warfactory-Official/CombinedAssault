@@ -1,5 +1,6 @@
 package com.wf.combinedassault.mixin.render;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,6 +9,7 @@ import com.mojang.math.Axis;
 import com.wf.ahf.client.body.AhfBody;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.hands.client.RiderHands;
+import com.wf.combinedassault.vehicle.pose.SeatPoses;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -51,6 +53,11 @@ public class LivingEntityRendererMixin<T extends LivingEntity> {
     }
 
     private static final String RENDER = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+
+    @ModifyExpressionValue(method = RENDER, at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;wrapDegrees(F)F", ordinal = 1))
+    private float combinedassault$neck(float headYaw, LivingEntity entity) {
+        return entity.getVehicle() instanceof AbstractVehicle ? SeatPoses.neck(headYaw) : headYaw;
+    }
 
     /** Rider hand contacts around the model draw. */
     @WrapOperation(method = RENDER, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))

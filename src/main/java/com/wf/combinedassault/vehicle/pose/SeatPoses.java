@@ -31,6 +31,8 @@ import java.util.*;
  */
 public final class SeatPoses {
 
+    /** Head turn of a seated rider, deg. */
+    private static final float NECK = 75;
     private static final Map<String, ResourceLocation> SETS = new LinkedHashMap<>();
 
     static {
@@ -102,6 +104,11 @@ public final class SeatPoses {
             return "sit";
         }
         return ThirdPersonRules.classOf(vehicle).equals("aircraft") ? "pilot" : "drive";
+    }
+
+    /** Drawn head yaw off the body for a view {@code yaw} off it, -180..180; eases to the front toward 180: no flick there. */
+    public static float neck(float yaw) {
+        return Math.copySign(Math.min(Math.min(Math.abs(yaw), NECK), (180 - Math.abs(yaw)) * 2), yaw);
     }
 
     /** Rig frame: x right, y up, z front, origin = feet, yaw = {@code yBodyRot} (AHF {@code HitboxApi}). */
