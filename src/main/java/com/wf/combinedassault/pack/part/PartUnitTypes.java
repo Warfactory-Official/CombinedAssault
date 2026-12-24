@@ -1,6 +1,9 @@
 package com.wf.combinedassault.pack.part;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.dynamics.dig.BladeUnit;
+import com.wf.combinedassault.dynamics.dig.BladeUnitData;
+import com.wf.combinedassault.dynamics.dig.BladeUnitPojo;
 import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.dynamics.part.TrackUnit;
@@ -38,6 +41,12 @@ public class PartUnitTypes {
                         var pojo = GsonUtil.GSON.fromJson(json, PartUnitPojo.class);
                         return new PartUnitData(pojo);
                     })
+                    .build();
+
+    public static final PartUnitType<BladeUnit, BladeUnitData> BLADE =
+            PartUnitType.Builder.<BladeUnit, BladeUnitData>of(CombinedAssault.modLocation("blade"))
+                    .setFactory(BladeUnit::new)
+                    .setDataSerializer((json) -> new BladeUnitData(GsonUtil.GSON.fromJson(json, BladeUnitPojo.class)))
                     .build();
 
     public static final PartUnitType<RotatableUnit<RotatableUnitData>, RotatableUnitData> ROTATABLE =

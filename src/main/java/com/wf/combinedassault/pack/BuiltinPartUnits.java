@@ -9,6 +9,7 @@ public class BuiltinPartUnits {
         add(PartUnitTypes.GENERIC);
         add(PartUnitTypes.SENSOR);
         add(PartUnitTypes.SWITCHABLE);
+        add(PartUnitTypes.BLADE);
         add(PartUnitTypes.ROTATABLE);
         add(PartUnitTypes.DOOR);
         add(PartUnitTypes.LANDING_GEAR);

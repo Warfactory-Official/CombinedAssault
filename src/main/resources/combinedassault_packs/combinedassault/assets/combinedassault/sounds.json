@@ -237,5 +237,7 @@
         "sounds": [
             "combinedassault:vehicle/humvee/humvee_engine_high"
         ]
-    }
+    },
+    "dozer_idle": {"sounds": ["combinedassault:vehicle/engine/dozer_idle"]},
+    "dozer_run": {"sounds": ["combinedassault:vehicle/engine/dozer_run"]}
 }

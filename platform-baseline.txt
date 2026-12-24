@@ -190,6 +190,9 @@ src/main/java/com/wf/combinedassault/deck/gametest/VehicleMountGameTest.java:net
 src/main/java/com/wf/combinedassault/dynamics/DynamicsConfig.java:net.neoforged.neoforge.common.ModConfigSpec
 src/main/java/com/wf/combinedassault/dynamics/DynamicsSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 src/main/java/com/wf/combinedassault/dynamics/dig/DigSpec.java:net.minecraft.world.item.Tiers
+src/main/java/com/wf/combinedassault/dynamics/dig/gametest/BladeGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/dynamics/dig/gametest/BladeGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
+src/main/java/com/wf/combinedassault/dynamics/dig/gametest/BladeGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/dynamics/dig/gametest/DrillGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/dynamics/dig/gametest/DrillGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/dynamics/dig/gametest/DrillGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate

@@ -78,6 +78,11 @@ public class PlateRegionsGameTest {
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void armoredDozerPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 10, "armored_dozer");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void fennekPlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
         probe(helper, 12, "fennek");
     }

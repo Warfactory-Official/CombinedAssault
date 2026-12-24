@@ -417,7 +417,7 @@ public class AccessGameTest {
 
     /** Doors worked from outside the hull by a player on the ground or the roof. */
     private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "m142",
-            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "bmp2", "tos1m", "m1a2", "merkava", "t90", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "c130j", "mv22", "c130j", "mv22", "c130j", "lcac", "tu95ms", "b2a");
+            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "bmp2", "tos1m", "armored_dozer", "m1a2", "merkava", "t90", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "c130j", "mv22", "c130j", "mv22", "c130j", "lcac", "tu95ms", "b2a");
 
     /**
      * Every door part of {@link #HAND_WORKED}: some {@link #standingEye} within 3 m of its probe node sees
@@ -992,6 +992,11 @@ public class AccessGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void bmp2CrewBoardsThroughItsHatches(GameTestHelper helper) {
         crewThroughHatches(helper, "bmp2");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void armoredDozerCrewBoardsThroughItsHatch(GameTestHelper helper) {
+        crewThroughHatches(helper, "armored_dozer");
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)

@@ -82,8 +82,11 @@ public final class BlockDigger {
         decay(level);
     }
 
-    /** Whether {@code spec} may mine {@code state} here at all: hardness, tier, claims. */
+    /** Whether {@code spec} may mine {@code state} here at all: block tag, hardness, tier, claims. */
     public boolean mineable(ServerLevel level, DigSpec spec, BlockPos pos, BlockState state, UUID faction) {
+        if (spec.blocks() != null && !state.is(spec.blocks())) {
+            return false;
+        }
         float hardness = state.getDestroySpeed(level, pos);
         if (hardness < 0 || hardness >= PhysicsEngine.UNBREAKABLE_HARDNESS) {
             return false;
@@ -104,7 +107,7 @@ public final class BlockDigger {
         }
         long key = pos.asLong();
         touched.add(key);
-        boolean tooled = spec.tool().mineable != null && state.is(spec.tool().mineable);
+        boolean tooled = spec.blocks() != null || spec.tool().mineable != null && state.is(spec.tool().mineable);
         boolean harvest = !state.requiresCorrectToolForDrops() || tooled;
         float hardness = state.getDestroySpeed(level, pos);
         float step = hardness == 0 ? 1f : (tooled ? spec.speed() : 1f) / hardness / (harvest ? HARVESTED : UNHARVESTED);

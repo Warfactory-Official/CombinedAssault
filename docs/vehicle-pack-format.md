@@ -248,7 +248,7 @@ Zone: `name`, `min` / `max` (glTF model coords, part at rest), `ke` (> 0), `ce` 
 - Unarmoured vehicles: weighted blast damage through the old path (`damage_threshold`, core-line falloff).
 - Estimates: HE pen constants, fragment pen / decay, jet damage per mm, interior shares.
 
-Shipped plate sets: `humvee`, `fennek`, `m113`, `bmp2`, `tos1m`, `m1129`, `centauro`, `bob_semple`, `m1a2`, `t90`, `t84`, `merkava`, `leopard_2a4`, `pzh_2000`, `gepard`; every outer hull / turret face bound, residual clutter = soft `*_fittings` / `curved` plate (`hull` 0.15, rha 4). Unbound by design: tracks, wheels, `*_back`, `interior_*`, `hit_*`, enclosed faces.
+Shipped plate sets: `humvee`, `fennek`, `m113`, `bmp2`, `tos1m`, `m1129`, `centauro`, `bob_semple`, `armored_dozer`, `m1a2`, `t90`, `t84`, `merkava`, `leopard_2a4`, `pzh_2000`, `gepard`; every outer hull / turret face bound, residual clutter = soft `*_fittings` / `curved` plate (`hull` 0.15, rha 4). Unbound by design: tracks, wheels, `*_back`, `interior_*`, `hit_*`, enclosed faces.
 - Soft skin (doors, glass, hatches, ramps, fenders, skirts, thin sheet) `hull` 0.15; structural shell 1.
 - Aircraft: coarse tiers = thin skin (2 mm RHAe, mq9 1; ESTIMATE) + glazing plates + sourced plates; all curved => no chip decals except `window` side plates:
 
@@ -739,6 +739,7 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | --- | --- | --- | --- |
 | `door` | `door_for_seat_id` | string | — | exit: door's `dismount_offset` (feet) else pivot − eye/2; nearest door serves seats without their own |
 | `landing_gear`, `airbrake` | `drag_k` | float | `0.5` |
+| `blade` | `dig` | string | required | `switchable`, on = raised. Off + driving forward => mines its `dig` zones ([§6.5](#65-colliders)); needs config `canDestroyBlock`; claims as the driver. Shipped tag `combinedassault:blade_breakable`: wood, glass, leaves, wool. Zones reach ahead of every solid collider and over its height, else the hull stops at the rows left |
 | `missile_holder` | `accepts` | enum[] | all | any of `SMALL`, `MEDIUM`, `LARGE`, `HUGE`, `POD` (MLRS cell), `POD_LARGE` (ATACMS) — upper case; item tags `wflib:missile/<size>`; `[]` = loads nothing |
 | `missile_holder` | `excludes` | string[] | `[]` | holders sharing its room: loads only while they are empty |
 | `missile_holder` | `true_size` | bool | `false` | refuses a WFLib round longer than the station (else drawn shrunk to it) |
@@ -990,12 +991,12 @@ Role `collider`: a mesh node, the convex solid it bounds, in its frame. Collisio
 | `world` | bool | `true` | false => vehicles only: blocks, hill fill, providers pass through. Ramp opened past the ground (C-5, CH-47: lip under the ground, no lift of the carrier) |
 | `name` | string | node name | readout label |
 | `ladder` | bool | `false` | climb zone, never collided: feet inside (+ half body width sideways) => vanilla ladder rules + hull carry; excludes `main` `deck` `solid` `hit` `dig`; lowest box reaches below the first rung to where the feet stand (`tools/ladder_zones.py`) |
-| `dig` | object | absent | block-breaking zone, selected by a `tool` weapon ([§5.1](#51-type)); `{id, tool, level, speed, drops}` below |
+| `dig` | object | absent | block-breaking zone, selected by a `tool` weapon ([§5.1](#51-type)) or a `blade` part ([§4.6](#46-other-part-types)); `{id, tool, level, speed, drops, blocks}` below |
 | `boxes` | number[6][] | absent | `[x0,y0,z0,x1,y1,z1]` in the node frame: one collider per box, sharing the node's other keys; node needs no mesh; excludes `main` / `hit` / `dig` |
 
 - A model gets 256 renderer palette slots, one per glTF node (hidden ones included) and skin joint; more => never drawn (client log `Could not load`). Server and game tests do not notice (`ModelPaletteTest` does). Many box colliders => `boxes`.
 
-- `dig`: `id` string (required); `tool` `pickaxe` (default) / `axe` / `shovel` / `hoe` / `none`; `level` vanilla tier `wood` / `stone` / `iron` (default) / `gold` / `diamond` / `netherite`; `speed` float `6` (destroy speed on blocks `tool` is right for, others `1`); `drops` bool `true` (loot rolled against the tier's tool, only where harvestable).
+- `dig`: `id` string (required); `tool` `pickaxe` (default) / `axe` / `shovel` / `hoe` / `none`; `level` vanilla tier `wood` / `stone` / `iron` (default) / `gold` / `diamond` / `netherite`; `speed` float `6` (destroy speed on blocks `tool` is right for, others `1`); `drops` bool `true` (loot rolled against the tier's tool, only where harvestable); `blocks` block tag id (absent => as `tool` / `level` allow): nothing else mined, `speed` on all of them.
 - Dig zone: cells within 0.35 of the box mined by vanilla progress `speed / hardness / 30` per tick (`/ 100` unharvestable, hardness 0 instant); cracks shown, decay 0.05 / tick off-zone. Wall (never mined, hull still collides): hardness < 0 or >= 20, `requiresCorrectToolForDrops` + tier-incorrect, WarForge `excavationVerdict` refusing (operator's faction; no player operator => outsider; claim rules follow wflib `excavationsRespectClaims`).
 - Zone collides with nothing itself (`solid: false`): the hull's other colliders stop the vehicle at the block, the tool eats it. Pad the box past the drawn head (front, sides) so edge angles do not snag; keep its bottom above the ground plane (floor cells inside reach are mined).
 - No `genHulls` extras => hand-made, kept through regeneration.

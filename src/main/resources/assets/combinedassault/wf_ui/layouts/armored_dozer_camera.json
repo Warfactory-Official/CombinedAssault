@@ -1,0 +1,104 @@
+{
+ "scaling": "absolute",
+ "size": [
+  192,
+  108
+ ],
+ "use": [],
+ "constants": {
+  "ret": "#ffb8c4c0"
+ },
+ "root": {
+  "type": "stack",
+  "children": [
+   {
+    "type": "place",
+    "x": 4,
+    "y": 4,
+    "child": {
+     "type": "rect",
+     "w": 10,
+     "h": 1,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 4,
+    "y": 4,
+    "child": {
+     "type": "rect",
+     "w": 1,
+     "h": 10,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 178,
+    "y": 4,
+    "child": {
+     "type": "rect",
+     "w": 10,
+     "h": 1,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 187,
+    "y": 4,
+    "child": {
+     "type": "rect",
+     "w": 1,
+     "h": 10,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 4,
+    "y": 103,
+    "child": {
+     "type": "rect",
+     "w": 10,
+     "h": 1,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 4,
+    "y": 94,
+    "child": {
+     "type": "rect",
+     "w": 1,
+     "h": 10,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 178,
+    "y": 103,
+    "child": {
+     "type": "rect",
+     "w": 10,
+     "h": 1,
+     "color": "$ret"
+    }
+   },
+   {
+    "type": "place",
+    "x": 187,
+    "y": 94,
+    "child": {
+     "type": "rect",
+     "w": 1,
+     "h": 10,
+     "color": "$ret"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,558 @@
+{
+  "type": "combinedassault:tracked_vehicle",
+  "attributes": {
+    "brake_acceleration": 0.025,
+    "forward_acceleration": 0.0145,
+    "backward_acceleration": 0.012,
+    "engine_power": 900,
+    "max_speed_forward": 0.24,
+    "max_speed_backward": 0.14,
+    "turn_acceleration": 0.8,
+    "max_turn": 1.8,
+    "transmission": {
+      "gears": [
+        2.6,
+        1.9,
+        1.38,
+        1.0
+      ],
+      "idle_rpm": 700,
+      "max_rpm": 2000,
+      "shift_ticks": 1
+    },
+    "track_slip": {
+      "drive_grip": 0.8,
+      "kinetic_ratio": 0.7
+    }
+  },
+  "physics_info": {
+    "mass": 61000,
+    "friction": 122000,
+    "can_destroy_block": false
+  },
+  "max_health": 1600,
+  "armor": {
+    "front": 75,
+    "side": 70,
+    "rear": 70,
+    "top": 30,
+    "bottom": 20,
+    "ce": {
+      "front": 150,
+      "side": 140,
+      "rear": 140,
+      "top": 50,
+      "bottom": 20
+    },
+    "plates": {
+      "front": {
+        "facing": "front",
+        "slope": 15,
+        "los": {
+          "ke": 75,
+          "ce": 150
+        }
+      },
+      "side": {
+        "facing": "side",
+        "slope": 5,
+        "los": {
+          "ke": 70,
+          "ce": 140
+        }
+      },
+      "cab": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 12.7,
+            "mat": "rha"
+          },
+          {
+            "mm": 42,
+            "mat": "rha"
+          },
+          {
+            "mm": 12.7,
+            "mat": "rha"
+          }
+        ]
+      },
+      "rear": {
+        "facing": "rear",
+        "los": {
+          "ke": 70,
+          "ce": 140
+        }
+      },
+      "roof": {
+        "facing": "top",
+        "los": {
+          "ke": 30,
+          "ce": 50
+        }
+      },
+      "belly": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "rha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "los": {
+          "ke": 30,
+          "ce": 50
+        },
+        "hull": 0.15
+      },
+      "blade": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "rha"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 10
+  },
+  "energy_info": {
+    "energy_capacity": 700,
+    "energy_consumption_per_tick": 0.003
+  },
+  "storage": {
+    "slots": 27
+  },
+  "entry": [
+    "roof_hatch"
+  ],
+  "interactions": {
+    "roof_hatch": {
+      "node": [
+        "handle_roof_hatch",
+        "handle_roof_hatch_in",
+        "handle_roof_hatch_rim"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "roof_hatch"
+        },
+        {
+          "type": "combinedassault:board",
+          "via": "roof_hatch"
+        }
+      ]
+    },
+    "blade": {
+      "node": "handle_blade",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "blade"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "seat",
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "crew_roles": [
+        "driver"
+      ]
+    },
+    {
+      "id": "gunner",
+      "crew_roles": [
+        "gunner"
+      ],
+      "name": "part.combinedassault.armored_dozer.gunner",
+      "type": "combinedassault:weapon",
+      "max_health": 200,
+      "render_bone": "roof_gun",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 4.5,
+        "y_rot_speed": 4.5,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "zoom_max": 4,
+      "hardpoint": {
+        "node": "roof_gun_mount",
+        "accepts": [
+          "remote"
+        ],
+        "fitted": "combinedassault:m2_remote"
+      },
+      "pose": "sit"
+    },
+    {
+      "id": "port_left",
+      "name": "part.combinedassault.armored_dozer.port_left",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 100,
+      "render_bone": "port_left",
+      "pose": "stand",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 4,
+        "y_rot_speed": 4,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "zoom_max": 3,
+      "mounts": [
+        {
+          "model": "combinedassault:models/weapon/m240b/m240b.glb",
+          "node": "port_left_gun"
+        }
+      ],
+      "weapons": [
+        "combinedassault:gun_7.62mm"
+      ]
+    },
+    {
+      "id": "port_right",
+      "name": "part.combinedassault.armored_dozer.port_right",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 100,
+      "render_bone": "port_right",
+      "pose": "stand",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 4,
+        "y_rot_speed": 4,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "zoom_max": 3,
+      "mounts": [
+        {
+          "model": "combinedassault:models/weapon/m240b/m240b.glb",
+          "node": "port_right_gun"
+        }
+      ],
+      "weapons": [
+        "combinedassault:gun_7.62mm"
+      ]
+    },
+    {
+      "id": "port_rear",
+      "name": "part.combinedassault.armored_dozer.port_rear",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 100,
+      "render_bone": "port_rear",
+      "pose": "stand",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 4,
+        "y_rot_speed": 4,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "zoom_max": 3,
+      "mounts": [
+        {
+          "model": "combinedassault:models/weapon/m240b/m240b.glb",
+          "node": "port_rear_gun"
+        }
+      ],
+      "weapons": [
+        "combinedassault:gun_7.62mm"
+      ]
+    },
+    {
+      "id": "cam_front",
+      "name": "cam_front",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "weapons": []
+    },
+    {
+      "id": "cam_left",
+      "name": "cam_left",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "weapons": []
+    },
+    {
+      "id": "cam_right",
+      "name": "cam_right",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0,
+        "need_power": false
+      },
+      "optical_sight_type": "crt",
+      "weapons": []
+    },
+    {
+      "id": "roof_hatch",
+      "name": "part.combinedassault.armored_dozer.roof_hatch",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "blade",
+      "name": "part.combinedassault.armored_dozer.blade",
+      "type": "combinedassault:blade",
+      "is_seat": false,
+      "dig": "blade"
+    },
+    {
+      "id": "suspension_left",
+      "name": "suspension_left",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "spring_stiffness": 1200000,
+      "damping": 115000,
+      "rest_length": 0.7,
+      "max_compression": 0.7,
+      "max_extension": 0.1,
+      "max_droop": 0.12,
+      "track_width": 0.56
+    },
+    {
+      "id": "suspension_right",
+      "name": "suspension_right",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "spring_stiffness": 1200000,
+      "damping": 115000,
+      "rest_length": 0.7,
+      "max_compression": 0.7,
+      "max_extension": 0.1,
+      "max_droop": 0.12,
+      "track_width": 0.56
+    }
+  ],
+  "model": "combinedassault:models/ground/armored_dozer/armored_dozer.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/armored_dozer.png",
+    "controller": "combinedassault:armored_dozer_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:dozer_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:dozer_run",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:track_run",
+            "range": 96
+          },
+          "input": "speed",
+          "volume": [
+            [
+              0.01,
+              0
+            ],
+            [
+              0.1,
+              0.6
+            ],
+            [
+              0.6,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.85,
+    "tab_index": 113,
+    "track": {
+      "model": "combinedassault:models/effect/armored_dozer_track_link.glb",
+      "module_length": 0.2593
+    },
+    "variants": {
+      "armored_dozer_black": {
+        "paint": "combinedassault:black"
+      },
+      "armored_dozer_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "armored_dozer_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "armored_dozer_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "armored_dozer_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "armored_dozer_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  },
+  "screens": {
+    "cam_front": {
+      "layout": "combinedassault:armored_dozer_camera",
+      "kind": "sight",
+      "part": "cam_front",
+      "max_fps": 20,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "cam_left": {
+      "layout": "combinedassault:armored_dozer_camera",
+      "kind": "sight",
+      "part": "cam_left",
+      "max_fps": 10,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "cam_right": {
+      "layout": "combinedassault:armored_dozer_camera",
+      "kind": "sight",
+      "part": "cam_right",
+      "max_fps": 10,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "gun_sight": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "gunner",
+      "max_fps": 20,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "port_left_sight": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "port_left",
+      "max_fps": 15,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "port_right_sight": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "port_right",
+      "max_fps": 15,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "port_rear_sight": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "port_rear",
+      "max_fps": 15,
+      "objective": 0.25,
+      "scope_toggle": false
+    },
+    "dash": {
+      "layout": "combinedassault:bob_semple_dash",
+      "kind": "dash",
+      "max_fps": 20
+    }
+  }
+}

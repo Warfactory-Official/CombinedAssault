@@ -1,6 +1,8 @@
 package com.wf.combinedassault.dynamics.dig;
 
 import com.google.gson.JsonObject;
+import com.wf.wflib.platform.ids.Ids;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -8,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Set;
@@ -20,10 +23,12 @@ import java.util.Set;
  * @param tier   mining level; a block needing a tool and incorrect for the tier is a wall
  * @param speed  destroy speed on blocks the tool is right for (vanilla: iron pickaxe 6, diamond 8); others 1
  * @param drops  true => loot as mined by the tier's tool; false => blocks vanish
+ * @param blocks only these, all at {@code speed}; null => whatever tool and tier allow
  */
-public record DigSpec(String id, Tool tool, Tiers tier, float speed, boolean drops) {
+public record DigSpec(String id, Tool tool, Tiers tier, float speed, boolean drops,
+                      @Nullable TagKey<Block> blocks) {
 
-    private static final Set<String> KEYS = Set.of("id", "tool", "level", "speed", "drops");
+    private static final Set<String> KEYS = Set.of("id", "tool", "level", "speed", "drops", "blocks");
 
     public enum Tool {
         PICKAXE(BlockTags.MINEABLE_WITH_PICKAXE), AXE(BlockTags.MINEABLE_WITH_AXE),
@@ -58,7 +63,8 @@ public record DigSpec(String id, Tool tool, Tiers tier, float speed, boolean dro
             throw new IllegalArgumentException(where + ": dig: speed must be > 0");
         }
         return new DigSpec(meta.get("id").getAsString(), tool, tier, speed,
-                !meta.has("drops") || meta.get("drops").getAsBoolean());
+                !meta.has("drops") || meta.get("drops").getAsBoolean(),
+                meta.has("blocks") ? TagKey.create(Registries.BLOCK, Ids.parse(meta.get("blocks").getAsString())) : null);
     }
 
     /** Stack loot is rolled against: the tier's tool of this kind. */
