@@ -121,6 +121,11 @@ com.wf.combinedassault.ballistics.BallisticsSystem -> net.neoforged.neoforge.net
 com.wf.combinedassault.ballistics.BallisticsSystem -> net.neoforged.neoforge.network.registration.PayloadRegistrar
 com.wf.combinedassault.ballistics.BallisticsSystem -> net.neoforged.neoforge.registries.DeferredRegister#register
 com.wf.combinedassault.ballistics.BlastRays -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.ballistics.CargoSpill -> net.minecraft.server.level.ServerLevel#sendParticles
+com.wf.combinedassault.ballistics.CargoSpill -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.ballistics.CargoSpill -> net.neoforged.neoforge.fluids.FluidStack#getFluid
+com.wf.combinedassault.ballistics.CargoSpill -> net.neoforged.neoforge.fluids.FluidStack#is
+com.wf.combinedassault.ballistics.CargoSpill -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.ballistics.DamageSystem -> net.minecraft.world.entity.Entity#getTeam
 com.wf.combinedassault.ballistics.DamageSystem -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.ballistics.DamageSystem -> net.neoforged.bus.api.IEventBus#post
@@ -1512,6 +1517,7 @@ com.wf.combinedassault.render.fx.JetExhaustFx -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.neoforged.neoforge.common.NeoForge
 com.wf.combinedassault.render.fx.ScorchFx -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.render.fx.SplashFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.client.Camera#getPosition
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.util.Mth#cos
@@ -1989,7 +1995,9 @@ com.wf.combinedassault.vehicle.gametest.VehicleRenameGameTest -> net.minecraft.n
 com.wf.combinedassault.vehicle.gametest.VehicleRenameGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.neoforged.neoforge.fluids.FluidStack#<init>
 com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.vehicle.gametest.WreckGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.vehicle.hands.WheelGrip -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.vehicle.hands.WheelGrip -> net.minecraft.util.Mth#sin
 com.wf.combinedassault.vehicle.hands.client.RiderHands -> net.minecraft.client.Camera#getPosition

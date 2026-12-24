@@ -92,6 +92,16 @@ enum HitFxKind {
             .alpha(0.7F, 1.2F)
             .spin(0.6F)
             .build(), "foam", false),
+    /** Thrown water: heavy, holds together until it lands. */
+    WATER(2048, GemRenderParticleTypes.STREAK, () -> ParticleStyle.builder()
+            .drag(ParticleStyle.dragFromPerTickFactor(0.98F))
+            .gravity(SplashFx.GRAVITY)
+            .size(1, 0.4F)
+            .tint(0xC4DDF0)
+            .alpha(0.85F, 0.4F)
+            .fadeOut(0.85F)
+            .streak(0.06F)
+            .build(), "spark", false),
     /** Screw bubbles: rise, die under the surface (life set per spawn). */
     BUBBLE(1024, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(WakeFx.BUBBLE_DRAG))

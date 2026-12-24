@@ -14,6 +14,7 @@ import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.fx.HitFx;
 import com.wf.combinedassault.render.fx.JetExhaustFx;
 import com.wf.combinedassault.render.fx.BurstFx;
+import com.wf.combinedassault.render.fx.SplashFx;
 import com.wf.combinedassault.render.fx.ScorchFx;
 import com.wf.combinedassault.render.fx.TrackFx;
 import com.wf.combinedassault.render.fx.WakeFx;
@@ -86,6 +87,7 @@ final class RenderClient {
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpecial(RenderParticles.TRACK.get(), new TrackFx.Provider());
         event.registerSpecial(RenderParticles.FIRE.get(), new BurstFx.Fire());
+        event.registerSpecial(RenderParticles.SPLASH.get(), new SplashFx());
         event.registerSpriteSet(RenderParticles.CHANGING_CLOUD.get(), SmokeCloudParticle::provider);
         event.registerSpriteSet(RenderParticles.FIXED_CLOUD.get(), SmokeCloudParticle::provider);
         event.registerSpecial(RenderParticles.BULLET_HOLE.get(), new BulletHoleParticle.Provider());

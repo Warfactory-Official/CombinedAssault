@@ -53,7 +53,7 @@ public final class VehicleExplosion {
 
     public static void detonate(AbstractVehicle wreck, @Nullable Entity killer, boolean ammunition) {
         Vec3 at = wreck.position();
-        float radius = wreck.mainBox().extents().z * (ammunition ? AMMUNITION_SCALE : 1);
+        float radius = wreck.mainBox().extents().z * (ammunition ? AMMUNITION_SCALE : CargoSpill.blast(wreck));
         DamageSource source = VehicleDamageTypes.Sources.explosion(wreck.level().registryAccess(), wreck, killer, at);
         new ExplosionAEF(wreck.level(), at.x, at.y, at.z, radius, wreck)
                 .payload(payload(radius))
@@ -72,5 +72,6 @@ public final class VehicleExplosion {
                     }
                 })
                 .explode();
+        CargoSpill.release((ServerLevel) wreck.level(), wreck);
     }
 }

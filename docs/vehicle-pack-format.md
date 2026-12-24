@@ -1459,6 +1459,7 @@ an entity.
 
 - Separate from the vehicle's own `tank_capacity`; one fluid at a time, empty clears it. Saved; not synced to clients.
 - Exposed as the last tank of the vehicle `FluidHandler.ENTITY` (fill: fuel, cargo, pods; drain: fuel, pods, cargo). Hand / parked routes untouched ([§10.4](#104-getting-fuel-in)).
+- Destroyed: cargo released. Flammable (wflib spray payload or `#combinedassault:fuel`) => blast x(1 + fill share), x1.5 below 15 %, burning fuel round the wreck; any other => ordinary blast, fluid sprayed out.
 - Nodes: `combinedassault:hose` on the tanker, `combinedassault:refuel` on the receiver, `combinedassault:fill_port` on the tanker intake ([Interactions](#interactions)).
 - Fill port: storage = any carried stack whose `FluidHandler.ITEM` holds fluid (selected slot, off hand, inventory, wflib carry); poured whole into cargo tank, refused: fluid not in `fluids`, would mix, full. Creative players do not drain the source. Hose in: held hose from another tanker, cargo -> cargo 25 mB/t (`FuelHose` state `Intake`); same breaks as above.
 - Fuel can (`combinedassault:fuel_tank`): 20000 mB, any fluid, one type, component `combinedassault:fluid`; right-click vehicle = fuel cap path, sneak = draw out.

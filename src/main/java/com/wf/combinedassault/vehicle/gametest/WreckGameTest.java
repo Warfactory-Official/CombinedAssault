@@ -1,32 +1,41 @@
 package com.wf.combinedassault.vehicle.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.wf.wflib.ragdoll.api.Ragdolls;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import java.util.UUID;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
+import com.wf.combinedassault.energy.EnergyFluids;
+import com.wf.combinedassault.energy.pojo.CargoTankInfo;
+import com.wf.combinedassault.energy.pojo.EnergyInfo;
+import com.wf.combinedassault.energy.pojo.FuelEntry;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.VehiclePart;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.wflib.fire.api.FireLingeringEntity;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Locale;
-import com.wf.wflib.platform.ids.Ids;
+import java.util.UUID;
 
 /**
  * Killed aircraft leaves the level (client break-up replaces it). Ground vehicle killed
@@ -172,6 +181,43 @@ public class WreckGameTest {
                     helper.assertTrue(v.isDestroyed() && !turret(v).isDetached(), "destroyed " + v.isDestroyed()
                             + ", turret off " + turret(v).isDetached());
                 }), at -> parts(helper, at).forEach(VehiclePart::discard));
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aFullFuelTruckBurns(GameTestHelper helper) {
+        tanker(helper, -8200, EnergyFluids.FUEL_SOURCE.get(), true);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aWaterTankerOnlySpills(GameTestHelper helper) {
+        tanker(helper, -8600, Fluids.WATER, false);
+    }
+
+    private static void tanker(GameTestHelper helper, int lane, Fluid cargo, boolean burns) {
+        TestLanes.run(helper, lane, 12, 16, CombinedAssault.modLocation("kamaz_tanker"), (seq, vehicle) -> seq
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    EnergyInfo info = new EnergyInfo();
+                    info.cargoTank = new CargoTankInfo();
+                    info.cargoTank.capacity = 5000;
+                    info.cargoTank.fluids.add(new FuelEntry("*", 1));
+                    v.setEnergyInfo(info);
+                    v.cargoTank().fill(new FluidStack(cargo, 5000), IFluidHandler.FluidAction.EXECUTE);
+                    for (VehicleSystems.Cell cell : VehicleSystems.cells(v)) {
+                        cell.members().forEach(m -> m.setHealth(0));
+                    }
+                    v.hurt(helper.getLevel().damageSources().generic(), 1);
+                    int fires = fires(helper, v.blockPosition()).size();
+                    helper.assertTrue(v.isDestroyed() && v.cargoTank().getFluidInTank(0).isEmpty() && fires > 0 == burns,
+                            "destroyed " + v.isDestroyed() + ", left " + v.cargoTank().getFluidInTank(0) + ", fires " + fires);
+                }), at -> {
+            fires(helper, at).forEach(FireLingeringEntity::discard);
+            parts(helper, at).forEach(VehiclePart::discard);
+        });
+    }
+
+    private static List<FireLingeringEntity> fires(GameTestHelper helper, BlockPos at) {
+        return helper.getLevel().getEntitiesOfClass(FireLingeringEntity.class, new AABB(at).inflate(12));
     }
 
     private static PartUnit<?> turret(AbstractVehicle v) {
