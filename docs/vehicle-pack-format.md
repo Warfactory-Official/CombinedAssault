@@ -596,10 +596,11 @@ Takeoff, gear down, full fuel (m = mass + fuel, v in m/s, k(θ) = k_min + (k_max
 | `turn_acceleration`, `max_turn` | float | °/t², °/t |
 | `trot_speed` | double | b/t; faster => `trot_group`, else `walk_group` |
 | `stride`, `extent` | double | longest step; farthest foot from its home |
-| `climb`, `clearance` | double | highest step; swing height over the ground passed |
+| `climb`, `clearance` | double | rise per stride, paces slopes only, ledge height limited by `leg` `length`; swing height over the ground passed |
 | `foot_radius` | double | ledge margin of a foothold |
 | `min_step_ticks`, `max_step_ticks` | double | step duration |
 | `raise`, `crouch` | double | body height range above / below standing, Space / Shift; low => short steps, none in the last fifth |
+| `tuck` | double, `park` | highest a foot folds up from standing |
 | `park` | double | drop below standing with no driver, for boarding; a driver with power => back up, no steps until then |
 | `body_slope` | double, `0.75` | share of the ground's slope the body takes |
 
@@ -773,6 +774,8 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | | `track_width` | float | `0.5` | collision box width per track |
 | | `road_wheels` | `{node, track, center}`[] | `road_wheel` nodes | one probe per wheel (centre x/z, track-box bottom), own spring row; node drawn at its travel; lower run below axle height lerps between wheels, fades to 0 toward loop ends. None => probe per block of run, track drawn at unit travel |
 | `leg` | `thigh`, `shin`, `render_bone` | string | required | nodes at hip / knee / ankle; `shin` child of `thigh`, foot child of the body. Rest pose must bend the knee: bend side kept |
+| | `length`, `ankle` | double | required | hip to ankle joint, straight knee; ankle joint above the sole |
+| | `joint` | [x, z] | over the foot | hip joint |
 | | `hip` | float | required | m above the sole; body carried there. Far below the centre of mass => topples on stairs |
 | | `walk_group`, `trot_group` | int | `0` | legs of one group swing together; groups in order, 0-based |
 | | spring fields | | | as `suspension`; `max_droop` >= `hip` + wanted reach |
@@ -1157,7 +1160,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 - Weapon view / sight: relative to the part frame; bolt, eject: in its `pitch` frame (none: `part`).
 - Addon `bone` = the socket's frame name.
 - `light` keys (`combinedassault.*`): `kind` `head` (default) \| `search` \| `high` \| `nav` \| `taxi` \| `brake` \| `reverse`, `color` `#rrggbb`, `range`, `intensity` (E ~1 at `sqrt(intensity)` blocks), `inner`/`outer` half-angle deg (`0 < inner <= outer < 89`), `shadow`, `cookie`. Defaults per kind: `VehicleLight.Kind`. Toggle key (default `\`): driver -> `head`, other crew -> `search`; vehicle with one kind => that kind. Aux key (`]`, driver): `high` else `taxi`. Nav key (`[`, driver): `nav`. `brake` / `reverse` not toggled: `GroundVehicle` brake pedal or handbrake / gear R (no transmission: brake pedal while stopped or rolling back). Coupled trailer (`hitch`): its own `brake` / `reverse` lights follow the tractor's. Destroyed => off.
-- Part `mounts` model: its part-target sockets with no interface => the carrying part. Kit mount `seat` / `view` / `bolt` / `eject` / `sight` / `sight_lens` replace the part's while that kit is fitted.
+- Part `mounts` model: its part-target sockets with no interface => the carrying part; `view` / `sight`: the base model's wins. Kit mount `seat` / `view` / `bolt` / `eject` / `sight` / `sight_lens` replace the part's while that kit is fitted.
 - `hand`: client only. Drawn riders: AHF `ArmSolver` on the body. Own rider in OPERATOR view (SCOPE on `operator` sights): wflib `PlayerArms` drawn in the level (world light, hull depth), `ArmViewPose` shoulders on the torso = eye + drawn seat yaw (traverse included), not the look; vanilla hands cancelled. Drawn rider body yaw = seat yaw per frame. `operator_on_weapon_unit: false` + rest `hand` under the traverse node => seat yaw follows traverse (pintle gunner faces gun). Side without rest grip => seat pose arm (first person: lap); actions blend from its wrist. Action live => rest -> action 0.12 s, back 0.16 s (smoothstep). `action`: `shift` = gear change (driver lever held 0.12 s for the reach, then travels; hand stays while it moves + 0.05 s); else clip track name ([§6.4](#64-part-clips); bare `fire` / `reload` / `unjam` = seat part's), live while `0 < p < 1`. Action contact position: mount clips posed too (kit `reload` hand goals). Kit `hand` (interface absent => carrying part) replaces the part's on that side while fitted; on a non-seat part => ignored. Unknown key, non-seat interface => load error.
 - Both rest `hand`s of a seat (no kit, no weapon seat) under one turning node, axle between them => steering wheel: past 70 deg off level a hand grips anew on its own half, one at a time; wheel held => back to the rest grips. Tiller / spade grips / part under 70 deg: hands ride the node.
 - `foot`: as `hand` on the legs (AHF leg override; knee up-forward). Leg short of the target => stretched along the leg, <= 1.3x vanilla. `action` `brake` = brake pedal off its stop (`shift` on a foot, `brake` on a hand => load error). Own rider in first person: own body drawn sans head / arms (armour layer only), neck 0.06 m over the `ArmViewPose` shoulders (body 0.13 m behind its third-person place).

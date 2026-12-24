@@ -103,6 +103,11 @@ final class Foot {
         return step;
     }
 
+    /** Where it stands, or will. */
+    Vec3 to() {
+        return on.world(new Vec3(step.toX, step.toY, step.toZ));
+    }
+
     Footing on() {
         return on;
     }
@@ -175,6 +180,20 @@ final class Foot {
     /** Swing fraction of step fraction {@code progress}. */
     static double air(double progress) {
         return Math.clamp((progress - SHIFT) / (1 - 2 * SHIFT), 0, 1);
+    }
+
+    /** Share of the apex reached {@code along} the way, 0..1, from the nearer end. */
+    static double risen(double along) {
+        double u = Math.min(along, 1 - along), low = 0, high = 0.5;
+        for (int i = 0; i < 12; i++) {
+            double mid = (low + high) / 2;
+            if (quintic(0, 0, 0, 1, 1, mid, 0) < u) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        return Math.max(1.0e-3, quintic(0, 0, 0, 1, 1, 2 * high, 0));
     }
 
     boolean airborne() {

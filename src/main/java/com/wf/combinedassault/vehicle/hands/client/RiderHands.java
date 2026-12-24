@@ -18,6 +18,7 @@ import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.gemrender.direct.DirectPass;
+import com.wf.wflib.cam.api.client.FeedPass;
 import com.wf.wflib.view.api.ArmLimits;
 import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.PlayerArms;
@@ -204,7 +205,8 @@ public final class RiderHands {
         }
         Player player = Minecraft.getInstance().player;
         PlayerArms arms = PlayerArms.get();
-        if (!(player instanceof AbstractClientPlayer local) || arms == null || !firstPerson(player)) {
+        if (!(player instanceof AbstractClientPlayer local) || arms == null || FeedPass.active()
+                || LocalVehiclePlayer.instance().periscope() || !firstPerson(player)) {
             return;
         }
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);

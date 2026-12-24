@@ -537,7 +537,10 @@ public final class MountDefaults {
                 if (r.mount.kit() != null) {
                     kitEntries(values, r.part, r.field.equals("view") ? "kit_views" : "kit_sights").add(r.mount.kit(), offset);
                 } else {
-                    part.add(r.field.equals("view") ? "operator_view_offset" : "optical_sight_offset", offset);
+                    String key = r.field.equals("view") ? "operator_view_offset" : "optical_sight_offset";
+                    if (!part.has(key)) {
+                        part.add(key, offset);
+                    }
                 }
             }
         }

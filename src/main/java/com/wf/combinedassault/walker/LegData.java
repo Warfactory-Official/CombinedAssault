@@ -1,11 +1,14 @@
 package com.wf.combinedassault.walker;
 
 import com.wf.combinedassault.dynamics.part.data.SuspensionUnitData;
+import org.jetbrains.annotations.Nullable;
 
 public class LegData extends SuspensionUnitData {
     final String thigh;
     final String shin;
-    final double hip;
+    final double hip, length, ankle;
+    @Nullable
+    final double[] joint;
     final int walkGroup;
     final int trotGroup;
 
@@ -20,6 +23,9 @@ public class LegData extends SuspensionUnitData {
         thigh = pojo.thigh;
         shin = pojo.shin;
         hip = pojo.hip;
+        length = pojo.length;
+        ankle = pojo.ankle;
+        joint = pojo.joint;
         walkGroup = pojo.walkGroup;
         trotGroup = pojo.trotGroup;
     }

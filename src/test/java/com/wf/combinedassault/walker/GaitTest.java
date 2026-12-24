@@ -9,9 +9,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class GaitTest {
     private static final double FAR = 12_000_000;
     private static final GaitSpec QUAD = new GaitSpec(new double[]{1.5, 1.5, -1.5, -1.5}, new double[]{-2, 2, -2, 2},
-            new int[]{0, 1, 2, 3}, new int[]{0, 1, 1, 0}, 0.08, 2.4, 2.2, 1.5, 0.35, 0.3, 6, 14);
+            new double[]{1.5, 1.5, -1.5, -1.5}, new double[]{-1.4, 1.4, -1.4, 1.4},
+            new int[]{0, 1, 2, 3}, new int[]{0, 1, 1, 0}, 0.08, 2.4, 2.2, 2.5, 0.35, 0.3, 6, 14, 3.87, 2.3, 2.05, 2.05, 0.75);
+    private static final GaitSpec SPIDER = new GaitSpec(new double[]{1.76, -1.76, 2.85, -2.85, 2.85, -2.85, 1.76, -1.76},
+            new double[]{2.43, 2.43, 0.93, 0.93, -0.93, -0.93, -2.43, -2.43},
+            new double[]{0.71, -0.71, 1.14, -1.14, 1.14, -1.14, 0.71, -0.71},
+            new double[]{0.97, 0.97, 0.37, 0.37, -0.37, -0.37, -0.97, -0.97},
+            new int[]{0, 2, 1, 3, 2, 0, 3, 1}, new int[]{0, 1, 1, 0, 0, 1, 1, 0}, 0.08, 4.4, 3.5, 3.5, 0.35, 0.3, 8, 14, 7, 2.3, 4, 1.7, 0.75);
     private static final GaitSpec BIPED = new GaitSpec(new double[]{1, -1}, new double[]{0, 0},
-            new int[]{0, 1}, new int[]{0, 1}, 1, 3.2, 2.6, 1.5, 0.4, 0.35, 6, 14);
+            new double[]{1, -1}, new double[]{0, 0},
+            new int[]{0, 1}, new int[]{0, 1}, 1, 3.2, 2.6, 2.5, 0.4, 0.35, 6, 14, 3.65, 2.55, 2, 2, 0.75);
 
     private static Terrain terrain(IntBinaryOperator height) {
         return (x, y, z) -> y < height.applyAsInt(x - (int) FAR, z) ? y + 1 : Double.NaN;
@@ -162,7 +169,7 @@ class GaitTest {
 
     @Test
     void speedsUpWithoutStumbling() {
-        GaitSpec spec = new GaitSpec(QUAD.homeX(), QUAD.homeZ(), QUAD.walk(), QUAD.trot(), 0.08, 4, 2.6, 1.5, 0.35, 0.3, 8, 14);
+        GaitSpec spec = new GaitSpec(QUAD.homeX(), QUAD.homeZ(), QUAD.hipX(), QUAD.hipZ(), QUAD.walk(), QUAD.trot(), 0.08, 4, 2.6, 2.5, 0.35, 0.3, 8, 14, 3.87, 2.3, 2.05, 2.05, 0.75);
         Gait gait = new Gait(spec);
         gait.place(FAR, 0, 0.5, 0, FLAT);
         double z = 0.5, slowest = 1;
@@ -179,7 +186,7 @@ class GaitTest {
 
     @Test
     void feetNeverSnap() {
-        GaitSpec spec = new GaitSpec(QUAD.homeX(), QUAD.homeZ(), QUAD.walk(), QUAD.trot(), 0.08, 4, 2.6, 1.5, 0.35, 0.3, 8, 14);
+        GaitSpec spec = new GaitSpec(QUAD.homeX(), QUAD.homeZ(), QUAD.hipX(), QUAD.hipZ(), QUAD.walk(), QUAD.trot(), 0.08, 4, 2.6, 2.5, 0.35, 0.3, 8, 14, 3.87, 2.3, 2.05, 2.05, 0.75);
         for (Terrain tops : new Terrain[]{FLAT, terrain((x, z) -> Math.clamp(z - 12, 0, 60))}) {
             for (double speed : new double[]{0.07, 0.15, 0.25}) {
                 Walk walk = new Walk(spec, tops);
@@ -207,7 +214,7 @@ class GaitTest {
 
     @Test
     void climbsAtFullSpeedFromAnyStart() {
-        GaitSpec spec = new GaitSpec(QUAD.homeX(), QUAD.homeZ(), QUAD.walk(), QUAD.trot(), 0.08, 4, 2.6, 1.5, 0.35, 0.3, 8, 14);
+        GaitSpec spec = new GaitSpec(QUAD.homeX(), QUAD.homeZ(), QUAD.hipX(), QUAD.hipZ(), QUAD.walk(), QUAD.trot(), 0.08, 4, 2.6, 2.5, 0.35, 0.3, 8, 14, 3.87, 2.3, 2.05, 2.05, 0.75);
         Terrain stairs = terrain((x, z) -> Math.clamp(z - 12, 0, 20));
         int stuck = 0, runs = 0, slowest = 0;
         for (int start = 0; start < 24; start++) {
@@ -229,6 +236,24 @@ class GaitTest {
         }
         System.out.println("GAIT full speed stairs: stuck " + stuck + "/" + runs + " slowest " + slowest);
         assertEquals(0, stuck);
+    }
+
+    @Test
+    void climbsTwoBlockLedgesAndSideSlopes() {
+        Terrain ledges = terrain((x, z) -> 2 * Math.clamp(Math.floorDiv(z - 6, 4), 0, 8));
+        Terrain side = terrain((x, z) -> x + Math.clamp((z - 6) / 2, 0, 12));
+        for (GaitSpec spec : new GaitSpec[]{QUAD, BIPED, SPIDER}) {
+            assertTrue(report("ledges", new Walk(spec, ledges).run(900, 0.12, 0)).gait.height() > 15.9);
+            assertTrue(report("side slope", new Walk(spec, side).run(900, 0.12, 0)).z > 60);
+        }
+    }
+
+    @Test
+    void aSpiderStepsOverWallsAndCarriesLegsWithoutGround() {
+        Terrain wall = terrain((x, z) -> z >= 10 && z < 12 ? 3 : 0);
+        Terrain ridge = terrain((x, z) -> z >= 10 && x > 2 ? -20 : 0);
+        assertTrue(report("wall", new Walk(SPIDER, wall).run(500, 0.2, 0)).z > 40);
+        assertTrue(report("ridge", new Walk(SPIDER, ridge).run(500, 0.2, 0)).z > 40);
     }
 
     @Test
@@ -255,9 +280,9 @@ class GaitTest {
 
     @Test
     void rejectsLayoutsThatCannotWalk() {
-        assertThrows(IllegalArgumentException.class, () -> new GaitSpec(new double[]{1, -1}, new double[2], new int[2],
-                new int[]{0, 1}, 1, 3, 2, 1, 0.4, 0.3, 6, 14));
-        assertThrows(IllegalArgumentException.class, () -> new GaitSpec(new double[]{1, -1}, new double[2],
-                new int[]{0, 1}, new int[]{0, 1}, 1, 3, 1.5, 1, 0.4, 0.3, 6, 14));
+        assertThrows(IllegalArgumentException.class, () -> new GaitSpec(new double[]{1, -1}, new double[2], new double[]{1, -1}, new double[2], new int[2],
+                new int[]{0, 1}, 1, 3, 2, 1, 0.4, 0.3, 6, 14, 3.65, 2.55, 2, 2, 0.75));
+        assertThrows(IllegalArgumentException.class, () -> new GaitSpec(new double[]{1, -1}, new double[2], new double[]{1, -1}, new double[2],
+                new int[]{0, 1}, new int[]{0, 1}, 1, 3, 1.5, 1, 0.4, 0.3, 6, 14, 3.65, 2.55, 2, 2, 0.75));
     }
 }

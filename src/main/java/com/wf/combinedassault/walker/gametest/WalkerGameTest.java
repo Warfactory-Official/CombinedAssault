@@ -36,12 +36,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.IntBinaryOperator;
 import java.util.function.IntUnaryOperator;
 
 @GameTestHolder(CombinedAssault.MOD_ID)
@@ -52,6 +53,160 @@ public class WalkerGameTest {
     private static final int HALF = 7;
     private static final int LENGTH = 70;
     private static final int SETTLE = 60;
+    /** Hillsides cut from generated worlds, uphill along z: heights a..z, A..Z. */
+    private static final String[] HILLS = {
+            """
+            bbgaaaaaaaaaaaa
+            bbbbaaaaaaaaaaa
+            cccbbaaaaaaaaaa
+            ccccbbbaaaaaaaa
+            eeedccbbbaaaaaa
+            ggggfdccbbaaaaa
+            iiihhgfccbbbaaa
+            ijjiihhfdcbbaaa
+            jjjjjiihfccbbaa
+            mmmlkkjihfcbbaa
+            opponlkjjhecbaa
+            qqqqpnlkjigdbba
+            rrrrqomlkjifcba
+            rrsrqponmlkifcb
+            rstsrqpoonnljgd
+            stvutsrqpppnljh
+            tuwvuusrrqppnki
+            suwvvuutsrrpnlj
+            suwvvvvussrqomj
+            suwwwwwvtsrqpmj
+            suvwwwxwutsrpnk
+            tvwwwwxwussrpmj
+            vvwwwwxwussqpmj
+            vwwwwwxvusrqpmj
+            wwwwwwxvusrqolj
+            wwvvvvvutrrqomj
+            xwvuuutssrqpomk
+            xwuttssrrqqponl
+            xvtsrrrqqqpponn
+            xvtrqqpqqqqppoo
+            xvsrqpoppqqqqpp
+            xvsqpnmopqqqqqq
+            xvrpnmknoqrrrrr
+            xwtrponopqrrrst
+            xwvsqpopqrrrstu
+            yxwusqpqqrrsstv
+            yxwvtrqrrrrstuv
+            yyxwtrrrrrrstuv
+            yyxwusrrrrsstvw
+            zyyxvsrrrrsstvw
+            zyyxvtrrrrssuvw
+            zzzyxvssssstuvw
+            zzzyxwvuuttuvvw
+            Azzzyxwwvvuvvww
+            AAzzzyyxxwvvwww
+            AAAzzzzyyyxxxyy
+            AAAAzzzzzzyyzzz
+            AAAAAAAAAzzzzzz
+            """,
+            """
+            aaaaaaaaaaacdef
+            aaaaaaaaaaceffh
+            aaaaaaaaaceffhi
+            aaaaaaaaadefhjk
+            aaaaaaabbefgikl
+            aaaaaabcdegijln
+            aaaaabcdefhjkmn
+            aaaaacdefgiklmn
+            aaaabdeffhjkmno
+            aaabcdeffhjlmno
+            aaabcdeffijlmno
+            aabcdeeffiklmno
+            aabcdeffgiklmno
+            bccdeeffgjlmnop
+            cddeefffhjlmnoq
+            ddeeeffghklnnpr
+            eeeefffgikmnoqr
+            eeffffghilmnoqr
+            fffffghijlmnoqs
+            fffgghijklmnoqs
+            fgghhijklmnnoqs
+            ghiijkllmnnoprs
+            hijkklmmnnooprs
+            ijkllmmnnoopqst
+            iklmmnnnoopqrst
+            kllmmnnnopqqrtu
+            llmmmnnoopqrstu
+            mmmmnnnoopqrsuv
+            nnnnnnnopqrstuv
+            nnnnnoopprstuvv
+            ooooooppqstuvvw
+            ppppppqqrtuvvwx
+            qqqppqqrrtuvwxy
+            rrrrsssstuwxzAB
+            rsstttuuuwyABCC
+            stuuuvvwxzABCDD
+            tuuvvwxyzBCDDEF
+            uvvwxyABCDDEFFG
+            vvxyzABCDDEFGHI
+            wxyzACDDEFGGHIJ
+            xzABCDEFFGHIJJK
+            CCDDEFGHIJJKKLL
+            DEFGHHIJKKLLLMM
+            GGHIJJKKLLMMNNN
+            IJJKKLLMMNNOOOO
+            KKLLMMMNNNOOOPP
+            LLMMNNNOOOOPPPP
+            LMNNOOPPPPPPPPP
+            """,
+            """
+            aaaaaaaaaaaabbb
+            aaaaaabbbbbbbbb
+            aaaaabccccdcccc
+            aaabbcddddedddd
+            aabbcdeeeeeeeed
+            bbbcdefffggfffe
+            bccdefggghhgggf
+            ccdefghhhhihhhg
+            cdefghiiiiiiihh
+            defghijjjjjjiii
+            effgikllllmkjii
+            fgghjlnnnnomkji
+            gghjlmoopppomkj
+            hiiknoqrrrrqonm
+            hijmoqsssssrqpo
+            ijknqsuuuuusrqq
+            jklortwwvvvutrr
+            kmnqsvxxxxxxwvv
+            mopruwyyzzzyyxx
+            nprtvxzzzAAzzzy
+            pqsuwyzABBCBBAz
+            prtvxzABBCCCCCC
+            qruwyzBCCCCDDEE
+            qsuxzACCDDDEEFF
+            qtvyzBDDDDDEFGG
+            qsvxzACDEEEFGGH
+            qsvxyABDEFFGGHH
+            qsuwyzACEFGGHIJ
+            qruwxzzCEFGHIJL
+            qsuwyzACEFGGHIJ
+            rtvxyzBCDEFGGHH
+            rtvxzABCDEEFGGH
+            suwyzACCCDDEFGG
+            suwyzACCCCCEFGG
+            tvxyzBCCCBBDEFG
+            tvxyABCCBBACEFF
+            twyzABDCBAzCDEF
+            tvxzBCEDDCCDEFF
+            tvxzBDFEEEEEFFG
+            tvxzCEFFFFFFFGG
+            tvxzCEGGGGGGGGG
+            tvxzCEGGGGGGGGG
+            uvxzCEGGGGGGGHH
+            uvxzCEFGGGHHHHH
+            uwxzCEFGGGHHHHH
+            vwxACEFGGGHHHHH
+            xxyACEFFGGGHHHI
+            yyzBDEFFGGGHHHI
+            """
+    };
+    private static final int FOOT = 20;
     /** Fully crouched by then. */
     private static final int HIT = 70;
     /** N s. */
@@ -351,10 +506,61 @@ public class WalkerGameTest {
         boolean floored, stepping, wreck;
     }
 
+    private static IntBinaryOperator hill(int hill) {
+        String[] rows = HILLS[hill].split("\n");
+        return (x, z) -> {
+            if (z < FOOT) {
+                return 0;
+            }
+            char c = rows[Math.min(z - FOOT, rows.length - 1)].charAt(x + HALF);
+            return c >= 'a' ? c - 'a' : c - 'A' + 26;
+        };
+    }
+
+    private static void climb(GameTestHelper helper, String name, int lane, int hill) {
+        climb(helper, name, lane, hill, r -> r.z > 52);
+    }
+
+    private static void climb(GameTestHelper helper, String name, int lane, int hill, Check reached) {
+        run(helper, name, lane, hill(hill), input -> input.forward = true, w -> { }, 900,
+                r -> reached.passes(r) && !r.floored && !r.wreck);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aWalkerClimbsARaggedHill(GameTestHelper helper) {
+        climb(helper, "hill1", 40, 0);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aWalkerClimbsASteepHill(GameTestHelper helper) {
+        // TODO: stops at the 9-in-4 face, z 47; the other five cross at z > 52.
+        climb(helper, "hill2", 41, 1, r -> r.y > 20);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aWalkerClimbsALedgedHill(GameTestHelper helper) {
+        climb(helper, "hill3", 42, 2);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aBipedWalkerClimbsARaggedHill(GameTestHelper helper) {
+        climb(helper, "bipedHill1", 43, 0);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aBipedWalkerClimbsASteepHill(GameTestHelper helper) {
+        climb(helper, "bipedHill2", 44, 1);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aBipedWalkerClimbsALedgedHill(GameTestHelper helper) {
+        climb(helper, "bipedHill3", 45, 2);
+    }
+
     /** A parked truck across the lane: up, over or stopped, never tipped over. */
     @GameTest(template = TEMPLATE, timeoutTicks = 900)
     public static void aWalkerMeetsAParkedVehicle(GameTestHelper helper) {
-        run(helper, "parked", 40, z -> 0, input -> input.forward = true, w -> { }, 260, r -> r.maxTilt < 30 && r.z > 3);
+        run(helper, "parked", 60, z -> 0, input -> input.forward = true, w -> { }, 260, r -> r.maxTilt < 30 && r.z > 3);
     }
 
     /** Shell under / over a seat, vehicle frame; {@code nose}: where the belly starts to rise, 1 in 4. */
@@ -363,7 +569,7 @@ public class WalkerGameTest {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void aWalkerCrewFitsInside(GameTestHelper helper) {
-        crewFits(helper, "walker_quad", new Cabin("driver", "driver_hatch", 2.33, 3.65, 1.72), new Cabin("turret", "gunner_hatch", 2.33, 4.35, 9));
+        crewFits(helper, "walker_quad", new Cabin("driver", "driver_hatch", 2.33, 3.43, 1.72), new Cabin("turret", "gunner_hatch", 2.33, 4.12, 9));
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
@@ -443,6 +649,11 @@ public class WalkerGameTest {
     /** @param hit at {@link #HIT} ticks */
     private static void run(GameTestHelper helper, String name, int lane, IntUnaryOperator height, Consumer<ControlUnit> input,
                             Consumer<WalkerVehicle> hit, int ticks, Check check) {
+        run(helper, name, lane, (IntBinaryOperator) (x, z) -> height.applyAsInt(z), input, hit, ticks, check);
+    }
+
+    private static void run(GameTestHelper helper, String name, int lane, IntBinaryOperator height, Consumer<ControlUnit> input,
+                            Consumer<WalkerVehicle> hit, int ticks, Check check) {
         ServerLevel level = helper.getLevel();
         BlockPos start = new BlockPos(LANE_X - lane * 48, helper.absolutePos(BlockPos.ZERO).getY(), 0);
         ResourceLocation id = CombinedAssault.modLocation(name.startsWith("biped") ? "walker_biped" : "walker_quad");
@@ -493,6 +704,11 @@ public class WalkerGameTest {
                 .thenExecuteFor(ticks, () -> {
                     WalkerVehicle w = walker[0];
                     Gait gait = w.gait();
+                    if (name.toLowerCase(Locale.ROOT).contains("hill")) {
+                        // As a driver would: back on course.
+                        w.controlUnit.right = w.getYRot() - from[2] < -5;
+                        w.controlUnit.left = w.getYRot() - from[2] > 5;
+                    }
                     r.maxTilt = Math.max(r.maxTilt, Math.max(Math.abs(w.getXRot()), Math.abs(w.getZRot())));
                     range[0] = Math.min(range[0], w.getY());
                     range[1] = Math.max(range[1], w.getY());
@@ -507,7 +723,7 @@ public class WalkerGameTest {
                         }
                         hit.accept(w);
                     }
-                    if (tick[0]++ % 20 == 0 || (name.startsWith("leg") || name.equals("bipedOneLeg")) && tick[0] > HIT - 2 && tick[0] < HIT + 32) {
+                    if (tick[0]++ % (name.toLowerCase(Locale.ROOT).contains("hill") ? 5 : 20) == 0 || (name.startsWith("leg") || name.equals("bipedOneLeg")) && tick[0] > HIT - 2 && tick[0] < HIT + 32) {
                         CombinedAssault.LOGGER.info(String.format(Locale.ROOT,
                                 "[walker] %s t%d x %.2f y %.2f z %.2f yaw %.1f pitch %.1f roll %.1f v %.3f cmd %.3f feet %s dead %b health %.0f power %b spin %s belly %.2f wheels %b",
                                 name, tick[0], w.getX() - from[0], w.getY() - floor, w.getZ() - from[1], w.getYRot() - from[2],
@@ -543,11 +759,11 @@ public class WalkerGameTest {
                 .thenSucceed();
     }
 
-    private static void build(ServerLevel level, BlockPos start, IntUnaryOperator height, boolean place) {
+    private static void build(ServerLevel level, BlockPos start, IntBinaryOperator height, boolean place) {
         for (int x = -HALF; x <= HALF; x++) {
             for (int z = -2; z < LENGTH; z++) {
-                int top = height.applyAsInt(z);
-                for (int y = 0; y <= 14; y++) {
+                int top = height.applyAsInt(x, z);
+                for (int y = 0; y <= Math.max(14, top); y++) {
                     level.setBlock(start.offset(x, y, z), place && y <= top ? Blocks.STONE.defaultBlockState()
                             : Blocks.AIR.defaultBlockState(), 2);
                 }

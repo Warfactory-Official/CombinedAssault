@@ -34,6 +34,8 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     private static final double SNAP = 6;
     private static final double FADE = 0.6;
     private static final float DANGLE = 0.15f;
+    /** A leg without ground while the others carry: sole over its rest, blocks. */
+    private static final double TUCKED = 1;
     private static final int PUFFS = 6;
     private static final double SOLE = 0.4;
     private static final float VOLUME = 0.35f;
@@ -193,6 +195,9 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     }
 
     private Vec3 hang() {
+        if (walker().planted() >= Gait.CARRIERS) {
+            return new Vec3(0, TUCKED, 0);
+        }
         return new Vec3(0, data.hip - reach(0), 0);
     }
 

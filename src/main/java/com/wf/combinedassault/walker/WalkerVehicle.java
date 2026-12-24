@@ -51,6 +51,8 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private static final float BALANCE = 0.15f, BALANCE_SHED = 0.45f, MAX_BALANCE = 0.1f;
     /** Sinking struts carry too little to hold the nose up against the brakes, blocks/tick. */
     private static final double LEVELLING = 0.005;
+    /** Tilt off the wanted one, rad: full pace below, none above. */
+    private static final double ON = 0.2, OFF = 0.45;
     /** cos 75 deg: past it the legs reach nothing. */
     private static final float LOST = 0.2588f;
 
@@ -96,18 +98,23 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private GaitSpec spec() {
         List<SuspensionUnit<?>> units = getSuspensionUnits();
         int legs = units.size();
-        double[] x = new double[legs], z = new double[legs];
+        double[] x = new double[legs], z = new double[legs], jointX = new double[legs], jointZ = new double[legs];
         int[] walk = new int[legs], trot = new int[legs];
         for (int i = 0; i < legs; i++) {
             LegUnit leg = (LegUnit) units.get(i);
             x[i] = leg.getPivotOffset().x;
             z[i] = leg.getPivotOffset().z;
+            double[] joint = leg.leg().joint;
+            jointX[i] = joint == null ? x[i] : joint[0];
+            jointZ[i] = joint == null ? z[i] : joint[1];
             walk[i] = leg.leg().walkGroup;
             trot[i] = leg.leg().trotGroup;
         }
+        LegData leg = ((LegUnit) units.getFirst()).leg();
         WalkerPojo.Attributes a = attributes;
-        return new GaitSpec(x, z, walk, trot, a.trotSpeed, a.stride, a.extent, a.climb, a.clearance, a.footRadius,
-                a.minStepTicks, a.maxStepTicks);
+        return new GaitSpec(x, z, jointX, jointZ, walk, trot, a.trotSpeed, a.stride, a.extent, a.climb, a.clearance, a.footRadius,
+                a.minStepTicks, a.maxStepTicks, leg.length, leg.hip - leg.ankle,
+                a.tuck > 0 ? a.tuck : a.park, a.park, a.bodySlope);
     }
 
     @Override
@@ -171,7 +178,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         posture(power, wanted != 0 || turning != 0 || speed != 0 || turn != 0);
         gait.tick(getX(), getZ(), getYRot(), intent.x, intent.z, turn, Math.abs(wanted), tops);
         if (hasTraction()) {
-            double allowed = gait.allowed();
+            double allowed = gait.allowed() * steady();
             Vec3 planar = new Vec3(getDeltaMovement().x, 0, getDeltaMovement().z).subtract(shove);
             Vec3 sideways = planar.subtract(heading.scale(planar.dot(heading)));
             double slide = sideways.length(), grip = PhysicsEngine.TYRE_GRIP * PhysicsEngine.G;
@@ -243,10 +250,19 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         }
         stagger.tick(physicsEngine.mass, centre, gait::base);
         sunk = Mth.clamp(sunk + (stagger.down() || crippled() ? COLLAPSE : -RISE), 0, 1);
-        if (!stagger.steady() || sunk > 0 || falling > 0 || Math.abs(heightRate) > LEVELLING || biped() || gait.standingLegs() < getSuspensionUnits().size()) {
+        if (!stagger.steady() || sunk > 0 || falling > 0 || Math.abs(heightRate) > LEVELLING || biped() || gait.sloped() || gait.standingLegs() < getSuspensionUnits().size()) {
             keepUpright();
         }
         gait.shoved(stagger.driftX, stagger.driftZ, Stagger.capture(centre), stagger.tiltX, stagger.tiltZ);
+    }
+
+    /** On a slope: 0 off balance .. 1 steady. Waits for the body, else it walks itself over. */
+    private double steady() {
+        if (!gait.sloped()) {
+            return 1;
+        }
+        float off = rotYXZ().transform(new Vector3f(0, 1, 0)).angle(gait.up(attributes.bodySlope));
+        return Math.clamp((OFF - off) / (OFF - ON), 0, 1);
     }
 
     boolean toppled() {
@@ -265,7 +281,12 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
                 .sub(spin.x * shed, 0, spin.z * shed);
         turn.y = 0;
         float size = turn.length();
-        physicsEngine.addImpulse(size > most ? turn.mul(most / size) : turn);
+        if (size > most) {
+            turn.mul(most / size);
+        }
+        // Planted feet hold the heading against a hull scraping a hillside.
+        turn.y = gait.sloped() && hasTraction() ? -spin.y : 0;
+        physicsEngine.addImpulse(turn);
     }
 
     @Override
@@ -285,14 +306,22 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         return biped();
     }
 
-    /** Too few legs to stand: a quad gets by on three. */
+    /** Too few legs to stand: no majority. */
     public boolean crippled() {
-        return gait != null && gait.standingLegs() < Math.min(getSuspensionUnits().size(), 3);
+        return gait != null && gait.standingLegs() <= getSuspensionUnits().size() / 2;
     }
 
     /** On its belly, or getting up from there. */
     public boolean floored() {
         return sunk > 0;
+    }
+
+    int planted() {
+        int planted = 0;
+        for (SuspensionUnit<?> unit : getSuspensionUnits()) {
+            planted += ((LegUnit) unit).planted() ? 1 : 0;
+        }
+        return planted;
     }
 
     /** Body height off the standing one, blocks; read off the drawn legs, so any client has it. */

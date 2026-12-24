@@ -5,6 +5,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -15,24 +16,39 @@ import java.util.function.IntFunction;
  */
 public final class Gait {
     private static final double MIN_STEP = 0.25;
-    private static final double SEARCH = 1.0;
+    private static final double BELLY_INSET = 0.5, BELLY_AHEAD = 1, BELLY_LENGTH = 1;
+    private static final double SEARCH = 3.0;
     private static final double SEARCH_PITCH = 0.25;
     private static final double LEVEL = 0.15;
     private static final double UNEVEN_COST = 0.5;
+    /** Per block off the slope the body follows; per block the body has to shift for it. */
+    private static final double HEIGHT_COST = 0.15, SHIFT_COST = 0.5;
+    /** Share of the straight leg used: a straight knee snaps. */
+    private static final double STRAIGHT = 0.97;
     private static final double RETARGET = 0.25;
     private static final double EPSILON = 1.0e-6;
     private static final int RETRY_TICKS = 5;
-    /** Trail limit of a leg held short of its aim, share of the stride. */
+    /** Trail limit of a leg without a foothold ahead, share of the stride. */
     private static final double SHORT_TRAIL = 0.25;
     private static final double BRAKE = 0.6;
+    /** Fewest planted feet that let another one go. */
+    static final int CARRIERS = 4;
+    /** Ground further off is a cliff or a pit, not a slope. */
+    private static final double SMOOTH = 4;
     /** Mean rise lost to whole-block treads. */
     private static final double TREAD = 0.5;
     /** Landing this far off the aim = out of ground, not just the nearer tread. */
     private static final double SHORT = 1;
     private static final double SPEED_UP = 0.08, SLOW_DOWN = 0.3;
+    /** Most a swing is raised to clear an edge close to either end. */
+    private static final double STEEPER = 0.75;
     private static final double LIFT = 0.3;
     private static final double LIFT_GAIN = 0.5;
     private static final double TILT = 0.04;
+    /** Steepest the body leans sideways, tan 20 deg: past it the weight leaves the feet. */
+    private static final double LEAN = 0.36;
+    /** Steepest it pitches, tan 39 deg. */
+    private static final double PITCH = 0.8;
     private static final double MIN_BASE = 0.5;
     private static final double BRACE = 0.6;
     private static final double LEVEL_GRADE = 0.05;
@@ -67,6 +83,8 @@ public final class Gait {
     private double vigour = 1;
     private double shoveX, shoveZ, capture;
     private double leanX, leanZ;
+    private double up, down, hipX, hipZ;
+    private final double halfX, halfZ;
     private double foundX, foundY, foundZ, foundApex;
     private Footing foundOn = Footing.GROUND;
 
@@ -84,6 +102,8 @@ public final class Gait {
         held = new boolean[legs];
         lost = new boolean[legs];
         standingLegs = legs;
+        halfX = Arrays.stream(spec.homeX()).max().orElseThrow() - BELLY_INSET;
+        halfZ = Math.max(BELLY_LENGTH, Arrays.stream(spec.homeZ()).max().orElseThrow());
     }
 
     /** The leg carries nothing and never steps again; its neighbours stand in towards its corner. */
@@ -170,6 +190,9 @@ public final class Gait {
     /** Weight moves over the remaining feet: the empty corner's share of a home coordinate. */
     private double braced(double[] homes, int leg) {
         double home = homes[leg];
+        if (standingLegs > 3) {
+            return home;
+        }
         for (int i = 0; i < legs; i++) {
             if (lost[i] && !lost[leg] && homes[i] * home < 0 && other(homes)[i] * other(homes)[leg] > 0) {
                 home *= 1 - BRACE;
@@ -183,7 +206,14 @@ public final class Gait {
     }
 
     private int groups(boolean trot) {
-        return trot && standingLegs == legs ? GaitSpec.groups(spec.trot()) : GaitSpec.groups(spec.walk()) - legs + standingLegs;
+        if (trot && standingLegs == legs) {
+            return GaitSpec.groups(spec.trot());
+        }
+        int groups = 0;
+        for (int i = 0; i < legs; i++) {
+            groups |= lost[i] ? 0 : 1 << spec.walk()[i];
+        }
+        return Integer.bitCount(groups);
     }
 
     /** Stands every foot at its home, on the ground nearest {@code groundY}. */
@@ -278,10 +308,45 @@ public final class Gait {
                 continue;
             }
             double trail = ((homeX - feet[i].x) * hx + (homeZ - feet[i].z) * hz) / speed;
-            double limit = held[i] ? SHORT_TRAIL * spec.stride() : spec.extent();
-            free = Math.min(free, Math.clamp((limit - trail) / BRAKE, 0, 1));
+            double drop = spec.hip() + body(hipX, hipZ) - feet[i].to().y, leg = STRAIGHT * spec.leg();
+            double dx = feet[i].x - hipX, dz = feet[i].z - hipZ, along = (dx * hx + dz * hz) / speed;
+            double reach = along + Math.sqrt(Math.max(0, leg * leg - drop * drop - dx * dx - dz * dz + along * along));
+            double limit = held[i] && legs <= CARRIERS ? SHORT_TRAIL * spec.stride() : spec.extent();
+            double left = Math.min(limit - trail, reach);
+            if (held[i] && left < BRAKE && spared(i)) {
+                feet[i].hang();
+                continue;
+            }
+            free = Math.min(free, Math.clamp(left / BRAKE, 0, 1));
         }
         return free;
+    }
+
+    /** The body stays inside the other planted feet without this one. */
+    private boolean spared(int leg) {
+        int carriers = 0;
+        for (int i = 0; i < legs; i++) {
+            if (!carries(i, leg)) {
+                continue;
+            }
+            carriers++;
+            boolean left = false, right = false;
+            for (int j = 0; j < legs; j++) {
+                if (carries(j, leg)) {
+                    double side = (feet[i].x - bodyX) * (feet[j].z - bodyZ) - (feet[i].z - bodyZ) * (feet[j].x - bodyX);
+                    left |= side > 0;
+                    right |= side < 0;
+                }
+            }
+            if (!left || !right) {
+                return false;
+            }
+        }
+        return carriers >= CARRIERS;
+    }
+
+    private boolean carries(int leg, int without) {
+        return leg != without && !lost[leg] && !feet[leg].hanging && !airborne(leg);
     }
 
     private void at(double bodyX, double bodyZ, double yaw) {
@@ -308,7 +373,78 @@ public final class Gait {
         forwardSlope += Math.clamp(forward - forwardSlope, -TILT, TILT);
         leftSlope += Math.clamp(left - leftSlope, -TILT, TILT);
         lag = mean - forwardSlope * mz - leftSlope * mx - standing;
+        lag += shift(lag, tops);
         standing += Math.clamp(lag * LIFT_GAIN, -LIFT, LIFT);
+    }
+
+    /** Height the hip clears over the sole at horizontal distance {@code d}, off standing. */
+    private double droop(double d) {
+        double leg = STRAIGHT * spec.leg();
+        return d >= leg ? Double.NEGATIVE_INFINITY : Math.sqrt(leg * leg - d * d) - spec.hip();
+    }
+
+    private double pitch(double level) {
+        return Math.clamp(level * forwardSlope, -PITCH, PITCH);
+    }
+
+    private double lean(double level) {
+        return Math.clamp(level * leftSlope, -LEAN, LEAN);
+    }
+
+    /** Slope under the feet: springs alone do not hold the body on it. */
+    boolean sloped() {
+        return Math.hypot(forwardSlope, leftSlope) > LEVEL_GRADE;
+    }
+
+    private double body(double px, double pz) {
+        double sin = Math.sin(Math.toRadians(yaw)), cos = Math.cos(Math.toRadians(yaw)), dx = px - bodyX, dz = pz - bodyZ;
+        return standing + raised + pitch(spec.level()) * (dz * cos - dx * sin) + lean(spec.level()) * (dx * cos + dz * sin);
+    }
+
+    /** {@link #up} / {@link #down}: how far the body can shift with every foot but {@code leg}'s where it is. */
+    private void room(int leg) {
+        up = spec.fold();
+        down = spec.fold();
+        for (int i = 0; i < legs; i++) {
+            if (i == leg || lost[i] || feet[i].hanging) {
+                continue;
+            }
+            home(i, bodyX, bodyZ, yaw);
+            double body = body(hipX, hipZ), foot = feet[i].to().y;
+            up = Math.min(up, foot + droop(Math.hypot(feet[i].to().x - hipX, feet[i].to().z - hipZ)) - body);
+            down = Math.min(down, body + spec.fold() - foot);
+        }
+        up = Math.max(0, up);
+        down = Math.max(0, down);
+    }
+
+    /** What the body gives way from {@code rise} off its height, for the feet to reach. */
+    private double shift(double rise, Terrain tops) {
+        double low = Double.NEGATIVE_INFINITY, high = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < legs; i++) {
+            if (lost[i] || feet[i].hanging) {
+                continue;
+            }
+            home(i, bodyX, bodyZ, yaw);
+            double body = body(hipX, hipZ) + rise, foot = feet[i].to().y;
+            low = Math.max(low, foot - spec.fold() - body);
+            high = Math.min(high, foot + Math.max(-spec.fold(), droop(Math.hypot(feet[i].to().x - hipX, feet[i].to().z - hipZ))) - body);
+        }
+        double shift = low > high ? (low + high) / 2 : Math.clamp(0, low, high);
+        return Math.max(shift, Math.min(high, belly(tops) - rise));
+    }
+
+    /** Rise that lifts the belly, a full {@link GaitSpec#belly} up, off the ground between the feet and a step ahead. */
+    private double belly(Terrain tops) {
+        double sin = Math.sin(Math.toRadians(yaw)), cos = Math.cos(Math.toRadians(yaw)), most = Double.NEGATIVE_INFINITY;
+        for (double z = -halfZ; z <= halfZ + BELLY_AHEAD; z++) {
+            for (double x = -halfX; x <= halfX; x += halfX) {
+                double px = bodyX + x * cos - z * sin, pz = bodyZ + x * sin + z * cos, body = body(px, pz);
+                double top = ground(px, pz, body, spec.belly() + spec.fold(), tops);
+                most = Double.isNaN(top) ? most : Math.max(most, top - spec.belly() - body);
+            }
+        }
+        return most;
     }
 
     /** Mean ground over a 2-block square: exactly linear along stairs. No ground within a climb of {@code ref} => ref. */
@@ -318,7 +454,7 @@ public final class Gait {
             double wx = Math.min(cx + 1, px + 1) - Math.max(cx, px - 1);
             for (int cz = Mth.floor(pz - 1); cz < pz + 1; cz++) {
                 double wz = Math.min(cz + 1, pz + 1) - Math.max(cz, pz - 1);
-                double top = ground(cx + 0.5, cz + 0.5, ref, spec.climb() + 1, tops);
+                double top = ground(cx + 0.5, cz + 0.5, ref, SMOOTH, tops);
                 sum += wx * wz * (Double.isNaN(top) ? ref : top);
             }
         }
@@ -336,10 +472,6 @@ public final class Gait {
             }
         }
         return STROLL;
-    }
-
-    private double climb() {
-        return spec.climb() * vigour;
     }
 
     /**
@@ -397,6 +529,10 @@ public final class Gait {
         double x = braced(spec.homeX(), leg), z = braced(spec.homeZ(), leg);
         homeX = bodyX + x * cos - z * sin;
         homeZ = bodyZ + x * sin + z * cos;
+        x = spec.hipX()[leg];
+        z = spec.hipZ()[leg];
+        hipX = bodyX + x * cos - z * sin;
+        hipZ = bodyZ + x * sin + z * cos;
     }
 
     private double homeVx(double vx, double bodyZ, double yawRate) {
@@ -446,13 +582,15 @@ public final class Gait {
                 if (retry[i] > 0 || need(i) <= MIN_STEP) {
                     continue;
                 }
+                room(i);
+                hip(i, touchdown, vx, vz, yawRate);
                 double reach = step(i, tops);
                 held[i] = reach == 0 || Math.hypot(aimX[i] - foundX, aimZ[i] - foundZ) > SHORT;
                 if (reach == 0) {
                     retry[i] = RETRY_TICKS;
                     continue;
                 }
-                feet[i].lift(foundOn, foundX, foundY, foundZ, foundApex, stepTicks);
+                feet[i].lift(foundOn, foundX, foundY, foundZ, foundApex, Math.max(stepTicks, swingTicks(feet[i].y)));
                 swinging = group;
             }
             if (swinging >= 0) {
@@ -464,17 +602,36 @@ public final class Gait {
     /** Fraction of the way to the aim that has a foothold, 0 none: steep ground puts the reachable tread nearer. */
     private double step(int leg, Terrain tops) {
         double ax = aimX[leg], az = aimZ[leg];
-        for (double reach = 1; reach > 0; reach -= 0.25) {
+        if (vigour == 0 && shoveX == 0 && shoveZ == 0) {
+            return 0;
+        }
+        for (double reach = 1; reach > (feet[leg].hanging ? 0.99 : 0); reach -= 0.25) {
             if (foothold(leg, Mth.lerp(reach, feet[leg].x, ax), Mth.lerp(reach, feet[leg].z, az), tops)
-                    && Math.hypot(foundX - feet[leg].x, foundZ - feet[leg].z) > MIN_STEP) {
+                    && (feet[leg].hanging ? need(leg, foundX, foundZ) <= SHORT || !spared(leg)
+                    : need(leg, foundX, foundZ) < need(leg) - MIN_STEP)) {
                 return reach;
             }
         }
         return 0;
     }
 
+    /** Fastest swing to the found foothold and back down: the foot's acceleration is a one-block step's. */
+    private double swingTicks(double from) {
+        return spec.minTicks() * Math.sqrt(Math.max(1, (foundApex - Math.min(from, foundY)) / (1 + spec.clearance())));
+    }
+
+    private double need(int leg, double x, double z) {
+        return Math.hypot(aimX[leg] - x, aimZ[leg] - z);
+    }
+
+    /** Where the hip really is in {@code ticks}, at the pace the feet allow now. */
+    private void hip(int leg, double ticks, double vx, double vz, double yawRate) {
+        double go = ticks * allowed;
+        home(leg, bodyX + vx * go + shoveX * ticks, bodyZ + vz * go + shoveZ * ticks, yaw + yawRate * go);
+    }
+
     private double need(int leg) {
-        return feet[leg].hanging ? Double.MAX_VALUE : Math.hypot(aimX[leg] - feet[leg].x, aimZ[leg] - feet[leg].z);
+        return feet[leg].hanging ? spared(leg) ? 2 * MIN_STEP : Double.MAX_VALUE : need(leg, feet[leg].x, feet[leg].z);
     }
 
     private static boolean supported(Foot foot, Terrain tops) {
@@ -497,7 +654,10 @@ public final class Gait {
                 if (Math.hypot(homeX - aimX[i], homeZ - aimZ[i]) > RETARGET) {
                     aimX[i] = homeX;
                     aimZ[i] = homeZ;
-                    if (foothold(i, homeX, homeZ, tops)) {
+                    room(i);
+                    hip(i, (1 - Foot.SHIFT - p) * stepTicks, vx, vz, yawRate);
+                    if (foothold(i, aimX[i], aimZ[i], tops) && need(i, foundX, foundZ) < need(i, feet[i].to().x, feet[i].to().z)
+                            && swingTicks(feet[i].fromY()) <= feet[i].step().ticks() + EPSILON) {
                         feet[i].retarget(foundOn, foundX, foundY, foundZ, foundApex);
                     }
                 }
@@ -513,21 +673,23 @@ public final class Gait {
     private boolean foothold(int leg, double ax, double az, Terrain tops) {
         double best = Double.POSITIVE_INFINITY;
         double r = spec.footRadius();
-        double ref = airborne(leg) ? feet[leg].fromY() : feet[leg].y;
-        double range = feet[leg].hanging ? spec.extent() + spec.climb() : climb();
+        double from = airborne(leg) ? feet[leg].fromY() : feet[leg].y;
+        double body = body(hipX, hipZ), top = body + spec.fold() + up;
         for (double[] offset : OFFSETS) {
             if (offset[2] >= best) {
                 break;
             }
             double cx = ax + offset[0], cz = az + offset[1];
-            double centre = ground(cx, cz, ref, range, tops);
-            if (Double.isNaN(centre)) {
+            double droop = droop(Math.hypot(cx - hipX, cz - hipZ)), bottom = body - droop - down;
+            double ref = Math.clamp(body(cx, cz) - raised, Math.min(bottom, top), top);
+            double centre = ground(cx, cz, ref, Math.max(top - ref, ref - bottom), tops);
+            if (Double.isNaN(centre) || centre > top || centre < bottom) {
                 continue;
             }
             int level = 0;
             boolean buried = false;
             for (int c = 0; c < 4; c++) {
-                double corner = ground(cx + ((c & 1) == 0 ? -r : r), cz + ((c & 2) == 0 ? -r : r), centre, climb(),
+                double corner = ground(cx + ((c & 1) == 0 ? -r : r), cz + ((c & 2) == 0 ? -r : r), centre, spec.fold(),
                         tops);
                 buried |= Double.isNaN(corner) ? solid(cx + ((c & 1) == 0 ? -r : r), centre,
                         cz + ((c & 2) == 0 ? -r : r), tops) : corner > centre + LEVEL;
@@ -536,11 +698,13 @@ public final class Gait {
             if (buried || level < 2) {
                 continue;
             }
-            double cost = offset[2] + UNEVEN_COST * (4 - level) / 4;
+            double cost = offset[2] + UNEVEN_COST * (4 - level) / 4 + HEIGHT_COST * Math.abs(centre - ref)
+                    + SHIFT_COST * Math.max(0, Math.max(centre - body - spec.fold(), body - droop - centre));
             if (cost >= best) {
                 continue;
             }
-            double high = highest(feet[leg].x, feet[leg].z, cx, cz, Math.min(ref, centre), Math.max(ref, centre), tops);
+            double high = highest(feet[leg].x, feet[leg].z, cx, cz, from, centre,
+                    Math.max(top, Math.max(from, centre)), tops);
             if (Double.isNaN(high)) {
                 continue;
             }
@@ -578,18 +742,17 @@ public final class Gait {
         return !Double.isNaN(tops.top(px, Mth.floor(py + LEVEL), pz));
     }
 
-    /** Highest top the sole passes over; NaN when it stands more than one climb over both ends. */
-    private double highest(double ax, double az, double bx, double bz, double low, double high, Terrain tops) {
+    /** Highest top the sole passes over; NaN over {@code limit}. */
+    private double highest(double ax, double az, double bx, double bz, double low0, double low1, double limit, Terrain tops) {
         double r = spec.footRadius();
-        double limit = high + climb() + EPSILON;
-        double result = high;
+        double low = Math.min(low0, low1), result = Math.max(low0, low1);
         int steps = Math.max(1, Mth.ceil(Math.hypot(bx - ax, bz - az) / SEARCH_PITCH));
         for (int s = 0; s <= steps; s++) {
             double px = Mth.lerp((double) s / steps, ax, bx), pz = Mth.lerp((double) s / steps, az, bz);
             for (int cx = Mth.floor(px - r); cx <= Mth.floor(px + r); cx++) {
                 for (int cz = Mth.floor(pz - r); cz <= Mth.floor(pz + r); cz++) {
                     boolean ground = false;
-                    for (int cy = Mth.floor(low) - 1; cy <= Mth.floor(limit); cy++) {
+                    for (int cy = Mth.floor(low) - 1; cy <= Mth.floor(limit) + 1; cy++) {
                         double top = tops.top(cx, cy, cz);
                         if (Double.isNaN(top)) {
                             if (ground) {
@@ -598,10 +761,12 @@ public final class Gait {
                             continue;
                         }
                         ground = true;
-                        if (top > limit) {
+                        if (top <= limit + EPSILON) {
+                            double from = 2 * s <= steps ? low0 : low1;
+                            result = Math.max(result, Math.min(top + STEEPER, from + (top - from) / Foot.risen((double) s / steps)));
+                        } else if (cx == Mth.floor(px) && cz == Mth.floor(pz)) {
                             return Double.NaN;
                         }
-                        result = Math.max(result, top);
                     }
                 }
             }
@@ -615,8 +780,8 @@ public final class Gait {
         for (int i = -n; i <= n; i++) {
             for (int j = -n; j <= n; j++) {
                 double dx = i * SEARCH_PITCH, dz = j * SEARCH_PITCH;
-                double cost = (dx * dx + dz * dz) / (SEARCH * SEARCH);
-                if (cost <= 1) {
+                double cost = dx * dx + dz * dz;
+                if (cost <= SEARCH * SEARCH) {
                     all.add(new double[]{dx, dz, cost});
                 }
             }
@@ -674,14 +839,14 @@ public final class Gait {
         }
         double sin = Math.sin(Math.toRadians(yaw)), cos = Math.cos(Math.toRadians(yaw));
         double dx = px - bodyX, dz = pz - bodyZ;
-        return standing + raised + leanX * dx + leanZ * dz + level * (forwardSlope * (dz * cos - dx * sin) + leftSlope * (dx * cos + dz * sin));
+        return standing + raised + leanX * dx + leanZ * dz + pitch(level) * (dz * cos - dx * sin) + lean(level) * (dx * cos + dz * sin);
     }
 
     /** Normal of the plane {@link #support} describes. */
     Vector3f up(double level) {
         double sin = Math.sin(Math.toRadians(yaw)), cos = Math.cos(Math.toRadians(yaw));
-        double x = leanX + level * (leftSlope * cos - forwardSlope * sin);
-        double z = leanZ + level * (forwardSlope * cos + leftSlope * sin);
+        double x = leanX + lean(level) * cos - pitch(level) * sin;
+        double z = leanZ + pitch(level) * cos + lean(level) * sin;
         return new Vector3f((float) -x, 1, (float) -z).normalize();
     }
 
