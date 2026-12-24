@@ -229,7 +229,7 @@ class RailMapTest {
         int c = lay(map.snap(200, 64, 0, 0, 1), 300, 64, 0);
         map.supply(a, Supply.OVERHEAD, true);
         map.supply(b, Supply.OVERHEAD, true);
-        map.mark(new Mark(0, Mark.Kind.SUBSTATION, a, 10, true, "", 7));
+        map.mark(new Mark(0, Mark.Kind.SUBSTATION, a, 10, true, "", 7, 0));
         PowerGrid grid = new PowerGrid(map, Supply.OVERHEAD);
         assertEquals(List.of(7L), grid.substations(grid.section(b, 90)));
         assertEquals(-1, grid.section(c, 10));

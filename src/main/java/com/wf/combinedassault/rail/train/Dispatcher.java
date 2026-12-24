@@ -27,8 +27,8 @@ import java.util.function.Consumer;
 /** Drives scheduled trains with a driver's levers: routes, blocks, switches, stops. A schedule belongs to a car. */
 public final class Dispatcher {
 
-    /** {@code HELD} by a signal, {@code BEHIND} another train. */
-    public enum State { WAITING, RUNNING, HELD, BEHIND, NO_WAY }
+    /** {@code HELD} by a signal, {@code BEHIND} another train, {@code FULL}: every stop it could go to has its trains. */
+    public enum State { WAITING, RUNNING, HELD, BEHIND, NO_WAY, FULL }
 
     /** What the trains carry and what the stops are told. */
     public interface Yard {
@@ -74,6 +74,8 @@ public final class Dispatcher {
         int waited = -1;
         /** Where it goes or stands. */
         long post;
+        /** Counts at {@link #post}: from setting out for it until it has a way to the next one. */
+        boolean booked;
         int idle;
         boolean behind;
         double cargo;
@@ -124,9 +126,10 @@ public final class Dispatcher {
             run.schedule = schedule;
             if (old != null) {
                 run.next = schedule.resume(old.schedule, old.next);
+                run.post = old.post;
+                run.booked = old.booked;
                 if (old.waited >= 0 && schedule.stops().get(run.next).name().equals(old.schedule.stops().get(old.next).name())) {
                     run.waited = old.waited;
-                    run.post = old.post;
                     run.idle = old.idle;
                     run.cargo = old.cargo;
                     run.state = old.state;
@@ -171,6 +174,7 @@ public final class Dispatcher {
         runs.forEach((car, run) -> {
             if (trains.of(car) == null) {
                 release(run);
+                run.booked = false;
             }
         });
     }
@@ -195,6 +199,7 @@ public final class Dispatcher {
             Run run = runs.get(car.id());
             if (run != null) {
                 release(run);
+                run.booked &= run.waited >= 0;
             }
         }
     }
@@ -217,6 +222,7 @@ public final class Dispatcher {
     private void drive(Train train, Run run, Controls out) {
         if (run.waited >= 0) {
             run.state = State.WAITING;
+            run.booked = true;
             if (!served(train, run)) {
                 return;
             }
@@ -392,6 +398,7 @@ public final class Dispatcher {
         TrackCursor start = null;
         Mark goal = null;
         int way = 0;
+        boolean full = false;
         double speed = c.speed(0);
         for (int w = 1; w >= -1; w -= 2) {
             if (speed * w < 0) {
@@ -403,10 +410,15 @@ public final class Dispatcher {
                 if (mark.kind() != Mark.Kind.STOP || !mark.name().equals(name)) {
                     continue;
                 }
+                long there = runs.values().stream().filter(o -> o != run && o.booked && o.post == mark.post()).count();
+                if (mark.limit() > 0 && there >= mark.limit() && !(run.booked && run.post == mark.post())) {
+                    full = true;
+                    continue;
+                }
                 RoutePlanner.Route r = planner.plan(map.net(), from, mark.edge(), mark.at(), mark.rising() ? 1 : -1,
                         (edge, rising) -> cost(train, from, edge, rising), false).orElse(null);
                 double length = r == null ? Double.POSITIVE_INFINITY : r.length() + (w > 0 ? 0 : TURN_BACK)
-                        + TAKEN * runs.values().stream().filter(o -> o != run && o.post == mark.post() && (o.route != null || o.waited >= 0)).count();
+                        + TAKEN * there;
                 if (length < best) {
                     best = length;
                     found = r;
@@ -417,11 +429,12 @@ public final class Dispatcher {
             }
         }
         if (found == null) {
-            run.state = State.NO_WAY;
+            run.state = full ? State.FULL : State.NO_WAY;
             run.retry = RETRY;
             return false;
         }
         run.post = goal.post();
+        run.booked = true;
         run.route = route(found, start, goal, way, way > 0 ? c.head() : -c.tail());
         return true;
     }
@@ -507,6 +520,7 @@ public final class Dispatcher {
                 out.writeInt(run.next);
                 out.writeInt(run.waited);
                 out.writeLong(run.post);
+                out.writeBoolean(run.booked);
                 run.schedule.write(out);
             }
         } catch (IOException e) {
@@ -523,6 +537,7 @@ public final class Dispatcher {
                 run.next = in.readInt();
                 run.waited = in.readInt();
                 run.post = in.readLong();
+                run.booked = in.readBoolean();
                 run.schedule = Schedule.read(in);
                 runs.put(car, run);
             }

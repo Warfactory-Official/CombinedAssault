@@ -62,7 +62,7 @@ class DispatcherTest {
     /** {@code east}: for trains going toward higher x. */
     private void mark(Mark.Kind kind, double x, double z, boolean east, String name) {
         RailMap.Hit hit = map.nearest(x, 64, z, 1);
-        RailChange.mark(new Mark(0, kind, hit.edge(), hit.chainage(), east, name, map.marks().size())).apply(map);
+        RailChange.mark(new Mark(0, kind, hit.edge(), hit.chainage(), east, name, map.marks().size(), 0)).apply(map);
     }
 
     private UUID train(double x, double z, int wagons) {
@@ -236,7 +236,7 @@ class DispatcherTest {
         mark(Mark.Kind.SIGNAL, 370, 0, true, "");
         RailMap.Hit side = map.nearest(380, 64, -30, 3);
         double at = Math.min(5, side.chainage());
-        RailChange.mark(new Mark(0, Mark.Kind.SIGNAL, side.edge(), side.chainage() > 5 ? side.chainage() - 1 : at, false, "", 0)).apply(map);
+        RailChange.mark(new Mark(0, Mark.Kind.SIGNAL, side.edge(), side.chainage() > 5 ? side.chainage() - 1 : at, false, "", 0, 0)).apply(map);
         mark(Mark.Kind.SIGNAL, 620, 0, true, "");
         mark(Mark.Kind.SIGNAL, 800, 0, true, "");
         mark(Mark.Kind.STOP, 980, 0, true, "End");
@@ -302,6 +302,56 @@ class DispatcherTest {
         dispatcher.schedule(two, stops(70000, "Yard"));
         run(4000, () -> waits(one, 0) && waits(two, 0));
         assertTrue(Math.abs(x(one) - x(two)) > 100);
+    }
+
+    private void limit(String name, int trains) {
+        Mark mark = map.marks().stream().filter(m -> m.name().equals(name)).findFirst().orElseThrow();
+        map.unmark(mark.id());
+        map.mark(mark.withLimit(trains));
+    }
+
+    @Test
+    void aFullStopKeepsTheNextTrainWhereItIs() {
+        line(0, 1600, 0);
+        mark(Mark.Kind.STOP, 980, 0, true, "Yard");
+        mark(Mark.Kind.STOP, 1580, 0, true, "End");
+        limit("Yard", 1);
+        limit("End", 1);
+        UUID last = train(1550, 0, 0);
+        UUID one = train(600, 0, 1);
+        UUID two = train(200, 0, 1);
+        double start = x(two);
+        dispatcher.schedule(last, stops(70000, "End"));
+        dispatcher.schedule(one, stops(20, "Yard", "End"));
+        dispatcher.schedule(two, stops(70000, "Yard"));
+        run(4000, () -> dispatcher.next(one) == 1 && dispatcher.state(one) == Dispatcher.State.FULL);
+        for (int i = 0; i < 200; i++) {
+            tick();
+            assertEquals(Dispatcher.State.FULL, dispatcher.state(two), "the train still standing there does not count");
+            assertEquals(start, x(two), 0.5);
+        }
+        Dispatcher again = new Dispatcher(map, trains, c -> {
+        }, yard());
+        again.read(dispatcher.toBytes());
+        assertArrayEquals(dispatcher.toBytes(), again.toBytes());
+        dispatcher.schedule(last, null);
+        run(6000, () -> waits(two, 0));
+        assertTrue(x(one) > 1000, "still in the way");
+    }
+
+    @Test
+    void aLowerLimitTurnsNobodyBackOnTheWay() {
+        line(0, 1000, 0);
+        mark(Mark.Kind.STOP, 980, 0, true, "Yard");
+        UUID one = train(600, 0, 1);
+        UUID two = train(200, 0, 1);
+        dispatcher.schedule(one, stops(70000, "Yard"));
+        dispatcher.schedule(two, stops(70000, "Yard"));
+        run(200, () -> trains.of(two).consist().speed(0) > 1);
+        limit("Yard", 1);
+        run(4000, () -> waits(one, 0));
+        run(4000, () -> dispatcher.state(two) == Dispatcher.State.BEHIND && trains.of(two).consist().speed(0) == 0);
+        assertTrue(x(two) > 900);
     }
 
     @Test

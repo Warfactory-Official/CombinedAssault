@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** Signal, stop or substation; the first two for trains that pass with it on their right. A stop is renamed with a name tag. */
+/** Signal, stop or substation; the first two for trains that pass with it on their right. A stop is renamed with a name tag, its train limit set by sneaking. */
 public class PostBlock extends Block {
 
     public static final BooleanProperty CLEAR = BooleanProperty.create("clear");
@@ -58,9 +58,17 @@ public class PostBlock extends Block {
                     RailLevel.onOwner(server, pos, () -> server.destroyBlock(pos, true));
                     tell(placer, Component.translatable("rail.combinedassault.no_track"));
                 } else if (kind == Mark.Kind.STOP) {
-                    tell(placer, Component.translatable("rail.combinedassault.stop", name));
+                    tellStop(server, pos, placer);
                 }
             });
+        }
+    }
+
+    private static void tellStop(ServerLevel level, BlockPos pos, @Nullable LivingEntity who) {
+        Mark mark = RailLevel.get(level).markAt(pos);
+        if (mark != null) {
+            tell(who, mark.limit() == 0 ? Component.translatable("rail.combinedassault.stop", mark.name())
+                    : Component.translatable("rail.combinedassault.stop_limited", mark.name(), mark.limit()));
         }
     }
 
@@ -81,7 +89,7 @@ public class PostBlock extends Block {
             String to = name.getString();
             server.getServer().execute(() -> {
                 RailLevel.get(server).post(pos, kind, to);
-                tell(player, Component.translatable("rail.combinedassault.stop", to));
+                tellStop(server, pos, player);
             });
         }
         return ItemInteractionResult.SUCCESS;
@@ -94,10 +102,10 @@ public class PostBlock extends Block {
         }
         if (level instanceof ServerLevel server) {
             server.getServer().execute(() -> {
-                Mark mark = RailLevel.get(server).markAt(pos);
-                if (mark != null) {
-                    tell(player, Component.translatable("rail.combinedassault.stop", mark.name()));
+                if (player.isSecondaryUseActive()) {
+                    RailLevel.get(server).stepLimit(pos);
                 }
+                tellStop(server, pos, player);
             });
         }
         return InteractionResult.SUCCESS;

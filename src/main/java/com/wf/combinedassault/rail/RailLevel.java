@@ -528,6 +528,8 @@ public final class RailLevel extends SavedData {
         return dispatcher;
     }
 
+    private static final int MOST_AT_STOP = 8;
+
     /** Sets up the signal or stop at {@code pos}, in place of the one there; false when no track is near. */
     boolean post(BlockPos pos, Mark.Kind kind, String name) {
         Vec3 at = Vec3.atBottomCenterOf(pos);
@@ -535,12 +537,23 @@ public final class RailLevel extends SavedData {
         if (hit == null) {
             return false;
         }
+        Mark old = markAt(pos);
         unpost(pos);
         TrackSample s = new TrackSample();
         map.path(hit.edge()).sample(hit.chainage(), s);
         boolean onRight = (at.z - s.z) * Math.cos(s.heading) - (at.x - s.x) * Math.sin(s.heading) > 0;
-        change(RailChange.mark(new Mark(0, kind, hit.edge(), hit.chainage(), onRight, name, pos.asLong())));
+        change(RailChange.mark(new Mark(0, kind, hit.edge(), hit.chainage(), onRight, name, pos.asLong(),
+                old == null ? 0 : old.limit())));
         return true;
+    }
+
+    /** One train more at the stop, or any number again after {@link #MOST_AT_STOP}. */
+    void stepLimit(BlockPos pos) {
+        Mark mark = markAt(pos);
+        if (mark != null) {
+            change(RailChange.unmark(mark.id()));
+            change(RailChange.mark(mark.withLimit((mark.limit() + 1) % (MOST_AT_STOP + 1))));
+        }
     }
 
     /** Buffer stop at the end of track within {@code reach}: up, or down again. */
