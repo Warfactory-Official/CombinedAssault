@@ -135,6 +135,16 @@ enum HitFxKind {
             .alpha(1, 0)
             .glow(1)
             .build(), "minecraft:textures/particle/flame.png", true),
+    /** Vanilla flame sprite, blocks wide: fireball, burning propellant. Glow < 1 as {@link #JET_FLAME}. */
+    FIREBALL(1024, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
+            .drag(ParticleStyle.dragFromPerTickFactor(0.88F))
+            .gravity(-5)
+            .size(1, -0.6F)
+            .alpha(1, 0.6F)
+            .cool(0.45F, 0.8F)
+            .spin(0.6F)
+            .glow(0.75F)
+            .build(), "minecraft:textures/particle/flame.png", true),
     /** Vanilla lava sprite: gravity 0.75 (0.04 blocks/tick^2 each), shrinks. */
     LAVA(512, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .gravity(12)

@@ -1,9 +1,13 @@
 package com.wf.combinedassault.dynamics;
 
+import com.wf.combinedassault.ballistics.component.ComponentDamage;
+import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.VehiclePart;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 public final class VehiclePartSpawner {
 
@@ -11,15 +15,19 @@ public final class VehiclePartSpawner {
     private static final double POP_SPEED = 0.15;
     /** Rad/tick. */
     private static final double POP_TOPPLE = 0.12;
+    /** Turret off its ring: blocks/tick along the hull's up, sideways, rad/tick. */
+    private static final float TOSS_SPEED = 0.78f, TOSS_DRIFT = 0.1f, TOSS_TUMBLE = 0.1f;
 
     private VehiclePartSpawner() {}
 
-    public static void spawnDestroyedParts(AbstractVehicle vehicle) {
+    /** @param ammunition the turret goes with it; any other death leaves it on its ring */
+    public static void spawnDestroyedParts(AbstractVehicle vehicle, boolean ammunition) {
         if (vehicle.level().isClientSide()) {
             return;
         }
         for (PartUnit<?> partUnit : vehicle.getPartUnits()) {
-            if (!partUnit.isDetachable()) {
+            boolean turret = ComponentDamage.kind(partUnit) == ComponentKind.TURRET;
+            if (!partUnit.isDetachable() || turret && !ammunition) {
                 continue;
             }
             VehiclePart vehiclePart = partUnit.detach();
@@ -28,9 +36,23 @@ public final class VehiclePartSpawner {
             }
             vehiclePart.setDestroyed();
             vehiclePart.flungFrom(vehicle);
-            vehiclePart.setDeltaMovement(flingVelocity(vehicle, partUnit));
+            if (turret) {
+                toss(vehicle, vehiclePart);
+            } else {
+                vehiclePart.setDeltaMovement(flingVelocity(vehicle, partUnit));
+            }
             vehicle.level().addFreshEntity(vehiclePart);
         }
+    }
+
+    private static void toss(AbstractVehicle vehicle, VehiclePart turret) {
+        RandomSource random = vehicle.level().random;
+        double angle = random.nextDouble() * 2 * Math.PI;
+        Vector3f side = new Vector3f((float) Math.cos(angle), 0, (float) Math.sin(angle));
+        Vector3f velocity = vehicle.rotYXZ().transform(new Vector3f(0, TOSS_SPEED * (0.85f + 0.3f * random.nextFloat()), 0))
+                .fma(TOSS_DRIFT, side);
+        turret.setDeltaMovement(vehicle.getDeltaMovement().add(new Vec3(velocity)));
+        turret.physicsEngine.angularVelocity.set(new Vector3f(0, 1, 0).cross(side).mul(TOSS_TUMBLE * (0.7f + 0.6f * random.nextFloat())));
     }
 
     /** Destroyed wheel off a live vehicle: rolls clear, outward and up; no cube => just gone. */

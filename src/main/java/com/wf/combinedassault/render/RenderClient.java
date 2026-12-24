@@ -13,6 +13,8 @@ import com.wf.combinedassault.render.entity.vehicle.VehiclePartRender;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.fx.HitFx;
 import com.wf.combinedassault.render.fx.JetExhaustFx;
+import com.wf.combinedassault.render.fx.BurstFx;
+import com.wf.combinedassault.render.fx.ScorchFx;
 import com.wf.combinedassault.render.fx.TrackFx;
 import com.wf.combinedassault.render.fx.WakeFx;
 import com.wf.combinedassault.render.gem.GemRenderSetup;
@@ -65,6 +67,7 @@ final class RenderClient {
     private static void onClientSetup(FMLClientSetupEvent event) {
         HitFx.register();
         TrackFx.init();
+        ScorchFx.init();
         WakeFx.register();
         JetExhaustFx.register();
         // Must precede renderer registration: reload racing ahead of this => built-in loader for the session.
@@ -82,6 +85,7 @@ final class RenderClient {
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpecial(RenderParticles.TRACK.get(), new TrackFx.Provider());
+        event.registerSpecial(RenderParticles.FIRE.get(), new BurstFx.Fire());
         event.registerSpriteSet(RenderParticles.CHANGING_CLOUD.get(), SmokeCloudParticle::provider);
         event.registerSpriteSet(RenderParticles.FIXED_CLOUD.get(), SmokeCloudParticle::provider);
         event.registerSpecial(RenderParticles.BULLET_HOLE.get(), new BulletHoleParticle.Provider());

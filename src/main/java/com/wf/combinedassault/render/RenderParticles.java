@@ -23,6 +23,9 @@ public class RenderParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRACK = PARTICLE_TYPES.register("track",
             () -> new SimpleParticleType(false)
     );
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE = PARTICLE_TYPES.register("fire",
+            () -> new SimpleParticleType(false)
+    );
 
     public static final DeferredHolder<ParticleType<?>, ParticleType<BulletHoleOption>> BULLET_HOLE = PARTICLE_TYPES.register("bullet_hole",
             () -> createOptions(BulletHoleOption.CODEC, BulletHoleOption.STREAM_CODEC)

@@ -39,6 +39,9 @@ import java.util.stream.IntStream;
 @PrefixGameTestTemplate(false)
 public class HullSystemGameTest {
 
+    /** Blocks aft of the engine's centre, clear of the turret overhang. */
+    private static final double BEHIND_BUSTLE = 0.7;
+
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation TANK = CombinedAssault.modLocation("m1a2");
 
@@ -89,7 +92,7 @@ public class HullSystemGameTest {
             helper.fail("the same shot met no drawn surface");
             return;
         }
-        Vec3 deck = hits.centre(engine);
+        Vec3 deck = hits.centre(engine).add(0, 0, -BEHIND_BUSTLE);
         hit = hits.module(deck.add(0, 6, 0), deck.add(0, -6, 0));
         if (hit == null || hit.node() != engine) {
             helper.fail("a plunging shot onto the rear deck found " + name(hits, hit));

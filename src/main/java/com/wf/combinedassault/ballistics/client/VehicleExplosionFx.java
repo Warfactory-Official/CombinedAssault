@@ -2,11 +2,14 @@ package com.wf.combinedassault.ballistics.client;
 
 import com.wf.combinedassault.ballistics.message.ServerVehicleExplosion;
 import com.wf.combinedassault.hud.FirstPersonHandler;
+import com.wf.combinedassault.render.fx.BurstFx;
+import com.wf.combinedassault.render.fx.ScorchFx;
 import com.wf.combinedassault.render.particle.SmokeCloudOption;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.Blasts;
 import com.wf.wflib.audio.api.client.Sounds;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,7 +28,7 @@ public final class VehicleExplosionFx {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        Level level = minecraft.level;
+        ClientLevel level = minecraft.level;
         if (level == null) {
             return;
         }
@@ -45,6 +48,10 @@ public final class VehicleExplosionFx {
             nuclearExplosionEffect(level, player, x, y, z, radius);
         }
 
+        if (radius > 2 && radius <= 32) {
+            BurstFx.fireball(level, x, y, z, radius);
+        }
+        ScorchFx.burn(level, x, y, z, Math.min(radius, 12) * 1.1f);
         FirstPersonHandler.addExplosionShake(new Vec3(x, y, z), radius);
     }
 
@@ -63,7 +70,7 @@ public final class VehicleExplosionFx {
 
     private static void mediumExplosionEffect(Level level, Player player, double x, double y, double z) {
         Sounds.at(Blasts.large(150), x, y, z, AudioCategory.EXPLOSIONS, seed(x, y, z));
-        addParticles(level, ParticleTypes.FLASH, x, y + 0.5, z, 8, 2, 2, 2, 0);
+        addParticles(level, ParticleTypes.FLASH, x, y + 0.5, z, 1, 0, 0, 0, 0);
         addParticles(level, ParticleTypes.LARGE_SMOKE, x, y + 1, z, 10, 16, 1, 16, 0.01);
         addParticlesOnSolid(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y + 0.25, z, 40, 16, 0.05, 16, 0);
         for (int i = 0; i < 40; i++) {

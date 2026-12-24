@@ -22,6 +22,7 @@ import java.util.Locale;
 @OnlyIn(Dist.CLIENT)
 final class DamageSkin {
 
+    static final int WRECKED = 2;
     /** Kind bits for "running gear": TRACK or WHEEL, whichever the vehicle has. */
     private static final int RUNNING_GEAR = 0xFF;
 
@@ -71,7 +72,7 @@ final class DamageSkin {
         for (int slot = 0; slot < keys.length; slot++) {
             int variant;
             if (vehicle.isDestroyed()) {
-                variant = 2;
+                variant = WRECKED;
             } else {
                 int kindBits = keys[slot] & 0xFF;
                 VehicleSystems.Side side = VehicleSystems.Side.values()[keys[slot] >> 8];

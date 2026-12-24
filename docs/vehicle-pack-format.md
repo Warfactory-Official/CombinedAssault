@@ -1092,7 +1092,7 @@ Damaged systems (every 3 ticks, 160 blocks), at a live hit node of that system (
 - Cell = every part, hit-model pool and default pool of one kind (+ side). State = worst member.
 - Defaults, only when nothing of that kind is declared: `engine` (every type but `generic`), `left track` + `right track` (tracked, or any `track` part), `wheels` (wheeled). No geometry: hit in the main collider's low third => running gear on that side; above => 25% to the engine.
 - Hull damage past 0 overflows evenly onto every member still above 0.
-- **Destroyed iff every cell is BROKEN** (< 15%). Hull at 0 alone != dead. Cells of carried parts only (`sub_part_unit_ids`) never hold it alive.
+- **Destroyed iff every cell is BROKEN** (< 15%), or a strike breaks an `ammo` pool of a ground vehicle with shells >= 75 mm aboard (loaded or stored): blast x1.5, turret part thrown; any other death keeps the turret on. Hull at 0 alone != dead. Cells of carried parts only (`sub_part_unit_ids`) never hold it alive.
 - `track`, `wheel`, `engine` feed mobility; a broken `turret`/`barrel` part stops traversing/firing.
 - Repair: node per damaged cell at its member nearest the player; no geometry (hull, implied pools) => hull node row. Use key / G, alt+scroll. One step = one band up (BROKEN -> DAMAGED -> WORN -> full), timed; moving, being hurt, the vehicle moving or being hit stops it.
 - Tool: any carried item in `#combinedassault:<code>_tool` (codes: `hull engine track wheel turret gun fuel ammo optics sensor electrical rotor tail_rotor wing`); costs durability per step. Every `_tool` tag includes `#combinedassault:all_tool` (= `repair_tool`).

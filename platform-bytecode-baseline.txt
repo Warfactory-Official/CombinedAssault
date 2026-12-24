@@ -1511,6 +1511,7 @@ com.wf.combinedassault.render.fx.JetExhaustFx -> net.minecraft.client.Minecraft#
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.render.fx.JetExhaustFx -> net.neoforged.neoforge.common.NeoForge
+com.wf.combinedassault.render.fx.ScorchFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.client.Camera#getPosition
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.render.fx.WakeFx -> net.minecraft.util.Mth#cos

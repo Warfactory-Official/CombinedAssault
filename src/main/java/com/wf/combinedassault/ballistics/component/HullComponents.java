@@ -37,6 +37,8 @@ public final class HullComponents {
     private final float[] health;
     private final boolean[] implicit;
     private boolean dirty;
+    /** A strike ({@link #hurt}), not hull overflow, reached the ammunition and left it BROKEN. */
+    private boolean ammoStruck;
 
     private HullComponents(List<String> ids, List<ComponentKind> kinds, List<String> units, float[] maxHealth,
                            boolean[] implicit) {
@@ -203,7 +205,15 @@ public final class HullComponents {
             return false;
         }
         setHealth(at, health[at] - amount);
+        ammoStruck |= kinds.get(at) == ComponentKind.AMMO && state(at) == ComponentState.BROKEN;
         return true;
+    }
+
+    /** Clears it. */
+    public boolean takeAmmoStruck() {
+        boolean struck = ammoStruck;
+        ammoStruck = false;
+        return struck;
     }
 
     /** Changed since the last {@link #toSync()}. */

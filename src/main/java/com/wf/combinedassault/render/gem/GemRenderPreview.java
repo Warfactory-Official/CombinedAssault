@@ -42,8 +42,9 @@ public final class GemRenderPreview {
             return false;
         }
         Paint paint = VehiclePaints.forVehicle(vehicle, gltf);
+        VariantUv worn = vehicle.isDestroyed() ? gltf.variant(Math.min(DamageSkin.WRECKED, gltf.variantCount() - 1)) : VariantUv.NONE;
         DirectRenderer.submitPalette(gltf, snapshot.palette(), snapshot.morphBlock(), new Matrix4f(pose), light,
-                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY,
+                OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, worn, TextureSlots.NONE, DrawLook.BODY,
                 paint, gltf.paintReference(), RestPalettes.of(gltf));
         drawMounts(vehicle, gltf, snapshot, pose, light, DirectPass.LEVEL, paint);
         return true;

@@ -7,6 +7,7 @@ import com.wf.combinedassault.ballistics.DamageSystem;
 import com.wf.combinedassault.ballistics.VehicleBlastResolver;
 import com.wf.combinedassault.ballistics.VehicleExplosion;
 import com.wf.combinedassault.ballistics.addon.AddonArmorLayer;
+import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.ComponentState;
 import com.wf.combinedassault.ballistics.component.HullComponents;
@@ -1582,16 +1583,17 @@ public abstract class AbstractVehicle extends ContainerCraft
                 DamageSystem.hurt(damageSource, amount, this);
                 ProbeJobs.cancelOn(this, ProbeJobs.Reason.TARGET_HURT);
                 // Wreck: health is its own pool again (setDestroyed); alive: every system failed.
-                if (isDestroyed() ? this.getHealth() <= 0 : VehicleSystems.allFailed(this)) {
+                boolean ammunition = hullComponents().takeAmmoStruck() && VehicleExplosion.shellsAboard(this);
+                if (isDestroyed() ? this.getHealth() <= 0 : ammunition || VehicleSystems.allFailed(this)) {
                     if (isDestroyed()) {
                         this.discard();
                     } else {
                         Spall.onDestroyed(this);
                         this.getPassengers().forEach(Entity::stopRiding);
                         setDestroyed();
-                        VehicleExplosion.detonate(this, damageSource.getEntity());
+                        VehicleExplosion.detonate(this, damageSource.getEntity(), ammunition);
                         if (!shredsWhenDestroyed()) {
-                            VehiclePartSpawner.spawnDestroyedParts(this);
+                            VehiclePartSpawner.spawnDestroyedParts(this, ammunition);
                         }
                     }
                 }
@@ -1646,7 +1648,8 @@ public abstract class AbstractVehicle extends ContainerCraft
             ParticleUtil.spawnWaterSurfaceBubbles(level, random, mainCubeOBB);
         }
         if (isDestroyed() && !VehicleShards.hides(this)) {
-            if (destroyedTick < 20 * 30 && destroyedTick % 5 == 0) {
+            // Not into the fireball.
+            if (destroyedTick >= 15 && destroyedTick < 20 * 30 && destroyedTick % 5 == 0) {
                 ParticleUtil.spawnDestroyedVehicleCloud(level,
                         new Vec3(mainCubeOBB.obb().center()),
                         (float) Math.max(mainCubeOBB.width, mainCubeOBB.depth),
@@ -1654,6 +1657,14 @@ public abstract class AbstractVehicle extends ContainerCraft
             }
             if (tickCount % 20 == 0) {
                 ParticleUtil.spawnWreckageSmoke(level, getBoundingBox(), 5);
+            }
+            if (destroyedTick < ParticleUtil.AMMUNITION_FIRE) {
+                for (PartUnit<?> part : partUnits) {
+                    if (part.isDetached() && ComponentDamage.kind(part) == ComponentKind.TURRET) {
+                        ParticleUtil.spawnAmmunitionFire(level, part.worldPivotPosition(),
+                                new Vec3(rotYXZ().transform(new Vector3f(0, 1, 0))), destroyedTick);
+                    }
+                }
             }
         }
     }

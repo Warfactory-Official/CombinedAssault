@@ -233,9 +233,9 @@ public final class ParticleUtil {
         double y = center.y + (level.random.nextDouble() - 0.5) * Math.max(1, vehicleHeight * 0.25);
         double z = center.z + Math.sin(angle) * radius;
         float heat = level.random.nextFloat();
-        float startR = 0.45f + heat * 0.45f;
-        float startG = 0.24f + heat * 0.18f;
-        float startB = 0.12f + heat * 0.04f;
+        float startR = 0.16f + heat * 0.12f;
+        float startG = 0.13f + heat * 0.08f;
+        float startB = 0.11f + heat * 0.06f;
         float end = 0.06f + heat * 0.08f;
         float size = Math.max(1.5f, vehicleRadius * (0.3f + heat * 0.2f));
         double vx = Math.cos(angle) * (0.1 + level.random.nextDouble() * 0.08);
@@ -244,6 +244,35 @@ public final class ParticleUtil {
         level.addParticle(new SmokeCloudOption(startR, startG, startB, end, end, end,
                         (int) (60 + level.random.nextDouble() * 30), size, -0.002f),
                 true, x, y, z, vx, vy, vz);
+        for (int i = 0; i < 3; i++) {
+            level.addParticle(RenderParticles.FIRE.get(), true, center.x + (level.random.nextDouble() - 0.5) * vehicleRadius * 0.4,
+                    center.y + vehicleHeight * 0.4, center.z + (level.random.nextDouble() - 0.5) * vehicleRadius * 0.4,
+                    0, 0.04 + level.random.nextDouble() * 0.06, 0);
+        }
+    }
+
+    /** Ticks propellant burns out of an open turret ring. */
+    public static final int AMMUNITION_FIRE = 20 * 12;
+
+    public static void spawnAmmunitionFire(Level level, Vec3 ring, Vec3 up, int age) {
+        RandomSource random = level.random;
+        float left = 1 - (float) age / AMMUNITION_FIRE;
+        int count = Mth.ceil(12 * left);
+        for (int i = 0; i < count; i++) {
+            Vec3 at = ring.add((random.nextDouble() - 0.5) * 1.2, 0, (random.nextDouble() - 0.5) * 1.2);
+            Vec3 speed = up.scale((0.35 + random.nextDouble() * 0.7) * (0.3 + 0.7 * left))
+                    .add((random.nextDouble() - 0.5) * 0.12, 0, (random.nextDouble() - 0.5) * 0.12);
+            if (i % 4 != 0) {
+                level.addParticle(RenderParticles.FIRE.get(), true, at.x, at.y, at.z, speed.x, speed.y, speed.z);
+                continue;
+            }
+            level.addParticle(new SmokeCloudOption(0.95f, 0.4f + random.nextFloat() * 0.2f, 0.1f, 0.08f, 0.07f, 0.07f,
+                            0.95f, 14 + random.nextInt(14), 0.5f, 0.7f + 0.9f * left, -0.002f),
+                    true, at.x, at.y, at.z, speed.x, speed.y, speed.z);
+        }
+        if (random.nextFloat() < left) {
+            level.addParticle(ParticleTypes.LAVA, true, ring.x, ring.y + 0.3, ring.z, 0, 0, 0);
+        }
     }
 
     public static void spawnDestroyedPartCloud(Level level, Vec3 center, double partDepth) {
@@ -253,9 +282,9 @@ public final class ParticleUtil {
         double y = center.y + (level.random.nextDouble() - 0.5) * 0.5;
         double z = center.z + Math.sin(angle) * radius;
         float heat = level.random.nextFloat();
-        float startR = 0.45f + heat * 0.45f;
-        float startG = 0.24f + heat * 0.18f;
-        float startB = 0.12f + heat * 0.04f;
+        float startR = 0.16f + heat * 0.12f;
+        float startG = 0.13f + heat * 0.08f;
+        float startB = 0.11f + heat * 0.06f;
         float end = 0.06f + heat * 0.08f;
         double vx = Math.cos(angle) * (0.02 + level.random.nextDouble() * 0.06);
         double vz = Math.sin(angle) * (0.02 + level.random.nextDouble() * 0.06);
@@ -263,6 +292,7 @@ public final class ParticleUtil {
         level.addParticle(new SmokeCloudOption(startR, startG, startB, end, end, end,
                         (int) (40 + level.random.nextDouble() * 20), radius + heat, -0.002f),
                 true, x, y, z, vx, vy, vz);
+        level.addParticle(RenderParticles.FIRE.get(), true, x, y, z, vx, vy, vz);
     }
 
     public static void spawnWreckageSmoke(Level level, AABB boundingBox, int count) {

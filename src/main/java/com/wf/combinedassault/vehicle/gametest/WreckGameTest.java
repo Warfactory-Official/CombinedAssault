@@ -7,9 +7,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import java.util.UUID;
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.ballistics.component.ComponentKind;
+import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.component.VehicleSystems;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.VehiclePart;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -117,6 +121,75 @@ public class WreckGameTest {
         if (!bvpAbsent(helper)) {
             groundWreck(helper, -9200, Ids.of("bvp", "btr80a"));
         }
+    }
+
+    /** User: the turret comes off only when the ammunition goes up. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aHitOnTheShellsThrowsTheTurret(GameTestHelper helper) {
+        double[] top = new double[1];
+        int[] left = {REST};
+        TestLanes.run(helper, -7800, 12, 16, CombinedAssault.modLocation("m1a2"), (seq, vehicle) -> seq
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    ((WeaponUnit) turret(v)).weapons.get(0).setRemainAmmo(1);
+                    strikeAmmunition(helper, v);
+                    helper.assertTrue(v.isDestroyed() && turret(v).isDetached(), "destroyed " + v.isDestroyed()
+                            + ", turret off " + turret(v).isDetached());
+                })
+                .thenWaitUntil(() -> {
+                    for (VehiclePart part : parts(helper, vehicle.get().blockPosition())) {
+                        if (part.getPartUnit().getId().equals("turret")) {
+                            top[0] = Math.max(top[0], part.getY() - vehicle.get().getY());
+                        }
+                    }
+                    helper.assertTrue(--left[0] <= 0, "in flight");
+                })
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    VehiclePart turret = parts(helper, v.blockPosition()).stream()
+                            .filter(p -> p.getPartUnit().getId().equals("turret")).findFirst().orElse(null);
+                    String state = turret == null ? "no turret" : String.format(Locale.ROOT,
+                            "turret rose %.1f, rests %.1f away at %.1f, speed %.3f, roll %.0f pitch %.0f", top[0],
+                            turret.distanceTo(v), turret.getY() - v.getY(), turret.getDeltaMovement().length(),
+                            turret.getZRot(), turret.getXRot());
+                    CombinedAssault.LOGGER.info("[ammunition] {}", state);
+                    helper.assertTrue(turret != null && top[0] > 5 && turret.getDeltaMovement().length() < 0.05
+                            && !v.isRemoved(), state);
+                }), at -> parts(helper, at).forEach(VehiclePart::discard));
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void anEmptyTankKeepsItsTurret(GameTestHelper helper) {
+        TestLanes.run(helper, -5200, 12, 16, CombinedAssault.modLocation("m1a2"), (seq, vehicle) -> seq
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    strikeAmmunition(helper, v);
+                    helper.assertTrue(!v.isDestroyed(), "empty ammunition stores exploded");
+                    for (VehicleSystems.Cell cell : VehicleSystems.cells(v)) {
+                        cell.members().forEach(m -> m.setHealth(0));
+                    }
+                    v.hurt(helper.getLevel().damageSources().generic(), 1);
+                    helper.assertTrue(v.isDestroyed() && !turret(v).isDetached(), "destroyed " + v.isDestroyed()
+                            + ", turret off " + turret(v).isDetached());
+                }), at -> parts(helper, at).forEach(VehiclePart::discard));
+    }
+
+    private static PartUnit<?> turret(AbstractVehicle v) {
+        return v.getPartUnits().stream().filter(p -> p.getId().equals("turret")).findFirst().orElseThrow();
+    }
+
+    private static List<VehiclePart> parts(GameTestHelper helper, BlockPos at) {
+        return helper.getLevel().getEntitiesOfClass(VehiclePart.class, new AABB(at).inflate(32));
+    }
+
+    private static void strikeAmmunition(GameTestHelper helper, AbstractVehicle v) {
+        HullComponents pools = v.hullComponents();
+        for (int i = 0; i < pools.size(); i++) {
+            if (pools.kind(i) == ComponentKind.AMMO) {
+                pools.hurt(pools.id(i), pools.maxHealth(i));
+            }
+        }
+        v.hurt(helper.getLevel().damageSources().generic(), 1);
     }
 
     private static void airframe(GameTestHelper helper, int lane, ResourceLocation id) {
