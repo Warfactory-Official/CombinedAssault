@@ -471,7 +471,8 @@ public class DeckParentingGameTest {
     /** Rider under a hull, head within the deck skin of its underside: nothing moves it. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = "empty", timeoutTicks = 200)
     public static void aRiderTouchingTheUndersideIsNotShovedAlongIt(GameTestHelper helper) {
-        AbstractVehicle c5 = spawnRider(helper, CombinedAssault.modLocation("c5"), 1, 2, 1, 0);
+        // Wheels clear of the ground: on it the hull rocks up to 0.16 even without gravity.
+        AbstractVehicle c5 = spawnRider(helper, CombinedAssault.modLocation("c5"), 1, 14, 1, 0);
         if (c5 == null) {
             return;
         }
