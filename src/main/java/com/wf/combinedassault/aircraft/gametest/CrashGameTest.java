@@ -36,8 +36,9 @@ public class CrashGameTest {
     private static final ResourceLocation MH60L = CombinedAssault.modLocation("mh60l");
     private static final ResourceLocation MI24 = CombinedAssault.modLocation("mi24");
     private static final ResourceLocation M1A2 = CombinedAssault.modLocation("m1a2");
-    /** Clear of WingLossGameTest (-2100 + 96 i). */
     private static final int LANE_X = -2700;
+    /** WingLossGameTest, LevelTrimGameTest: same x, z 0. */
+    private static final int LANE_Z = -2000;
     private static final int LANE_PITCH = 160;
     private static final int PAD_HALF_X = 20, PAD_DEPTH = 10, PAD_FROM_Z = -8, PAD_TO_Z = 140;
 
@@ -70,7 +71,7 @@ public class CrashGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void aPlaneProppedOnAVehicleTips(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + 5 * LANE_PITCH, 120, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + 5 * LANE_PITCH, 120, LANE_Z);
         force(level, at, true);
         pad(level, at, Blocks.DIRT.defaultBlockState());
         BlockPos spot = at.offset(0, 0, 40);
@@ -186,7 +187,7 @@ public class CrashGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void aPlaneOnGearSettlesOnAStep(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 14 * LANE_PITCH, 120, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 14 * LANE_PITCH, 120, LANE_Z);
         double[] pitch = {0};
         loose(helper, -14, A10, 2, 0, 160, v -> {
             ledge(level, at, Blocks.STONE.defaultBlockState());
@@ -281,7 +282,7 @@ public class CrashGameTest {
     /** Nose half over a 1-block ledge: rests pitched onto both levels. */
     private static void step(GameTestHelper helper, int lane, ResourceLocation id) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, LANE_Z);
         loose(helper, lane, id, 2, 0, 160, v -> {
             ledge(level, at, Blocks.STONE.defaultBlockState());
             v.setDeltaMovement(0, 0, 0);
@@ -309,7 +310,7 @@ public class CrashGameTest {
                               java.util.function.BiConsumer<AbstractVehicle, Double> watch,
                               java.util.function.Function<AbstractVehicle, String> verdict) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, LANE_Z);
         force(level, at, true);
         pad(level, at, Blocks.DIRT.defaultBlockState());
         AbstractVehicle v = spawn(helper, id, at, 0);
@@ -347,7 +348,7 @@ public class CrashGameTest {
 
     private static void post(GameTestHelper helper, int lane, ResourceLocation id, int side, double speed) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, LANE_Z);
         force(level, at, true);
         AbstractVehicle a10 = spawn(helper, id, at, 0);
         if (a10 == null) {
@@ -400,7 +401,7 @@ public class CrashGameTest {
     private static void dive(GameTestHelper helper, int lane, ResourceLocation id, float pitch, double speed, int height,
                              int minCells, int minDepth, int minLength) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + lane * LANE_PITCH, 120, LANE_Z);
         force(level, at, true);
         AbstractVehicle a10 = spawn(helper, id, at.above(height), id == M1A2 ? 0 : pitch);
         if (a10 == null) {

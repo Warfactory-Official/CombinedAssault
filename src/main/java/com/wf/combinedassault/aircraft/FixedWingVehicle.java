@@ -31,6 +31,7 @@ import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.physics.api.BodyState;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.EngineSound;
 import net.minecraft.nbt.CompoundTag;
@@ -971,8 +972,16 @@ public class FixedWingVehicle extends AbstractVehicle
     @Override
     protected float impactYield(Vec3 at, Vector3f lost) {
         HullComponents pools = hullComponents();
-        // Centroid = contact frame, pose = after the step: up to a tick of travel apart.
-        int pool = wingLoss.poolAt(this, at, CONTACT_REACH + (float) getDeltaMovement().length() + lost.length());
+        // Contact = mid-gap at the step's start pose; the step closed the gap => gap = travel left along the normal.
+        BodyState step = bodyState();
+        Vector3f into = new Vector3f(lost).normalize();
+        Vec3 after = getDeltaMovement();
+        float gap = (float) Math.max(0, after.x * into.x + after.y * into.y + after.z * into.z);
+        Vector3f struck = new Vector3f((float) (at.x - step.pivotX), (float) (at.y - step.pivotY), (float) (at.z - step.pivotZ))
+                .sub(into.mul(gap / 2));
+        rotYXZShared().transform(step.entityRotation.transformInverse(struck));
+        Vec3 hull = position().add(centerOffset).add(struck.x, struck.y, struck.z);
+        int pool = wingLoss.poolAt(this, hull, CONTACT_REACH);
         float perSpeedSquared = 0.5f * physicsEngine.mass / PhysicsHelper.KILOGRAMS_PER_TONNE * defenseStats.impactMultiplier;
         if (pool < 0 || !(perSpeedSquared > 0)) {
             return 1;
