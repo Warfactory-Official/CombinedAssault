@@ -10,7 +10,7 @@
       "children": [
         {
           "type": "place",
-          "x": "ui.width - 132",
+          "x": 6,
           "y": 6,
           "child": {
             "type": "stack",
