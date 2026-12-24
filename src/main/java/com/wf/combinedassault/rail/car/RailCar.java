@@ -4,7 +4,9 @@ import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.SimpleVehicleDisplay;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
+import com.wf.combinedassault.rail.RailSounds;
 import com.wf.combinedassault.rail.RailTraffic;
+import com.wf.combinedassault.rail.client.Straps;
 import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.rail.train.Trains;
@@ -15,6 +17,7 @@ import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.audio.api.EngineSound;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.physics.api.BodyState;
 import com.wf.wflib.physics.api.StepResult;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -35,6 +38,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -73,9 +78,11 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final float THROTTLE_STEP = 0.025F;
     private static final float BRAKE_STEP = 0.04F;
 
+    private static final EntityDataAccessor<CompoundTag> STRAPS = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Byte> RIDING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
 
     private static final EntityDataAccessor<Boolean> COLLECTING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> HORN = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> UNDER_WIRE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     /** Steps of pressure clients are told, bar. */
     private static final float SHOWN = 0.05F;
@@ -101,6 +108,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     boolean drill;
     int drones;
     float wireElevation = 90;
+    @Nullable
+    SoundSpec horn;
     private float turnSpeed;
     private float turned;
     private float turnedBefore;
@@ -109,6 +118,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private double rolled;
     private double rolledBefore;
     private final Exhaust exhaust = new Exhaust(this);
+    private CarAudio audio;
     private boolean seekTrack;
     /** Asked off the track; its place is stale until the railway has heard. */
     private volatile boolean leaving;
@@ -216,6 +226,14 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return Math.abs(railSpeed()) > permitted();
     }
 
+    public boolean blowsHorn() {
+        return entityData.get(HORN);
+    }
+
+    public boolean isDigging() {
+        return entityData.get(DIGGING);
+    }
+
     public float brakePressure() {
         return entityData.get(BRAKE_PRESSURE);
     }
@@ -239,8 +257,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(BRAKE_PRESSURE, 0F);
         builder.define(COUPLED, (byte) 0);
         builder.define(RIDING, (byte) 0);
+        builder.define(STRAPS, new CompoundTag());
         builder.define(COLLECTING, false);
         builder.define(UNDER_WIRE, false);
+        builder.define(HORN, false);
     }
 
     @Override
@@ -326,12 +346,14 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             if (boiler != null && isRailed()) {
                 exhaust.tick();
             }
+            Straps.tick(this);
             raised = Mth.approach(raised, entityData.get(COLLECTING) ? 1 : 0, 1F / RAISING);
             return;
         }
         RailTraffic traffic = RailTraffic.of(level);
         tickedAt = level.getGameTime();
         entityData.set(RIDING, riding.tick(level));
+        entityData.set(STRAPS, riding.straps());
         if (seekTrack && spec != null) {
             seekTrack = false;
             Vec3 at = position();
@@ -528,6 +550,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     }
 
     private void drive(@Nullable Double schedule) {
+        entityData.set(HORN, getDriver() != null && controlUnit.functionalLeft);
         if (getDriver() == null) {
             controlUnit.reset();
             if (isLocomotive() && (schedule != null) != automatic) {
@@ -557,6 +580,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     /** Against a buffer stop, whose rams take {@link Trains#JOLT} without harm. */
     public void bumped(ServerLevel level, Trains.Bump bump) {
+        RailSounds.at(level, position(), RailSounds.BUFFER.withVolume((float) Math.clamp(bump.lost() / 3, 0.2, 1)));
         if (bump.lost() > Trains.JOLT) {
             bumping = true;
             Ram.crumple(level, this, bump.lost() - Trains.JOLT, bump.speed());
@@ -664,6 +688,22 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         requestedSeat = -1;
     }
 
+    /** Client: {@link Riding#straps}. */
+    public CompoundTag straps() {
+        return entityData.get(STRAPS);
+    }
+
+    @Override
+    public float lever(String name) {
+        return switch (name) {
+            case "rail_throttle" -> throttle();
+            case "rail_train_brake" -> trainBrake();
+            case "rail_loco_brake" -> locoBrake();
+            case "rail_reverser" -> reverser();
+            default -> Float.NaN;
+        };
+    }
+
     /** Any of the {@link Riding} flags. */
     boolean carries(int flags) {
         return (entityData.get(RIDING) & flags) != 0;
@@ -719,6 +759,19 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             return (float) (Math.abs(railSpeed()) / spec.maxSpeed());
         }
         return super.audioInput(input);
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    protected void tickSound() {
+        super.tickSound();
+        if (spec == null) {
+            return;
+        }
+        if (audio == null) {
+            audio = new CarAudio(this);
+        }
+        audio.tick();
     }
 
     @Override

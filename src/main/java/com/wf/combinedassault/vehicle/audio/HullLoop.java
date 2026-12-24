@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-/** One loop on a hull point, gain slewed toward on/off by {@code fade} per tick; owner ticks it every client tick. */
+/** One loop on a hull point, gain slewed by {@code fade} per tick; owner ticks it every client tick. */
 @OnlyIn(Dist.CLIENT)
 public final class HullLoop {
     private final SoundSpec spec;
@@ -27,7 +27,12 @@ public final class HullLoop {
 
     /** {@code offset}: vehicle-local. */
     public void tick(AbstractVehicle vehicle, Vec3 offset, boolean on, float pitchScale) {
-        gain += Math.clamp((on ? 1 : 0) - gain, -fade, fade);
+        tick(vehicle, offset, on ? 1F : 0F, pitchScale);
+    }
+
+    /** {@code level}: gain to slew toward, 0..1. */
+    public void tick(AbstractVehicle vehicle, Vec3 offset, float level, float pitchScale) {
+        gain += Math.clamp(level - gain, -fade, fade);
         if (emitter != null && (emitter.isStopped() || gain <= EngineSound.SILENT)) {
             emitter.end();
             emitter = null;

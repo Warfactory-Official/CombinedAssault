@@ -16,6 +16,24 @@
                 "source": "wheel_rotation",
                 "axis": "x",
                 "param": 0.46
+            },
+            {
+                "bones": [
+                    "lever_throttle"
+                ],
+                "source": "rail_throttle",
+                "axis": "x",
+                "multiplier": 44,
+                "offset": -22
+            },
+            {
+                "bones": [
+                    "lever_brake"
+                ],
+                "source": "rail_train_brake",
+                "axis": "x",
+                "multiplier": 44,
+                "offset": -22
             }
         ]
     }

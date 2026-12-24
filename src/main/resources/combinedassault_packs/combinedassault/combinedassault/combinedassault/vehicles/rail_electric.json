@@ -1,6 +1,7 @@
 {
   "type": "combinedassault:rail_car",
   "attributes": {
+    "horn": {"event": "combinedassault:horn_electric", "range": 400},
     "length": 18,
     "com_height": 1.8,
     "brake_force": 300000,
@@ -100,37 +101,8 @@
     "tab_index": 948,
     "engine": {
       "loops": [
-        {
-          "sound": {
-            "event": "combinedassault:turret_turn_servo_h",
-            "range": 96
-          },
-          "input": "speed",
-          "volume": [
-            [
-              0.005,
-              0
-            ],
-            [
-              0.05,
-              0.7
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "pitch": [
-            [
-              0,
-              0.5
-            ],
-            [
-              1,
-              1.6
-            ]
-          ]
-        }
+        {"sound": {"event": "combinedassault:rail_electric_idle", "range": 48}, "input": "power", "volume": [[0.05, 0], [0.3, 0.5]], "pitch": [[0, 1]]},
+        {"sound": {"event": "combinedassault:rail_electric_run", "range": 128}, "input": "speed", "volume": [[0.004, 0], [0.05, 0.6], [0.4, 1]], "pitch": [[0, 0.55], [1, 1.45]]}
       ]
     }
   },

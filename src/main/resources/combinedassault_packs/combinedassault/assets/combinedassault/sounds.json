@@ -262,5 +262,15 @@
   "attack_heli_run": {"sounds": ["combinedassault:vehicle/engine/attack_heli_run"]},
   "tandem_heli_run": {"sounds": ["combinedassault:vehicle/engine/tandem_heli_run"]},
   "heavy_jet_run": {"sounds": ["combinedassault:vehicle/engine/heavy_jet_run"]},
-  "stealth_jet_run": {"sounds": ["combinedassault:vehicle/engine/stealth_jet_run"]}
+  "stealth_jet_run": {"sounds": ["combinedassault:vehicle/engine/stealth_jet_run"]},
+    "locomotive_idle": {"sounds": ["combinedassault:vehicle/engine/locomotive_idle"]},
+    "locomotive_run": {"sounds": ["combinedassault:vehicle/engine/locomotive_run"]},
+    "horn_diesel": {"sounds": ["combinedassault:vehicle/rail/horn_diesel"]},
+    "horn_electric": {"sounds": ["combinedassault:vehicle/rail/horn_electric"]},
+    "steam_whistle": {"sounds": ["combinedassault:vehicle/rail/steam_whistle"]},
+    "locomotive_start": {"sounds": ["combinedassault:vehicle/rail/locomotive_start"]},
+    "rail_electric_idle": {"sounds": ["combinedassault:vehicle/rail/rail_electric_idle"]},
+    "rail_electric_run": {"sounds": ["combinedassault:vehicle/rail/rail_electric_run"]},
+    "rail_battery_run": {"sounds": ["combinedassault:vehicle/rail/rail_battery_run"]},
+    "rail_steam_idle": {"sounds": ["combinedassault:vehicle/rail/rail_steam_idle"]}
 }

@@ -162,6 +162,28 @@ final class Riding {
         car.mountPoints = points;
     }
 
+    /** Of each strapped vehicle: entity id, then its pose on the car. */
+    CompoundTag straps() {
+        ListTag out = new ListTag();
+        for (AbstractVehicle vehicle : car.harnessedVehicles()) {
+            if (strapped(vehicle)) {
+                MountPointInfo point = VehicleHarness.mountPointOf(vehicle);
+                CompoundTag strap = new CompoundTag();
+                strap.putInt("vehicle", vehicle.getId());
+                strap.putDouble("x", point.offset.x);
+                strap.putDouble("y", point.offset.y);
+                strap.putDouble("z", point.offset.z);
+                strap.putFloat("yaw", point.yaw);
+                strap.putFloat("pitch", point.pitch);
+                strap.putFloat("roll", point.roll);
+                out.add(strap);
+            }
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.put("straps", out);
+        return tag;
+    }
+
     private static boolean strapped(AbstractVehicle vehicle) {
         String point = VehicleHarness.mountIdOf(vehicle);
         return point != null && point.startsWith(STRAP);

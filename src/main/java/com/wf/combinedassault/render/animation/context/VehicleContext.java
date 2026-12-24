@@ -115,7 +115,8 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
             rolls = true;
             return getWheelDegrees(param != null ? param : 0.5f);
         }
-        return super.getBindingValue(source, param);
+        float lever = entity.lever(source);
+        return lever == lever ? lever : super.getBindingValue(source, param);
     }
 
     public void setBoneVisible(String boneName, boolean visible) {
@@ -293,6 +294,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     /** Metres a rail car has rolled toward its front. */
     public double getRolled() {
         return getEntity().rolled(partialTick);
+    }
+
+    /** {@code rail_throttle} | {@code rail_train_brake} | {@code rail_loco_brake} 0..1, {@code rail_reverser} -1..1. */
+    public float getLever(String name) {
+        return entity.lever(name);
     }
 
     /** On track with an overhead wire. */

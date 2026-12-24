@@ -1,6 +1,7 @@
 {
   "type": "combinedassault:rail_car",
   "attributes": {
+    "horn": {"event": "combinedassault:steam_whistle", "range": 400},
     "length": 13,
     "com_height": 1.6,
     "brake_force": 210000,
@@ -94,6 +95,11 @@
   },
   "model": "combinedassault:models/ground/rail_steam/rail_steam.glb",
   "display": {
+    "engine": {
+      "loops": [
+        {"sound": {"event": "combinedassault:rail_steam_idle", "range": 64}, "input": "power", "volume": [[0.05, 0], [0.3, 1]], "pitch": [[0, 1]]}
+      ]
+    },
     "controller": "combinedassault:rail_steam_controller",
     "tab_index": 949
   },

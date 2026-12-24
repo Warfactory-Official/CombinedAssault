@@ -5,8 +5,10 @@ import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.map.Supply;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -20,6 +22,8 @@ public class RailCarData extends BaseVehicleData<RailCar> {
     private boolean drill;
     private int drones;
     private float wireElevation;
+    @Nullable
+    private SoundSpec horn;
 
     public void build(RailCarDataPojo pojo) {
         super.build(pojo);
@@ -30,6 +34,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         drill = a.drill;
         drones = a.drones;
         wireElevation = a.wireElevation == null ? 90 : a.wireElevation;
+        horn = a.horn == null ? null : SoundSpec.fromJson(a.horn);
         spec = new CarSpec(a.length, mass, a.comHeight, GAUGE, a.brakeForce, a.startTraction, a.enginePower * 1000,
                 a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
     }
@@ -58,6 +63,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         car.drill = drill;
         car.drones = drones;
         car.wireElevation = wireElevation;
+        car.horn = horn;
         car.boiler = steam ? new Boiler() : null;
     }
 }

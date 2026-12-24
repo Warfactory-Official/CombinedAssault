@@ -2510,6 +2510,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
+    /** Position of a rail car's lever; NaN: none of that name. */
+    public float lever(String name) {
+        return Float.NaN;
+    }
+
     /** Construction drones on a rail car's racks. */
     public int dronesAboard() {
         return 0;

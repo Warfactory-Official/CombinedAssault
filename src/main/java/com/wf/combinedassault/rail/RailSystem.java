@@ -17,6 +17,7 @@ import com.wf.combinedassault.rail.car.UncoupleAction;
 import com.wf.combinedassault.rail.client.BedModel;
 import com.wf.combinedassault.rail.client.RailHud;
 import com.wf.combinedassault.rail.client.RerailProbe;
+import com.wf.combinedassault.rail.client.Straps;
 import com.wf.combinedassault.rail.client.TrackGhost;
 import com.wf.combinedassault.rail.client.TrackRenderer;
 import com.wf.combinedassault.rail.gametest.TrackGameTest;
@@ -109,6 +110,12 @@ public final class RailSystem implements CombinedAssaultSystem {
         modBus.addListener(BedModel::wrap);
         NeoForge.EVENT_BUS.addListener(TrackRenderer::render);
         NeoForge.EVENT_BUS.addListener(TrackGhost::render);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
+            if (event.getLevel().isClientSide()) {
+                TrackGhost.clear();
+                Straps.clear();
+            }
+        });
     }
 
     private static void send(Player player) {

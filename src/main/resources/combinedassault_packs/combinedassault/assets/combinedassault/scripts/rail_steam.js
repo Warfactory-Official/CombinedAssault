@@ -24,5 +24,7 @@ function updateBones(context) {
     for (var k = 0; k < 2; k++) turn(builder, "pony_" + k, rolled / PONY_R, PONY_R, PONIES[k]);
     crank(builder, "l", 0, angle);
     crank(builder, "r", Math.PI / 2, angle);
+    builder.setRotation("lever_throttle", 0, 0, -10 + 26 * context.getLever("rail_throttle"));
+    builder.setRotation("lever_brake", 0, 40 - 65 * context.getLever("rail_train_brake"), 0);
     return builder;
 }

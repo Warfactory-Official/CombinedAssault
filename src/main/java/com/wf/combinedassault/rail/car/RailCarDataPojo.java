@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail.car;
 
+import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 import com.wf.combinedassault.vehicle.data.BaseVehicleDataPojo;
 
@@ -49,6 +50,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         /** Under an overhead wire weapons rise no further, degrees; null => they clear it anyway. */
         @SerializedName("wire_elevation")
         public Float wireElevation;
+
+        /** Sound spec; null => none. */
+        @SerializedName("horn")
+        public JsonElement horn;
 
         /** Blocks/tick. */
         @SerializedName("max_speed")

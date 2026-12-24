@@ -1,8 +1,9 @@
 package com.wf.combinedassault.rail.car;
 
+import com.wf.combinedassault.rail.RailSounds;
+import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.client.Sounds;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,7 +34,7 @@ final class Exhaust {
         long now = (long) Math.floor(car.rolled(1) / BEAT);
         if (now != beats && since >= CLOSEST) {
             if (work > 0) {
-                level.playLocalSound(at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 0.4F + 1.6F * work, 0.55F + 0.1F * (now & 1), false);
+                Sounds.at(RailSounds.CHUFF.withVolume(0.3F + 0.7F * work), at.x, at.y, at.z, AudioCategory.VEHICLES, now);
                 for (int i = 0; i < 2 + 4 * work; i++) {
                     level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, at.x, at.y, at.z, drift.x, 0.12 + 0.1 * work, drift.z);
                 }

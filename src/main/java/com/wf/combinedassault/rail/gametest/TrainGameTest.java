@@ -1177,7 +1177,7 @@ public class TrainGameTest {
                         level.addFreshEntity(riders[i]);
                         helper.assertTrue(riders[i].startRiding(car[0], true), "refused rider " + i);
                     }
-                    helper.assertTrue(car[0].changeSeat(riders[0], 17), "seat 17 taken");
+                    helper.assertTrue(car[0].changeSeat(riders[0], 13), "seat 13 taken");
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {

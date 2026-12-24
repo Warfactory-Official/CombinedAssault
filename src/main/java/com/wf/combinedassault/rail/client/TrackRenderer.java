@@ -191,6 +191,7 @@ public final class TrackRenderer {
         EDGES.clear();
         forgetBuffers();
         forgetSwitches();
+        Straps.clear();
     }
 
     static void forgetBuffers() {
@@ -213,6 +214,7 @@ public final class TrackRenderer {
 
     /** @param view what {@code RenderSystem}'s model view lacks: the sun's in a shaderpack's shadow pass */
     public static void draw(Vec3 camera, Frustum frustum, Matrix4fc view) {
+        Straps.draw(camera, frustum, view);
         RailMap map = ClientRails.map();
         if (map == null) {
             return;

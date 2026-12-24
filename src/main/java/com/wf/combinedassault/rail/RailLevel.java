@@ -727,6 +727,7 @@ public final class RailLevel extends SavedData {
             return null;
         }
         change(RailChange.throwSwitch(node));
+        RailSounds.at(level, at, RailSounds.SWITCH);
         double turn = map.switchTurn(node);
         return Component.translatable("rail.combinedassault.switch_" + (Math.abs(turn) < RailMap.STRAIGHT ? "straight" : turn > 0 ? "right" : "left"));
     }
@@ -744,6 +745,9 @@ public final class RailLevel extends SavedData {
         }
         change(RailChange.lay(path));
         place(bed);
+        TrackSample end = new TrackSample();
+        path.sample(path.length(), end);
+        RailSounds.at(level, new Vec3(end.x, end.y, end.z), RailSounds.LAY);
         return null;
     }
 

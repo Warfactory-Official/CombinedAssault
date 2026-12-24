@@ -24,7 +24,12 @@ final class TrackMesh {
     private static final double STEP = 1;
     private static final ResourceLocation STEEL = Ids.of("minecraft", "textures/block/iron_block.png");
     private static final ResourceLocation CONCRETE = Ids.of("minecraft", "textures/block/andesite.png");
-    static final TextureSlots SLOTS = slot -> slot.equals("steel") ? STEEL : CONCRETE;
+    private static final ResourceLocation WEBBING = Ids.of("minecraft", "textures/block/white_wool.png");
+    static final TextureSlots SLOTS = slot -> switch (slot) {
+        case "steel" -> STEEL;
+        case "webbing" -> WEBBING;
+        default -> CONCRETE;
+    };
     private static final int POLISHED = 0xFFC9CDD2;
     private static final int RUST = 0xFF7A5642;
     private static final int SLEEPER = 0xFFD8D4CC;

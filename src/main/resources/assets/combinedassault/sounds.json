@@ -382,5 +382,19 @@
             "combinedassault:vehicle/lav150/lav150_engine_run"
         ],
         "subtitle": "combinedassault.sounds.lav150_engine_run"
-    }
+    },
+    "rail_roll": {"sounds": ["combinedassault:rail/rail_roll"]},
+    "rail_joint": {"sounds": ["combinedassault:rail/rail_joint_1", "combinedassault:rail/rail_joint_2", "combinedassault:rail/rail_joint_3"]},
+    "rail_curve_squeal": {"sounds": ["combinedassault:rail/rail_curve_squeal"]},
+    "rail_brake_squeal": {"sounds": ["combinedassault:rail/rail_brake_squeal"]},
+    "rail_brake_apply": {"sounds": ["combinedassault:rail/rail_brake_apply_1", "combinedassault:rail/rail_brake_apply_2"]},
+    "rail_brake_release": {"sounds": ["combinedassault:rail/rail_brake_release_1", "combinedassault:rail/rail_brake_release_2"]},
+    "rail_couple": {"sounds": ["combinedassault:rail/rail_couple"]},
+    "rail_uncouple": {"sounds": ["combinedassault:rail/rail_uncouple_1", "combinedassault:rail/rail_uncouple_2"]},
+    "rail_derail": {"sounds": ["combinedassault:rail/rail_derail"]},
+    "rail_chuff": {"sounds": ["combinedassault:rail/rail_chuff_1", "combinedassault:rail/rail_chuff_2", "combinedassault:rail/rail_chuff_3"]},
+    "rail_drill": {"sounds": ["combinedassault:rail/rail_drill"]},
+    "rail_buffer": {"sounds": ["combinedassault:rail/rail_buffer_1", "combinedassault:rail/rail_buffer_2"]},
+    "rail_lay": {"sounds": ["combinedassault:rail/rail_lay_1", "combinedassault:rail/rail_lay_2"]},
+    "rail_switch": {"sounds": ["combinedassault:rail/rail_switch"]}
 }
