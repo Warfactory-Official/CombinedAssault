@@ -100,21 +100,24 @@ final class BufferMesh {
         }
     }
 
-    /** Cylinder along the track, closed toward the train. */
+    /** Cylinder along the track. */
     private static void ram(StaticMesh.Builder mesh, int argb, Frame f, float side, float front, float back, float radius) {
-        Vector3f toTrain = new Vector3f(f.along).negate();
         Vector3f hub = f.point(front, side, RAM_HEIGHT);
-        for (int i = 0; i < ROUND; i += 2) {
-            Vector3f a = rim(f, front, side, radius, i);
-            Vector3f b = rim(f, front, side, radius, i + 1);
-            Vector3f c = rim(f, front, side, radius, i + 2);
-            TrackMesh.quad(mesh, argb, toTrain, radius, radius, hub, a, b, c);
-        }
+        cap(mesh, argb, f, new Vector3f(f.along).negate(), front, side, radius);
+        cap(mesh, argb, f, new Vector3f(f.along), back, side, radius);
         for (int i = 0; i < ROUND; i++) {
             Vector3f a = rim(f, front, side, radius, i);
             Vector3f b = rim(f, front, side, radius, i + 1);
             Vector3f n = new Vector3f(a).add(b).mul(0.5F).sub(hub).normalize();
             TrackMesh.quad(mesh, argb, n, a.distance(b), back - front, a, b, rim(f, back, side, radius, i + 1), rim(f, back, side, radius, i));
+        }
+    }
+
+    private static void cap(StaticMesh.Builder mesh, int argb, Frame f, Vector3f n, float at, float side, float radius) {
+        Vector3f hub = f.point(at, side, RAM_HEIGHT);
+        for (int i = 0; i < ROUND; i += 2) {
+            TrackMesh.quad(mesh, argb, n, radius, radius, hub, rim(f, at, side, radius, i), rim(f, at, side, radius, i + 1),
+                    rim(f, at, side, radius, i + 2));
         }
     }
 

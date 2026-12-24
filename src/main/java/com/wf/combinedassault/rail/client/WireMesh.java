@@ -98,10 +98,19 @@ final class WireMesh {
         int steps = Math.max(1, (int) Math.ceil(to - from));
         path.sample(from, s);
         Frame a = new Frame(s, origin);
+        boolean before = false;
         for (int i = 0; i < steps; i++) {
             path.sample(from + (to - from) * (i + 1) / steps, s);
             Frame b = new Frame(s, origin);
-            if (!gone.test(from + (to - from) * (i + 0.5) / steps)) {
+            boolean here = !gone.test(from + (to - from) * (i + 0.5) / steps);
+            if (here != before) {
+                end(mesh, POWER_RAIL, a.point(0, THIRD, THIRD_TOP - 0.05F), new Vector3f(a.along).mul(here ? -1 : 1), a.right, a.up, 0.05F);
+            }
+            if (here && i == steps - 1) {
+                end(mesh, POWER_RAIL, b.point(0, THIRD, THIRD_TOP - 0.05F), b.along, b.right, b.up, 0.05F);
+            }
+            before = here;
+            if (here) {
                 beam(mesh, POWER_RAIL, a.point(0, THIRD, THIRD_TOP - 0.05F), b.point(0, THIRD, THIRD_TOP - 0.05F), a.right, a.up, 0.05F);
                 if (i % 3 == 0) {
                     beam(mesh, INSULATOR, a.point(0, THIRD, 0.1F), a.point(0, THIRD, THIRD_TOP - 0.1F), a.right, a.along, 0.045F);
@@ -127,8 +136,7 @@ final class WireMesh {
         Vector3f foot = f.point(0, MAST, 0).sub(0, 1.5F, 0);
         Vector3f top = f.point(0, MAST, CARRIER + 0.35F);
         beam(mesh, GALVANISED, foot, top, f.right, flat, 0.11F);
-        TrackMesh.quad(mesh, GALVANISED, up, 0.22F, 0.22F, corner(top, f.right, flat, -1, -1), corner(top, f.right, flat, 1, -1),
-                corner(top, f.right, flat, 1, 1), corner(top, f.right, flat, -1, 1));
+        end(mesh, GALVANISED, top, up, f.right, flat, 0.11F);
         arm(mesh, f, up, CARRIER, CARRIER);
         arm(mesh, f, up, CONTACT + 0.35F, CARRIER);
         arm(mesh, f, up, CONTACT + 0.35F, CONTACT + 0.35F);
@@ -142,10 +150,16 @@ final class WireMesh {
         Vector3f joint = new Vector3f(root).lerp(tip, 0.16F);
         beam(mesh, INSULATOR, root, joint, f.along, up, 0.055F);
         beam(mesh, GALVANISED, joint, tip, f.along, up, 0.028F);
+        Vector3f out = new Vector3f(tip).sub(root).normalize();
+        end(mesh, INSULATOR, joint, out, f.along, up, 0.055F);
+        end(mesh, GALVANISED, tip, out, f.along, up, 0.028F);
     }
 
-    private static Vector3f corner(Vector3f at, Vector3f u, Vector3f v, int su, int sv) {
-        return new Vector3f(at).fma(0.11F * su, u).fma(0.11F * sv, v);
+    private static void end(StaticMesh.Builder mesh, int argb, Vector3f at, Vector3f n, Vector3f u, Vector3f v, float half) {
+        Vector3f a = new Vector3f(u).mul(half);
+        Vector3f b = new Vector3f(v).mul(half);
+        TrackMesh.quad(mesh, argb, n, half * 2, half * 2, new Vector3f(at).sub(a).sub(b), new Vector3f(at).add(a).sub(b),
+                new Vector3f(at).add(a).add(b), new Vector3f(at).sub(a).add(b));
     }
 
     /** Square bar without ends; {@code u} and {@code v} are its sides' normals. */
