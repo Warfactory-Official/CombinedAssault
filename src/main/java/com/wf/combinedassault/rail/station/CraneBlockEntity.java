@@ -80,14 +80,14 @@ public class CraneBlockEntity extends StationBlockEntity implements Lifting.Mach
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("crane", lifting.store(registries));
+        tag.put("crane", lifting.serializeNBT(registries));
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("crane")) {
-            lifting.restore(tag.getCompound("crane"), registries);
+            lifting.deserializeNBT(registries, tag.getCompound("crane"));
         }
     }
 }

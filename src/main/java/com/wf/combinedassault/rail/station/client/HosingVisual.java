@@ -4,7 +4,6 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.rail.station.Hosing;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.render.GemRenderInstance;
 import com.wf.gemrender.render.GemRenderInstanceTypes;
 import com.wf.gemrender.render.PoseCache;
@@ -26,8 +25,6 @@ import org.jetbrains.annotations.Nullable;
 public class HosingVisual<T extends BlockEntity & Hosing.Machine> extends StationVisual<T> {
 
     private static final ResourceLocation HOSE = CombinedAssault.modLocation("textures/entity/fuel_hose.png");
-    private static final GltfAnimation[] STILL = {};
-    private static final float[] NO_TIMES = {};
     private static final int RINGS = 20, SIDES = 6;
     private static final float RADIUS = 0.075F, TILING = 0.5F;
     /** Rope: droop in the cradle and on the car; how far a full pump swings it. */

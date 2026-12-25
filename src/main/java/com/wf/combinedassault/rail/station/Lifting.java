@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -26,17 +27,21 @@ import java.util.function.Consumer;
  * Bridge along the track, trolley across it, hook under the trolley, steered by one player at a time.
  * Owner: ticks it on both sides, sends {@link #save} when {@link #takeChanged}; saved whole.
  */
-public final class Lifting {
+public final class Lifting implements INBTSerializable<CompoundTag> {
 
     public interface Machine extends StationMachine {
         Lifting lifting();
     }
 
     public static final int BRIDGE = 0, TROLLEY = 1, HOIST = 2;
+    /** Of the runway, post to post. */
+    public static final int BAY = 14;
     /** kg. */
     public static final double CAPACITY = 80_000;
     /** Of the drawn machine, tools/internal/model_station.py: range of bridge, trolley, hook; rope's upper end, rope with the hook up, hook to pads. */
     private static final float[] LOW = {-4.5F, -2.1F, 0}, HIGH = {4.5F, 8.1F, 6.4F};
+    /** Way of the bridge per turn of its wheels, drawn radius 0.3. */
+    private static final float TURN = 0.6F * Mth.PI;
     private static final double TOP = 11.74, ROPE = 2.22, SLING = 2.58;
     /** Pads: across and along the track from the rope; farthest over a roof that takes it. */
     private static final double PAD_X = 0.62, PAD_Z = 2.1, GRASP = 0.6;
@@ -60,6 +65,7 @@ public final class Lifting {
     private final float[] at = {0, 3, 0}, before = {0, 3, 0}, speed = new float[3];
     private final int[] wish = new int[3], drive = new int[3];
     private float pace = 1;
+    private int bays = 1;
     @Nullable
     private UUID operator;
     private int silence;
@@ -71,9 +77,29 @@ public final class Lifting {
     private double rise;
     private final float[] lean = new float[2], leanBefore = new float[2];
 
-    /** 0..1 of the way of {@code axis}. */
+    /** 0..1 of the drawn way of {@code axis}; bridge: from {@link #ahead}. */
     public float share(int axis, float partial) {
-        return (Mth.lerp(partial, before[axis], at[axis]) - LOW[axis]) / (HIGH[axis] - LOW[axis]);
+        return (Mth.lerp(partial, before[axis], at[axis]) - (axis == BRIDGE ? ahead(partial) : 0) - LOW[axis]) / (HIGH[axis] - LOW[axis]);
+    }
+
+    /** Whole wheel turns the bridge is past the end of its drawn way. */
+    public float ahead(float partial) {
+        return Math.max(0, Mth.ceil((Mth.lerp(partial, before[BRIDGE], at[BRIDGE]) - HIGH[BRIDGE]) / TURN) * TURN);
+    }
+
+    public int bays() {
+        return bays;
+    }
+
+    /** Runway runs on past the first bay, towards {@code lift.getClockWise()}. */
+    public void bays(int bays) {
+        changed |= bays != this.bays;
+        this.bays = bays;
+        at[BRIDGE] = Math.min(at[BRIDGE], high(BRIDGE));
+    }
+
+    private float high(int axis) {
+        return axis == BRIDGE ? HIGH[axis] + (bays - 1) * BAY : HIGH[axis];
     }
 
     /** Client: rope off plumb across (0) and along (1) the track, 0..1, 0.5 = plumb. */
@@ -273,10 +299,10 @@ public final class Lifting {
             before[axis] = at[axis];
             float want = drive[axis] * SPEED[axis] * pace;
             float v = speed[axis] + Mth.clamp(want - speed[axis], -GAIN, GAIN);
-            float left = v > 0 ? HIGH[axis] - at[axis] : at[axis] - LOW[axis];
+            float left = v > 0 ? high(axis) - at[axis] : at[axis] - LOW[axis];
             float most = Mth.sqrt(2 * GAIN * Math.max(0, left));
             v = Mth.clamp(v, -most, most);
-            at[axis] = Mth.clamp(at[axis] + v, LOW[axis], HIGH[axis]);
+            at[axis] = Mth.clamp(at[axis] + v, LOW[axis], high(axis));
             speed[axis] = at[axis] == before[axis] ? 0 : v;
         }
     }
@@ -335,14 +361,16 @@ public final class Lifting {
     }
 
     /** To disk. */
-    public CompoundTag store(HolderLookup.Provider registries) {
+    @Override
+    public CompoundTag serializeNBT(HolderLookup.Provider registries) {
         CompoundTag tag = place(registries);
         tag.put("hook", hook.save());
         tag.putDouble("rise", rise);
         return tag;
     }
 
-    public void restore(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override
+    public void deserializeNBT(HolderLookup.Provider registries, CompoundTag tag) {
         place(tag, registries);
         for (int axis = 0; axis < 3; axis++) {
             before[axis] = at[axis];
@@ -355,6 +383,7 @@ public final class Lifting {
     private CompoundTag place(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.put("missile", missile.save(registries));
+        tag.putInt("bays", bays);
         for (int axis = 0; axis < 3; axis++) {
             tag.putFloat("at" + axis, at[axis]);
         }
@@ -363,8 +392,9 @@ public final class Lifting {
 
     private void place(CompoundTag tag, HolderLookup.Provider registries) {
         missile.load(tag.getCompound("missile"), registries);
+        bays = Math.max(1, tag.getInt("bays"));
         for (int axis = 0; axis < 3; axis++) {
-            at[axis] = Mth.clamp(tag.getFloat("at" + axis), LOW[axis], HIGH[axis]);
+            at[axis] = Mth.clamp(tag.getFloat("at" + axis), LOW[axis], high(axis));
         }
     }
 }

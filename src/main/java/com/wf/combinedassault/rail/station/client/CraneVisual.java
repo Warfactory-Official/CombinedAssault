@@ -37,6 +37,11 @@ public class CraneVisual<T extends BlockEntity & Lifting.Machine> extends Statio
     }
 
     @Override
+    protected double along(float partial) {
+        return blockEntity.lifting().ahead(partial);
+    }
+
+    @Override
     protected ItemFall fall() {
         return null;
     }
@@ -69,7 +74,7 @@ public class CraneVisual<T extends BlockEntity & Lifting.Machine> extends Statio
             }
             drop(TowLinks.SLING_LEGS);
         } else {
-            dropItems();
+            drop(0);
         }
     }
 

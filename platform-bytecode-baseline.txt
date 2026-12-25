@@ -1637,6 +1637,7 @@ com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#get
 com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getInt
 com.wf.combinedassault.rail.station.Lifting -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.rail.station.Lifting -> net.minecraft.world.level.Level#getGameTime
+com.wf.combinedassault.rail.station.Lifting -> net.neoforged.neoforge.common.util.INBTSerializable
 com.wf.combinedassault.rail.station.LoaderBlockEntity -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.station.LoaderBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.station.Loading -> net.minecraft.nbt.CompoundTag#<init>

@@ -30,6 +30,9 @@ import java.util.function.Consumer;
 /** A machine over the track drawn from its core, posed by clips, and the items in it. */
 public abstract class StationVisual<T extends BlockEntity & StationMachine> extends AbstractBlockEntityVisual<T> implements SimpleDynamicVisual {
 
+    protected static final GltfAnimation[] STILL = {};
+    protected static final float[] NO_TIMES = {};
+
     private final ModelCache.Handle<GemRenderGltfModel> handle;
     private final String[] names;
     protected final GltfAnimation[] clips;
@@ -40,6 +43,7 @@ public abstract class StationVisual<T extends BlockEntity & StationMachine> exte
     private GemRenderInstance instance;
     private int light;
     private float last = -1;
+    private double along;
 
     protected StationVisual(VisualizationContext context, T machine, float partial, ModelCache.Handle<GemRenderGltfModel> handle, String... clips) {
         super(context, machine, partial);
@@ -85,9 +89,7 @@ public abstract class StationVisual<T extends BlockEntity & StationMachine> exte
             }
             instance = instancerProvider().instancer(GemRenderInstanceTypes.SKINNED, model.model()).createInstance();
             instance.colorArgb(0xFFFFFFFF);
-            Vec3 at = blockEntity.middle();
-            Vec3i origin = renderOrigin();
-            instance.pose.translation((float) (at.x - origin.getX()), (float) (at.y - origin.getY()), (float) (at.z - origin.getZ())).rotateY(turn());
+            along = Double.NaN;
             light = -1;
             shown(true);
         }
@@ -99,6 +101,11 @@ public abstract class StationVisual<T extends BlockEntity & StationMachine> exte
             instance.setChanged();
         }
         float partial = context.partialTick(), clock = level.getGameTime() + partial;
+        double to = along(partial);
+        if (to != along) {
+            along = to;
+            stand(instance, along);
+        }
         pose(partial, last < 0 ? -1 : Math.max(0, clock - last) / 20, times);
         last = clock;
         PoseCache.Pose posed = PoseCache.getInstance().pose(model.layout(), model.bounds(), model.morphs(), clips, times,
@@ -118,6 +125,39 @@ public abstract class StationVisual<T extends BlockEntity & StationMachine> exte
             streams.forEach(stream -> pools.add(new ParticlePool(visualizationContext, stream.emitter(), GemRenderParticleTypes.BODY, stream.model())));
         }
         items(partial);
+    }
+
+    /** Of the model, off the middle along the track. */
+    protected double along(float partial) {
+        return 0;
+    }
+
+    private void stand(GemRenderInstance part, double along) {
+        Vec3 at = blockEntity.middle().relative(blockEntity.lift().getClockWise(), along);
+        Vec3i origin = renderOrigin();
+        part.pose.translation((float) (at.x - origin.getX()), (float) (at.y - origin.getY()), (float) (at.z - origin.getZ())).rotateY(turn());
+        part.setChanged();
+    }
+
+    /** Unmoving model beside the machine's own, {@code along} the track; every frame. Null: not loaded yet. */
+    @Nullable
+    protected final GemRenderInstance still(@Nullable GemRenderInstance old, ModelCache.Handle<GemRenderGltfModel> handle, double along) {
+        GemRenderGltfModel model = handle.get();
+        if (model == null) {
+            return old;
+        }
+        if (old == null) {
+            old = instancerProvider().instancer(GemRenderInstanceTypes.SKINNED, model.model()).createInstance();
+            old.colorArgb(0xFFFFFFFF);
+            stand(old, along);
+        }
+        old.light(LevelRenderer.getLightColor(level, BlockPos.containing(blockEntity.middle().relative(blockEntity.lift().getClockWise(), along).add(0, 3, 0))));
+        PoseCache.Pose posed = PoseCache.getInstance().pose(model.layout(), model.bounds(), model.morphs(), STILL, NO_TIMES, 0);
+        old.boneBase = posed.boneBase();
+        old.morphBase = posed.morphBase();
+        old.boneSphere.set(posed.sphere());
+        old.setChanged();
+        return old;
     }
 
     protected final float turn() {

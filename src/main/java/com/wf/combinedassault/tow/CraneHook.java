@@ -33,6 +33,7 @@ public final class CraneHook {
     private static final double RESERVE = 1.5;
     /** Ticks a saved load may stay away. */
     private static final int WAIT = 20 * 60;
+    private static final double STRAY = 2;
     /** Loads on any hook. */
     private static final Set<UUID> HUNG = ConcurrentHashMap.newKeySet();
 
@@ -71,7 +72,7 @@ public final class CraneHook {
      * Returns the force on {@code from}, N.
      */
     public Vec3 tick(ServerLevel level, Vec3 from, double rope, double capacity) {
-        find(level);
+        find(level, from, rope + sling + STRAY);
         if (load == null) {
             swing(from, rope);
             return Vec3.ZERO;
@@ -134,7 +135,8 @@ public final class CraneHook {
         return dv.scale(-load.physicsEngine.mass * 400);
     }
 
-    private void find(ServerLevel level) {
+    /** A load found again out of the rope's reach is let go. */
+    private void find(ServerLevel level, Vec3 from, double reach) {
         if (loadId == null) {
             return;
         }
@@ -147,7 +149,7 @@ public final class CraneHook {
         }
         load = level.getEntity(loadId) instanceof AbstractVehicle vehicle ? vehicle : null;
         away = load == null ? away + 1 : 0;
-        if (away > WAIT) {
+        if (away > WAIT || load != null && TowLinks.attachPoint(load, TowMode.SLING).distanceTo(from) > reach) {
             release();
         }
     }

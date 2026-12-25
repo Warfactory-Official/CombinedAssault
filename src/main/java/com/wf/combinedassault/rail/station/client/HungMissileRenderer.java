@@ -41,7 +41,7 @@ public final class HungMissileRenderer<T extends BlockEntity & Lifting.Machine> 
 
     @Override
     public AABB getRenderBoundingBox(T machine) {
-        return AABB.ofSize(machine.middle(), 40, 32, 40);
+        return AABB.ofSize(machine.lifting().hanging(machine.middle(), machine.lift(), 0, 0, 0, 1), 24, 24, 24);
     }
 
     @Override
