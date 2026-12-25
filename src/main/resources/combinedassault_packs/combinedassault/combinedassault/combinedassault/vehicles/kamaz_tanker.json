@@ -201,7 +201,27 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 210
+        "tab_index": 210,
+        "variants": {
+            "kamaz_tanker_black": {
+                "paint": "combinedassault:black"
+            },
+            "kamaz_tanker_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "kamaz_tanker_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "kamaz_tanker_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "kamaz_tanker_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "kamaz_tanker_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     },
     "interactions": {
         "door_l": {

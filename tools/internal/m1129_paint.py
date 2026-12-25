@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paint the M1129 built by model_m1129.py; write its GLB and sheet.
+"""Paint the M1129 built by model_m1129.py; write its GLB and sheets.
 
     python3 tools/internal/m1129_paint.py <work dir> [--out dir] [--font file.ttf]
 """
@@ -24,7 +24,7 @@ import ural_paint as U  # noqa: E402
 from truck_paint import S, mix, shade  # noqa: E402
 
 NAME = "m1129"
-SHEET = "combinedassault:textures/ground/m1129/m1129.png"
+SHEET = "combinedassault:textures/ground/m1129/%s.png"
 STEEL = (148, 146, 136)
 
 
@@ -247,6 +247,13 @@ class Canvas(B.Canvas):
 
     # inside
 
+    def d_hazard(self):
+        w = 0.040
+        for k in range(-2, int((self.W + self.H) / w) + 2):
+            if k % 2:
+                u = -self.W / 2 + k * w
+                self.poly([(u, -self.H / 2), (u + w, -self.H / 2), (u + w - self.H, self.H / 2), (u - self.H, self.H / 2)], (34, 34, 32))
+
     def d_liner(self):
         """Welded panels, spall-coat stipple, fixing studs."""
         c = self.spec["c"]
@@ -360,14 +367,14 @@ class Canvas(B.Canvas):
 
 SOURCE = "2c2d6843"
 KEEP = ("wheel_", "collider_wheel", "collider_vehicle_body", "hit_fuel", "socket_camera", "socket_center_of_mass", "socket_light", "socket_dismount_ramp")
-INSIDE = ("interior", "steering_wheel", "pedal")
+INSIDE = ("interior", "steering_wheel", "pedal", "mortar")
 PLATES = {"side": "side", "rear": "rear", "ramp": "ramp", "mortar_hatches": "hatch", "driver_hatch": "hatch", "cupola": "hatch"}
 HIDDEN = {"gemrenderHidden": True}
 
 
 def plate_of(node, asm, p, n):
     """Material of one outer triangle: its armour plate, or a fitting nobody can hit."""
-    if node.startswith(("wheel_", "mortar")):
+    if node.startswith("wheel_"):
         return "paint"
     if node == "hull":
         if asm == "roof":
@@ -402,7 +409,7 @@ def turn(m, clip, node, stages, frames=25):
     a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": m.index[node], "path": "rotation"}})
 
 
-def assemble(work, info):
+def assemble(work, info, inner):
     raw = os.path.join(work, "source.glb")
     with open(raw, "wb") as f:
         f.write(subprocess.run(["git", "show", SOURCE + ":src/main/resources/combinedassault_packs/combinedassault/assets/combinedassault/models/ground/m1129/m1129.glb"], cwd=P.ROOT, check=True, capture_output=True).stdout)
@@ -422,19 +429,22 @@ def assemble(work, info):
             o.pop("mesh")
     doc["animations"] = []
     tex = {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 1.0}
-    doc.update(images=[{"mimeType": "image/png", "name": NAME, "extras": {"resourceLocation": SHEET}}], samplers=[{"magFilter": 9728, "minFilter": 9728}], textures=[{"sampler": 0, "source": 0}])
+    doc.update(images=[{"mimeType": "image/png", "name": q, "extras": {"resourceLocation": SHEET % q}} for q in (NAME, NAME + "_interior")], samplers=[{"magFilter": 9728, "minFilter": 9728}], textures=[{"sampler": 0, "source": k} for k in (0, 1)])
     names = ["paint", "paint_decor", "interior_decor"] + ["paint_armor:" + k for k in ("side", "rear", "ramp", "hatch", "front", "roof", "deck", "lower_front", "belly")]
     doc["materials"] = [{"name": k, "alphaMode": "MASK", "alphaCutoff": 0.5, "pbrMetallicRoughness": dict(tex)} for k in names]
+    # mortar: a hit surface => no decor
+    doc["materials"] += [{"name": "mortar", "alphaMode": "MASK", "alphaCutoff": 0.5, "pbrMetallicRoughness": dict(tex, baseColorTexture={"index": 1})}]
+    doc["materials"][2]["pbrMetallicRoughness"] = dict(tex, baseColorTexture={"index": 1})
     doc["materials"].append({"name": "dash_decor", "doubleSided": True, "alphaMode": "OPAQUE", "extras": {"textureSlot": "screen_dash"}, "pbrMetallicRoughness": {"baseColorFactor": [0.02, 0.02, 0.02, 1], "metallicFactor": 0, "roughnessFactor": 0.5}})
     m.index = {o["name"]: i for i, o in enumerate(doc["nodes"])}
     m.worlds, m.names = Z.worlds_of(doc), [q["name"] for q in doc["materials"]]
 
     def at(name, q, parent=None, base=(0, 0, 0), **extras):
         Q.child(m, name, parent, translation=[float(a - b) for a, b in zip(q, base)], **({"extras": extras} if extras else {}))
-    piv, role = info["pivots"], B.ROLE
+    piv, role = inner["pivots"], B.ROLE
     for name in ("hull", "interior"):
         Q.child(m, name)
-    a = math.radians(-info["lean"]) / 2
+    a = math.radians(-inner["lean"]) / 2
     Q.child(m, "steering_column", translation=piv["steering_wheel"], rotation=[math.sin(a), 0.0, 0.0, math.cos(a)])
     Q.child(m, "steering_wheel", "steering_column")
     for name in ("pedal_throttle", "pedal_brake"):
@@ -467,7 +477,7 @@ def assemble(work, info):
     at("mortar", c, **role("part", "mortar"))
     at("mortar_tube", c, "mortar", c, **role("pitch", "mortar", combinedassault={"x_rot_min": -85, "x_rot_max": -45}))
     Q.child(m, "socket_bolt_mortar_0", "mortar_tube", translation=[0.0, 0.0, -0.250], scale=[1.0, 1.0, 1.31], extras=role("bolt", "mortar", **HIDDEN, combinedassault={"index": 0}))
-    eyes = {"mortar": (-0.470, 1.865, -2.560), "loader": (0.470, 1.865, -2.560), "commander": (-0.560, 1.865, -0.360), "driver": (0.460, 1.450, 1.180), "driver_out": (0.460, 2.260, 1.440)}
+    eyes = {"mortar": (-0.470, 1.865, -2.560), "loader": (0.470, 1.865, -2.560), "commander": (-0.560, 1.865, -0.360), "driver": tuple(inner["eye"]), "driver_out": (0.460, 2.260, 1.440)}
     for part, q in eyes.items():
         for kind in ("seat", "view"):
             at("socket_%s_%s" % (kind, part), q, **role(kind, part, **HIDDEN))
@@ -501,25 +511,10 @@ def assemble(work, info):
     Q.child(m, "screen_dash")
     m.worlds = Z.worlds_of(doc)
 
-    data = np.load(os.path.join(work, "mesh.npz"))
-    with open(os.path.join(work, "parts.json")) as f:
-        parts = json.load(f)
-    parts = parts if isinstance(parts, dict) else dict(enumerate(parts))
-    asm_of = {int(k): v["asm"] for k, v in parts.items()}
-    size, tall = info["sheet"]
-    alias = {"driver_hatch": "driver_hatch_lid", "cupola_hatch": "cupola_hatch_lid"}
-    for name in sorted(k[:-2] for k in data.files if k.endswith("|p")):
-        i = data[name + "|i"]
-        n = data[name + "|n"][i]
-        p, n, t = data[name + "|p"][i], n / np.linalg.norm(n, axis=1, keepdims=True), data[name + "|t"][i] * (1.0, size / tall)
-        if name.startswith(INSIDE):
-            rows = {"interior_decor": (p, n, t)}
-        else:
-            mats = np.array([plate_of(name, asm_of[int(k)], p[3 * j:3 * j + 3].mean(0), n[3 * j:3 * j + 3].mean(0)) for j, k in enumerate(data[name + "|c"])])
-            rows = {q: tuple(v[np.repeat(mats == q, 3)] for v in (p, n, t)) for q in sorted(set(mats))}
-        m.write(alias.get(name, name), rows)
+    for folder, sheet in ((work, info["sheet"]), (os.path.join(work, "inner"), inner["sheet"])):
+        write(m, folder, sheet)
     pos, nrm, uv = [], [], []
-    for q in info["screens"]["dash"]:
+    for q in inner["screens"]["dash"]:
         u0, v0, u1, v1 = q["uv"]
         c, t = q["at"], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
         for i in (0, 3, 2, 0, 2, 1):
@@ -534,6 +529,26 @@ def assemble(work, info):
     return m
 
 
+def write(m, folder, sheet):
+    data = np.load(os.path.join(folder, "mesh.npz"))
+    with open(os.path.join(folder, "parts.json")) as f:
+        parts = json.load(f)
+    parts = parts if isinstance(parts, dict) else dict(enumerate(parts))
+    asm_of = {int(k): v["asm"] for k, v in parts.items()}
+    size, tall = sheet
+    alias = {"driver_hatch": "driver_hatch_lid", "cupola_hatch": "cupola_hatch_lid"}
+    for name in sorted(k[:-2] for k in data.files if k.endswith("|p")):
+        i = data[name + "|i"]
+        n = data[name + "|n"][i]
+        p, n, t = data[name + "|p"][i], n / np.linalg.norm(n, axis=1, keepdims=True), data[name + "|t"][i] * (1.0, size / tall)
+        if name.startswith(INSIDE):
+            rows = {"mortar" if name.startswith("mortar") else "interior_decor": (p, n, t)}
+        else:
+            mats = np.array([plate_of(name, asm_of[int(k)], p[3 * j:3 * j + 3].mean(0), n[3 * j:3 * j + 3].mean(0)) for j, k in enumerate(data[name + "|c"])])
+            rows = {q: tuple(v[np.repeat(mats == q, 3)] for v in (p, n, t)) for q in sorted(set(mats))}
+        m.write(alias.get(name, name), rows)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("work")
@@ -542,16 +557,19 @@ def main():
     args = parser.parse_args()
     with open(os.path.join(args.work, "outer.json")) as f:
         info = json.load(f)
+    with open(os.path.join(args.work, "inner", "outer.json")) as f:
+        inner = json.load(f)
     P.Canvas = U.Canvas = Canvas
     texture = os.path.join(args.out or os.path.join(P.PACK, "textures/ground", NAME), NAME + ".png")
     path = os.path.join(args.out or os.path.join(P.PACK, "models/ground", NAME), NAME + ".glb")
     Image.fromarray(U.painted(args.work, args.font, info), "RGBA").save(texture, optimize=True)
-    m = assemble(args.work, info)
+    Image.fromarray(U.painted(os.path.join(args.work, "inner"), args.font, inner), "RGBA").save(texture[:-4] + "_interior.png", optimize=True)
+    m = assemble(args.work, info, inner)
     P.glb.write(path, m.doc, P.repack(m.doc, bytes(m.blob)))
     print("  %d nodes, wrote %s, %d bytes" % (len(m.doc["nodes"]), path, os.path.getsize(path)))
     if not args.out:
         sheet = os.path.relpath(texture, P.ROOT).replace(os.sep, "/")
-        for tool in (["paint_layers.py", "mask", sheet, "#545B41"], ["damage_textures.py", sheet]):
+        for tool in (["paint_layers.py", "mask", sheet, "#545B41"], ["damage_textures.py", sheet], ["damage_textures.py", sheet[:-4] + "_interior.png"]):
             subprocess.run([sys.executable, os.path.join(P.ROOT, "tools", tool[0]), *tool[1:]], cwd=P.ROOT, check=True)
 
 

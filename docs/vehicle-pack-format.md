@@ -1180,6 +1180,8 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 
 `combinedassault/<ns>/decorations/<path>.json`: `{"model": glTF id, "icon": png}`. Placed on a vehicle by the decoration item: hit-mesh trace => frame + offset; drawn in that frame.
 
+Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`.
+
 ### 6.9 GemRender specifics
 
 - One instance per hull on Flywheel; posed through a bone palette on the GPU. Flywheel backend off => no hull.
@@ -1199,9 +1201,10 @@ Variant = `display.variants` entry, same model, own `paint`; modding tool lists 
 | `assets/<ns>/paints/<name>.json` | `{"texture": "<png>", "tile": <blocks per repeat, default 4>}` or `{"color": "#RRGGBB"}` |
 
 - Masked texel = base * paint / mask rgb => base shading kept; `paint` unset = authored texture.
+- Factory sheet of several hues (hue / patches survive `base * paint / mask rgb`) => variant `reskin` to `<image>_neutral.png` (mask with per-texel factory colour: `tools/internal/neutral_sheet.py`; else `neutral_body.py`; rerun after sheet or mask changes); reference colour = the model's own mask, not the reskin's; shader pack on => the neutral sheet.
 - Pattern projected from each part's rest pose (triplanar): no per-model UV authoring; pinned to its part.
 - Shader pack on => authored texture. Tracks, decorations: unpainted.
-- Tileable sheets: `tools/paint_layers.py patterns` (woodland, winter, urban). Shipped: `m1a2_*`, `t84_*`, `ah64d_*`, `ah_6_*` x `woodland winter urban olive_drab`.
+- Tileable sheets: `tools/paint_layers.py patterns` (woodland, winter, urban).
 
 ---
 

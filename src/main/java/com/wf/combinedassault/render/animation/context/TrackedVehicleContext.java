@@ -5,6 +5,7 @@ import com.wf.combinedassault.vehicle.entity.TrackedVehicle;
 public class TrackedVehicleContext extends VehicleContext<TrackedVehicle> {
     private final DriverControls controls = new DriverControls();
     private final TrackWheels trackWheels = new TrackWheels();
+    private float steeringAngle;
 
     public TrackedVehicleContext(TrackedVehicle vehicle) {
         super(vehicle);
@@ -28,10 +29,15 @@ public class TrackedVehicleContext extends VehicleContext<TrackedVehicle> {
         float deltaTime = this.frameSeconds();
         trackWheels.advance(entity, deltaTime);
         controls.update(entity, deltaTime);
+        steeringAngle += (-getTurnSpeed() * 16f - steeringAngle)
+                * (1 - (float) Math.exp(-deltaTime / WheeledVehicleContext.STEER_SMOOTH_SECONDS));
     }
 
     @Override
     public float getBindingValue(String source, Float param) {
+        if (source.equals("steering_angle")) {
+            return steeringAngle;
+        }
         float wheel = trackWheels.binding(source, param != null ? param : 0f);
         if (!Float.isNaN(wheel)) {
             return wheel;

@@ -182,7 +182,27 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 213
+        "tab_index": 213,
+        "variants": {
+            "toyota_technical_black": {
+                "paint": "combinedassault:black", "reskin": {"combinedassault:textures/ground/toyota_technical/toyota_technical.png": "combinedassault:textures/ground/toyota_technical/toyota_technical_neutral.png"}
+            },
+            "toyota_technical_olive_drab": {
+                "paint": "combinedassault:olive_drab", "reskin": {"combinedassault:textures/ground/toyota_technical/toyota_technical.png": "combinedassault:textures/ground/toyota_technical/toyota_technical_neutral.png"}
+            },
+            "toyota_technical_sand": {
+                "paint": "combinedassault:sand", "reskin": {"combinedassault:textures/ground/toyota_technical/toyota_technical.png": "combinedassault:textures/ground/toyota_technical/toyota_technical_neutral.png"}
+            },
+            "toyota_technical_urban": {
+                "paint": "combinedassault:urban", "reskin": {"combinedassault:textures/ground/toyota_technical/toyota_technical.png": "combinedassault:textures/ground/toyota_technical/toyota_technical_neutral.png"}
+            },
+            "toyota_technical_winter": {
+                "paint": "combinedassault:winter", "reskin": {"combinedassault:textures/ground/toyota_technical/toyota_technical.png": "combinedassault:textures/ground/toyota_technical/toyota_technical_neutral.png"}
+            },
+            "toyota_technical_woodland": {
+                "paint": "combinedassault:woodland", "reskin": {"combinedassault:textures/ground/toyota_technical/toyota_technical.png": "combinedassault:textures/ground/toyota_technical/toyota_technical_neutral.png"}
+            }
+        }
     },
     "interactions": {
         "door_fl": {

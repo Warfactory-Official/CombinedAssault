@@ -150,6 +150,26 @@
     "display": {
         "icon": "combinedassault:textures/slot/laser_trailer.png",
         "controller": "combinedassault:laser_trailer_controller",
-        "tab_index": 207
+        "tab_index": 207,
+        "variants": {
+            "laser_trailer_black": {
+                "paint": "combinedassault:black"
+            },
+            "laser_trailer_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "laser_trailer_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "laser_trailer_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "laser_trailer_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "laser_trailer_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

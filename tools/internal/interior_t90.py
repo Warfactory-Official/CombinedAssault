@@ -1392,6 +1392,8 @@ def build(work):
 
 
 def export(work):
+    for q in K.ISLANDS:
+        q["paint"]["d"] = [k for k in q["paint"]["d"] if k[0] not in ("text", "sticker")]
     full = K.extents()
     K.cull_buried()
     scale, placed, bounds, alias, polys_of = K.layout(full)

@@ -91,6 +91,12 @@
       ]
     }
   },
+  "screens": {
+    "console": {
+      "layout": "combinedassault:gun_computer",
+      "part": "launcher"
+    }
+  },
   "model": "combinedassault:models/ground/rail_mim104/rail_mim104.glb",
   "display": {
     "controller": "combinedassault:rail_mim104_controller",

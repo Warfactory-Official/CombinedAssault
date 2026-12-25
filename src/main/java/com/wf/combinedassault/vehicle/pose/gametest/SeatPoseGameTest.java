@@ -216,7 +216,7 @@ public class SeatPoseGameTest {
                 int seat = tank.seats.stream().filter(s -> s.partUnit.getId().equals("seat")).findFirst().orElseThrow().seatIndex;
                 SwitchableUnit<?> hatch = (SwitchableUnit<?>) tank.getPartUnit("driver_hatch").orElseThrow();
                 hatch.setOn(true);
-                for (int t = 0; t < 40; t++) {
+                for (int t = 0; t < 60; t++) {
                     tank.clipTracks().tick();
                 }
                 rider.moveTo(hatch.worldPosition(hatch.getPivotOffset()).subtract(0, 1.5, 0));
@@ -483,7 +483,7 @@ public class SeatPoseGameTest {
             {"humvee", "driver", false, "RLrl", 0.568}, {"fennek", "driver", false, "RLrl", 0.65}, {"fennek", "commander", false, "RLrl", 0.65}, {"fennek", "gun", false, "RLrl", 0.65},
             {"m1129", "driver", true, "RLrl", 0.60},
             {"m142", "driver", false, "RLrl", 0.568}, {"tunnelbore", "drill", false, "RLrl", 0.60},
-            {"centauro", "driver", false, "rl", 0.0}, {"su47", "sighting_system", false, "RLrl", 0.65}, {"rafale", "sighting_system", false, "RLrl", 0.65}, {"f16c", "sighting_system", false, "RLrl", 0.65}, {"tornado", "sighting_system", false, "RLrl", 0.65}, {"tornado", "wso", false, "RL", 0.65}, {"f35a", "sighting_system", false, "RLrl", 0.65}, {"f22a", "sighting_system", false, "RLrl", 0.65}, {"su33", "sighting_system", false, "RLrl", 0.65}, {"av8b", "sighting_system", false, "RLrl", 0.65}, {"a10", "sighting_system", false, "RLrl", 0.65},
+            {"centauro", "driver", false, "RLrl", 0.65}, {"centauro", "turret", false, "RLrl", 0.65}, {"centauro", "commander", false, "RLrl", 0.65}, {"su47", "sighting_system", false, "RLrl", 0.65}, {"rafale", "sighting_system", false, "RLrl", 0.65}, {"f16c", "sighting_system", false, "RLrl", 0.65}, {"tornado", "sighting_system", false, "RLrl", 0.65}, {"tornado", "wso", false, "RL", 0.65}, {"f35a", "sighting_system", false, "RLrl", 0.65}, {"f22a", "sighting_system", false, "RLrl", 0.65}, {"su33", "sighting_system", false, "RLrl", 0.65}, {"av8b", "sighting_system", false, "RLrl", 0.65}, {"a10", "sighting_system", false, "RLrl", 0.65},
             {"ural_4320", "driver", false, "RLrl", 0.568}, {"ural_4320", "passenger", false, "rl", 0.0},
             {"m113", "driver", false, "RLrl", 0.60}, {"m113", "commander", false, "rl", 0.0},
             {"bmp2", "seat", false, "RLrl", 0.568}, {"bmp2", "commander", false, "RLrl", 0.568},

@@ -312,7 +312,27 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 211
+        "tab_index": 211,
+        "variants": {
+            "ural_4320_black": {
+                "paint": "combinedassault:black"
+            },
+            "ural_4320_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "ural_4320_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "ural_4320_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "ural_4320_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "ural_4320_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     },
     "screens": {
         "dash": {"layout": "combinedassault:ural_dash", "kind": "dash"}

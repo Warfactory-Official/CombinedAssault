@@ -323,7 +323,27 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 209
+        "tab_index": 209,
+        "variants": {
+            "kamaz4310_black": {
+                "paint": "combinedassault:black"
+            },
+            "kamaz4310_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "kamaz4310_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "kamaz4310_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "kamaz4310_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "kamaz4310_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     },
     "interactions": {
         "door_l": {

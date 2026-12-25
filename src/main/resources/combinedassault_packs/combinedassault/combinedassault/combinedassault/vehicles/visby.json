@@ -209,5 +209,5 @@
         "tab_index": 704,
         "description": ""
     },
-    "screens": {"helm": {"layout": "combinedassault:visby_conning", "kind": "mfd", "max_fps": 20}, "helm_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "officer": {"layout": "combinedassault:visby_conning", "kind": "mfd", "max_fps": 20}, "officer_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}}
+    "screens": {"helm": {"layout": "combinedassault:visby_conning", "kind": "mfd", "max_fps": 20}, "helm_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "officer": {"layout": "combinedassault:visby_conning", "kind": "mfd", "max_fps": 20}, "officer_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "gun_57mm": {"layout": "combinedassault:visby_conning", "kind": "mfd", "max_fps": 10}, "gun_57mm_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "chart": {"layout": "combinedassault:ship_chart", "kind": "mfd", "max_fps": 5}, "nav_ppi": {"layout": "combinedassault:ship_ppi_wide", "kind": "mfd", "max_fps": 5}}
 }

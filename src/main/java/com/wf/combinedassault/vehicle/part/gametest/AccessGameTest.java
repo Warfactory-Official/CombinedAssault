@@ -784,9 +784,7 @@ public class AccessGameTest {
         boolean closedBoarded = humvee.board(rider, roof);
         hatch.setOn(true);
         boolean openingBoarded = humvee.board(rider, roof);
-        for (int t = 0; t < 40; t++) {
-            humvee.clipTracks().tick();
-        }
+        settle(humvee);
         boolean openBoarded = humvee.board(rider, roof);
         PartUnit<?> seat = humvee.getOwnOperatorUnit(rider);
         humvee.discard();

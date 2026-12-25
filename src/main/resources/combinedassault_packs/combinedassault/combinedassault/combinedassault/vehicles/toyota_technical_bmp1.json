@@ -209,7 +209,27 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 214
+        "tab_index": 214,
+        "variants": {
+            "toyota_technical_bmp1_black": {
+                "paint": "combinedassault:black", "reskin": {"combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1.png": "combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1_neutral.png"}
+            },
+            "toyota_technical_bmp1_olive_drab": {
+                "paint": "combinedassault:olive_drab", "reskin": {"combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1.png": "combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1_neutral.png"}
+            },
+            "toyota_technical_bmp1_sand": {
+                "paint": "combinedassault:sand", "reskin": {"combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1.png": "combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1_neutral.png"}
+            },
+            "toyota_technical_bmp1_urban": {
+                "paint": "combinedassault:urban", "reskin": {"combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1.png": "combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1_neutral.png"}
+            },
+            "toyota_technical_bmp1_winter": {
+                "paint": "combinedassault:winter", "reskin": {"combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1.png": "combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1_neutral.png"}
+            },
+            "toyota_technical_bmp1_woodland": {
+                "paint": "combinedassault:woodland", "reskin": {"combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1.png": "combinedassault:textures/ground/toyota_technical_bmp1/toyota_technical_bmp1_neutral.png"}
+            }
+        }
     },
     "interactions": {
         "door_fl": {

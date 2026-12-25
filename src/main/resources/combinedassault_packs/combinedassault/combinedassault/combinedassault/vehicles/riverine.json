@@ -168,6 +168,26 @@
         "cabin_muffle": 0.2,
         "icon": "combinedassault:textures/slot/riverine.png",
         "tab_index": 701,
+        "variants": {
+            "riverine_black": {
+                "paint": "combinedassault:black"
+            },
+            "riverine_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "riverine_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "riverine_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "riverine_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "riverine_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        },
         "description": ""
     }
 }

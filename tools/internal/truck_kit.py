@@ -482,6 +482,40 @@ def stitch(reach=0.006):
     print("stitched %d corners" % count)
 
 
+def cull_unseen(points):
+    """Faces no open point near the crew looks at. points: [(node regex, [eyes])]; a node hides only what moves with it."""
+    import re
+    dropped = 0
+    for rx, eyes in points:
+        eyes = [K.Vector(v3(e)) for e in eyes]
+        for name in [q for q in K.NODES if re.search(rx, q)]:
+            polys, tris = K.NODES[name], []
+            for p in polys:
+                tris += [(p["p"][0], p["p"][j], p["p"][j + 1]) for j in range(1, len(p["p"]) - 1)]
+            tree, keep = K.bvh(tris), []
+            last = 0
+            for p in polys:
+                pts = np.array(p["p"])
+                n, c = norm(K.newell(p["p"])), pts.mean(0)
+                grid = []                                            # a panel shows between the parts on it
+                for j in range(1, len(pts) - 1):
+                    k = min(12, int(max(np.linalg.norm(pts[j] - pts[0]), np.linalg.norm(pts[j + 1] - pts[0]), np.linalg.norm(pts[j + 1] - pts[j])) / 0.012))
+                    grid += [pts[0] + (pts[j] - pts[0]) * ((a + 1 / 3) / k) + (pts[j + 1] - pts[0]) * ((b + 1 / 3) / k) for a in range(k) for b in range(k - a)]
+                probes = [K.Vector(q + n * 0.0015) for q in [c] + [c * 0.08 + q * 0.92 for q in pts] + [(c + q) / 2 for q in pts] + grid]
+                f, d0 = K.Vector(n), float(n @ c)
+                order = [last] + [e for e in range(len(eyes)) if e != last]
+                for e in order:
+                    if eyes[e].dot(f) <= d0:
+                        continue
+                    if any(tree.ray_cast(q, (eyes[e] - q).normalized(), (eyes[e] - q).length)[0] is None for q in probes):
+                        last = e
+                        keep.append(p)
+                        break
+            dropped += len(polys) - len(keep)
+            K.NODES[name] = keep
+    print("unseen faces dropped:", dropped)
+
+
 def finish(work, rects, extra, samples=48, distance=0.55, apart=()):
     """Pack, bake and write what the painter needs. apart: nodes shaded alone (their rest pose is not the usual one)."""
     stitch()

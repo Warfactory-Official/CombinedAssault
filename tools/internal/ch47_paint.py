@@ -968,7 +968,7 @@ def painted(work, fontfile, info):
         soft = (np.roll(soft, 1, axis) + soft * 2 + np.roll(soft, -1, axis)) / 4
     rgb *= (AO_FLOOR + (1 - AO_FLOOR) * np.clip(soft * 1.06, 0, 1))[..., None]
     out = np.zeros((H_, W_, 4), np.uint8)
-    out[..., :3] = np.round(np.clip(rgb, 0, 255) / 2) * 2
+    out[..., :3] = np.clip(np.round(rgb / 2) * 2, 0, 254)
     out[..., 3] = 255
     out[glass] = PANE
     return out

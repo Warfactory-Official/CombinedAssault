@@ -9,7 +9,7 @@ public class WheeledVehicleContext extends VehicleContext<WheeledVehicle> {
     private float wheelRotation = 0f;
     /** Same, driven wheels: runs past the ground while they spin. */
     private float drivenRotation = 0f;
-    private static final float STEER_SMOOTH_SECONDS = 0.05f;
+    static final float STEER_SMOOTH_SECONDS = 0.05f;
     private float steeringAngle = 0f;
     private final DriverControls controls = new DriverControls();
     /** Half-track belts. */

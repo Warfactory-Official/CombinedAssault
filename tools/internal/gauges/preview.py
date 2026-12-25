@@ -19,8 +19,8 @@ SIGNALS = {"vehicle.engine": True, "vehicle.engine_speed": 0.8, "dash.speed": 32
 PALETTE = {"green": "#ff39ff6a"}
 TOKEN = re.compile(r"\s*(#[0-9a-fA-F]{8}|\$\w+|\d+\.?\d*|\.\d+|[A-Za-z_][\w.]*|&&|\|\||[<>=!]=|'[^']*'|[-+*/%()?:<>!,])")
 LEVELS = (("||",), ("&&",), ("==", "!="), ("<", ">", "<=", ">="), ("+", "-"), ("*", "/", "%"))
-CALLS = {"smooth": lambda v, t: v, "min": min, "max": max, "exp": math.exp, "abs": abs, "clamp": lambda v, a, b: max(a, min(b, v)), "blink": lambda *a: True, "round": round,
-         "sin": math.sin, "cos": math.cos, "floor": math.floor, "isnan": math.isnan}
+CALLS = {"rate": lambda v, *a: 0.01, "rad": math.radians, "deg": math.degrees, "smooth": lambda v, t: v, "min": min, "max": max, "exp": math.exp, "abs": abs, "clamp": lambda v, a, b: max(a, min(b, v)), "blink": lambda *a: True, "round": round,
+         "sin": math.sin, "cos": math.cos, "floor": math.floor, "isnan": math.isnan, "mod": lambda a, b: a % b, "fract": lambda x: x % 1, "sqrt": lambda x: math.sqrt(max(x, 0)), "atan2": math.atan2, "pow": pow, "round": round, "sign": lambda x: (x > 0) - (x < 0), "log": math.log}
 
 
 class Expr:
@@ -142,17 +142,24 @@ class Preview:
             p = n["points"]
             self.d.polygon([at(p[i], p[i + 1]) for i in range(0, len(p), 2)], fill=self.colour(n["color"]))
         elif t == "line":
-            self.d.line([at(n["x0"], n["y0"]), at(n["x1"], n["y1"])], fill=self.colour(n["color"]), width=max(1, round(n["width"] * k)))
+            self.d.line([at(v(n["x0"]), v(n["y0"])), at(v(n["x1"]), v(n["y1"]))], fill=self.colour(n["color"]), width=max(1, round(n["width"] * k)))
         elif t == "arc":
-            x, y = at(n["cx"], n["cy"])
-            r, s = n["radius"] * k, v(n["sweep"])
-            lo, hi = sorted((n["start"], n["start"] + s))
+            x, y = at(n.get("cx", 0), n.get("cy", 0))
+            r, s = (n["radius"] + n.get("thickness", 0) / 2) * k, v(n.get("sweep", 360))
+            lo, hi = sorted((n.get("start", 0), n.get("start", 0) + s))
             box = [x - r, y - r, x + r, y + r]
             if hi - lo > 0.01:
-                if n["thickness"]:
-                    self.d.arc(box, lo, hi, fill=self.colour(n["color"]), width=max(1, round(n["thickness"] * k)))
+                if n.get("thickness", 0):
+                    self.d.arc(box, lo, hi, fill=self.colour(n["color"]), width=max(1, round(n.get("thickness", 0) * k)))
                 else:
                     self.d.pieslice(box, lo, hi, fill=self.colour(n["color"]))
+        elif t == "bar":
+            w, h, q = n["w"], n["h"], max(0, min(1, v(n["value"])))
+            x, y, w, h = {"up": (0, h - h * q, w, h * q), "down": (0, 0, w, h * q), "left": (w - w * q, 0, w * q, h)}.get(n.get("direction", "right"), (0, 0, w * q, h))
+            if w > 0 and h > 0:
+                self.d.polygon([at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h)], fill=self.colour(n.get("fill", "#ffffffff")))
+        elif t == "text":
+            self.text(self.format(n["text"]), e, f, v(n.get("scale", 1)) * k, self.colour(n.get("color", "#ffffffff")), None)
         elif t == "repeat":
             q = n["child"]
             for i, (label, state) in enumerate((("ENGINE", 0), ("L TRACK", 0), ("R TRACK", 1), ("TURRET", 0), ("GUN", 2), ("FUEL", 0))[:n["max"]]):

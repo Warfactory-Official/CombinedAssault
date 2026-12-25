@@ -865,6 +865,7 @@
   "hardware.combinedassault.spray_pod": "Spray pod",
   "hardware.combinedassault.pkm": "PKM machine gun",
   "hardware.combinedassault.m240b": "M240B machine gun",
+  "hardware.combinedassault.mg3": "MG3 machine gun",
   "hardpoint.combinedassault.hardware": "Hardware",
   "hardpoint.combinedassault.unfitted": "Not fitted",
   "hardpoint.combinedassault.action.mount": "Mount %s",

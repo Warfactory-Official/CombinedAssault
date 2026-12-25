@@ -42,6 +42,7 @@ public class SmallArmsArmorGameTest {
     private static final ResourceLocation HUMVEE = CombinedAssault.modLocation("humvee");
     private static final ResourceLocation M1A2 = CombinedAssault.modLocation("m1a2");
     private static final ResourceLocation M113 = CombinedAssault.modLocation("m113");
+    private static final ResourceLocation MQ9 = CombinedAssault.modLocation("mq9");
     private static final ResourceLocation T90 = CombinedAssault.modLocation("t90");
     private static final ResourceLocation R556 = Ids.parse("wflib:5.56x45/ball");
     private static final ResourceLocation R762 = Ids.parse("wflib:7.62x51/ball");
@@ -195,7 +196,7 @@ public class SmallArmsArmorGameTest {
                 .thenExecute(() -> {
                     health[0] = v.get().getHealth();
                     v.get().getRandom().setSeed(RICOCHET_SEED);
-                    fire(helper, v.get(), AP_30, 1, 72, HullFace.SIDE, 1.2);
+                    launchAtPlate(helper, v.get(), AP_30, 72, "hull_side");
                 })
                 .thenIdle(4)
                 .thenExecute(() -> {
@@ -203,7 +204,7 @@ public class SmallArmsArmorGameTest {
                             "AP 72 deg readout " + verdicts(v.get()) + ", want [ricochet]");
                     helper.assertTrue(v.get().getHealth() == health[0], "skate cost " + (health[0] - v.get().getHealth()));
                 })
-                .thenExecute(() -> fire(helper, v.get(), AP_30, 1, 60, HullFace.SIDE, 1.2))
+                .thenExecute(() -> launchAtPlate(helper, v.get(), AP_30, 60, "hull_side"))
                 .thenIdle(4)
                 .thenExecute(() -> helper.assertTrue(!verdicts(v.get()).contains("ricochet"),
                         "AP 60 deg skated: " + verdicts(v.get()))));
@@ -274,6 +275,33 @@ public class SmallArmsArmorGameTest {
     }
 
 
+    /** Straight down on main wing, V tail and ruddervator, port / starboard; ahead of the wing: miss. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 240)
+    public static void roundsMeetBothWingsAndTailsOfTheMq9(GameTestHelper helper) {
+        Map<String, Vec3> aims = new LinkedHashMap<>();
+        for (int side = 1; side >= -1; side -= 2) {
+            String name = side > 0 ? "left " : "right ";
+            aims.put(name + "wing", new Vec3(5.3 * side, 1.8, 0.5));
+            aims.put(name + "wing root", new Vec3(1.2 * side, 1.8, 0.5));
+            aims.put(name + "tail", new Vec3(2 * side, 2.6, -3));
+            aims.put(name + "ruddervator", new Vec3(2 * side, 2.6, -3.6));
+        }
+        aims.put("ahead of the left wing", new Vec3(5.3, 1.8, 3));
+        onLane(helper, 80, MQ9, (seq, v) -> {
+            aims.forEach((name, aim) -> seq
+                .thenExecute(() -> {
+                    fresh(v.get());
+                    Vector3f at = v.get().rotYXZ().transform(aim.toVector3f());
+                    launch(helper, v.get(), R762, 1, 0, v.get().position().add(at.x, at.y, at.z), new Vec3(0, 1, 0));
+                })
+                .thenIdle(3).thenExecute(() -> {
+                    boolean met = !verdicts(v.get()).isEmpty();
+                    helper.assertTrue(met != name.startsWith("ahead"), name + ": round met the hull = " + met);
+                }));
+            return seq;
+        });
+    }
+
     /**
      * Probe the hull face at {@code height} along local {@code face}, then launch {@code round} from 3 blocks off at
      * {@code incidence} deg from its normal (tilted along the face, horizontally). Health and armour wear restored
@@ -342,8 +370,13 @@ public class SmallArmsArmorGameTest {
 
     /** Largest triangle bound to {@code plate} that a ray along its outward normal reaches: fire at it, incidence 0 to the mesh. */
     static Shot firePlate(GameTestHelper helper, AbstractVehicle vehicle, ResourceLocation round, String plate) {
+        return launchAtPlate(helper, vehicle, round, 0, plate);
+    }
+
+    private static Shot launchAtPlate(GameTestHelper helper, AbstractVehicle vehicle, ResourceLocation round,
+                                      double incidence, String plate) {
         Aim aim = aimPlate(helper, vehicle, plate);
-        return launch(helper, vehicle, round, 1.0, 0, aim.point(), aim.normal());
+        return launch(helper, vehicle, round, 1.0, incidence, aim.point(), aim.normal());
     }
 
     /** Where {@link #firePlate} aims: point on the face, outward normal. */

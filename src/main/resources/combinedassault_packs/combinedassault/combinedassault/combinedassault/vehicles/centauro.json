@@ -20,7 +20,9 @@
         }
     },
     "screens": {
-        "dash": {"layout": "combinedassault:centauro_dash", "kind": "dash"}
+        "dash": {"layout": "combinedassault:centauro_dash", "kind": "dash"},
+        "gunner": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30},
+        "commander": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 20}
     },
     "max_health": 900,
     "armor": {
@@ -101,6 +103,12 @@
         "commander_hatch",
         "loader_hatch"
     ],
+    "interactions": {
+        "rear_door": {"node": ["handle_rear_door", "handle_rear_door_in"], "actions": [{"type": "combinedassault:toggle", "part": "rear_door"}, {"type": "combinedassault:board", "via": "rear_door"}]},
+        "driver_hatch": {"node": ["handle_driver_hatch", "handle_driver_hatch_in"], "actions": [{"type": "combinedassault:toggle", "part": "driver_hatch"}, {"type": "combinedassault:board", "via": "driver_hatch"}]},
+        "commander_hatch": {"node": ["handle_commander_hatch", "handle_commander_hatch_in"], "actions": [{"type": "combinedassault:toggle", "part": "commander_hatch"}, {"type": "combinedassault:board", "via": "commander_hatch"}]},
+        "loader_hatch": {"node": ["handle_loader_hatch", "handle_loader_hatch_in"], "actions": [{"type": "combinedassault:toggle", "part": "loader_hatch"}, {"type": "combinedassault:board", "via": "loader_hatch"}]}
+    },
     "parts": [
         {
             "id": "turret",
@@ -147,9 +155,7 @@
                 "y_rot_speed": 4,
                 "need_power": false
             },
-            "weapons": [
-                "combinedassault:gun_7.62mm"
-            ]
+            "hardpoint": {"node": "mg_l_barrel", "accepts": ["pintle"], "fitted": "combinedassault:mg3"}
         },
         {
             "id": "mg_r",
@@ -172,9 +178,7 @@
                 "y_rot_speed": 4,
                 "need_power": false
             },
-            "weapons": [
-                "combinedassault:gun_7.62mm"
-            ]
+            "hardpoint": {"node": "mg_r_barrel", "accepts": ["pintle"], "fitted": "combinedassault:mg3"}
         },
         {
             "id": "driver",
@@ -205,8 +209,7 @@
             "turn_out": "mg_r",
             "crew_roles": [
                 "commander"
-            ],
-            "pose": "stand"
+            ]
         },
         {
             "id": "loader",

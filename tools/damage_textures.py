@@ -242,7 +242,8 @@ def derive(path):
     alpha = src.getchannel("A") if src.mode == "RGBA" else None
     rgb = np.asarray(src.convert("RGB"), float) / 255
     shape = rgb.shape[:2]
-    rng = np.random.default_rng(zlib.crc32(os.path.basename(path).encode()))
+    # _neutral (repaint sheet): same damage pattern as the sheet it stands in for; no burn places, like the plain factory wreck
+    rng = np.random.default_rng(zlib.crc32(os.path.basename(path).replace("_neutral", "").encode()))
     base = max(8, shape[1] // 16)
     grey = rgb.mean(axis=2, keepdims=True)
 

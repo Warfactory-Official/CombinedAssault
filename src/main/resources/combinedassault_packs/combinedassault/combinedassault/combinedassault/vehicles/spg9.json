@@ -49,6 +49,26 @@
   "display": {
     "icon": "combinedassault:textures/slot/spg9.png",
     "tab_index": 605,
+    "variants": {
+        "spg9_black": {
+            "paint": "combinedassault:black"
+        },
+        "spg9_olive_drab": {
+            "paint": "combinedassault:olive_drab"
+        },
+        "spg9_sand": {
+            "paint": "combinedassault:sand"
+        },
+        "spg9_urban": {
+            "paint": "combinedassault:urban"
+        },
+        "spg9_winter": {
+            "paint": "combinedassault:winter"
+        },
+        "spg9_woodland": {
+            "paint": "combinedassault:woodland"
+        }
+    },
     "description": ""
   }
 }

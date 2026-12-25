@@ -271,6 +271,26 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 205
+        "tab_index": 205,
+        "variants": {
+            "m983_black": {
+                "paint": "combinedassault:black", "reskin": {"combinedassault:textures/ground/m983/m983_hemtt_basecolor_512.png": "combinedassault:textures/ground/m983/m983_hemtt_basecolor_512_neutral.png"}
+            },
+            "m983_olive_drab": {
+                "paint": "combinedassault:olive_drab", "reskin": {"combinedassault:textures/ground/m983/m983_hemtt_basecolor_512.png": "combinedassault:textures/ground/m983/m983_hemtt_basecolor_512_neutral.png"}
+            },
+            "m983_sand": {
+                "paint": "combinedassault:sand", "reskin": {"combinedassault:textures/ground/m983/m983_hemtt_basecolor_512.png": "combinedassault:textures/ground/m983/m983_hemtt_basecolor_512_neutral.png"}
+            },
+            "m983_urban": {
+                "paint": "combinedassault:urban", "reskin": {"combinedassault:textures/ground/m983/m983_hemtt_basecolor_512.png": "combinedassault:textures/ground/m983/m983_hemtt_basecolor_512_neutral.png"}
+            },
+            "m983_winter": {
+                "paint": "combinedassault:winter", "reskin": {"combinedassault:textures/ground/m983/m983_hemtt_basecolor_512.png": "combinedassault:textures/ground/m983/m983_hemtt_basecolor_512_neutral.png"}
+            },
+            "m983_woodland": {
+                "paint": "combinedassault:woodland", "reskin": {"combinedassault:textures/ground/m983/m983_hemtt_basecolor_512.png": "combinedassault:textures/ground/m983/m983_hemtt_basecolor_512_neutral.png"}
+            }
+        }
     }
 }

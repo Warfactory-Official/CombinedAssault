@@ -64,6 +64,26 @@
     "display": {
         "icon": "combinedassault:textures/slot/krupp_c34.png",
         "controller": "combinedassault:krupp_c34_controller",
-        "tab_index": 604
+        "tab_index": 604,
+        "variants": {
+            "krupp_c34_black": {
+                "paint": "combinedassault:black"
+            },
+            "krupp_c34_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "krupp_c34_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "krupp_c34_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "krupp_c34_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "krupp_c34_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

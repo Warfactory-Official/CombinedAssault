@@ -66,6 +66,26 @@
     "model": "combinedassault:models/emplacement/laser_emplacement/laser_emplacement.glb",
     "display": {
         "icon": "combinedassault:textures/slot/laser_emplacement.png",
-        "tab_index": 603
+        "tab_index": 603,
+        "variants": {
+            "laser_emplacement_black": {
+                "paint": "combinedassault:black"
+            },
+            "laser_emplacement_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "laser_emplacement_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "laser_emplacement_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "laser_emplacement_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "laser_emplacement_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

@@ -16,7 +16,10 @@ public final class WheelGrip {
     /** New grip: this far past level, against the turn. */
     private static final float LEAD = (float) Math.toRadians(30);
     static final float REGRIP_S = 0.22f;
-    /** Wheel still this long: hands > {@link #STRAY} off their rest grips go back. */
+    /**
+     * Wheel still this long: hand back to its contact as turned (bar, yoke: nothing to hold elsewhere); contact out of
+     * {@link #RANGE} and hand > {@link #STRAY} off level => level.
+     */
     static final float SETTLE_S = 0.5f;
     private static final float STRAY = (float) Math.toRadians(35);
     /** Rad/s. */
@@ -73,8 +76,12 @@ public final class WheelGrip {
             }
             if (Math.abs(at[h]) > RANGE) {
                 regrip(h, -Math.signum(at[h]) * LEAD);
-            } else if (still > SETTLE_S && Math.abs(at[h] - rest[h]) > STRAY) {
-                regrip(h, rest[h]);
+            } else if (still > SETTLE_S) {
+                float contact = rest[h] + angle;
+                boolean near = Math.abs(contact) <= RANGE;
+                if (near ? Math.abs(at[h] - contact) > SEEN : Math.abs(at[h] - rest[h]) > STRAY) {
+                    regrip(h, near ? contact : rest[h]);
+                }
             }
         }
     }

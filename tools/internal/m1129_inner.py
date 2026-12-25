@@ -1,8 +1,10 @@
-"""Inside of the M1129: driver's place beside the engine, commander under the cupola, mortar on its turntable, racks. Built by model_m1129.py."""
+"""Inside of the M1129: driver's place beside the engine, commander under the cupola, mortar on its turntable, racks. Built by model_m1129.py on a sheet of its own."""
 import math
 
 import numpy as np
 
+import interior_m1a2 as M
+import m1129_fit as F_
 import truck_kit as T
 import ural_cab as UC
 import m1129_outer as O
@@ -13,10 +15,12 @@ from ural_outer import BLACKP, CHASSISP, DARKP, RUBBERP, STEELP, dense, part, tu
 N = "interior"
 FLOOR, WALL, SHELF = 0.520, 0.720, 1.292
 FOOT = -2.945                                  # rear end of the floor, inside the leaning rear plate
-ENGINE_Z, ENGINE_X = 0.380, -0.040                                # the engine room's rear and port walls
+ENGINE_Z, ENGINE_X = 0.380, -0.250                                # the engine room's rear and port walls
 FRONT = 3.050
-DRIVER_EYE = v3((0.460, 1.450, 1.150))
-WHEEL, LEAN = v3((0.460, 1.270, 1.840)), 65.0
+DRIVER_EYE = v3((0.250, 1.450, 1.180))                     # inboard of his hatch: elbow clear of the side
+WHEEL, LEAN = v3((0.250, 1.335, 1.845)), 42.0
+PEDALS = {"pedal_throttle": (0.120, 0.900, 2.720), "pedal_brake": (0.320, 0.900, 2.720)}
+BENCH = T.linear([(-3.000, WALL), (2.150, 0.663), (2.650, 0.663), (2.870, WALL), (FRONT, WALL)])      # port wall: room for the front wheels
 MORTAR = v3((0.0, 1.130, -1.922))
 WHITE, GREY, TAN = (188, 190, 181), (112, 116, 112), (150, 132, 98)
 SLOPE = [(2.300, FLOOR), (2.650, 0.730), (2.870, 0.880), (FRONT, 1.020)]
@@ -43,12 +47,12 @@ def shell():
     n = N
     asm("liner")
     floor = in_([["tread"]], c=(92, 95, 90), s="metal", density=0.75, dirt=0.6)
-    skin(n, lambda x, z: v3((x, FLOOR, z)), [(-WALL, FOOT), (WALL, FOOT), (WALL, 2.300), (ENGINE_X, 2.300), (ENGINE_X, ENGINE_Z), (-WALL, ENGINE_Z)], floor, (0, 1, 0))
+    skin(n, lambda x, z: v3((x, FLOOR, z)), [(-WALL, FOOT), (WALL, FOOT), (BENCH(2.150), 2.150), (BENCH(2.300), 2.300), (ENGINE_X, 2.300), (ENGINE_X, ENGINE_Z), (-WALL, ENGINE_Z)], floor, (0, 1, 0))
     ys = T.linear(SLOPE)
-    skin(n, lambda x, z: v3((x, ys(z), z)), [(ENGINE_X, 2.300), (WALL, 2.300), (WALL, FRONT), (ENGINE_X, FRONT)], floor, (0, 1, -0.4), vs=[2.650, 2.870])
+    skin(n, lambda x, z: v3((x, ys(z), z)), [(ENGINE_X, 2.300), (BENCH(2.300), 2.300), (BENCH(2.650), 2.650), (WALL, 2.870), (WALL, FRONT), (ENGINE_X, FRONT)], floor, (0, 1, -0.4), vs=[2.650, 2.870])
     up = [(FRONT, lap(FRONT)), (2.240, lap(2.240)), (2.150, lap(2.150))]
     wall = in_([["liner"]])
-    skin(n, lambda z, y: v3((WALL, y, z)), [(FOOT, FLOOR)] + SLOPE + up + [(2.150, SHELF), (-3.000, SHELF)], wall, (-1, 0, 0))
+    skin(n, lambda z, y: v3((BENCH(z), y, z)), [(FOOT, FLOOR)] + SLOPE + up + [(2.150, SHELF), (-3.000, SHELF)], wall, (-1, 0, 0), us=(2.150, 2.300, 2.650, 2.870))
     skin(n, lambda z, y: v3((-WALL, y, z)), [(FOOT, FLOOR), (ENGINE_Z, FLOOR), (ENGINE_Z, SHELF), (-3.000, SHELF)], wall, (1, 0, 0))
     wide = lambda y: side(0, y, -0.050)[0]
     roof = [(2.150, lap(2.150)), (1.180, lap(1.180)), (1.120, lap(1.120)), (0.440, lap(0.440)), (0.330, lap(0.330))]
@@ -57,9 +61,9 @@ def shell():
         q = [(-3.000, SHELF), (z1, SHELF)] + (roof if s > 0 else [(ENGINE_Z, lap(ENGINE_Z)), (0.330, lap(0.330))]) + [(-3.000, lap(-3.0))]
         skin(n, F, q, in_([["liner"]]), (-s, 0, 0))
         a, b = sorted((s * WALL, s * wide(SHELF)))
-        skin(n, lambda x, z: v3((x, SHELF, z)), rect(a, -3.000, b, z1), in_([["shelf"]], c=(150, 153, 146)), (0, 1, 0))
+        skin(n, lambda x, z: v3((x, SHELF, z)), rect(a, -3.000, b, z1) if s < 0 else [(WALL, -3.000), (b, -3.000), (b, z1), (BENCH(z1), z1)], in_([["shelf"]], c=(150, 153, 146)), (0, 1, 0))
         skin(n, lambda x, y: v3((x, y, -3.000)), [(s * WALL, SHELF), (s * wide(SHELF), SHELF), (s * wide(lap(-3)), lap(-3)), (s * WALL, lap(-3))], WHITEP, (0, 0, 1))
-    skin(n, lambda x, y: v3((x, y, 2.150)), [(WALL, SHELF), (wide(SHELF), SHELF), (wide(lap(2.15)), lap(2.15)), (WALL, lap(2.15))], WHITEP, (0, 0, -1))
+    skin(n, lambda x, y: v3((x, y, 2.150)), [(BENCH(2.150), SHELF), (wide(SHELF), SHELF), (wide(lap(2.15)), lap(2.15)), (BENCH(2.150), lap(2.15))], WHITEP, (0, 0, -1))
     skin(n, lambda x, y: v3((x, y, FRONT)), rect(ENGINE_X, 1.020, WALL, lap(FRONT)), WHITEP, (0, 0, -1))
     # engine room
     e = wide(SHELF)
@@ -72,7 +76,7 @@ def shell():
     x = wide(ceil(0))
     w, z0, z1 = WELL
     skin(n, F, rect(-x, -3.000, x, 0.330), lid, (0, -1, 0), holes=[rect(-w, z0, w, z1), ring(CUPOLA, CUPOLA_R)])
-    skin(n, F, [(ENGINE_X, 0.330), (x, 0.330), (wide(ceil(1.18)), 1.180), (wide(ceil(2.15)), 2.150), (WALL, 2.150), (WALL, FRONT), (ENGINE_X, FRONT)], lid, (0, -1, 0), holes=[ring(DRIVER, DRIVER_R)], vs=(0.440, 1.120, 1.180, 2.240))
+    skin(n, F, [(ENGINE_X, 0.330), (x, 0.330), (wide(ceil(1.18)), 1.180), (wide(ceil(2.15)), 2.150), (BENCH(2.150), 2.150), (BENCH(2.650), 2.650), (WALL, 2.870), (WALL, FRONT), (ENGINE_X, FRONT)], lid, (0, -1, 0), holes=[ring(DRIVER, DRIVER_R)], vs=(0.440, 1.120, 1.180, 2.240))
     skin(n, F, [(-x, 0.330), (ENGINE_X, 0.330), (ENGINE_X, ENGINE_Z + 0.010), (-x, ENGINE_Z + 0.010)], lid, (0, -1, 0))
     for loop, y in ((rect(-w, z0, w, z1), 2.184), (ring(CUPOLA, CUPOLA_R), 2.162), (ring(DRIVER, DRIVER_R), None)):
         A = [F(*p) for p in loop]
@@ -92,8 +96,6 @@ def shell():
             a, b = side(z, SHELF, -0.075) * (s, 1, 1), side(z, ceil(z), -0.075) * (s, 1, 1)
             m = rot(0, 0, s * 7.1)
             box(n, (a + b) / 2, (0.050, b[1] - a[1], 0.060), WHITEP, r=m, skip=("+y", "-y"))
-    for x in (0.86, -0.86):                                       # conduit
-        pipe(n, [(x, 2.085, -2.90), (x, 2.085, 0.30)], 0.014, GREYP, sides=6)
 
 
 # ------------------------------------------------------------------ driver
@@ -113,48 +115,76 @@ def driver():
     n, cx = N, DRIVER_EYE[0]
     pad = part((52, 56, 46), [["pleats", 6, 0.36, 0.5]], s="vinyl", density=1.0, dirt=0.2)
     asm("driver_seat")
-    slab((cx, 1.290, 1.130), (cx, 1.045, 1.800), 0.440, 0.050, pad)
-    slab((cx, 1.030, 1.810), (cx, 1.060, 2.180), 0.430, 0.060, pad)
-    slab((cx, 1.360, 0.950), (cx, 1.300, 1.110), 0.260, 0.040, pad)
-    for x in (cx - 0.180, cx + 0.180):
-        box(n, (x, 0.990, 1.640), (0.040, 0.050, 1.060), CHASSISP, r=rot(0, 18, 0))
-        for z, y in ((1.260, 1.090), (2.000, 0.930)):
-            box(n, (x, (FLOOR + y) / 2, z), (0.045, y - FLOOR, 0.050), CHASSISP, skip=("-y",))
+    # along the drawn driver's back and thighs
+    slab((cx, 1.030, 1.170), (cx, 0.800, 1.790), 0.440, 0.050, pad)
+    slab((cx, 0.785, 1.820), (cx, 0.880, 2.150), 0.420, 0.050, pad)
+    box(n, (cx, 1.300, 0.885), (0.260, 0.190, 0.060), pad, r=rot(0, -10, 0), ch=0.024)
+    for x in (cx - 0.050, cx + 0.050):
+        pipe(n, [(x, 1.230, 0.880), (x, 1.090, 0.990), (x, 0.990, 1.180)], 0.010, STEELP, sides=6)
+    for x in (cx - 0.190, cx + 0.190):
+        pipe(n, [(x, 0.975, 1.160), (x, 0.735, 1.790), (x, 0.820, 2.140)], 0.018, CHASSISP, sides=7)
+        for z, y in ((1.300, 0.920), (1.820, 0.735)):
+            box(n, (x, (FLOOR + y) / 2, z), (0.036, y - FLOOR, 0.046), CHASSISP, skip=("-y",))
+        box(n, (x, FLOOR + 0.014, 1.560), (0.060, 0.028, 0.720), STEELP, skip=("-y",))
+    for z, y in ((1.300, 0.900), (1.820, 0.715)):
+        cyl(n, (cx - 0.190, y, z), (cx + 0.190, y, z), 0.012, STEELP, n=7)
+    pipe(n, [(cx + 0.200, 0.750, 1.700), (cx + 0.236, 0.750, 1.700), (cx + 0.240, 0.790, 1.790)], 0.008, STEELP, sides=6)
+    cyl(n, (cx + 0.240, 0.785, 1.780), (cx + 0.241, 0.810, 1.850), 0.012, F_.REDP, n=7)
+    for s in (1, -1):
+        F_.belt(n, [(cx + s * 0.110, 1.125, 1.060), (cx + s * 0.105, 1.076, 1.170), (cx + s * 0.095, 0.974, 1.440), (cx + s * 0.085, 0.899, 1.640)])
+        F_.belt(n, [(cx + s * 0.225, 0.800, 1.690), (cx + s * 0.180, 0.892, 1.680), (cx + s * 0.090, 0.898, 1.680)])
     asm("driver_wheel")
-    UC.WHEEL, UC.AXIS, UC.WHEEL_RR = WHEEL, v3((0, math.cos(math.radians(LEAN)), -math.sin(math.radians(LEAN)))), 0.150
+    axis = v3((0, math.cos(math.radians(LEAN)), -math.sin(math.radians(LEAN))))
+    UC.WHEEL, UC.AXIS, UC.WHEEL_RR = WHEEL, axis, 0.150
     UC.steering()
+    M.NODES[UC.N] = [p for p in M.NODES[UC.N] if M.PARTS[p["c"]]["asm"] != "steering_column"]
+    asm("driver_column")
+    F_.column(n, WHEEL, axis, (cx, 1.345, 2.330), (cx, 1.200, 2.930))
     asm("driver_panel")
-    black = (36, 38, 37)
     r = rot(180, 6, 0)
-    c = v3((cx, 1.475, 2.160))
-    face = r[:, 2]
-    if face[2] > 0:
+    c = v3((cx, 1.550, 2.160))
+    if r[2, 2] > 0:
         raise ValueError("panel looks away")
-    box(n, c, (0.560, 0.300, 0.110), part(black, [["corners", 0.020, 0.007]], s="metal", density=1.6, dirt=0.1), r=r, ch=0.024)
-    q = c + face * 0.0575
+    box(n, c, (0.560, 0.300, 0.110), part((36, 38, 37), [["corners", 0.020, 0.007]], s="metal", density=1.6, dirt=0.1), r=r, ch=0.024)
+    q = c + r[:, 2] * 0.0575
     quad = [q + r[:, 0] * a * 0.200 + r[:, 1] * (b * 0.100 + 0.022) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
-    keys = [K.switch(-0.225 + 0.050 * k, 0.0, 0.020) for k in range(6)] + [K.lamp(0.090 + 0.034 * k, 0.0, col, 0.009) for k, col in enumerate(((190, 60, 40), (214, 160, 50), (80, 170, 80), (80, 170, 80)))]
-    box(n, c + face * 0.058 - r[:, 1] * 0.114, (0.500, 0.046, 0.010), part((50, 52, 50), keys, s="metal", density=2.4, dirt=0), r=r, skip=("-z",))
+    F_.dash(n, c, r, 0.022)
     for x in (-0.22, 0.22):
-        pipe(n, [c + (x, 0.12, 0.02), (cx + x, ceil(2.17) + 0.002, 2.170)], 0.016, CHASSISP, sides=6)
-    # selector and switches on the engine wall, circuit breakers over the shelf
-    box(n, (ENGINE_X + 0.045, 1.300, 1.660), (0.090, 0.260, 0.420), GREENP, faces={"+x": part((48, 50, 48), [K.keys(-0.100, 0.060, 0.150, 0.090, 3, 4), K.knob(0.090, 0.060, 0.026), K.lamp(0.150, 0.060, (190, 50, 36), 0.010), K.switch(0.060, -0.060, 0.024), K.switch(0.120, -0.060, 0.024), K.dial(-0.110, -0.062, 0.036, 0.4)], s="metal", density=2.0, dirt=0)}, skip=("-x",))
-    cyl(n, (ENGINE_X + 0.110, 1.120, 1.820), (ENGINE_X + 0.130, 1.300, 1.860), 0.011, STEELP, n=8)
-    turned(n, (ENGINE_X + 0.129, 1.290, 1.858), (0.1, 1, 0.2), [(0.014, 0.0), (0.026, 0.014), (0.026, 0.040), (0.0, 0.056)], RUBBERP, 12)
-    box(n, (ENGINE_X + 0.060, 1.080, 1.820), (0.120, 0.120, 0.240), CHASSISP, skip=("-x",))
-    box(n, side(1.500, 1.560, -0.105), (0.100, 0.260, 0.460), GREENP, r=rot(0, 0, 7.1), faces={"-x": part((44, 46, 44), [K.keys(-0.060, 0.040, 0.260, 0.140, 4, 8), K.knob(0.150, 0.050, 0.020), K.lamp(0.150, -0.050, (80, 170, 80), 0.010)], s="metal", density=2.0, dirt=0)}, skip=("+x",))
-    box(n, (0.950, SHELF + 0.140, 0.900), (0.340, 0.280, 0.420), in_([["corners", 0.030, 0.010]], c=(84, 91, 65), s="metal", density=0.9), ch=0.024, skip=("-y",))
+        pipe(n, [c + (x, 0.12, 0.02), (cx + x, ceil(2.19) + 0.002, 2.190)], 0.014, CHASSISP, sides=6)
+        pipe(n, [c + (x * 0.9, -0.12, 0.05), (cx + x * 0.9, 1.330, 2.520), (cx + x * 0.9, 1.240, FRONT)], 0.012, CHASSISP, sides=6)
+    asm("driver_view")
+    e = v3((0.640, 1.540, 1.960))                                  # night viewer, off
+    m = rot(math.degrees(math.atan2(e[0] - cx, e[2] - DRIVER_EYE[2])), 4, 0)
+    F_.display(n, e, m, 0.230, 0.180, 0.070)
+    box(n, e + m @ v3((0.138, 0.0, 0.0)), (0.030, 0.050, 0.050), STEELP, r=m)
+    pipe(n, [e + m @ v3((0.138, 0.0, 0.020)), e + m @ v3((0.140, 0.0, 0.080)), v3((0.800, 1.500, 2.146))], 0.013, STEELP, sides=6)
+    box(n, (0.800, 1.500, 2.140), (0.070, 0.090, 0.020), STEELP)
+    F_.cable(n, [e + m @ v3((-0.060, -0.060, 0.035)), e + (0.050, -0.150, 0.080), v3((0.740, 1.330, 2.130))], 0.009)
+    for a in (-42, 0, 42):
+        d = rot(a, 0, 0) @ v3((0, 0, 1))
+        p = v3((DRIVER[0] + d[0] * 0.390, 0, DRIVER[1] + d[2] * 0.390))
+        F_.scope(n, p[0], ceil(p[2]) - 0.076, p[2], a, 0.190)
+    F_.engine_wall(n, ENGINE_X)
+    F_.port_low(n, BENCH)
+    F_.port_shelf(n, SHELF, lambda z, y: side(z, y, -0.050))
+    F_.nose(n, cx, BENCH, FRONT)
+    asm("roof_loom")
+    F_.loom(n, (ENGINE_X + 0.018, 1.860, 0.460), (ENGINE_X + 0.018, 1.700, 2.140), (1, 0, 0), clips=5)
+    F_.dome(n, 0.260, ceil(0.90), 0.900, 0.260)
     asm("pedals")
     piv = {"steering_wheel": WHEEL}
-    for name, x in (("pedal_throttle", cx - 0.130), ("pedal_brake", cx + 0.070)):
-        p = v3((x, 0.900, 2.760))
+    for name, q in PEDALS.items():
+        p = v3(q)
         a, b = p + (0, 0.010, 0.0), p + (0, 0.190, 0.060)
         d = norm(b - a)
         m = np.column_stack([(1, 0, 0), d, np.cross((1, 0, 0), d)])
         box(name, (a + b) / 2, (0.105, 0.190, 0.016), part((38, 38, 38), [["pedal_ribs"]], s="rubber", density=2.0, dirt=0.2), r=m)
+        box(name, (a + b) / 2 + m @ v3((0, 0, 0.014)), (0.030, 0.170, 0.014), STEELP, r=m)
         cyl(n, p - (0.065, 0.004, 0), p + (0.065, -0.004, 0), 0.014, CHASSISP, n=8)
+        for s in (1, -1):
+            box(n, p + (s * 0.070, -0.060, 0.010), (0.010, 0.130, 0.040), CHASSISP)
         piv[name] = p
-    return piv, {"dash": [{"uv": [0, 0, 1, 1], "at": [p.tolist() for p in quad], "n": face.tolist()}]}
+    return piv, {"dash": [{"uv": [0, 0, 1, 1], "at": [p.tolist() for p in quad], "n": r[:, 2].tolist()}]}
 
 
 # ------------------------------------------------------------------ commander
@@ -164,33 +194,16 @@ def commander():
     asm("commander_seat")
     UC.cushion(cx - 0.215, cx + 0.150, cz - 0.200, cz + 0.200, 0.850, 0.090, "seat_top")
     UC.backrest(cx - 0.195, cx + 0.150, 0.850, 1.380, cz - 0.215, 0.050, "seat_back_u")
-    cyl(n, (cx - 0.03, FLOOR, cz), (cx - 0.03, 0.760, cz), 0.045, CHASSISP, n=12)
-    box(n, (cx - 0.03, FLOOR + 0.012, cz), (0.260, 0.024, 0.260), CHASSISP, skip=("-y",))
-    asm("commander_station")
-    z = ENGINE_Z
-    dark = (40, 42, 41)
-    c = v3((-0.500, 1.500, z - 0.080))
-    r = rot(180, 8, 0)
-    box(n, c, (0.420, 0.320, 0.090), part(dark, [["display"]], s="metal", density=1.8, dirt=0), r=r, ch=0.022)
-    box(n, (-0.500, 1.270, z - 0.170), (0.420, 0.030, 0.180), part(dark, s="metal", density=1.6, dirt=0), r=rot(0, 12, 0), faces={"+y": part((52, 54, 52), [K.keys(0.0, 0.0, 0.360, 0.130, 5, 14)], s="metal", density=2.2, dirt=0)})
-    box(n, (-0.500, 1.210, z - 0.080), (0.300, 0.050, 0.160), CHASSISP)
-    for k, (w, h) in enumerate(((0.330, 0.140), (0.330, 0.140), (0.330, 0.105))):    # radio stack
-        y = SHELF + 0.080 + 0.155 * k
-        box(n, (-0.990, y, 0.190), (0.330, h, 0.300), GREENP, faces={"-z": part((58, 63, 48), [["radio"]], s="metal", density=2.0, dirt=0)}, skip=("+z",))
-    box(n, (-0.990, SHELF + 0.440, 0.190), (0.350, 0.020, 0.320), CHASSISP)
-    pipe(n, [(-0.86, 1.36, 0.03), (-0.82, 1.22, -0.05), (-0.78, 1.10, -0.10), (-0.70, 1.20, -0.02), (-0.66, 1.42, 0.12)], 0.007, RUBBERP, sides=5)
-    # belts for the roof gun
+    F_.commander_seat(n, cx - 0.030, cz, FLOOR)
+    F_.commander(n, ENGINE_Z, SHELF)
+    asm("cupola_seal")
+    lathe(n, (cx, 0, cz), (0, 1, 0), [(0.300, 2.180), (0.304, 2.243), (0.318, 2.243), (0.318, 2.226)], RUBBERP, 28)
+    asm("gun_belts")
     for k in range(3):
-        ammo(n, (-0.985, SHELF + 0.095, -0.200 - 0.200 * k), 90)
-    ammo(n, (-0.985, SHELF + 0.285, -0.300), 84)
-
-
-def ammo(n, c, yaw=0.0):
-    m = rot(yaw, 0, 0)
-    spec = part((78, 84, 54), [["ammo_box"]], s="metal", density=1.5, dirt=0.3)
-    box(n, c, (0.150, 0.180, 0.280), spec, r=m)
-    box(n, v3(c) + (0, 0.094, 0), (0.160, 0.016, 0.290), spec, r=m)
-    pipe(n, [v3(c) + m @ v3((0, 0.100, z)) + (0, h, 0) for z, h in ((-0.050, 0.0), (-0.045, 0.024), (0.045, 0.024), (0.050, 0.0))], 0.006, STEELP, sides=5, caps=False)
+        F_.tin(n, (-0.985, SHELF + 0.090, -0.200 - 0.200 * k), 90, (0.150, 0.180, 0.280), F_.ODP)
+    F_.tin(n, (-0.985, SHELF + 0.271, -0.300), 84, (0.150, 0.180, 0.280), F_.ODP)
+    pipe(n, [(-0.735, SHELF + 0.002, -0.500), (-0.735, SHELF + 0.110, -0.500), (-0.740, SHELF + 0.110, -0.100), (-0.740, SHELF + 0.002, -0.100)], 0.007, STEELP, sides=5)
+    F_.dome(n, -0.420, ceil(0.20), 0.200, 0.260)
 
 
 # ------------------------------------------------------------------ mortar
@@ -220,8 +233,7 @@ def mortar():
         cyl(n, c + (0, rr, 0), c + (0.060, rr, 0), 0.012, RUBBERP, n=8)
     # laying computer on its arm
     pipe(n, [(-0.222, 0.960, p[2]), (-0.330, 1.080, p[2] - 0.040), (-0.330, 1.200, p[2] - 0.080)], 0.018, CHASSISP, sides=8)
-    box(n, (-0.330, 1.300, p[2] - 0.090), (0.210, 0.190, 0.100), in_([["fins"]], c=TAN, s="metal", density=1.6, dirt=0.1), r=rot(180, 14, 0), faces={"+z": part((34, 36, 35), [["display"]], s="metal", density=2.2, dirt=0)}, ch=0.022)
-    pipe(n, [(-0.330, 1.200, p[2] - 0.040), (-0.300, 1.020, p[2] + 0.080), (-0.240, 0.780, p[2] + 0.100), (-0.150, 0.640, p[2] + 0.060)], 0.009, RUBBERP, sides=5)
+    F_.mount(n, p, y0)
 
     asm("barrel")
     t = "mortar_tube"                                             # lies level, muzzle forward
@@ -239,6 +251,7 @@ def mortar():
         for z in (-0.150, 0.290):
             turned(t, q + (0, 0, z), (0, 0, 1), [(0.040, 0.0), (0.047, 0.004), (0.047, 0.030), (0.040, 0.034)], TANP, 14)
         cyl(t, p + (s * 0.100, 0, 0), p + (s * 0.190, 0, 0), 0.044, TANP, n=14)
+    F_.barrel(t, p)
 
 
 def ringed(n, c, axis, r, thick, spec, steps=20):
@@ -255,76 +268,47 @@ def ringed(n, c, axis, r, thick, spec, steps=20):
 
 # ------------------------------------------------------------------ crew room
 
-def shot_tube(n, a, b, r=0.066):
-    """Fibre tube of a 120 mm round."""
-    cap = in_([["tube_cap"]], c=(160, 128, 88), density=1.4)
-    cyl(n, a, b, r, part((48, 46, 42), [["tube_bands"]], s="metal", density=0.9, dirt=0.2), n=12, cap0=cap, cap1=cap)
-
-
 def racks():
     n = N
     asm("rack_port")
-    steel = in_(c=(74, 78, 70), s="metal", density=0.8)
-    z0, z1 = -1.780, -0.900
-    for i in range(3):
-        for j in range(5):
-            x, y = 0.800 + 0.142 * i, SHELF + 0.088 + 0.146 * j
-            if (i, j) in ((0, 3), (1, 4)):                         # two have gone
-                continue
-            shot_tube(n, (x, y, z0), (x, y, z1))
-    for z in (z0 + 0.10, z1 - 0.10):
-        for j in range(6):
-            box(n, (0.940, SHELF + 0.016 + 0.146 * j, z), (0.450, 0.012, 0.050), steel)
-        for x in (0.724, 0.870, 1.012, 1.150):
-            box(n, (x, SHELF + 0.385, z), (0.012, 0.740, 0.046), steel)
-    for i in range(6):                                             # stood on end along the wall
-        z = -0.860 + 0.160 * i
-        shot_tube(n, (0.630, FLOOR + 0.030, z), (0.630, FLOOR + 0.720, z))
-    for y in (FLOOR + 0.018, FLOOR + 0.300, FLOOR + 0.600):
-        box(n, (0.555, y, -0.460), (0.014, 0.036, 1.000), steel)
-        box(n, (0.630, y, -0.950), (0.160, 0.036, 0.014), steel)
-        box(n, (0.630, y, 0.030), (0.160, 0.036, 0.014), steel)
+    F_.rack(n, 1, 0.808, 3, SHELF, 5, -1.780, -0.900, {(0, 3), (1, 4), (0, 4)})
     asm("rack_starboard")
-    for i in range(2):
-        for j in range(4):
-            shot_tube(n, (-0.810 - 0.150 * i, SHELF + 0.088 + 0.146 * j, -1.780), (-0.810 - 0.150 * i, SHELF + 0.088 + 0.146 * j, -0.900))
-    for z in (-1.680, -1.000):
-        for j in range(5):
-            box(n, (-0.885, SHELF + 0.016 + 0.146 * j, z), (0.330, 0.012, 0.050), steel)
-        for x in (-0.728, -0.885, -1.042):
-            box(n, (x, SHELF + 0.310, z), (0.012, 0.600, 0.046), steel)
-
+    F_.rack(n, -1, 0.812, 2, SHELF, 4, -1.780, -0.900, {(0, 3)})
+    asm("ready_rack")
+    F_.ready(n, 0.612, FLOOR, -0.860, 0.160, 6, (1, 2, 4))
     asm("platforms")
     mesh = in_([["mesh"]], c=(104, 107, 100), s="metal", density=1.2, dirt=0.5)
+    steel = in_(c=(74, 78, 70), s="metal", density=0.8)
     for s in (1, -1):
         box(n, (s * 0.600, FLOOR + 0.080, -1.900), (0.220, 0.030, 0.800), mesh, skip=("-y",))
-        for z in (-2.27, -1.53):
+        for z in (-2.27, -1.90, -1.53):
             box(n, (s * 0.600, FLOOR + 0.034, z), (0.200, 0.066, 0.030), steel, skip=("-y", "+y"))
+        box(n, (s * 0.488, FLOOR + 0.050, -1.900), (0.010, 0.100, 0.810), F_.YELP, faces={"-x" if s > 0 else "+x": F_.paint((206, 170, 48), "plain", [["hazard"]])})
     asm("gun_seats")
     for s in (1, -1):
         UC.cushion(s * 0.470 - 0.190, s * 0.470 + 0.190, -2.820, -2.420, 0.845, 0.070, "seat_top")
         UC.backrest(s * 0.470 - 0.170, s * 0.470 + 0.170, 0.830, 1.200, -2.850, 0.030, "seat_back_u")
-        box(n, (s * 0.690, 0.700, -2.620), (0.050, 0.120, 0.300), CHASSISP)
-        pipe(n, [(s * 0.300, 0.740, -2.500), (s * 0.660, 0.560, -2.500)], 0.012, STEELP, sides=6)
+        F_.crew_seat(n, s, s * 0.470, -2.620, 0.845)
+        F_.side_wall(n, s, BENCH if s > 0 else lambda z: WALL, SHELF, lambda z, y: side(z, y, -0.050), ceil(-2))
     asm("crew_room")
-    red = part((170, 36, 30), s="flat2", density=1.2, dirt=0.1)
-    c = v3((-0.610, FLOOR, -0.900))
-    cyl(n, c + (0, 0.05, 0), c + (0, 0.420, 0), 0.062, red, n=16)
-    turned(n, c + (0, 0.420, 0), (0, 1, 0), [(0.062, 0.0), (0.040, 0.024), (0.017, 0.032), (0.017, 0.056)], red, 16)
-    box(n, c + (0, 0.486, 0.014), (0.022, 0.024, 0.100), BLACKP)
-    box(n, c + (-0.05, 0.240, 0), (0.100, 0.022, 0.130), STEELP)
-    canvas = part((104, 100, 74), [["canvas"]], s="vinyl", density=1.1, dirt=0.4)
-    for (x, y, z), (w, h, d), yaw in (((0.960, SHELF + 0.170, -2.380), (0.380, 0.340, 0.300), 8), ((-0.940, SHELF + 0.150, -2.420), (0.340, 0.300, 0.360), -12), ((0.960, SHELF + 0.130, 0.200), (0.300, 0.260, 0.420), 4)):
-        m = rot(yaw, 0, 0)
-        R = [section(v3((x, y, z)) + m @ v3((0, 0, q * d)), m[:, 0], m[:, 1], w * k, h * k, 0.060, 2) for q, k in ((-0.5, 0.78), (-0.42, 0.96), (0.0, 1.0), (0.42, 0.96), (0.5, 0.78))]
-        loft(n, R, canvas, smoothed=0.3)
-        for q in (-0.22, 0.22):
-            box(n, v3((x, y, z)) + m @ v3((0, 0, q * d)), (w * 1.02, h * 1.02, 0.030), part((66, 66, 48), s="rubber", density=1.0), r=m)
-    box(n, (0.990, SHELF + 0.110, -2.780), (0.260, 0.220, 0.200), part((92, 98, 70), [["aid_box"]], s="metal", density=1.6, dirt=0.1))
-    box(n, (-1.000, SHELF + 0.200, -2.790), (0.260, 0.340, 0.170), GREENP, faces={"+z": part((58, 63, 48), [["radio"]], s="metal", density=1.8, dirt=0)}, r=rot(6, 0, 0))
-    for x, z in ((0.50, 0.12), (-0.30, -0.78), (0.45, 0.62)):
-        y = ceil(z)
-        box(n, (x, y - 0.022, z), (0.280, 0.044, 0.110), GREYP, faces={"-y": part((222, 222, 206), s="flat2", density=1.6, dirt=0, noedge=True)})
+    F_.bottle(n, -0.640, -0.900, 0.560, 0.930, 0.056, -1, WALL)
+    F_.kit_bag(n, (0.960, SHELF + 0.170, -2.440), (0.380, 0.340, 0.300), 8)
+    F_.kit_bag(n, (-0.940, SHELF + 0.150, -2.250), (0.340, 0.300, 0.300), -12)
+    F_.kit_bag(n, (0.960, SHELF + 0.130, -0.420), (0.300, 0.260, 0.420), 4)
+    box(n, (0.990, SHELF + 0.110, -2.790), (0.260, 0.220, 0.200), part((92, 98, 70), [["aid_box"]], s="metal", density=1.6, dirt=0.1))
+    for x in (0.930, 1.050):
+        box(n, (x, SHELF + 0.180, -2.686), (0.030, 0.040, 0.010), STEELP)
+    asm("water")
+    for z in (0.080, 0.300):
+        c = v3((0.980, SHELF + 0.200, z))
+        box(n, c, (0.330, 0.400, 0.165), part((156, 134, 98), [["jerry"]], s="flat2", density=0.9, dirt=0.2), ch=0.030)
+        pipe(n, [c + (-0.100, 0.196, 0), c + (-0.090, 0.236, 0), c + (0.060, 0.236, 0), c + (0.070, 0.196, 0)], 0.012, F_.CANVAS, sides=6)
+        cyl(n, c + (0.120, 0.196, 0), c + (0.120, 0.232, 0), 0.030, BLACKP, n=8)
+        box(n, c + (-0.172, -0.060, 0), (0.008, 0.030, 0.180), F_.WEB)
+    F_.aft(n, BENCH, SHELF, lambda z, y: side(z, y, -0.050))
+    asm("lamps")
+    F_.dome(n, 0.450, ceil(0.0), -0.180)
+    F_.dome(n, -0.300, ceil(-0.80), -0.780)
 
 
 def build():
@@ -334,3 +318,12 @@ def build():
     mortar()
     racks()
     return {k: v3(p).tolist() for k, p in pivots.items()}, screens
+
+
+def grid(lo, hi, step):
+    return [(float(x), float(y), float(z)) for x in np.arange(lo[0], hi[0] + 1e-6, step) for y in np.arange(lo[1], hi[1] + 1e-6, step) for z in np.arange(lo[2], hi[2] + 1e-6, step)]
+
+
+# where a head or a free camera can be
+LOOKS = [("^interior$", grid((-0.10, 0.62, 1.00), (0.60, 1.70, 2.00), 0.18) + grid((0.00, 0.70, 2.25), (0.60, 1.30, 2.85), 0.20) + grid((-0.60, 0.60, -2.80), (0.60, 2.05, 0.25), 0.25) + grid((-0.10, 0.80, 0.50), (0.60, 1.90, 1.00), 0.25)
+          + grid((0.80, 1.90, -2.60), (0.80, 2.05, 0.90), 0.35) + grid((-0.60, 0.90, -4.00), (0.60, 1.80, -3.40), 0.40) + grid((-0.60, 2.30, -2.70), (0.60, 2.90, -1.10), 0.40) + [(0.460, 2.260, 1.440), (-0.544, 2.700, -0.500)])]

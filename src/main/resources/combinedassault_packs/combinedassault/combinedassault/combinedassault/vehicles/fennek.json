@@ -324,9 +324,14 @@
   },
   "screens": {
     "dash": {
-      "layout": "combinedassault:m1129_dash",
+      "layout": "combinedassault:fennek_dash",
       "kind": "dash",
       "max_fps": 20
+    },
+    "driver_map": {
+      "layout": "combinedassault:m142_map",
+      "kind": "mfd",
+      "max_fps": 5
     },
     "commander_sight": {
       "layout": "combinedassault:tank_sight",

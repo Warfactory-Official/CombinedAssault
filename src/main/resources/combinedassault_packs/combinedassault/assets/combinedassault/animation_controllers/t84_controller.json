@@ -36,6 +36,30 @@
                         "source": "right_wheel_rotation",
                         "axis": "x",
                         "param": 0.325
+                    },
+                    {
+                        "bones": [
+                            "steer_wheel"
+                        ],
+                        "source": "steering_angle",
+                        "axis": "y",
+                        "multiplier": 0.6
+                    },
+                    {
+                        "bones": [
+                            "pedal_throttle"
+                        ],
+                        "source": "throttle_pedal",
+                        "axis": "x",
+                        "multiplier": -14.0
+                    },
+                    {
+                        "bones": [
+                            "pedal_brake"
+                        ],
+                        "source": "brake_pedal",
+                        "axis": "x",
+                        "multiplier": -14.0
                     }
                 ]
             }

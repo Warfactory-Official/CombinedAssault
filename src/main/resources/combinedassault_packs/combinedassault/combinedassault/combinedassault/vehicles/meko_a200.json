@@ -243,5 +243,5 @@
         "tab_index": 703,
         "description": ""
     },
-    "screens": {"helm": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 20}, "helm_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "officer": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 20}, "officer_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}}
+    "screens": {"helm": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 20}, "helm_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "officer": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 20}, "officer_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "main_gun": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 10}, "main_gun_ppi": {"layout": "combinedassault:ship_ppi", "kind": "mfd", "max_fps": 5}, "chart": {"layout": "combinedassault:ship_chart", "kind": "mfd", "max_fps": 5}, "nav_ppi": {"layout": "combinedassault:ship_ppi_wide", "kind": "mfd", "max_fps": 5}, "machinery": {"layout": "combinedassault:meko_conning", "kind": "mfd", "max_fps": 5}, "signals": {"layout": "combinedassault:ship_ppi_wide", "kind": "mfd", "max_fps": 5}, "plot": {"layout": "combinedassault:ship_chart", "kind": "mfd", "max_fps": 5}}
 }

@@ -57,6 +57,26 @@
     "icon": "combinedassault:textures/slot/flak36.png",
     "controller": "combinedassault:flak36_controller",
     "tab_index": 606,
+    "variants": {
+        "flak36_black": {
+            "paint": "combinedassault:black"
+        },
+        "flak36_olive_drab": {
+            "paint": "combinedassault:olive_drab"
+        },
+        "flak36_sand": {
+            "paint": "combinedassault:sand"
+        },
+        "flak36_urban": {
+            "paint": "combinedassault:urban"
+        },
+        "flak36_winter": {
+            "paint": "combinedassault:winter"
+        },
+        "flak36_woodland": {
+            "paint": "combinedassault:woodland"
+        }
+    },
     "description": ""
   }
 }

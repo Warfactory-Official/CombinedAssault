@@ -59,8 +59,10 @@ public final class RiderHands {
     public static final float LINGER_S = 0.05f;
 
     private static final ArmSolver[] IK = {new ArmSolver(), new ArmSolver(), new ArmSolver(), new ArmSolver()};
-    /** Leg longer than the vanilla 12 px when the pedal needs it, up to this factor. */
+    /** Limb longer than the vanilla 12 px when its contact needs it, up to this factor. */
     private static final float MAX_STRETCH = 1.3F;
+    /** Own body: hips {@link #RECLINE}d up to 0.15 m behind the drawn rider's, same pedals. */
+    private static final float MAX_OWN_LEG_STRETCH = 1.6F;
     private static final Map<ModelPart, ArmSolver.Landmarks> SEGMENTS = new WeakHashMap<>();
     private static final Map<Player, Weights> WEIGHTS = new WeakHashMap<>();
     private static final Matrix4f ENTITY_INVERSE = new Matrix4f();
@@ -77,8 +79,15 @@ public final class RiderHands {
     private static final float[] BEND = new float[2];
     private static final float[] BENDS = new float[BodyRenderer.BENDS * 2];
     private static final int HAS_REST = 1, HAS_ACTION = 2;
-    /** Right elbow pole, PlayerModel space (+Y down, -Z forward, right arm at -X): outward, down, a little back. */
-    private static final Vector3f ELBOW_POLE = new Vector3f(-0.7F, 1, 0.15F).normalize();
+    /**
+     * Elbow pole: hull down + this much back. Outward part FORBIDDEN: doors / hull walls 0.35..0.45 m off the seat, up to
+     * 0.21 m out of the hull at wheel lock. Body down FORBIDDEN: reclined 70 deg.
+     */
+    private static final float ELBOW_BACK = 0.4F;
+    /** Right elbow, torso frame (+Y up, -Z forward), as {@link #ELBOW_BACK}. */
+    private static final Vector3f VIEW_ELBOW_POLE = new Vector3f(0.15F, -1, 0.3F);
+    /** PlayerModel space (+Y down, -Z forward, right arm at -X). */
+    private static final Vector3f DOWN = new Vector3f();
     /** Right knee pole, PlayerModel space: up, forward, a little outward. */
     private static final Vector3f KNEE_POLE = new Vector3f(-0.15F, -1, -0.6F).normalize();
     private static final Vector3f POLE = new Vector3f();
@@ -246,7 +255,7 @@ public final class RiderHands {
             } else {
                 TARGET.set(REST);
             }
-            float twist = ArmViewPose.solve(TARGET, null, SHOULDER, left ? ArmViewPose.LEFT_POLE : ArmViewPose.RIGHT_POLE,
+            float twist = ArmViewPose.solve(TARGET, null, SHOULDER, POLE.set(VIEW_ELBOW_POLE).mul(left ? -1 : 1, 1, 1),
                     arms.lengths, UPPER, LOWER, ELBOW);
             arms.pose(s, UPPER, LOWER, twist, 0, ArmLimits.DEFAULT.twist());
             any = true;
@@ -317,6 +326,8 @@ public final class RiderHands {
             return false;
         }
         ENTITY_INVERSE.set(pose.last().pose()).invertAffine();
+        vehicle.rotYXZ(partialTick).get(ROTATION).transform(DOWN.set(0, -1, 0));
+        ENTITY_INVERSE.transformDirection(DOWN).normalize();
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         boolean any = false;
         for (int l = 0; l < 4; l++) {
@@ -458,8 +469,9 @@ public final class RiderHands {
     }
 
     /**
-     * {@link ArmSolver} on the unbent limb with {@link #ELBOW_POLE} / {@link #KNEE_POLE} (clip bend ignored: grips want
-     * elbows out-down). Leg short of {@code TARGET} => both bones stretched along the leg, <= {@link #MAX_STRETCH}.
+     * {@link ArmSolver} on the unbent limb with {@link #ELBOW_BACK} / {@link #KNEE_POLE} (clip bend ignored: grips want
+     * elbows down). Limb short of {@code TARGET} => both bones stretched along it, <= {@link #MAX_STRETCH} /
+     * {@link #MAX_OWN_LEG_STRETCH}.
      */
     private static void solve(int s, ModelPart limb, Side side, boolean left, boolean leg) {
         ArmSolver.Landmarks lm = side.skin;
@@ -467,16 +479,17 @@ public final class RiderHands {
         ARM.transformPosition(lm.centerX() / 16F, lm.shoulderY() / 16F, lm.centerZ() / 16F, JOINT_SHOULDER);
         ARM.transformPosition(lm.centerX() / 16F, lm.elbowY() / 16F, lm.centerZ() / 16F, JOINT_ELBOW);
         ARM.transformPosition(lm.centerX() / 16F, lm.wristY() / 16F, lm.centerZ() / 16F, JOINT_WRIST);
-        float stretch = 1;
-        if (leg) {
-            float reach = 0.97F * (JOINT_SHOULDER.distance(JOINT_ELBOW) + JOINT_ELBOW.distance(JOINT_WRIST));
-            stretch = Mth.clamp(JOINT_SHOULDER.distance(TARGET) / reach, 1, MAX_STRETCH);
-            JOINT_ELBOW.sub(JOINT_SHOULDER).mul(stretch).add(JOINT_SHOULDER);
-            JOINT_WRIST.sub(JOINT_SHOULDER).mul(stretch).add(JOINT_SHOULDER);
-        }
+        float reach = 0.97F * (JOINT_SHOULDER.distance(JOINT_ELBOW) + JOINT_ELBOW.distance(JOINT_WRIST));
+        float stretch = Mth.clamp(JOINT_SHOULDER.distance(TARGET) / reach, 1, leg && ownBody ? MAX_OWN_LEG_STRETCH : MAX_STRETCH);
+        JOINT_ELBOW.sub(JOINT_SHOULDER).mul(stretch).add(JOINT_SHOULDER);
+        JOINT_WRIST.sub(JOINT_SHOULDER).mul(stretch).add(JOINT_SHOULDER);
         side.upper.set(ARM).setTranslation(JOINT_SHOULDER);
         side.lower.set(ARM).setTranslation(JOINT_ELBOW);
-        POLE.set(leg ? KNEE_POLE : ELBOW_POLE).mul(left ? -1 : 1, 1, 1);
+        if (leg) {
+            POLE.set(KNEE_POLE).mul(left ? -1 : 1, 1, 1);
+        } else {
+            POLE.set(1, 0, 0).cross(DOWN).mul(ELBOW_BACK).add(DOWN);
+        }
         IK[s].twoBone(side.upper, side.lower, JOINT_WRIST, TARGET, JOINT_SHOULDER, POLE);
         if (stretch > 1) {
             side.upper.scale(1, stretch, 1);

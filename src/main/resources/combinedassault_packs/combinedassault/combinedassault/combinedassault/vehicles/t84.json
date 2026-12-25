@@ -149,6 +149,8 @@
             "crew_roles": [
                 "commander"
             ],
+            "periscope_yaw": 180,
+            "periscope_zoom": [4, 8, 12],
             "turn_out": "commander_out"
         },
         {
@@ -225,6 +227,23 @@
             "track_width": 0.497
         }
     ],
+    "interactions": {
+        "driver_hatch": {
+            "node": ["handle_driver_hatch", "handle_driver_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "driver_hatch"},
+                        {"type": "combinedassault:board", "via": "driver_hatch"}]
+        },
+        "commander_hatch": {
+            "node": ["handle_commander_hatch", "handle_commander_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "commander_hatch"},
+                        {"type": "combinedassault:board", "via": "commander_hatch"}]
+        },
+        "gunner_hatch": {
+            "node": ["handle_gunner_hatch", "handle_gunner_hatch_in"],
+            "actions": [{"type": "combinedassault:toggle", "part": "gunner_hatch"},
+                        {"type": "combinedassault:board", "via": "gunner_hatch"}]
+        }
+    },
     "model": "combinedassault:models/ground/t84/t84.glb",
     "display": {
         "icon": "combinedassault:textures/slot/t84.png",
@@ -246,6 +265,9 @@
         "variants": {
             "t84_black": {
                 "paint": "combinedassault:black"
+            },
+            "t84_digital": {
+                "paint": "combinedassault:digital"
             },
             "t84_olive_drab": {
                 "paint": "combinedassault:olive_drab"

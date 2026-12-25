@@ -237,6 +237,26 @@
             ]
         },
         "cabin_muffle": 0.55,
-        "tab_index": 209
+        "tab_index": 209,
+        "variants": {
+            "m142_black": {
+                "paint": "combinedassault:black"
+            },
+            "m142_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "m142_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "m142_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "m142_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "m142_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

@@ -74,7 +74,27 @@
     "display": {
         "icon": "combinedassault:textures/slot/oto127.png",
         "controller": "combinedassault:oto127_controller",
-        "tab_index": 603
+        "tab_index": 603,
+        "variants": {
+            "oto127_black": {
+                "paint": "combinedassault:black"
+            },
+            "oto127_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "oto127_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "oto127_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "oto127_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "oto127_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     },
     "mountable": {
         "enabled": true,

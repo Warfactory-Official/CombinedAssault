@@ -12,6 +12,10 @@ class WheelGripTest {
     private static final Vector3f RIGHT = new Vector3f(-0.169f, 0, 0.0975f);
     private static final Vector3f LEFT = new Vector3f(0.169f, 0, 0.0975f);
 
+    /** BMP-2 bar. */
+    private static final Vector3f BAR_RIGHT = new Vector3f(-0.19f, 0.057f, 0.011f);
+    private static final Vector3f BAR_LEFT = new Vector3f(0.19f, 0.057f, 0.011f);
+
     private static Quaternionf turned(float degrees) {
         return new Quaternionf().rotationY((float) Math.toRadians(degrees));
     }
@@ -68,6 +72,36 @@ class WheelGripTest {
         }
         assertTrue(hand(grip, 0, 150).distance(RIGHT) < 0.12f);
         assertTrue(hand(grip, 1, 150).distance(LEFT) < 0.12f);
+    }
+
+    @Test
+    void heldBarKeepsTheHandsOnItsGrips() {
+        for (float lock : new float[]{54, -54}) {
+            WheelGrip grip = new WheelGrip();
+            for (int i = 0; i < 300; i++) {
+                float degrees = Math.clamp(i * 2, 0, 54) * Math.signum(lock);
+                grip.update(turned(degrees), BAR_RIGHT, BAR_LEFT, DT);
+                assertTrue(grip.place(0, new Vector3f(BAR_RIGHT)).distance(BAR_RIGHT) < 1e-3f);
+                assertTrue(grip.place(1, new Vector3f(BAR_LEFT)).distance(BAR_LEFT) < 1e-3f);
+                assertEquals(0, grip.lift(0) + grip.lift(1));
+            }
+        }
+    }
+
+    @Test
+    void handsFindTheirContactsAgainAfterFullTurns() {
+        WheelGrip grip = new WheelGrip();
+        for (float degrees = 0; degrees < 300; degrees += 3) {
+            grip.update(turned(degrees), RIGHT, LEFT, DT);
+        }
+        for (float degrees = 300; degrees > 0; degrees -= 3) {
+            grip.update(turned(degrees), RIGHT, LEFT, DT);
+        }
+        for (int i = 0; i < 120; i++) {
+            grip.update(turned(0), RIGHT, LEFT, DT);
+        }
+        assertTrue(hand(grip, 0, 0).distance(RIGHT) < 0.02f);
+        assertTrue(hand(grip, 1, 0).distance(LEFT) < 0.02f);
     }
 
     @Test

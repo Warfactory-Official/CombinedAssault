@@ -298,7 +298,23 @@ def m1129():
     return p
 
 
-ALL = [bob_semple, m113, t90, t84, merkava, m1a2_did, m1a2_power, m1a2_hydraulics, tunnelbore, m1129]
+def fennek():
+    """Driver's cluster after photographs: speed and revs, air twice, temperature, fuel; order and lamps between them approximate."""
+    p = Panel("fennek_dash", 460, 128, "#ff17191b", ink="#ffe9ece8", quiet="#ffa9aeac", needle="#ffff5a36", rim="#ff34383a", face="#ff0d0e0f")
+    p.dial(126, 65, 52, 0, 125, -125, 125, 5, 4, {0: "0", 25: "25", 50: "50", 75: "75", 100: "100", 125: "125"}, "km/h", value="smooth(dash.speed, 0.12)", size=1.25, num=.58, unit_at=.44, live_off=True)
+    p.dial(334, 65, 52, 0, 30, -125, 125, 6, 4, labels(0, 5, 10, 15, 20, 25, 30), "1/min\nx100", value=rpm(6.5, 23), bands=[(24, 30, RED)], size=1.25, num=.58, unit_at=.40)
+    s = dict(major=4, minor=1, unit_at=.46, usize=.60, size=.78, num=.52, width=.07)
+    p.dial(36, 34, 26, 0, 10, -110, 110, labels=labels(0, 5, 10), unit="bar", value="7.8", rest=6.1, bands=[(0, 5, RED)], **s)
+    p.dial(36, 94, 26, 0, 10, -110, 110, labels=labels(0, 5, 10), unit="bar", value="7.6", rest=6.0, bands=[(0, 5, RED)], **s)
+    p.dial(424, 34, 26, 40, 120, -110, 110, labels=labels(40, 80, 120), unit="°C", value="84", bands=[(105, 120, RED)], **s)
+    p.dial(424, 94, 26, 0, 1, -110, 110, labels={0: "0", .5: "1/2", 1: "1"}, unit="", value="smooth(dash.fuel, 0.4)", bands=[(0, .15, RED)], live_off=True, **s)
+    p.glass(209, 8, 42, 34, [text(230, 25, "{dash.gear}", "#ffffb347", 2.6)], color="#ff140d04")
+    for i, (c, cond) in enumerate(((RED, WORN), (RED, "dash.handbrake"), (AMBER, "dash.check_tires"), (AMBER, "dash.fuel < 0.15"), (GREEN, "vehicle.light_head"), (BLUE, "vehicle.light_high"))):
+        p.lamp(207 + 23 * (i % 3), 56 + 19 * (i // 3), 6, c, cond)
+    return p
+
+
+ALL = [bob_semple, m113, t90, t84, merkava, m1a2_did, m1a2_power, m1a2_hydraulics, tunnelbore, m1129, fennek]
 
 if __name__ == "__main__":
     for f in ALL:

@@ -470,26 +470,6 @@
     "track": {
       "model": "combinedassault:models/effect/armored_dozer_track_link.glb",
       "module_length": 0.2593
-    },
-    "variants": {
-      "armored_dozer_black": {
-        "paint": "combinedassault:black"
-      },
-      "armored_dozer_olive_drab": {
-        "paint": "combinedassault:olive_drab"
-      },
-      "armored_dozer_sand": {
-        "paint": "combinedassault:sand"
-      },
-      "armored_dozer_urban": {
-        "paint": "combinedassault:urban"
-      },
-      "armored_dozer_winter": {
-        "paint": "combinedassault:winter"
-      },
-      "armored_dozer_woodland": {
-        "paint": "combinedassault:woodland"
-      }
     }
   },
   "screens": {
