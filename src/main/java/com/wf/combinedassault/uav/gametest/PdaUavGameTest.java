@@ -146,7 +146,8 @@ public class PdaUavGameTest {
                     helper.assertTrue(player.getVehicle() == car && player.position().distanceTo(body) < 0.1,
                             "body moved to " + player.position());
                     player.stopRiding();
-                    helper.assertTrue(!car.isRemote(), "still remote after leaving");
+                    helper.assertTrue(!car.isRemote(), "still remote after leaving, car removed " + car.isRemoved() + " by " + car.getRemovalReason()
+                            + " destroyed " + car.isDestroyed() + " riding " + player.getVehicle());
                     helper.assertTrue(player.position().distanceTo(body) < 1, "left at " + player.position());
                     helper.assertTrue(car.board(relief, 0), "not boardable again");
                     crew.discard();

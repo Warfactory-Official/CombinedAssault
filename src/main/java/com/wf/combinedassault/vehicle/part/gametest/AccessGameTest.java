@@ -868,7 +868,9 @@ public class AccessGameTest {
                     boolean atDoor = centauro.board(rider, -1);
                     boolean turret = centauro.board(gunner, seatIndex(centauro, "turret"));
                     state[0] = "closed " + closed + ", bow " + fromBow + ", door " + atDoor + " -> " + seatOf(centauro, rider)
-                            + ", turret " + turret + " -> " + seatOf(centauro, gunner);
+                            + ", turret " + turret + " -> " + seatOf(centauro, gunner) + ", door open " + centauro.opened(door)
+                            + " torn off " + door.isDetached() + " " + door.worldPosition(door.getPivotOffset()).distanceTo(rider.getEyePosition())
+                            + " m off, hull removed " + centauro.isRemoved() + " destroyed " + centauro.isDestroyed();
                     helper.assertTrue(!closed && !fromBow && atDoor && "driver".equals(seatOf(centauro, rider))
                             && turret && "turret".equals(seatOf(centauro, gunner)), state[0]);
                 })
