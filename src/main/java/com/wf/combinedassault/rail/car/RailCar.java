@@ -110,6 +110,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     float wireElevation = 90;
     @Nullable
     SoundSpec horn;
+    double @Nullable [] openHold;
     private float turnSpeed;
     private float turned;
     private float turnedBefore;
@@ -451,6 +452,15 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private int tankMb() {
         IFluidHandler tank = cargoTank();
         return tank == null ? 0 : tank.getFluidInTank(0).getAmount();
+    }
+
+    public double length() {
+        return spec.length();
+    }
+
+    /** World height a load dropped in from above lands on. */
+    public double cargoSurface() {
+        return openHold == null ? getBoundingBox().maxY : getY() + Mth.lerp(getContainerFillRate(), openHold[0], openHold[1]);
     }
 
     /** kg; a mB weighs as much as water. */

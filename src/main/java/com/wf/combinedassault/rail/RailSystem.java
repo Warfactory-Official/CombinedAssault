@@ -21,6 +21,9 @@ import com.wf.combinedassault.rail.client.Straps;
 import com.wf.combinedassault.rail.client.TrackGhost;
 import com.wf.combinedassault.rail.client.TrackRenderer;
 import com.wf.combinedassault.rail.gametest.TrackGameTest;
+import com.wf.combinedassault.rail.station.StationContent;
+import com.wf.combinedassault.rail.station.client.StationClient;
+import com.wf.combinedassault.rail.gametest.StationGameTest;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.render.animation.context.AnimationContextFactory;
 import com.wf.combinedassault.vehicle.VehicleTabs;
@@ -63,6 +66,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         RailContent.ITEMS.register(modBus);
         RailContent.BLOCK_ENTITIES.register(modBus);
         RailContent.ENTITIES.register(modBus);
+        StationContent.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, event -> event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
                 RailContent.POWER_ENTITY.get(), (block, side) -> block.buffer));
         VehicleTabs.addMisc(RailContent.TRACK_ITEM);
@@ -98,7 +102,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> send(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> send(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> send(event.getEntity()));
-        GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class);
+        GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class, StationGameTest.class);
     }
 
     @Override
@@ -108,6 +112,7 @@ public final class RailSystem implements CombinedAssaultSystem {
             RerailProbe.register();
         }));
         modBus.addListener(BedModel::wrap);
+        StationClient.register(modBus);
         NeoForge.EVENT_BUS.addListener(TrackRenderer::render);
         NeoForge.EVENT_BUS.addListener(TrackGhost::render);
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {

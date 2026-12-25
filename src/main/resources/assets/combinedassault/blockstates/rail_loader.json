@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "combinedassault:block/rail/rail_loader"
+    }
+  }
+}

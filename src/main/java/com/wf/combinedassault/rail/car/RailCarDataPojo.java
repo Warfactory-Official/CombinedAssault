@@ -55,6 +55,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("horn")
         public JsonElement horn;
 
+        /** Bottom and rim of an open hold, above the rails, m; null => closed, loaded through its roof. */
+        @SerializedName("open_hold")
+        public double[] openHold;
+
         /** Blocks/tick. */
         @SerializedName("max_speed")
         public double maxSpeed;

@@ -22,6 +22,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
     private boolean drill;
     private int drones;
     private float wireElevation;
+    private double @Nullable [] openHold;
     @Nullable
     private SoundSpec horn;
 
@@ -34,6 +35,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         drill = a.drill;
         drones = a.drones;
         wireElevation = a.wireElevation == null ? 90 : a.wireElevation;
+        openHold = a.openHold;
         horn = a.horn == null ? null : SoundSpec.fromJson(a.horn);
         spec = new CarSpec(a.length, mass, a.comHeight, GAUGE, a.brakeForce, a.startTraction, a.enginePower * 1000,
                 a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
@@ -64,6 +66,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         car.drones = drones;
         car.wireElevation = wireElevation;
         car.horn = horn;
+        car.openHold = openHold;
         car.boiler = steam ? new Boiler() : null;
     }
 }
