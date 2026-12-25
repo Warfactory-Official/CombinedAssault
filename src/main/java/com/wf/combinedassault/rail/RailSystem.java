@@ -97,6 +97,7 @@ public final class RailSystem implements CombinedAssaultSystem {
                 .playToClient(RailMessage.TYPE, RailMessage.STREAM_CODEC, RailMessage::handle)
                 .playToClient(BuildMessage.TYPE, BuildMessage.STREAM_CODEC, BuildMessage::show)
                 .playToServer(BuildMessage.Set.TYPE, BuildMessage.Set.STREAM_CODEC, BuildMessage.Set::handle)
+                .playToServer(CraneMessage.TYPE, CraneMessage.STREAM_CODEC, CraneMessage::handle)
                 .playBidirectional(ScheduleMessage.TYPE, ScheduleMessage.STREAM_CODEC,
                         new DirectionalPayloadHandler<>(ScheduleMessage::show, ScheduleMessage::set)));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> send(event.getEntity()));

@@ -20,12 +20,15 @@ public final class StationClient {
 
     private static final ModelCache.Handle<GemRenderGltfModel> FLUID = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_fluid.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> NOZZLE = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_nozzle.glb"));
+    private static final ModelCache.Handle<GemRenderGltfModel> CRANE = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_crane.glb"));
 
     private StationClient() {
     }
 
     public static void register(IEventBus modBus) {
+        CraneControl.listen();
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
+            CraneControl.register();
             StationBlockEntity.clientTick = station -> {
                 ClientLevel level = (ClientLevel) station.getLevel();
                 if (station instanceof Loading.Machine loader) {
@@ -47,6 +50,8 @@ public final class StationClient {
                     .factory((context, unloader, partial) -> new UnloadingVisual<>(context, unloader, partial, UNLOADER)).skipVanillaRender(unloader -> true).apply();
             SimpleBlockEntityVisualizer.builder(StationContent.FLUID_ENTITY.get())
                     .factory((context, station, partial) -> new HosingVisual<>(context, station, partial, FLUID, NOZZLE)).skipVanillaRender(station -> true).apply();
+            SimpleBlockEntityVisualizer.builder(StationContent.CRANE_ENTITY.get())
+                    .factory((context, crane, partial) -> new CraneVisual<>(context, crane, partial, CRANE)).skipVanillaRender(crane -> true).apply();
         }));
     }
 }

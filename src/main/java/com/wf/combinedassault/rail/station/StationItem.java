@@ -61,19 +61,20 @@ public class StationItem extends BlockItem {
     }
 
     /** Main thread. */
-    public static Spot spot(RailMap map, Vec3 at, Vec3 from) {
+    public Spot spot(RailMap map, Vec3 at, Vec3 from) {
         RailMap.Hit hit = map.nearest(at.x, at.y, at.z, REACH);
         if (hit == null) {
             return new Spot(null, null, Component.translatable("rail.combinedassault.no_track"));
         }
         TrackSample s = new TrackSample(), end = new TrackSample();
         map.path(hit.edge()).sample(hit.chainage(), s);
-        for (double way = -2.5; way <= 2.5; way += 5) {
+        double half = ((StationBlock) getBlock()).frame.half();
+        for (double way = -half; way <= half; way += half / 3) {
             double along = Math.clamp(hit.chainage() + way, 0, map.path(hit.edge()).length());
             map.path(hit.edge()).sample(along, end);
             boolean alongZ = Math.abs(Math.cos(end.heading)) < SKEW, alongX = Math.abs(Math.sin(end.heading)) < SKEW;
             if (!alongZ && !alongX || Math.abs(end.y - s.y) > RISE) {
-                return new Spot(null, null, Component.translatable("rail.combinedassault.not_straight"));
+                return new Spot(null, null, Component.translatable("rail.combinedassault.not_straight", (int) (2 * half)));
             }
         }
         boolean alongZ = Math.abs(Math.cos(s.heading)) < SKEW;

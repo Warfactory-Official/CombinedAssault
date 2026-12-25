@@ -1,9 +1,9 @@
 package com.wf.combinedassault.cargo.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
-import com.wf.combinedassault.cargo.CraneHook;
 import com.wf.combinedassault.cargo.VehicleParachute;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.tow.CraneHook;
 import com.wf.combinedassault.tow.HitchInfo;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.tow.TowMode;
@@ -466,6 +466,9 @@ public class CargoGameTest {
                     lane.check(load[0].getHealth() == health[0], "hurt: " + health[0] + " -> " + load[0].getHealth());
                     hook[0].release();
                     lane.check(!hook[0].loaded(), "still on the hook");
+                    hook[0] = new CraneHook(SLING, load[0]);
+                    hold.run();
+                    lane.check(hook[0].pick(helper.getLevel(), capacity) == CraneHook.Refusal.NOTHING, "picked its own carrier");
                 })
                 .thenExecute(lane::close)
                 .thenSucceed();

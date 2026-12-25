@@ -1,9 +1,8 @@
-package com.wf.combinedassault.cargo;
+package com.wf.combinedassault.tow;
 
+import com.wf.combinedassault.cargo.VehicleParachute;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
-import com.wf.combinedassault.tow.TowLinks;
-import com.wf.combinedassault.tow.TowMode;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.nbt.CompoundTag;
@@ -24,8 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class CraneHook {
 
-    /** Of the hook to the middle of a load's top: across, and up or down past the sling. */
-    private static final double REACH = 2.5, REACH_Y = 1.5;
+    /** Of the hook to the middle of a load's top: across, over and under the sling's end. */
+    private static final double REACH = 2.5, OVER = 2.5, UNDER = 3;
     /** Horizontal velocity relative to the rope's upper end lost per tick. */
     private static final double DAMPING = 0.05;
     /** Largest change of a load's velocity in one tick: a rope found far too long closes gently. */
@@ -42,7 +41,10 @@ public final class CraneHook {
     }
 
     /** Hook to the load's top, blocks. */
-    private final double sling;
+    private double sling;
+    /** Never picked, nor what is coupled to it. */
+    @Nullable
+    private final AbstractVehicle carrier;
     private Vec3 from;
     /** The hook itself. */
     private Vec3 at;
@@ -52,9 +54,16 @@ public final class CraneHook {
     @Nullable
     private AbstractVehicle load;
     private int away;
+    private double slack;
 
     public CraneHook(double sling) {
+        this(sling, null);
+    }
+
+    /** On a vehicle. */
+    public CraneHook(double sling, @Nullable AbstractVehicle carrier) {
         this.sling = sling;
+        this.carrier = carrier;
     }
 
     /**
@@ -62,21 +71,18 @@ public final class CraneHook {
      * Returns the force on {@code from}, N.
      */
     public Vec3 tick(ServerLevel level, Vec3 from, double rope, double capacity) {
-        Vec3 way = this.from == null ? Vec3.ZERO : from.subtract(this.from);
-        this.from = from;
-        if (at == null) {
-            at = from.subtract(0, rope, 0);
-        }
         find(level);
         if (load == null) {
-            swing(from, way, rope);
+            swing(from, rope);
             return Vec3.ZERO;
         }
+        Vec3 way = follow(from, rope);
         double length = rope + sling;
         Vec3 eye = TowLinks.attachPoint(load, TowMode.SLING);
         Vec3 pull = pull(eye, way, from, length, capacity);
         Vec3 line = eye.subtract(from);
         double far = line.length();
+        slack = Math.max(0, length - far);
         // Slack: the hook hangs plumb, no lower than the load's top.
         Vec3 next = far > length - 0.1 ? from.add(line.scale(rope / far)) : from.subtract(0, Math.min(rope, from.y - eye.y), 0);
         motion = next.subtract(at);
@@ -84,7 +90,19 @@ public final class CraneHook {
         return pull;
     }
 
-    private void swing(Vec3 from, Vec3 way, double rope) {
+    private Vec3 follow(Vec3 from, double rope) {
+        Vec3 way = this.from == null ? Vec3.ZERO : from.subtract(this.from);
+        this.from = from;
+        if (at == null) {
+            at = from.subtract(0, rope, 0);
+        }
+        return way;
+    }
+
+    /** One tick of the empty hook, either side. */
+    public void swing(Vec3 from, double rope) {
+        Vec3 way = follow(from, rope);
+        slack = 0;
         motion = motion.add(way.subtract(motion).multiply(DAMPING, 0, DAMPING)).add(0, -PhysicsEngine.G, 0);
         Vec3 line = at.add(motion).subtract(from);
         Vec3 next = line.length() > rope ? from.add(line.normalize().scale(rope)) : from.add(line);
@@ -145,11 +163,21 @@ public final class CraneHook {
     }
 
     private boolean reaches(AbstractVehicle vehicle) {
-        if (vehicle.isRailed()) {
+        if (vehicle.isRailed() || carrier != null && TowLinks.train(head(carrier)).contains(vehicle)) {
             return false;
         }
         Vec3 off = TowLinks.worldPoint(vehicle, TowLinks.slingOffset(vehicle)).subtract(at);
-        return off.horizontalDistance() <= REACH && off.y <= REACH_Y - sling + 1 && off.y >= -sling - REACH_Y;
+        return off.horizontalDistance() <= REACH && off.y <= OVER - sling && off.y >= -sling - UNDER;
+    }
+
+    private static AbstractVehicle head(AbstractVehicle vehicle) {
+        AbstractVehicle tractor = TowLinks.tractorOf(vehicle);
+        return tractor == null ? vehicle : head(tractor);
+    }
+
+    /** For the next load, or this one after a reload. */
+    public void sling(double sling) {
+        this.sling = sling;
     }
 
     public Refusal pick(ServerLevel level, double capacity) {
@@ -200,6 +228,11 @@ public final class CraneHook {
 
     public boolean loaded() {
         return loadId != null;
+    }
+
+    /** Rope paid out past a resting load, blocks. */
+    public double slack() {
+        return slack;
     }
 
     /** kg on the hook. */

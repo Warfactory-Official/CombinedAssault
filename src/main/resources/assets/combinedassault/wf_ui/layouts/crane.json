@@ -1,0 +1,163 @@
+{
+  "use": [
+    "combinedassault:hud"
+  ],
+  "root": {
+    "type": "when",
+    "if": "crane.present",
+    "then": {
+      "type": "place",
+      "x": 6,
+      "y": 6,
+      "child": {
+        "type": "stack",
+        "children": [
+          {
+            "type": "rect",
+            "w": 214,
+            "h": 78,
+            "color": "$shade"
+          },
+          {
+            "type": "when",
+            "if": "crane.loaded",
+            "then": {
+              "type": "place",
+              "x": 5,
+              "y": 5,
+              "child": {
+                "type": "text",
+                "text": "{crane.tonnes|.1} / {round(crane.most)} t",
+                "color": "$white",
+                "shadow": true
+              }
+            },
+            "else": {
+              "type": "place",
+              "x": 5,
+              "y": 5,
+              "child": {
+                "type": "text",
+                "text": "{tr:ui.combinedassault.crane.empty}",
+                "color": "$white",
+                "shadow": true
+              }
+            }
+          },
+          {
+            "type": "stack",
+            "children": [
+              {
+                "type": "when",
+                "if": "crane.powered",
+                "then": {
+                  "type": "stack",
+                  "children": []
+                },
+                "else": {
+                  "type": "place",
+                  "x": 5,
+                  "y": 17,
+                  "child": {
+                    "type": "text",
+                    "text": "{tr:ui.combinedassault.crane.slow}",
+                    "color": "$amber",
+                    "shadow": true
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "place",
+            "x": 5,
+            "y": 31,
+            "child": {
+              "type": "text",
+              "text": "{crane.move_keys}",
+              "color": "$amber",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 112,
+            "y": 31,
+            "child": {
+              "type": "text",
+              "text": "{tr:ui.combinedassault.crane.move}",
+              "color": "$white",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 5,
+            "y": 42,
+            "child": {
+              "type": "text",
+              "text": "{crane.hoist_keys}",
+              "color": "$amber",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 112,
+            "y": 42,
+            "child": {
+              "type": "text",
+              "text": "{tr:ui.combinedassault.crane.hoist}",
+              "color": "$white",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 5,
+            "y": 53,
+            "child": {
+              "type": "text",
+              "text": "{crane.grab_key}",
+              "color": "$amber",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 112,
+            "y": 53,
+            "child": {
+              "type": "text",
+              "text": "{tr:ui.combinedassault.crane.grab}",
+              "color": "$white",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 5,
+            "y": 64,
+            "child": {
+              "type": "text",
+              "text": "{crane.leave_key}",
+              "color": "$amber",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 112,
+            "y": 64,
+            "child": {
+              "type": "text",
+              "text": "{tr:ui.combinedassault.crane.leave}",
+              "color": "$white",
+              "shadow": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

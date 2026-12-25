@@ -443,8 +443,6 @@ com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.network.chat.Compone
 com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.network.codec.StreamCodec
 com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.server.level.ServerPlayer#openMenu
-com.wf.combinedassault.cargo.CraneHook -> net.minecraft.nbt.CompoundTag#<init>
-com.wf.combinedassault.cargo.CraneHook -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.cargo.ItemMass -> net.minecraft.core.component.DataComponents
 com.wf.combinedassault.cargo.ItemMass -> net.minecraft.world.item.component.BundleContents
 com.wf.combinedassault.cargo.ItemMass -> net.minecraft.world.item.component.ItemContainerContents
@@ -1405,6 +1403,13 @@ com.wf.combinedassault.rail.BuildMessage -> net.minecraft.server.level.ServerLev
 com.wf.combinedassault.rail.BuildMessage -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
 com.wf.combinedassault.rail.BuildMessage -> net.neoforged.neoforge.network.handling.IPayloadContext
 com.wf.combinedassault.rail.ChargerBlock -> net.minecraft.world.level.LevelAccessor#scheduleTick
+com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.RegistryFriendlyByteBuf
+com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.codec.ByteBufCodecs
+com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.codec.StreamCodec
+com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
+com.wf.combinedassault.rail.CraneMessage -> net.minecraft.server.level.ServerPlayer#displayClientMessage
+com.wf.combinedassault.rail.CraneMessage -> net.minecraft.server.level.ServerPlayer#isSpectator
+com.wf.combinedassault.rail.CraneMessage -> net.neoforged.neoforge.network.handling.IPayloadContext
 com.wf.combinedassault.rail.DroneCrew -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.rail.DroneCrew -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.DroneCrew -> net.minecraft.world.phys.Vec3#<init>
@@ -1565,6 +1570,7 @@ com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.gametest.f
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.item.ItemStack#<init>
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.level.Level#getGameTime
+com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.level.block.entity.BlockEntity#loadStatic
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.level.block.entity.BlockEntity#loadWithComponents
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.level.block.entity.BlockEntity#saveWithFullMetadata
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.neoforged.neoforge.fluids.FluidStack#<init>
@@ -1599,6 +1605,9 @@ com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.world.phys.V
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.neoforged.neoforge.fluids.FluidStack#<init>
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.rail.station.CraneBlockEntity -> net.minecraft.nbt.CompoundTag#contains
+com.wf.combinedassault.rail.station.CraneBlockEntity -> net.minecraft.nbt.CompoundTag#getCompound
+com.wf.combinedassault.rail.station.CraneBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.station.FluidBlockEntity -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.station.FluidBlockEntity -> net.minecraft.nbt.CompoundTag#contains
 com.wf.combinedassault.rail.station.FluidBlockEntity -> net.minecraft.nbt.CompoundTag#getBoolean
@@ -1620,6 +1629,13 @@ com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.Flui
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#isSameFluidSameComponents
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#parseOptional
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#saveOptional
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getCompound
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getDouble
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getFloat
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getInt
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.util.Mth#clamp
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.station.LoaderBlockEntity -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.station.LoaderBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.station.Loading -> net.minecraft.nbt.CompoundTag#<init>
@@ -1675,6 +1691,11 @@ com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.item.ItemSt
 com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.level.Level#playSound
 com.wf.combinedassault.rail.station.Unloading -> net.neoforged.neoforge.common.util.INBTSerializable
+com.wf.combinedassault.rail.station.client.CraneControl -> net.minecraft.client.player.Input
+com.wf.combinedassault.rail.station.client.CraneControl -> net.neoforged.bus.api.IEventBus#addListener
+com.wf.combinedassault.rail.station.client.CraneControl -> net.neoforged.neoforge.client.event.MovementInputUpdateEvent#getInput
+com.wf.combinedassault.rail.station.client.CraneControl -> net.neoforged.neoforge.common.NeoForge
+com.wf.combinedassault.rail.station.client.CraneControl -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.rail.station.client.FluidMesh -> net.minecraft.client.Minecraft#getTextureAtlas
 com.wf.combinedassault.rail.station.client.FluidMesh -> net.minecraft.client.renderer.texture.TextureAtlasSprite#getU
 com.wf.combinedassault.rail.station.client.FluidMesh -> net.minecraft.client.renderer.texture.TextureAtlasSprite#getV
@@ -1924,6 +1945,8 @@ com.wf.combinedassault.screen.ModelPort -> net.minecraft.client.gui.GuiGraphics
 com.wf.combinedassault.screen.Ore -> net.minecraft.network.chat.Style#withFont
 com.wf.combinedassault.screen.OreScreen -> net.minecraft.client.gui.GuiGraphics
 com.wf.combinedassault.screen.OreScreen -> net.minecraft.client.sounds.SoundManager#play
+com.wf.combinedassault.tow.CraneHook -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.tow.CraneHook -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.world.level.ChunkPos#asLong

@@ -1,0 +1,329 @@
+package com.wf.combinedassault.rail.station;
+
+import com.wf.combinedassault.tow.CraneHook;
+import com.wf.combinedassault.tow.TowLinks;
+import com.wf.combinedassault.tow.TowMode;
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.geom.api.OBB;
+import com.wf.wflib.platform.nbt.Nbt;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Bridge along the track, trolley across it, hook under the trolley, steered by one player at a time.
+ * Owner: ticks it on both sides, sends {@link #save} when {@link #takeChanged}; saved whole.
+ */
+public final class Lifting {
+
+    public interface Machine extends StationMachine {
+        Lifting lifting();
+    }
+
+    public static final int BRIDGE = 0, TROLLEY = 1, HOIST = 2;
+    /** kg. */
+    public static final double CAPACITY = 80_000;
+    /** Of the drawn machine, tools/internal/model_station.py: range of bridge, trolley, hook; rope's upper end, rope with the hook up, hook to pads. */
+    private static final float[] LOW = {-4.5F, -2.1F, 0}, HIGH = {4.5F, 8.1F, 6.4F};
+    private static final double TOP = 11.74, ROPE = 2.22, SLING = 2.58;
+    /** Pads: across and along the track from the rope; farthest over a roof that takes it. */
+    private static final double PAD_X = 0.62, PAD_Z = 2.1, GRASP = 0.6;
+    /** Largest drawn lean of the rope, rad: 35 degrees. */
+    private static final float LEAN = 0.6109F;
+    /** Blocks per tick, with power. */
+    private static final float[] SPEED = {0.12F, 0.1F, 0.07F};
+    private static final float GAIN = 0.006F;
+    /** Rope past a load that stands. */
+    private static final double SLACK = 0.05;
+    /** Ticks without a word from the player at the controls. */
+    private static final int SILENCE = 30;
+    private static final int RESEND = 20;
+
+    /** Client: the player takes the controls. */
+    public static Consumer<BlockEntity> steer = machine -> {
+    };
+
+    private final CraneHook hook = new CraneHook(SLING);
+    private final float[] at = {0, 3, 0}, before = {0, 3, 0}, speed = new float[3];
+    private final int[] wish = new int[3], drive = new int[3];
+    private float pace = 1;
+    @Nullable
+    private UUID operator;
+    private int silence;
+    private boolean changed;
+    /** Client. */
+    private int loadId = -1;
+    private float mass;
+    /** Of the load's roof over the point it hangs from. */
+    private double rise;
+    private final float[] lean = new float[2], leanBefore = new float[2];
+
+    /** 0..1 of the way of {@code axis}. */
+    public float share(int axis, float partial) {
+        return (Mth.lerp(partial, before[axis], at[axis]) - LOW[axis]) / (HIGH[axis] - LOW[axis]);
+    }
+
+    /** Client: rope off plumb across (0) and along (1) the track, 0..1, 0.5 = plumb. */
+    public float lean(int way, float partial) {
+        return 0.5F + Mth.clamp(Mth.lerp(partial, leanBefore[way], lean[way]) / LEAN, -1, 1) / 2;
+    }
+
+    /** Foot of a pad; {@code across}, {@code beside}: -1 or 1. Client. */
+    public Vec3 pad(Vec3 middle, Direction lift, int across, int beside, float partial) {
+        Vector3f arm = new Vector3f((float) (across * PAD_X), (float) -(ROPE + SLING + Mth.lerp(partial, before[HOIST], at[HOIST])), (float) (beside * PAD_Z))
+                .rotateX((0.5F - lean(1, partial)) * 2 * LEAN).rotateZ((lean(0, partial) - 0.5F) * 2 * LEAN);
+        return middle.relative(lift, Mth.lerp(partial, before[TROLLEY], at[TROLLEY]) + arm.x)
+                .relative(lift.getClockWise(), Mth.lerp(partial, before[BRIDGE], at[BRIDGE]) + arm.z).add(0, TOP + arm.y, 0);
+    }
+
+    /** Client. */
+    @Nullable
+    public AbstractVehicle load(Level level) {
+        return level.getEntity(loadId) instanceof AbstractVehicle vehicle ? vehicle : null;
+    }
+
+    public float at(int axis) {
+        return at[axis];
+    }
+
+    public boolean moving() {
+        return speed[BRIDGE] != 0 || speed[TROLLEY] != 0 || speed[HOIST] != 0;
+    }
+
+    /** kg, either side. */
+    public float mass() {
+        return mass;
+    }
+
+    public boolean loaded() {
+        return mass > 0;
+    }
+
+    public boolean powered() {
+        return pace == 1;
+    }
+
+    public boolean steeredBy(UUID player) {
+        return player.equals(operator);
+    }
+
+    /** False: someone else steers. */
+    public boolean take(UUID player) {
+        if (operator != null && !operator.equals(player)) {
+            return false;
+        }
+        changed |= operator == null;
+        operator = player;
+        silence = 0;
+        return true;
+    }
+
+    /** -1, 0, 1 each. */
+    public void steer(int bridge, int trolley, int hoist) {
+        wish[BRIDGE] = Integer.signum(bridge);
+        wish[TROLLEY] = Integer.signum(trolley);
+        wish[HOIST] = Integer.signum(hoist);
+    }
+
+    public void leave() {
+        operator = null;
+        steer(0, 0, 0);
+        changed = true;
+    }
+
+    /** Picks up or sets down. */
+    public CraneHook.Refusal grab(ServerLevel level, Direction lift) {
+        if (hook.loaded()) {
+            drop();
+            return CraneHook.Refusal.NONE;
+        }
+        if (clearance(level, lift) > GRASP) {
+            return CraneHook.Refusal.NOTHING;
+        }
+        AbstractVehicle vehicle = hook.under(level);
+        CraneHook.Refusal refusal = hook.pick(level, CAPACITY);
+        if (refusal == CraneHook.Refusal.NONE) {
+            rise = rise(vehicle, lift);
+            hook.sling(SLING + rise);
+        }
+        return refusal;
+    }
+
+    @Nullable
+    public AbstractVehicle load() {
+        return hook.load();
+    }
+
+    /** Server, before the level's physics step. {@code pace}: share of the full speed. */
+    public void tick(ServerLevel level, Vec3 middle, Direction lift, float pace) {
+        if (operator != null && ++silence > SILENCE) {
+            leave();
+        }
+        changed |= pace != this.pace;
+        this.pace = pace;
+        for (int axis = 0; axis < 3; axis++) {
+            int now = axis == HOIST && wish[axis] > 0 && stands(level, lift) ? 0 : wish[axis];
+            changed |= now != drive[axis];
+            drive[axis] = now;
+        }
+        if (drive[HOIST] == 0 && wish[HOIST] > 0) {
+            speed[HOIST] = 0;
+        }
+        advance();
+        hook.tick(level, top(middle, lift), ROPE + at[HOIST], CAPACITY);
+        float now = (float) hook.mass();
+        int id = hook.load() == null ? -1 : hook.load().getId();
+        changed |= id != loadId || moving() && level.getGameTime() % RESEND == 0;
+        mass = now;
+        loadId = id;
+    }
+
+    /** Lowering on would pay out rope over a load, or push the pads into a roof. */
+    private boolean stands(ServerLevel level, Direction lift) {
+        return hook.loaded() ? hook.slack() > SLACK && hook.load() != null && hook.load().getDeltaMovement().y > -0.01 : clearance(level, lift) <= 0.03;
+    }
+
+    /** Pads over the roof below them. */
+    private double clearance(ServerLevel level, Direction lift) {
+        AbstractVehicle vehicle = hook.under(level);
+        return vehicle == null ? Double.POSITIVE_INFINITY
+                : hook.position().y - SLING - TowLinks.attachPoint(vehicle, TowMode.SLING).y - rise(vehicle, lift);
+    }
+
+    private static double rise(AbstractVehicle vehicle, Direction lift) {
+        Vec3 eye = TowLinks.attachPoint(vehicle, TowMode.SLING);
+        double rise = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int k = -2; k <= 2; k++) {
+                Vec3 foot = eye.relative(lift, side * PAD_X).relative(lift.getClockWise(), k * PAD_Z / 2);
+                for (OBB box : vehicle.getOBBs()) {
+                    Vec3 roof = box.clip(foot.add(0, 8, 0), foot);
+                    rise = roof == null ? rise : Math.max(rise, roof.y - eye.y);
+                }
+            }
+        }
+        return rise;
+    }
+
+    public void tickClient(Level level, Vec3 middle, Direction lift) {
+        advance();
+        Vec3 from = top(middle, lift);
+        AbstractVehicle load = load(level);
+        hook.swing(from, ROPE + at[HOIST]);
+        Vec3 line = (load == null ? hook.position() : TowLinks.attachPoint(load, TowMode.SLING)).subtract(from);
+        double across = along(line, lift), beside = along(line, lift.getClockWise());
+        leanBefore[0] = lean[0];
+        leanBefore[1] = lean[1];
+        lean[0] = (float) Math.atan2(across, -line.y);
+        lean[1] = (float) Math.asin(Mth.clamp(beside / Math.max(line.length(), 0.1), -1, 1));
+    }
+
+    private static double along(Vec3 line, Direction way) {
+        return line.x * way.getStepX() + line.z * way.getStepZ();
+    }
+
+    /** Where the rope leaves the drum. */
+    private Vec3 top(Vec3 middle, Direction lift) {
+        return middle.relative(lift, at[TROLLEY]).relative(lift.getClockWise(), at[BRIDGE]).add(0, TOP, 0);
+    }
+
+    private void advance() {
+        for (int axis = 0; axis < 3; axis++) {
+            before[axis] = at[axis];
+            float want = drive[axis] * SPEED[axis] * pace;
+            float v = speed[axis] + Mth.clamp(want - speed[axis], -GAIN, GAIN);
+            float left = v > 0 ? HIGH[axis] - at[axis] : at[axis] - LOW[axis];
+            float most = Mth.sqrt(2 * GAIN * Math.max(0, left));
+            v = Mth.clamp(v, -most, most);
+            at[axis] = Mth.clamp(at[axis] + v, LOW[axis], HIGH[axis]);
+            speed[axis] = at[axis] == before[axis] ? 0 : v;
+        }
+    }
+
+    public boolean takeChanged() {
+        boolean was = changed;
+        changed = false;
+        return was;
+    }
+
+    /** Owner unloaded. */
+    public void unload() {
+        hook.unload();
+    }
+
+    /** Owner gone. */
+    public void drop() {
+        hook.release();
+        rise = 0;
+        hook.sling(SLING);
+    }
+
+    /** To the client. */
+    public CompoundTag save() {
+        CompoundTag tag = place();
+        for (int axis = 0; axis < 3; axis++) {
+            tag.putFloat("speed" + axis, speed[axis]);
+            tag.putInt("drive" + axis, drive[axis]);
+        }
+        tag.putFloat("pace", pace);
+        tag.putInt("load", loadId);
+        tag.putFloat("mass", mass);
+        if (operator != null) {
+            Nbt.putUUID(tag, "operator", operator);
+        }
+        return tag;
+    }
+
+    public void load(CompoundTag tag) {
+        place(tag);
+        for (int axis = 0; axis < 3; axis++) {
+            speed[axis] = tag.getFloat("speed" + axis);
+            drive[axis] = tag.getInt("drive" + axis);
+        }
+        pace = tag.getFloat("pace");
+        loadId = tag.getInt("load");
+        mass = tag.getFloat("mass");
+        operator = Nbt.hasUUID(tag, "operator") ? Nbt.getUUID(tag, "operator") : null;
+    }
+
+    /** To disk. */
+    public CompoundTag store() {
+        CompoundTag tag = place();
+        tag.put("hook", hook.save());
+        tag.putDouble("rise", rise);
+        return tag;
+    }
+
+    public void restore(CompoundTag tag) {
+        place(tag);
+        for (int axis = 0; axis < 3; axis++) {
+            before[axis] = at[axis];
+        }
+        hook.load(tag.getCompound("hook"));
+        rise = tag.getDouble("rise");
+        hook.sling(SLING + rise);
+    }
+
+    private CompoundTag place() {
+        CompoundTag tag = new CompoundTag();
+        for (int axis = 0; axis < 3; axis++) {
+            tag.putFloat("at" + axis, at[axis]);
+        }
+        return tag;
+    }
+
+    private void place(CompoundTag tag) {
+        for (int axis = 0; axis < 3; axis++) {
+            at[axis] = Mth.clamp(tag.getFloat("at" + axis), LOW[axis], HIGH[axis]);
+        }
+    }
+}
