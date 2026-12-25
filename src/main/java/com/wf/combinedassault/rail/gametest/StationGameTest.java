@@ -64,15 +64,15 @@ public final class StationGameTest {
                     car[0] = car(helper, "rail_wagon", from.add(0, 0.5, 45));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
-                .thenExecuteAfter(60, () -> helper.assertTrue(car[0].countItem(Items.RAW_IRON) == 0 && loader[0].chute(1) == 0, "poured past a wagon out of reach"))
+                .thenExecuteAfter(60, () -> helper.assertTrue(car[0].countItem(Items.RAW_IRON) == 0 && loader[0].loading().chute(1) == 0, "poured past a wagon out of reach"))
                 .thenExecute(() -> {
                     car[0].discard();
                     car[0] = car(helper, "rail_wagon", from.add(0, 0.5, 30));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(car[0].countItem(Items.RAW_IRON) > 0, "nothing in the wagon"))
-                .thenExecute(() -> helper.assertTrue(loader[0].chute(1) == 1, "poured through a shut chute"))
+                .thenExecute(() -> helper.assertTrue(loader[0].loading().chute(1) == 1, "poured through a shut chute"))
                 .thenWaitUntil(() -> helper.assertTrue(car[0].countItem(Items.RAW_IRON) == 64, "holds " + car[0].countItem(Items.RAW_IRON)))
-                .thenWaitUntil(() -> helper.assertTrue(loader[0].chute(1) == 0, "chute still down"))
+                .thenWaitUntil(() -> helper.assertTrue(loader[0].loading().chute(1) == 0, "chute still down"))
                 .thenExecute(() -> {
                     IEnergyStorage power = level.getCapability(Capabilities.EnergyStorage.BLOCK, middle.offset(-3, 1, -2), null);
                     helper.assertTrue(power != null && power.receiveEnergy(100_000, false) == 100_000, "takes no power");

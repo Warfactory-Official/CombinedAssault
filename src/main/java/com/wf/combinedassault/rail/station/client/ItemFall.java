@@ -1,6 +1,6 @@
 package com.wf.combinedassault.rail.station.client;
 
-import com.wf.combinedassault.rail.station.LoaderBlockEntity;
+import com.wf.combinedassault.rail.station.Loading;
 import com.wf.gemrender.particle.ParticleBuffer;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleEmitter;
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /** Items pouring out of a chute onto the cargo below; one emitter per kind, as each has its own sprite. */
-final class ItemFall {
+public final class ItemFall {
 
     record Stream(TextureAtlasSprite sprite, ParticleEmitter emitter) {
     }
@@ -44,22 +44,28 @@ final class ItemFall {
         return streams;
     }
 
-    static void tick(LoaderBlockEntity loader) {
-        ItemFall fall = (ItemFall) loader.fx;
-        if (loader.isRemoved() || !loader.pouring() || loader.samples().isEmpty()) {
+    /** Client tick of a chute. */
+    public static void tick(Loading loading, ClientLevel level, Vec3 middle) {
+        if (!loading.pouring() || loading.samples().isEmpty()) {
             return;
         }
-        if (fall == null) {
-            loader.fx = fall = new ItemFall();
+        if (loading.fx == null) {
+            loading.fx = new ItemFall();
         }
-        fall.pour(loader, (ClientLevel) loader.getLevel());
+        ((ItemFall) loading.fx).pour(loading, level, middle);
     }
 
-    private void pour(LoaderBlockEntity loader, ClientLevel level) {
-        Vec3 middle = loader.middle();
-        if (kinds != loader.samples()) {
+    /** The machine is gone. */
+    public static void end(Loading loading) {
+        if (loading.fx instanceof ItemFall fall) {
+            fall.close();
+        }
+    }
+
+    private void pour(Loading loading, ClientLevel level, Vec3 middle) {
+        if (kinds != loading.samples()) {
             close();
-            kinds = loader.samples();
+            kinds = loading.samples();
             streams = kinds.stream().map(kind -> Minecraft.getInstance().getItemRenderer().getModel(kind, level, null, 0).getParticleIcon())
                     .distinct().map(sprite -> new Stream(sprite, ParticleEmitter.create(STYLE, CAPACITY, middle.x, middle.y, middle.z))).toList();
         }
@@ -67,7 +73,7 @@ final class ItemFall {
         double mouth = middle.y + MOUTH;
         int look = ParticleLook.lit(level, middle.x, mouth - 0.5, middle.z, ParticleLook.WHITE);
         for (int i = 0; i < PER_TICK; i++) {
-            double floor = loader.surface() + 0.12 + PILE * random.nextDouble() * random.nextDouble();
+            double floor = loading.surface() + 0.12 + PILE * random.nextDouble() * random.nextDouble();
             ParticleCollision.Probe cargo = (x0, y0, z0, x1, y1, z1, into) -> {
                 if (y0 < floor || y1 >= floor) {
                     return false;
@@ -82,7 +88,7 @@ final class ItemFall {
         }
     }
 
-    void close() {
+    private void close() {
         streams.forEach(stream -> stream.emitter().close());
         streams = List.of();
         kinds = List.of();
