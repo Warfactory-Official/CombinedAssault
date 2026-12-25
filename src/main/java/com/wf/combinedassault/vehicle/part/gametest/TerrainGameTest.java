@@ -5,6 +5,7 @@ import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.GroundVehicle;
+import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -269,7 +270,7 @@ public class TerrainGameTest {
     private static void setChunks(ServerLevel level, BlockPos start, boolean forced) {
         for (int cx = (start.getX() - HALF_WIDTH) >> 4; cx <= (start.getX() + HALF_WIDTH) >> 4; cx++) {
             for (int cz = (start.getZ() - 4) >> 4; cz <= (start.getZ() + LENGTH) >> 4; cz++) {
-                level.setChunkForced(cx, cz, forced);
+                ForcedChunks.set(level, cx, cz, forced);
             }
         }
     }

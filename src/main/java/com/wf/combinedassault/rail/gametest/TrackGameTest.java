@@ -12,9 +12,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import com.wf.combinedassault.rail.Price;
@@ -24,6 +26,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
 import java.util.List;
@@ -73,6 +76,8 @@ public class TrackGameTest {
                 .thenExecute(() -> {
                     rail.remove(hit(rail.map(), middle).edge());
                     helper.getLevel().removeBlock(middle.below(), false);
+                    helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(16),
+                            item -> item.getItem().is(Items.POPPY)).forEach(ItemEntity::discard);
                 })
                 .thenSucceed();
     }

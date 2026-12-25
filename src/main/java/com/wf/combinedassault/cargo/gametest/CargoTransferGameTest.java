@@ -462,8 +462,9 @@ public class CargoTransferGameTest {
     }
 
     private static boolean untouched(GameTestHelper helper, Pair pair) {
-        if (!helper.getLevel().getEntitiesOfClass(ItemEntity.class, pair.a.getBoundingBox().inflate(64)).isEmpty()) {
-            helper.fail("an item entity was spawned");
+        List<ItemEntity> spawned = helper.getLevel().getEntitiesOfClass(ItemEntity.class, pair.a.getBoundingBox().inflate(64));
+        if (!spawned.isEmpty()) {
+            helper.fail("an item entity was spawned: " + spawned);
             return true;
         }
         return false;

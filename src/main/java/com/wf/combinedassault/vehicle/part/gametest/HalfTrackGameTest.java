@@ -10,6 +10,7 @@ import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.data.WheeledVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.WheeledVehicle;
+import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -291,7 +292,7 @@ public class HalfTrackGameTest {
     private static void lane(ServerLevel level, BlockPos start, boolean place) {
         for (int cx = (start.getX() - HALF_WIDTH) >> 4; cx <= (start.getX() + HALF_WIDTH) >> 4; cx++) {
             for (int cz = (start.getZ() - 4) >> 4; cz <= (start.getZ() + LENGTH) >> 4; cz++) {
-                level.setChunkForced(cx, cz, place);
+                ForcedChunks.set(level, cx, cz, place);
             }
         }
         for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {

@@ -856,7 +856,7 @@ public class AccessGameTest {
         String[] state = new String[1];
         // Boarded after the hull's first tick: that tick ejects riders attached before it.
         helper.startSequence()
-                .thenIdle(3)
+                .thenWaitUntil(() -> helper.assertTrue(centauro.tickCount >= 3, "not ticking"))
                 .thenExecute(() -> {
                     centauro.clipTracks().tick();
                     boolean closed = centauro.board(rider, -1);
