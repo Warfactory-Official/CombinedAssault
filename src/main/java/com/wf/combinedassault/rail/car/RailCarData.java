@@ -64,6 +64,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         car.spec = spec;
         car.collector = collector;
         car.drill = drill;
+        car.flat = getInteractions().stream().anyMatch(i -> i.actions().stream().anyMatch(StrapAction.class::isInstance));
         car.drones = drones;
         car.wireElevation = wireElevation;
         car.horn = horn;

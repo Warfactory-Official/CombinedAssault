@@ -15,7 +15,7 @@
           {
             "type": "rect",
             "w": 214,
-            "h": 78,
+            "h": 89,
             "color": "$shade"
           },
           {
@@ -140,7 +140,7 @@
             "y": 64,
             "child": {
               "type": "text",
-              "text": "{crane.leave_key}",
+              "text": "{crane.mode_key}",
               "color": "$amber",
               "shadow": true
             }
@@ -149,6 +149,28 @@
             "type": "place",
             "x": 112,
             "y": 64,
+            "child": {
+              "type": "text",
+              "text": "{crane.mode}",
+              "color": "$white",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 5,
+            "y": 75,
+            "child": {
+              "type": "text",
+              "text": "{crane.leave_key}",
+              "color": "$amber",
+              "shadow": true
+            }
+          },
+          {
+            "type": "place",
+            "x": 112,
+            "y": 75,
             "child": {
               "type": "text",
               "text": "{tr:ui.combinedassault.crane.leave}",

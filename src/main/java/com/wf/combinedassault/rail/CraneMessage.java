@@ -18,7 +18,7 @@ import java.util.Locale;
 /** To the server: the player at the controls of the crane whose core is at {@code pos}. Ways: -1, 0, 1. */
 public record CraneMessage(BlockPos pos, byte bridge, byte trolley, byte hoist, byte act) implements CustomPacketPayload {
 
-    public static final byte STEER = 0, GRAB = 1, LEAVE = 2;
+    public static final byte STEER = 0, GRAB = 1, LEAVE = 2, MODE = 3;
     /** From the core. */
     public static final double REACH = 40;
 
@@ -51,6 +51,9 @@ public record CraneMessage(BlockPos pos, byte bridge, byte trolley, byte hoist, 
             if (!lifting.take(player.getUUID())) {
                 player.displayClientMessage(Component.translatable("rail.combinedassault.crane.taken"), true);
                 return;
+            }
+            if (act == MODE) {
+                lifting.mode(Lifting.Mode.values()[(lifting.mode().ordinal() + 1) % Lifting.Mode.values().length]);
             }
             lifting.steer(bridge, trolley, hoist);
             CraneHook.Refusal refusal = act == GRAB ? lifting.grab(level, machine.lift()) : CraneHook.Refusal.NONE;

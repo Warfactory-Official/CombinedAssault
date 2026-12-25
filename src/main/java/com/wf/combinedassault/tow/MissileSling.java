@@ -160,18 +160,23 @@ public final class MissileSling {
         Place best = null;
         for (AbstractVehicle vehicle : level.getEntitiesOfClass(AbstractVehicle.class, AABB.ofSize(pads, SEARCH, SEARCH, SEARCH), v -> !v.isRemoved())) {
             for (PartUnit<?> part : vehicle.getPartUnits()) {
-                if (!(part instanceof MissileHolderUnit rack) || part.isDetached() || rack.takesPods()) {
+                if (!(part instanceof MissileHolderUnit rack) || part.isDetached()) {
                     continue;
                 }
                 for (int slot = 0; slot < rack.getCapacity(); slot++) {
-                    MissileHolderUnit.StationPose pose = rack.station(slot);
-                    if (pose != null && Math.abs(pose.forward().y) < LEVEL && wanted.test(rack, slot)) {
-                        best = nearer(best, new Place(rack, slot, null, pose.origin()), pads, hanging);
+                    if (level(rack, slot) && wanted.test(rack, slot)) {
+                        best = nearer(best, new Place(rack, slot, null, rack.station(slot).origin()), pads, hanging);
                     }
                 }
             }
         }
         return best;
+    }
+
+    /** A slot a crane reaches from above. */
+    public static boolean level(MissileHolderUnit rack, int slot) {
+        MissileHolderUnit.StationPose pose = rack.takesPods() ? null : rack.station(slot);
+        return pose != null && Math.abs(pose.forward().y) < LEVEL;
     }
 
     @Nullable

@@ -33,6 +33,12 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         Lifting lifting();
     }
 
+    /** At work with nobody at the controls. */
+    public enum Mode { HAND, LOAD, UNLOAD }
+
+    /** Of the crane at work by itself. */
+    public enum Report { WORKING, NO_TRAIN, NOTHING, NO_ROOM, TOO_WIDE }
+
     public static final int BRIDGE = 0, TROLLEY = 1, HOIST = 2;
     /** Of the runway, post to post. */
     public static final int BAY = 14;
@@ -43,6 +49,8 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     /** Way of the bridge per turn of its wheels, drawn radius 0.3. */
     private static final float TURN = 0.6F * Mth.PI;
     private static final double TOP = 11.74, ROPE = 2.22, SLING = 2.58;
+    /** Pads over the foot with the hook up. */
+    static final double RAISED = TOP - ROPE - SLING;
     /** Pads: across and along the track from the rope; farthest over a roof that takes it. */
     private static final double PAD_X = 0.62, PAD_Z = 2.1, GRASP = 0.6;
     /** Largest drawn lean of the rope, rad: 35 degrees. */
@@ -50,6 +58,8 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     /** Blocks per tick, with power. */
     private static final float[] SPEED = {0.12F, 0.1F, 0.07F};
     private static final float GAIN = 0.006F;
+    /** Of a goal: there. */
+    private static final float CLOSE = 0.02F;
     /** Rope past a load that stands. */
     private static final double SLACK = 0.05;
     /** Ticks without a word from the player at the controls. */
@@ -64,6 +74,11 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     private final MissileSling missile = new MissileSling();
     private final float[] at = {0, 3, 0}, before = {0, 3, 0}, speed = new float[3];
     private final int[] wish = new int[3], drive = new int[3];
+    /** Where an axis goes by itself; NaN: steered. */
+    private final float[] goal = {Float.NaN, Float.NaN, Float.NaN};
+    private final LiftingJob job = new LiftingJob(this);
+    private Mode mode = Mode.HAND;
+    private Report report = Report.WORKING;
     private float pace = 1;
     private int bays = 1;
     @Nullable
@@ -98,7 +113,11 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         at[BRIDGE] = Math.min(at[BRIDGE], high(BRIDGE));
     }
 
-    private float high(int axis) {
+    float low(int axis) {
+        return LOW[axis];
+    }
+
+    float high(int axis) {
         return axis == BRIDGE ? HIGH[axis] + (bays - 1) * BAY : HIGH[axis];
     }
 
@@ -164,10 +183,58 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         if (operator != null && !operator.equals(player)) {
             return false;
         }
-        changed |= operator == null;
+        if (operator == null) {
+            job.reset();
+            changed = true;
+        }
         operator = player;
         silence = 0;
         return true;
+    }
+
+    public Mode mode() {
+        return mode;
+    }
+
+    public void mode(Mode mode) {
+        changed |= mode != this.mode;
+        this.mode = mode;
+        job.reset();
+    }
+
+    public Report report() {
+        return report;
+    }
+
+    void report(Report report) {
+        changed |= report != this.report;
+        this.report = report;
+    }
+
+    void goal(int axis, float to) {
+        changed |= Float.compare(goal[axis], to) != 0;
+        goal[axis] = to;
+    }
+
+    void halt() {
+        for (int axis = 0; axis < 3; axis++) {
+            goal(axis, Float.NaN);
+        }
+        steer(0, 0, 0);
+    }
+
+    /** Lowering, and what goes down stands. */
+    boolean landed() {
+        return wish[HOIST] > 0 && drive[HOIST] == 0;
+    }
+
+    boolean lowest() {
+        return at[HOIST] == HIGH[HOIST];
+    }
+
+    /** Of the hook from plumb, blocks. */
+    double stray(Vec3 middle, Direction lift) {
+        return hook.position() == null ? 0 : hook.position().subtract(top(middle, lift)).horizontalDistance();
     }
 
     /** -1, 0, 1 each. */
@@ -220,6 +287,9 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     public void tick(ServerLevel level, Vec3 middle, Direction lift, float pace) {
         if (operator != null && ++silence > SILENCE) {
             leave();
+        }
+        if (operator == null && mode != Mode.HAND) {
+            job.tick(level, middle, lift);
         }
         changed |= pace != this.pace;
         this.pace = pace;
@@ -297,7 +367,14 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     private void advance() {
         for (int axis = 0; axis < 3; axis++) {
             before[axis] = at[axis];
-            float want = drive[axis] * SPEED[axis] * pace;
+            float off = goal[axis] - at[axis];
+            if (Math.abs(off) < CLOSE && Math.abs(speed[axis]) < CLOSE) {
+                at[axis] = goal[axis];
+                speed[axis] = 0;
+                continue;
+            }
+            float want = Float.isNaN(off) ? drive[axis] * SPEED[axis] * pace
+                    : Math.signum(off) * Math.min(SPEED[axis] * pace, Math.min(Math.abs(off), Mth.sqrt(GAIN * Math.abs(off))));
             float v = speed[axis] + Mth.clamp(want - speed[axis], -GAIN, GAIN);
             float left = v > 0 ? high(axis) - at[axis] : at[axis] - LOW[axis];
             float most = Mth.sqrt(2 * GAIN * Math.max(0, left));
@@ -338,8 +415,10 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         for (int axis = 0; axis < 3; axis++) {
             tag.putFloat("speed" + axis, speed[axis]);
             tag.putInt("drive" + axis, drive[axis]);
+            tag.putFloat("goal" + axis, goal[axis]);
         }
         tag.putFloat("pace", pace);
+        tag.putByte("report", (byte) report.ordinal());
         tag.putInt("load", loadId);
         tag.putFloat("mass", mass);
         if (operator != null) {
@@ -353,8 +432,10 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         for (int axis = 0; axis < 3; axis++) {
             speed[axis] = tag.getFloat("speed" + axis);
             drive[axis] = tag.getInt("drive" + axis);
+            goal[axis] = tag.getFloat("goal" + axis);
         }
         pace = tag.getFloat("pace");
+        report = Report.values()[tag.getByte("report")];
         loadId = tag.getInt("load");
         mass = tag.getFloat("mass");
         operator = Nbt.hasUUID(tag, "operator") ? Nbt.getUUID(tag, "operator") : null;
@@ -384,6 +465,7 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         CompoundTag tag = new CompoundTag();
         tag.put("missile", missile.save(registries));
         tag.putInt("bays", bays);
+        tag.putByte("mode", (byte) mode.ordinal());
         for (int axis = 0; axis < 3; axis++) {
             tag.putFloat("at" + axis, at[axis]);
         }
@@ -393,6 +475,7 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     private void place(CompoundTag tag, HolderLookup.Provider registries) {
         missile.load(tag.getCompound("missile"), registries);
         bays = Math.max(1, tag.getInt("bays"));
+        mode = Mode.values()[tag.getByte("mode")];
         for (int axis = 0; axis < 3; axis++) {
             at[axis] = Mth.clamp(tag.getFloat("at" + axis), LOW[axis], high(axis));
         }

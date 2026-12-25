@@ -17,6 +17,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.audio.api.EngineSound;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.physics.api.BodyState;
@@ -49,6 +50,8 @@ import org.joml.Matrix3d;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +77,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     /** How far from the track a car may be set down. */
     private static final double SET_DOWN = 2.5;
+
+    /** Car length without deck, each end; shortest vehicle worth a place on it. */
+    private static final double BUFFERS = 0.8, SMALLEST = 4;
 
     /** Lever travel per tick. */
     private static final float THROTTLE_STEP = 0.025F;
@@ -107,6 +113,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private int owedFuel;
     private int owedWater;
     boolean drill;
+    boolean flat;
     int drones;
     float wireElevation = 90;
     @Nullable
@@ -459,6 +466,50 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return spec.length();
     }
 
+    /** Vehicles are strapped on its deck. */
+    public boolean flat() {
+        return flat;
+    }
+
+    /** Free stretches of a flat car's deck: from, to, m off its middle along {@code way}, a unit vector along the car. */
+    public List<double[]> room(Vec3 way) {
+        List<double[]> taken = new ArrayList<>();
+        for (AbstractVehicle vehicle : harnessedVehicles()) {
+            double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
+            for (OBB box : vehicle.getOBBs()) {
+                for (Vector3f corner : box.getVertices()) {
+                    double at = new Vec3(corner).subtract(position()).dot(way);
+                    low = Math.min(low, at);
+                    high = Math.max(high, at);
+                }
+            }
+            taken.add(new double[]{low, high});
+        }
+        taken.sort(Comparator.comparingDouble(stretch -> stretch[0]));
+        List<double[]> free = new ArrayList<>();
+        double half = length() / 2 - BUFFERS, from = -half;
+        for (double[] stretch : taken) {
+            if (stretch[0] > from) {
+                free.add(new double[]{from, Math.min(stretch[0], half)});
+            }
+            from = Math.max(from, stretch[1]);
+        }
+        if (from < half) {
+            free.add(new double[]{from, half});
+        }
+        return free;
+    }
+
+    /** Of the deck; 1: no room for another car. */
+    private double decked() {
+        double free = 0, longest = 0;
+        for (double[] stretch : room(new Vec3(rotYXZ().transform(new Vector3f(0, 0, 1))))) {
+            free += stretch[1] - stretch[0];
+            longest = Math.max(longest, stretch[1] - stretch[0]);
+        }
+        return longest < SMALLEST ? 1 : 1 - free / (length() - 2 * BUFFERS);
+    }
+
     /** Couplings for a filling station, world. */
     public List<Vec3> fluidPorts(float partial) {
         Vec3 pivot = getPosition(partial).add(centerOffset);
@@ -482,6 +533,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private double fill() {
         if (cradles.any()) {
             return cradles.fill();
+        }
+        if (flat) {
+            return decked();
         }
         if (tickCount % 5 == 0 || Double.isNaN(fill)) {
             int slots = getContainerSize();

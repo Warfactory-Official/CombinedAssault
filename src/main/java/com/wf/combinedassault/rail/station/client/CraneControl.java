@@ -14,6 +14,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /** The player at a crane's controls: the walking keys move the hook as seen by them, jump and sneak raise and lower it. */
@@ -53,6 +55,8 @@ public final class CraneControl {
         Signals.text(CRANE, "move_keys", 24, lifting -> names("", options.keyUp, options.keyLeft, options.keyDown, options.keyRight));
         Signals.text(CRANE, "hoist_keys", 24, lifting -> names(" / ", options.keyJump, options.keyShift));
         Signals.text(CRANE, "grab_key", 24, lifting -> names("", options.keyAttack));
+        Signals.text(CRANE, "mode_key", 24, lifting -> names("", options.keySprint));
+        Signals.text(CRANE, "mode", 48, lifting -> Component.translatable("ui.combinedassault.crane.mode." + lifting.mode().name().toLowerCase(Locale.ROOT)).getString());
         Signals.text(CRANE, "leave_key", 24, lifting -> names("", options.keyUse));
         UiHud.addSource(UiHud.Layer.MAIN, CombinedAssault.modLocation("crane"), 1, out -> {
             if (crane == null) {
@@ -95,6 +99,8 @@ public final class CraneControl {
         ticks = 0;
         bridge = trolley = hoist = 0;
         attack = use = true;
+        while (Minecraft.getInstance().options.keySprint.consumeClick()) {
+        }
         grabs = leaves = false;
         send(CraneMessage.STEER);
     }
@@ -134,6 +140,9 @@ public final class CraneControl {
             hoist = h;
             send(grabs ? CraneMessage.GRAB : CraneMessage.STEER);
             grabs = false;
+        }
+        while (options.keySprint.consumeClick()) {
+            send(CraneMessage.MODE);
         }
         ticks++;
     }
