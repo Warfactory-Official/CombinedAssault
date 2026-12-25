@@ -92,7 +92,7 @@ public class WalkGameTest {
     }
 
     /**
-     * 12.7 AP (30 mm) through the Humvee's two 10 mm sides: leaves with 10 left and hurts the husk 3.2 m behind the
+     * 12.7 AP (30 mm) through the Humvee's two 13 mm sides: leaves with 4 left and hurts the husk 3.2 m behind the
      * entry plane; a 5.56 ball (stopped at the first wall) leaves it untouched.
      */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 400)

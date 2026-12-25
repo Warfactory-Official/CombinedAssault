@@ -29,7 +29,7 @@
     "max_health": 260,
     "armor": {
         "front": 12,
-        "side": 10,
+        "side": 13,
         "rear": 8,
         "top": 6,
         "bottom": 8,
@@ -48,8 +48,8 @@
             "floor_kick": {"facing": "rear", "slope": -47, "layers": [{"mm": 8, "mat": "rha"}]},
             "floor_front": {"facing": "front", "slope": -66, "layers": [{"mm": 8, "mat": "rha"}]},
             "floor_nose": {"facing": "front", "slope": -25, "layers": [{"mm": 8, "mat": "rha"}]},
-            "door": {"facing": "side", "hull": 0.15, "layers": [{"mm": 10, "mat": "rha"}]},
-            "side": {"facing": "side", "layers": [{"mm": 10, "mat": "rha"}]},
+            "door": {"facing": "side", "hull": 0.15, "layers": [{"mm": 13, "mat": "rha"}]},
+            "side": {"facing": "side", "layers": [{"mm": 13, "mat": "rha"}]},
             "rear": {"facing": "rear", "layers": [{"mm": 8, "mat": "rha"}]}
         }
     },

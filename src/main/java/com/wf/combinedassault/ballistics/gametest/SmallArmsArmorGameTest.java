@@ -66,14 +66,14 @@ public class SmallArmsArmorGameTest {
     /** Vehicle id -> its last {@link #fire}. */
     private static final Map<Integer, Shot> LAST = new HashMap<>();
 
-    /** Humvee side 10 mm: 5.56 (5) stopped, 7.62 (8) partly through, .50 (20) overmatch. */
+    /** Humvee side 13 mm: 5.56 (9) + 7.62 (8) stopped, .50 (20) overmatch. */
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public static void calibreDecidesAgainstHumveeSide(GameTestHelper helper) {
         onLane(helper, 0, HUMVEE, (seq, v) -> seq
                 .thenExecute(() -> fire(helper, v.get(), R556, 1, 0, HullFace.SIDE, 1.0))
                 .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "absorbed"))
                 .thenExecute(() -> fire(helper, v.get(), R762, 1, 0, HullFace.SIDE, 1.0))
-                .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "partial", "penetration"))
+                .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "absorbed"))
                 .thenExecute(() -> fire(helper, v.get(), R50, 1, 0, HullFace.SIDE, 1.0))
                 .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "overmatch")));
     }
@@ -97,12 +97,12 @@ public class SmallArmsArmorGameTest {
                 }));
     }
 
-    /** Pen x |v|^2 / v0^2: .50 ball 20 mm at f = 1 / 0.75 / 0.65 / 0.5 vs 10 mm; damage falls with it. */
+    /** Pen x |v|^2 / v0^2: .50 ball 20 mm at f = 1 / 0.87 / 0.75 / 0.57 vs 13 mm; damage falls with it. */
     @GameTest(template = TEMPLATE, timeoutTicks = 240)
     public static void penetrationFallsWithImpactSpeed(GameTestHelper helper) {
         float[] damage = new float[4];
         String[] want = {"overmatch", "penetration", "partial", "absorbed"};
-        double[] f = {1, 0.75, 0.65, 0.5};
+        double[] f = {1, 0.87, 0.75, 0.57};
         onLane(helper, 1, HUMVEE, (seq, v) -> {
             for (int k = 0; k < 4; k++) {
                 int i = k;
@@ -210,14 +210,16 @@ public class SmallArmsArmorGameTest {
                         "AP 60 deg skated: " + verdicts(v.get()))));
     }
 
-    /** Humvee `side` plate 10 mm rha: 5.56 stopped, 7.62 partly through. */
+    /** Humvee `side` plate 13 mm rha: 5.56 + 7.62 ball stopped, .50 through. */
     @GameTest(template = TEMPLATE, batch = PLATE_BATCH, timeoutTicks = 240)
-    public static void humveeSidePlateStopsFiveFiveSixNotSevenSixTwo(GameTestHelper helper) {
+    public static void humveeSidePlateStopsRiflesNotFifty(GameTestHelper helper) {
         onLane(helper, 7, HUMVEE, (seq, v) -> seq
                 .thenExecute(() -> firePlate(helper, v.get(), R556, "side"))
                 .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "absorbed"))
                 .thenExecute(() -> firePlate(helper, v.get(), R762, "side"))
-                .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "partial", "penetration")));
+                .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "absorbed"))
+                .thenExecute(() -> firePlate(helper, v.get(), R50, "side"))
+                .thenIdle(3).thenExecute(() -> expect(helper, v.get(), "penetration", "overmatch")));
     }
 
     /** M113 `side` plate 38 mm aluminium (13.3 mm RHAe): 5.56 stopped, .50 through. */

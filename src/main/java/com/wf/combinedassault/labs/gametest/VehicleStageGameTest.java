@@ -53,7 +53,7 @@ public class VehicleStageGameTest {
             last = r.speedOut();
         }
         helper.assertTrue(stopped && perforated, "sweep never crossed the plate limit, stopped=" + stopped + " perforated=" + perforated);
-        helper.assertTrue(((Number) run(helper, 900, spec).detail().get("ke_mm")).doubleValue() == 10, "humvee side plate is 10 mm");
+        helper.assertTrue(((Number) run(helper, 900, spec).detail().get("ke_mm")).doubleValue() == 13, "humvee side plate is 13 mm");
         helper.succeed();
     }
 

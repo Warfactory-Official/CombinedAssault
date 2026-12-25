@@ -86,7 +86,7 @@ public class BlastArmorGameTest {
         return vehicle.getMaxHealth() - vehicle.getHealth();
     }
 
-    /** Humvee side 10 mm: a 155 mm shell 3 m off punches it, the hull is hurt. */
+    /** Humvee side 13 mm: a 155 mm shell 3 m off punches it, the hull is hurt. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 200)
     public static void aShellNearMissPunchesTheHumveeSide(GameTestHelper helper) {
         SmallArmsArmorGameTest.onLane(helper, LANE, HUMVEE, (seq, v) -> seq
@@ -94,8 +94,8 @@ public class BlastArmorGameTest {
                     burst(helper, v.get(), SHELL, SHELL_SIZE, 3.0, 1.2);
                     CombinedAssault.LOGGER.info("[blast] humvee side, 155 mm at 3 m: hull lost {} of {}", lost(v.get()),
                             v.get().getMaxHealth());
-                    helper.assertTrue(VehicleBlastResolver.hePen(10.8f, 3.0) > 10.0f,
-                            "blast pen " + VehicleBlastResolver.hePen(10.8f, 3.0) + " mm does not beat the 10 mm side");
+                    helper.assertTrue(VehicleBlastResolver.hePen(10.8f, 3.0) > 13.0f,
+                            "blast pen " + VehicleBlastResolver.hePen(10.8f, 3.0) + " mm does not beat the 13 mm side");
                     helper.assertTrue(lost(v.get()) > 0.05f * v.get().getMaxHealth(),
                             "a 155 mm shell 3 m off the Humvee side cost " + lost(v.get()));
                     clean(helper);
