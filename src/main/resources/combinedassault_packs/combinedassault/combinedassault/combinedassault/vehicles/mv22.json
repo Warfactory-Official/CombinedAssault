@@ -464,22 +464,22 @@
     "tab_index": 408,
     "variants": {
       "mv22_black": {
-        "paint": "combinedassault:black"
+        "paint": "combinedassault:black", "reskin": {"combinedassault:textures/aircraft/mv22/mv22.png": "combinedassault:textures/aircraft/mv22/mv22_neutral.png"}
       },
       "mv22_olive_drab": {
-        "paint": "combinedassault:olive_drab"
+        "paint": "combinedassault:olive_drab", "reskin": {"combinedassault:textures/aircraft/mv22/mv22.png": "combinedassault:textures/aircraft/mv22/mv22_neutral.png"}
       },
       "mv22_sand": {
-        "paint": "combinedassault:sand"
+        "paint": "combinedassault:sand", "reskin": {"combinedassault:textures/aircraft/mv22/mv22.png": "combinedassault:textures/aircraft/mv22/mv22_neutral.png"}
       },
       "mv22_urban": {
-        "paint": "combinedassault:urban"
+        "paint": "combinedassault:urban", "reskin": {"combinedassault:textures/aircraft/mv22/mv22.png": "combinedassault:textures/aircraft/mv22/mv22_neutral.png"}
       },
       "mv22_winter": {
-        "paint": "combinedassault:winter"
+        "paint": "combinedassault:winter", "reskin": {"combinedassault:textures/aircraft/mv22/mv22.png": "combinedassault:textures/aircraft/mv22/mv22_neutral.png"}
       },
       "mv22_woodland": {
-        "paint": "combinedassault:woodland"
+        "paint": "combinedassault:woodland", "reskin": {"combinedassault:textures/aircraft/mv22/mv22.png": "combinedassault:textures/aircraft/mv22/mv22_neutral.png"}
       }
     }
   },

@@ -361,6 +361,26 @@
             ]
         },
         "cabin_muffle": 0.5,
-        "tab_index": 407
+        "tab_index": 407,
+        "variants": {
+            "ch47_black": {
+                "paint": "combinedassault:black"
+            },
+            "ch47_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "ch47_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "ch47_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "ch47_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "ch47_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

@@ -26,7 +26,7 @@
                         ],
                         "source": "wheel_rotation",
                         "axis": "z",
-                        "param": 0.227
+                        "param": 0.26
                     },
                     {
                         "bones": [
@@ -34,7 +34,7 @@
                         ],
                         "source": "wheel_rotation",
                         "axis": "z",
-                        "param": 0.227
+                        "param": 0.26
                     }
                 ]
             }

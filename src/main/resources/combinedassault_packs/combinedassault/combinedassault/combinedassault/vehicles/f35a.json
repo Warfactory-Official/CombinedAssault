@@ -188,6 +188,26 @@
             ]
         },
         "cabin_muffle": 0.85,
-        "tab_index": 505
+        "tab_index": 505,
+        "variants": {
+            "f35a_black": {
+                "paint": "combinedassault:black"
+            },
+            "f35a_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "f35a_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "f35a_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "f35a_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "f35a_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     }
 }

@@ -127,7 +127,27 @@
                 {"sound": {"event": "combinedassault:drone_prop_run", "range": 300}, "input": "throttle", "volume": [[0, 0.55], [1, 1]], "pitch": [[0, 0.85], [1, 1.05], [1.5, 1.15]], "aspect": [[0, 0.55], [120, 1]], "gate": [[0.2, 0], [0.5, 1]]}
             ]
         },
-        "tab_index": 510
+        "tab_index": 510,
+        "variants": {
+            "mq9_black": {
+                "paint": "combinedassault:black"
+            },
+            "mq9_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "mq9_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "mq9_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "mq9_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "mq9_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
     },
     "armor": {"front": 1, "side": 1, "rear": 1, "top": 1, "bottom": 1, "plates": {}}
 }

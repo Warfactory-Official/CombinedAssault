@@ -99,7 +99,7 @@
       "name": "part.combinedassault.control_surface",
       "type": "combinedassault:control_surface",
       "is_seat": false,
-      "pitch": -14,
+      "pitch": 14,
       "roll": 6,
       "yaw": 0,
       "rot_info": {
@@ -111,7 +111,7 @@
       "name": "part.combinedassault.control_surface",
       "type": "combinedassault:control_surface",
       "is_seat": false,
-      "pitch": -14,
+      "pitch": 14,
       "roll": -6,
       "yaw": 0,
       "rot_info": {
@@ -488,22 +488,22 @@
     "tab_index": 514,
     "variants": {
       "f16c_black": {
-        "paint": "combinedassault:black"
+        "paint": "combinedassault:black", "reskin": {"combinedassault:textures/aircraft/f16c/f16c.png": "combinedassault:textures/aircraft/f16c/f16c_neutral.png"}
       },
       "f16c_olive_drab": {
-        "paint": "combinedassault:olive_drab"
+        "paint": "combinedassault:olive_drab", "reskin": {"combinedassault:textures/aircraft/f16c/f16c.png": "combinedassault:textures/aircraft/f16c/f16c_neutral.png"}
       },
       "f16c_sand": {
-        "paint": "combinedassault:sand"
+        "paint": "combinedassault:sand", "reskin": {"combinedassault:textures/aircraft/f16c/f16c.png": "combinedassault:textures/aircraft/f16c/f16c_neutral.png"}
       },
       "f16c_urban": {
-        "paint": "combinedassault:urban"
+        "paint": "combinedassault:urban", "reskin": {"combinedassault:textures/aircraft/f16c/f16c.png": "combinedassault:textures/aircraft/f16c/f16c_neutral.png"}
       },
       "f16c_winter": {
-        "paint": "combinedassault:winter"
+        "paint": "combinedassault:winter", "reskin": {"combinedassault:textures/aircraft/f16c/f16c.png": "combinedassault:textures/aircraft/f16c/f16c_neutral.png"}
       },
       "f16c_woodland": {
-        "paint": "combinedassault:woodland"
+        "paint": "combinedassault:woodland", "reskin": {"combinedassault:textures/aircraft/f16c/f16c.png": "combinedassault:textures/aircraft/f16c/f16c_neutral.png"}
       }
     }
   }

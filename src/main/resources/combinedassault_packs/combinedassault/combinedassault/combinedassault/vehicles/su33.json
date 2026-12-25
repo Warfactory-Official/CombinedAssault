@@ -256,22 +256,22 @@
         "tab_index": 507,
         "variants": {
             "su33_black": {
-                "paint": "combinedassault:black"
+                "paint": "combinedassault:black", "reskin": {"combinedassault:textures/aircraft/su33/su33.png": "combinedassault:textures/aircraft/su33/su33_neutral.png"}
             },
             "su33_olive_drab": {
-                "paint": "combinedassault:olive_drab"
+                "paint": "combinedassault:olive_drab", "reskin": {"combinedassault:textures/aircraft/su33/su33.png": "combinedassault:textures/aircraft/su33/su33_neutral.png"}
             },
             "su33_sand": {
-                "paint": "combinedassault:sand"
+                "paint": "combinedassault:sand", "reskin": {"combinedassault:textures/aircraft/su33/su33.png": "combinedassault:textures/aircraft/su33/su33_neutral.png"}
             },
             "su33_urban": {
-                "paint": "combinedassault:urban"
+                "paint": "combinedassault:urban", "reskin": {"combinedassault:textures/aircraft/su33/su33.png": "combinedassault:textures/aircraft/su33/su33_neutral.png"}
             },
             "su33_winter": {
-                "paint": "combinedassault:winter"
+                "paint": "combinedassault:winter", "reskin": {"combinedassault:textures/aircraft/su33/su33.png": "combinedassault:textures/aircraft/su33/su33_neutral.png"}
             },
             "su33_woodland": {
-                "paint": "combinedassault:woodland"
+                "paint": "combinedassault:woodland", "reskin": {"combinedassault:textures/aircraft/su33/su33.png": "combinedassault:textures/aircraft/su33/su33_neutral.png"}
             }
         }
     }
