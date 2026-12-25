@@ -16,7 +16,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import org.jetbrains.annotations.Nullable;
 
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -57,10 +59,11 @@ public final class FlagScreen extends OreScreen {
             String key = own.flag().isEmpty() ? "screen.flag.no_flag" : "screen.flag.faction";
             all.add(new Entry(new FlagImage.Faction(own.id()), own.flag(), Component.translatable(key, own.name()).getString(), ""));
         }
-        for (ResourceLocation id : FlagImages.all().keySet()) {
-            FlagImage image = new FlagImage.Resource(id);
-            all.add(new Entry(image, "", FlagItem.name(image).getString(), id.toString()));
-        }
+        FlagImages.all().keySet().stream()
+                .map(id -> new Entry(new FlagImage.Resource(id), "", FlagItem.name(new FlagImage.Resource(id)).getString(),
+                        id + " " + id.getPath().replace('_', ' ')))
+                .sorted(Comparator.comparing((Entry e) -> e.search.contains("/")).thenComparing(e -> e.name, Collator.getInstance()))
+                .forEach(all::add);
         FlagImage fallback = own != null && !own.flag().isEmpty() ? new FlagImage.Faction(own.id()) : new FlagImage.Resource(FlagItem.WHITE);
         selected = all.stream().filter(e -> held != null && e.image.equals(held.image())).findFirst()
                 .or(() -> all.stream().filter(e -> e.image.equals(fallback)).findFirst())

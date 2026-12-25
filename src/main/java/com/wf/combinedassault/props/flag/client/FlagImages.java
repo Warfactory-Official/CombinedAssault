@@ -17,13 +17,18 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /** Every {@code textures/flag/**.png} of every namespace, and WarForge's own flag textures. */
 public final class FlagImages implements ResourceManagerReloadListener {
     private static final FileToIdConverter FILES = new FileToIdConverter("textures/flag", ".png");
     private static final Flag BLANK = new Flag(FILES.idToFile(FlagItem.WHITE), 1.5f);
 
+    private static final String COUNTRY = "country/";
+
     private static Map<ResourceLocation, Flag> flags = Map.of();
+    /** Bundled country -> WarForge flag id. */
+    private static Map<ResourceLocation, String> countries = Map.of();
 
     public record Flag(ResourceLocation texture, float aspect) {
     }
@@ -40,6 +45,9 @@ public final class FlagImages implements ResourceManagerReloadListener {
             }
         });
         flags = found;
+        countries = found.keySet().stream()
+                .filter(id -> id.getNamespace().equals(CombinedAssault.MOD_ID) && id.getPath().startsWith(COUNTRY))
+                .collect(Collectors.toMap(id -> id, id -> "custom:" + id.getPath().substring(COUNTRY.length())));
     }
 
     public static Map<ResourceLocation, Flag> all() {
@@ -48,18 +56,22 @@ public final class FlagImages implements ResourceManagerReloadListener {
 
     /** @param factionFlag WarForge flag id, read for a faction image only */
     public static ResourceLocation texture(FlagImage image, String factionFlag) {
-        if (image instanceof FlagImage.Resource resource) {
-            return flags.getOrDefault(resource.id(), BLANK).texture;
-        }
-        ResourceLocation texture = Warforge.texture(factionFlag);
-        return texture == null ? BLANK.texture : texture;
+        ResourceLocation texture = Warforge.texture(warforgeFlag(image, factionFlag));
+        return texture != null ? texture : own(image).texture;
     }
 
     public static float aspect(FlagImage image, String factionFlag) {
-        if (image instanceof FlagImage.Resource resource) {
-            return flags.getOrDefault(resource.id(), BLANK).aspect;
-        }
-        return Warforge.aspect(factionFlag);
+        int[] size = Warforge.size(warforgeFlag(image, factionFlag));
+        return size != null ? size[0] / (float) size[1] : own(image).aspect;
+    }
+
+    private static Flag own(FlagImage image) {
+        return image instanceof FlagImage.Resource resource ? flags.getOrDefault(resource.id(), BLANK) : BLANK;
+    }
+
+    /** Countries: WarForge's already loaded copy (server overrides included) wins over the bundled picture. */
+    private static String warforgeFlag(FlagImage image, String factionFlag) {
+        return image instanceof FlagImage.Resource resource ? countries.getOrDefault(resource.id(), "") : factionFlag;
     }
 
     /** TODO: reflection until WarForge has a client API for flag textures. */
@@ -95,10 +107,10 @@ public final class FlagImages implements ResourceManagerReloadListener {
             }
         }
 
-        static float aspect(String flag) {
+        @Nullable
+        static int[] size(String flag) {
             try {
-                int[] size = DIMENSIONS == null ? null : (int[]) DIMENSIONS.invokeExact(flag);
-                return size == null ? BLANK.aspect : size[0] / (float) size[1];
+                return DIMENSIONS == null ? null : (int[]) DIMENSIONS.invokeExact(flag);
             } catch (Throwable e) {
                 throw new IllegalStateException("WarForge flag size " + flag, e);
             }

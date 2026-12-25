@@ -3,6 +3,8 @@ package com.wf.combinedassault.props;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.props.flag.FlagChoice;
 import com.wf.combinedassault.props.flag.FlagItem;
+import com.mojang.serialization.Codec;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
@@ -41,6 +43,10 @@ public final class PropsContent {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FlagChoice>> FLAG_CHOICE = DATA_COMPONENTS
             .register("flag_choice", () -> DataComponentType.<FlagChoice>builder().persistent(FlagChoice.CODEC)
                     .networkSynchronized(FlagChoice.STREAM_CODEC).build());
+    /** Cloth flag showing a faction: its WarForge flag id, server-resolved; absent = none. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> FACTION_FLAG = DATA_COMPONENTS
+            .register("faction_flag", () -> DataComponentType.<String>builder().persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FigureBoxBlockEntity>> FIGURE_BOX_BLOCK_ENTITY =
             BLOCK_ENTITIES.register("figure_box_block_entity", () ->

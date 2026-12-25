@@ -45,7 +45,7 @@ public final class FlagUnit extends DecorationUnit {
     private static final double BREEZE = 0.05;
 
     public boolean painted;
-    public FlagChoice choice = new FlagChoice(new FlagImage.Resource(FlagItem.WHITE), FlagSize.MEDIUM);
+    public FlagChoice choice = FlagItem.PLAIN;
     /** Node frame; cloth: +Y pole; paint: +Z out of the hull, +Y picture up. */
     public final Quaternionf facing = new Quaternionf();
     /** Paint: room on the hull. Cloth: unused. */
@@ -108,6 +108,9 @@ public final class FlagUnit extends DecorationUnit {
     public ItemStack item() {
         ItemStack stack = new ItemStack(painted ? PropsContent.PAINTED_FLAG.get() : PropsContent.CLOTH_FLAG.get());
         stack.set(PropsContent.FLAG_CHOICE.get(), choice);
+        if (!painted && !factionFlag.isEmpty()) {
+            stack.set(PropsContent.FACTION_FLAG.get(), factionFlag);
+        }
         return stack;
     }
 

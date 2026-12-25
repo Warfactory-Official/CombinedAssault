@@ -5,6 +5,8 @@ import com.wf.combinedassault.props.client.FigureBoxBlockRenderer;
 import com.wf.combinedassault.props.flag.FlagEvents;
 import com.wf.combinedassault.props.flag.client.FlagHand;
 import com.wf.combinedassault.props.flag.client.FlagImages;
+import com.wf.combinedassault.props.flag.client.HeldFlag;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import com.wf.combinedassault.props.flag.gametest.FlagGameTest;
 import com.wf.combinedassault.props.flag.message.ClientFlagAsk;
 import com.wf.combinedassault.props.flag.message.ClientFlagChoose;
@@ -71,6 +73,9 @@ public final class PropsSystem implements CombinedAssaultSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         NeoForge.EVENT_BUS.register(FlagHand.class);
+        NeoForge.EVENT_BUS.register(HeldFlag.class);
+        modBus.addListener(RegisterClientExtensionsEvent.class, event ->
+                event.registerItem(HeldFlag.extensions(), PropsContent.CLOTH_FLAG.get()));
         modBus.addListener(RegisterClientReloadListenersEvent.class, event -> event.registerReloadListener(new FlagImages()));
         modBus.addListener(FMLClientSetupEvent.class, event -> {
             ItemBlockRenderTypes.setRenderLayer(PropsContent.FIGURE_BOX_BLOCK.get(), RenderType.cutout());

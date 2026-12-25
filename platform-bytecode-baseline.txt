@@ -1121,6 +1121,7 @@ com.wf.combinedassault.props.PlainTextureItem -> net.minecraft.world.item.compon
 com.wf.combinedassault.props.PropsConfig -> net.neoforged.fml.config.ModConfig#getSpec
 com.wf.combinedassault.props.PropsConfig -> net.neoforged.neoforge.common.ModConfigSpec
 com.wf.combinedassault.props.PropsContent -> net.minecraft.core.component.DataComponentType
+com.wf.combinedassault.props.PropsContent -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.combinedassault.props.PropsContent -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.props.PropsContent -> net.neoforged.neoforge.registries.DeferredRegister#create
 com.wf.combinedassault.props.PropsContent -> net.neoforged.neoforge.registries.DeferredRegister#register
@@ -1130,6 +1131,7 @@ com.wf.combinedassault.props.PropsSystem -> net.minecraft.client.renderer.blocke
 com.wf.combinedassault.props.PropsSystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.props.PropsSystem -> net.neoforged.fml.ModContainer#registerConfig
 com.wf.combinedassault.props.PropsSystem -> net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
+com.wf.combinedassault.props.PropsSystem -> net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 com.wf.combinedassault.props.PropsSystem -> net.neoforged.neoforge.common.NeoForge
 com.wf.combinedassault.props.PropsSystem -> net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 com.wf.combinedassault.props.PropsSystem -> net.neoforged.neoforge.network.registration.PayloadRegistrar
@@ -1217,6 +1219,8 @@ com.wf.combinedassault.props.flag.FlagChoice -> net.minecraft.network.codec.Byte
 com.wf.combinedassault.props.flag.FlagChoice -> net.minecraft.network.codec.StreamCodec
 com.wf.combinedassault.props.flag.FlagImage -> com.mojang.serialization.DataResult#error
 com.wf.combinedassault.props.flag.FlagItem -> net.minecraft.world.InteractionResultHolder
+com.wf.combinedassault.props.flag.FlagItem -> net.minecraft.world.item.ItemStack#set
+com.wf.combinedassault.props.flag.FlagItem -> net.minecraft.world.item.UseAnim
 com.wf.combinedassault.props.flag.FlagItem -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.props.flag.FlagPlacement -> net.minecraft.server.level.ServerPlayer#drop
 com.wf.combinedassault.props.flag.FlagPlacement -> net.minecraft.util.Mth#clamp
@@ -1240,6 +1244,16 @@ com.wf.combinedassault.props.flag.client.FlagHand -> net.neoforged.neoforge.netw
 com.wf.combinedassault.props.flag.client.FlagHand -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.props.flag.client.FlagRenderer -> net.minecraft.client.renderer.LightTexture
 com.wf.combinedassault.props.flag.client.FlagScreen -> net.minecraft.client.gui.screens.Screen#init
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.client.Camera#getPosition
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.client.DeltaTracker
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.client.Minecraft#getTimer
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.client.player.Input
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.util.Mth#rotLerp
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.minecraft.util.Mth#sin
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.neoforged.neoforge.client.event.MovementInputUpdateEvent#getInput
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.neoforged.neoforge.client.event.RenderLivingEvent#getEntity
+com.wf.combinedassault.props.flag.client.HeldFlag -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.props.flag.gametest.FlagGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.props.flag.gametest.FlagGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
 com.wf.combinedassault.props.flag.gametest.FlagGameTest -> net.minecraft.nbt.CompoundTag#<init>

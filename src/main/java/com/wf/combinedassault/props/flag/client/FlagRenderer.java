@@ -2,6 +2,7 @@ package com.wf.combinedassault.props.flag.client;
 
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.props.flag.ClothMotion;
+import com.wf.combinedassault.props.flag.FlagChoice;
 import com.wf.combinedassault.props.flag.FlagUnit;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.render.model.VehicleRenderState;
@@ -65,9 +66,9 @@ public final class FlagRenderer {
         int light = flag.getVehicle().isDestroyed()
                 ? LightTexture.pack((int) (LightTexture.block(packedLight) / 1.5f), (int) (LightTexture.sky(packedLight) / 1.5f))
                 : packedLight;
-        TextureSlots picture = TextureSlots.all(FlagImages.texture(flag.choice.image(), flag.factionFlag));
-        float aspect = FlagImages.aspect(flag.choice.image(), flag.factionFlag);
         if (flag.painted) {
+            TextureSlots picture = TextureSlots.all(FlagImages.texture(flag.choice.image(), flag.factionFlag));
+            float aspect = FlagImages.aspect(flag.choice.image(), flag.factionFlag);
             float width = Math.min(flag.roomWidth, flag.roomHeight * aspect);
             // Depth buffer steps grow with distance squared.
             POSE.translate(0, 0, POSE.getTranslation(AT).lengthSquared() * 2.5e-6f).scale(width, width / aspect, 1);
@@ -75,16 +76,22 @@ public final class FlagRenderer {
                     VariantUv.NONE, picture, DrawLook.BODY);
             return;
         }
+        cloth(POSE, flag.choice, flag.factionFlag, flag.cloth, light, partialTick, DirectPass.LEVEL);
+    }
+
+    /** @param pose foot of the pole, +Y up it */
+    static void cloth(Matrix4f pose, FlagChoice choice, String factionFlag, ClothMotion cloth, int light, float partialTick,
+                      DirectPass pass) {
         GemRenderGltfModel model = GemRenderModels.get(MODEL);
         if (model == null) {
             return;
         }
-        float height = flag.choice.size().height;
+        float height = choice.size().height;
         STATE[NodeTable.SCALE] = height;
         STATE[NodeTable.SCALE + 1] = ClothMotion.POLE * height;
         STATE[NodeTable.SCALE + 2] = height;
-        flag.cloth.write(partialTick, height * aspect, height, STATE, FIRST_COLUMN, NodeTable.TRS_STRIDE);
-        DirectRenderer.submitState(model, STATE, POSE, light, OverlayTexture.NO_OVERLAY, -1, DirectPass.LEVEL,
-                VariantUv.NONE, picture, DrawLook.BODY);
+        cloth.write(partialTick, height * FlagImages.aspect(choice.image(), factionFlag), height, STATE, FIRST_COLUMN, NodeTable.TRS_STRIDE);
+        DirectRenderer.submitState(model, STATE, pose, light, OverlayTexture.NO_OVERLAY, -1, pass,
+                VariantUv.NONE, TextureSlots.all(FlagImages.texture(choice.image(), factionFlag)), DrawLook.BODY);
     }
 }

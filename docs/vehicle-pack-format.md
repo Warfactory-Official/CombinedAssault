@@ -1180,7 +1180,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 
 `combinedassault/<ns>/decorations/<path>.json`: `{"model": glTF id, "icon": png}`. Placed on a vehicle by the decoration item: hit-mesh trace => frame + offset; drawn in that frame.
 
-Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`.
+Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`. `combinedassault:country/<name>` (252): WarForge flag `custom:<name>` shown instead where the client has it.
 
 ### 6.9 GemRender specifics
 
