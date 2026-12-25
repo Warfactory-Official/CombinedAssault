@@ -1,24 +1,21 @@
 {
   "use": ["combinedassault:hud_plain"],
   "root": {
-    "type": "hud_font",
-    "child": {
-      "type": "when",
-      "if": "local.scope && station.present",
-      "then": {
-        "type": "stack",
-        "children": [
-          {"type": "combinedassault:optical_scope"},
-          {"type": "combinedassault:scope_sight", "color": "$white"},
-          {
-            "type": "place",
-            "x": "floor(ui.width / 2)",
-            "y": "floor(ui.height / 2)",
-            "child": {"type": "combinedassault:engagement_envelope", "color": "$white"}
-          },
-          {"type": "combinedassault:lock_markers"}
-        ]
-      }
+    "type": "when",
+    "if": "local.scope && station.present",
+    "then": {
+      "type": "stack",
+      "children": [
+        {"type": "combinedassault:optical_scope"},
+        {"type": "combinedassault:scope_sight", "color": "$white"},
+        {
+          "type": "place",
+          "x": "floor(ui.width / 2)",
+          "y": "floor(ui.height / 2)",
+          "child": {"type": "combinedassault:engagement_envelope", "color": "$white"}
+        },
+        {"type": "combinedassault:lock_markers"}
+      ]
     }
   }
 }

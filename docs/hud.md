@@ -20,7 +20,7 @@ wflib JSON layouts (wflib guide Part XXVI §96): `assets/combinedassault/wf_ui/`
 - Bottom left: hints, radio (`vehicle.radio_on`), seats (own white, taken gray, free dim). Bottom right: weapon hints.
 
 - Sight arms (`SightGap`): gap = spread cone at the current zoom (ruling: reticle moves only on real state), + kick per shot, `>= 9` while reloading. Measured from player / vehicle position, not the lens.
-- Typeface: layout root `hud_font` (unstyled `tape`, `ladder`, Java widgets) + `hud_text`.
+- Typeface: `minecraft:default`; pack font replaces it. Naming a font in layouts FORBIDDEN.
 - Speed blinks = fixed-wing `can_lift_off`.
 - Key hints: `hud/key_hints` (bottom left, seat + hull) / `hud/key_hints_weapons` ; wflib `key_hint`. Left: width `>= 440`; 4:3 hidden.
 - Strip: `ammo_glyph` per load of `primary.round_variants`, before the round name; non-cartridge rounds none. `ammo_list` rows: same glyphs (max 3), `AmmoGlyph.drawPlain`.
