@@ -1,13 +1,12 @@
 package com.wf.combinedassault.rail.station;
 
+import com.wf.combinedassault.rail.RailSounds;
 import com.wf.combinedassault.rail.car.RailCar;
-import net.minecraft.core.BlockPos;
+import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -84,7 +83,7 @@ public final class Hosing {
         wayBefore = way;
         RailCar on = level.getEntity(car) instanceof RailCar at && ready(at, middle, side) ? at : null;
         if (out && on == null) {
-            back(level, middle, side, SoundEvents.CHAIN_BREAK);
+            back(level, middle, side);
         }
         if (!out && way == 0 && level.getGameTime() % INTERVAL == 0 && most > 0) {
             RailCar near = car(level, middle, side);
@@ -96,12 +95,12 @@ public final class Hosing {
         }
         way = Mth.clamp(way + (out ? 1 : -1), 0, REACH_TICKS);
         if (out && way == REACH_TICKS && wayBefore < way) {
-            sound(level, middle, side, SoundEvents.IRON_TRAPDOOR_CLOSE);
+            sound(level, middle, side, RailSounds.HOSE_COUPLE);
         }
         int moved = out && way == REACH_TICKS ? pump(on, tank, fills, most, true) : 0;
         idle = moved > 0 ? 0 : idle + 1;
         if (out && way == REACH_TICKS && idle > LINGER) {
-            back(level, middle, side, SoundEvents.IRON_TRAPDOOR_OPEN);
+            back(level, middle, side);
         }
         // a pipe behind it can feed in gulps
         boolean now = out && way == REACH_TICKS && idle < INTERVAL;
@@ -129,14 +128,14 @@ public final class Hosing {
         changed = true;
     }
 
-    private void back(Level level, Vec3 middle, Direction side, SoundEvent sound) {
+    private void back(Level level, Vec3 middle, Direction side) {
         out = false;
         changed = true;
-        sound(level, middle, side, sound);
+        sound(level, middle, side, RailSounds.HOSE_RELEASE);
     }
 
-    private static void sound(Level level, Vec3 middle, Direction side, SoundEvent sound) {
-        level.playSound(null, BlockPos.containing(middle.relative(side, 2).add(0, 2, 0)), sound, SoundSource.BLOCKS, 1, 0.8F);
+    private static void sound(Level level, Vec3 middle, Direction side, SoundSpec sound) {
+        RailSounds.at((ServerLevel) level, middle.relative(side, 2).add(0, 2, 0), sound);
     }
 
     private static int pump(RailCar car, IFluidHandler tank, boolean fills, int most, boolean really) {

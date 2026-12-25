@@ -37,6 +37,7 @@ public final class StationClient {
             CraneControl.register();
             StationBlockEntity.clientTick = station -> {
                 ClientLevel level = (ClientLevel) station.getLevel();
+                StationAudio.tick(station);
                 if (station instanceof Loading.Machine loader) {
                     ItemFall.tick(loader.loading(), level, station.middle());
                 } else if (station instanceof Unloading.Machine unloader) {

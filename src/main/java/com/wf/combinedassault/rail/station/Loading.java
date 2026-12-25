@@ -1,13 +1,12 @@
 package com.wf.combinedassault.rail.station;
 
+import com.wf.combinedassault.rail.RailSounds;
 import com.wf.combinedassault.rail.car.RailCar;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -65,8 +64,8 @@ public final class Loading {
     public void tick(Level level, Vec3 middle) {
         chuteBefore = chute;
         chute = Mth.clamp(chute + (open ? 1 : -1), 0, CHUTE_TICKS);
-        if (!level.isClientSide && chute != chuteBefore && (chuteBefore == 0 || chuteBefore == CHUTE_TICKS)) {
-            level.playSound(null, BlockPos.containing(middle.add(0, 7, 0)), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1, 0.6F);
+        if (level instanceof ServerLevel server && chute != chuteBefore && (chuteBefore == 0 || chute == 0)) {
+            RailSounds.at(server, middle.add(0, 7, 0), chute == 0 ? RailSounds.CHUTE_CLOSE : RailSounds.CHUTE_OPEN);
         }
     }
 

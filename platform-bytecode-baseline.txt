@@ -1638,7 +1638,6 @@ com.wf.combinedassault.rail.station.Hosing -> net.minecraft.nbt.CompoundTag#getC
 com.wf.combinedassault.rail.station.Hosing -> net.minecraft.nbt.CompoundTag#getInt
 com.wf.combinedassault.rail.station.Hosing -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.rail.station.Hosing -> net.minecraft.world.level.Level#getGameTime
-com.wf.combinedassault.rail.station.Hosing -> net.minecraft.world.level.Level#playSound
 com.wf.combinedassault.rail.station.Hosing -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#copyWithAmount
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#isSameFluidSameComponents
@@ -1672,7 +1671,6 @@ com.wf.combinedassault.rail.station.Loading -> net.minecraft.world.item.ItemStac
 com.wf.combinedassault.rail.station.Loading -> net.minecraft.world.item.ItemStack#listMatches
 com.wf.combinedassault.rail.station.Loading -> net.minecraft.world.item.ItemStack#parseOptional
 com.wf.combinedassault.rail.station.Loading -> net.minecraft.world.item.ItemStack#save
-com.wf.combinedassault.rail.station.Loading -> net.minecraft.world.level.Level#playSound
 com.wf.combinedassault.rail.station.StationBlock -> net.minecraft.world.InteractionResult#sidedSuccess
 com.wf.combinedassault.rail.station.StationBlock -> net.minecraft.world.item.ItemStack#<init>
 com.wf.combinedassault.rail.station.StationBlock -> net.minecraft.world.level.block.Block#playerWillDestroy
@@ -1713,7 +1711,6 @@ com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.item.ItemSt
 com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.item.ItemStack#parseOptional
 com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.item.ItemStack#save
 com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.level.Level#getGameTime
-com.wf.combinedassault.rail.station.Unloading -> net.minecraft.world.level.Level#playSound
 com.wf.combinedassault.rail.station.Unloading -> net.neoforged.neoforge.common.util.INBTSerializable
 com.wf.combinedassault.rail.station.client.CraneControl -> net.minecraft.client.player.Input
 com.wf.combinedassault.rail.station.client.CraneControl -> net.neoforged.bus.api.IEventBus#addListener
@@ -1734,6 +1731,8 @@ com.wf.combinedassault.rail.station.client.ItemFall -> net.minecraft.core.Direct
 com.wf.combinedassault.rail.station.client.ItemFall -> net.minecraft.world.item.ItemStack#listMatches
 com.wf.combinedassault.rail.station.client.ItemFall -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.station.client.ItemFall -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.rail.station.client.StationAudio -> net.minecraft.world.level.Level#getGameTime
+com.wf.combinedassault.rail.station.client.StationAudio -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.station.client.StationClient -> net.minecraft.client.renderer.blockentity.BlockEntityRenderers#register
 com.wf.combinedassault.rail.station.client.StationClient -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.rail.station.client.StationClient -> net.neoforged.neoforge.registries.DeferredHolder

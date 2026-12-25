@@ -417,5 +417,18 @@
     "rail_drill": {"sounds": ["combinedassault:rail/rail_drill"]},
     "rail_buffer": {"sounds": ["combinedassault:rail/rail_buffer_1", "combinedassault:rail/rail_buffer_2"]},
     "rail_lay": {"sounds": ["combinedassault:rail/rail_lay_1", "combinedassault:rail/rail_lay_2"]},
-    "rail_switch": {"sounds": ["combinedassault:rail/rail_switch"]}
+    "rail_switch": {"sounds": ["combinedassault:rail/rail_switch"]},
+    "rail_crane_travel": {"sounds": ["combinedassault:rail/rail_crane_travel"]},
+    "rail_crane_hoist": {"sounds": ["combinedassault:rail/rail_crane_hoist"]},
+    "rail_loader_lift": {"sounds": ["combinedassault:rail/rail_loader_lift"]},
+    "rail_ore_pour": {"sounds": ["combinedassault:rail/rail_ore_pour"]},
+    "rail_pump": {"sounds": ["combinedassault:rail/rail_pump"]},
+    "rail_chute_open": {"sounds": ["combinedassault:rail/rail_chute_open_1", "combinedassault:rail/rail_chute_open_2"]},
+    "rail_chute_close": {"sounds": ["combinedassault:rail/rail_chute_close_1", "combinedassault:rail/rail_chute_close_2"]},
+    "rail_grab_bite": {"sounds": ["combinedassault:rail/rail_grab_bite_1", "combinedassault:rail/rail_grab_bite_2"]},
+    "rail_grab_drop": {"sounds": ["combinedassault:rail/rail_grab_drop_1", "combinedassault:rail/rail_grab_drop_2"]},
+    "rail_sling": {"sounds": ["combinedassault:rail/rail_sling_1", "combinedassault:rail/rail_sling_2"]},
+    "rail_load_down": {"sounds": ["combinedassault:rail/rail_load_down_1", "combinedassault:rail/rail_load_down_2"]},
+    "rail_hose_couple": {"sounds": ["combinedassault:rail/rail_hose_couple_1", "combinedassault:rail/rail_hose_couple_2"]},
+    "rail_hose_release": {"sounds": ["combinedassault:rail/rail_hose_release_1", "combinedassault:rail/rail_hose_release_2"]}
 }

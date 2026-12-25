@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail.station;
 
+import com.wf.combinedassault.rail.RailSounds;
 import com.wf.combinedassault.tow.CraneHook;
 import com.wf.combinedassault.tow.MissileSling;
 import com.wf.combinedassault.tow.TowLinks;
@@ -84,6 +85,8 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
     @Nullable
     private UUID operator;
     private int silence;
+    /** Lifted since it last stood. */
+    private boolean aloft;
     private boolean changed;
     /** Client. */
     private int loadId = -1;
@@ -159,6 +162,11 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
 
     public boolean moving() {
         return speed[BRIDGE] != 0 || speed[TROLLEY] != 0 || speed[HOIST] != 0;
+    }
+
+    /** Of the full speed, 0..1. */
+    public float rate(int axis) {
+        return Math.abs(speed[axis]) / SPEED[axis];
     }
 
     /** kg, either side. */
@@ -252,6 +260,14 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
 
     /** Picks up or sets down. */
     public CraneHook.Refusal grab(ServerLevel level, Direction lift) {
+        CraneHook.Refusal refusal = swap(level, lift);
+        if (refusal == CraneHook.Refusal.NONE) {
+            RailSounds.at(level, pads(), RailSounds.SLING);
+        }
+        return refusal;
+    }
+
+    private CraneHook.Refusal swap(ServerLevel level, Direction lift) {
         if (hook.loaded()) {
             letGo();
             return CraneHook.Refusal.NONE;
@@ -300,7 +316,12 @@ public final class Lifting implements INBTSerializable<CompoundTag> {
         }
         if (drive[HOIST] == 0 && wish[HOIST] > 0) {
             speed[HOIST] = 0;
+            if (aloft) {
+                aloft = false;
+                RailSounds.at(level, pads(), RailSounds.LOAD_DOWN);
+            }
         }
+        aloft = loaded() && (aloft || speed[HOIST] < 0);
         advance();
         hook.tick(level, top(middle, lift), ROPE + at[HOIST], CAPACITY);
         float now = (float) (hook.mass() + missile.mass());

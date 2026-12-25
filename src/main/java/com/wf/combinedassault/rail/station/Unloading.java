@@ -1,13 +1,12 @@
 package com.wf.combinedassault.rail.station;
 
+import com.wf.combinedassault.rail.RailSounds;
 import com.wf.combinedassault.rail.car.RailCar;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -128,7 +127,7 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
         if (before < SHUT && step >= SHUT) {
             taken = car == null ? 0 : take(car.getItemHandler(), most);
             moved = taken;
-            clank(level, middle, 0.7F);
+            RailSounds.at((ServerLevel) level, middle.add(0, 3, 0), RailSounds.GRAB_BITE);
         } else if (step > OPEN && step < SHUT && car == null) {
             // the car left: up again from the same height
             float down = lowered(1);
@@ -148,7 +147,7 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
         if (step == DROP && !load.isEmpty()) {
             drop(bin);
             if (load.isEmpty()) {
-                clank(level, middle, 0.9F);
+                RailSounds.at((ServerLevel) level, middle.add(0, 3, 0), RailSounds.GRAB_DROP);
                 changed = true;
             }
         }
@@ -220,10 +219,6 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
     private void drop(IItemHandler bin) {
         load.replaceAll(stack -> ItemHandlerHelper.insertItemStacked(bin, stack, false));
         load.removeIf(ItemStack::isEmpty);
-    }
-
-    private static void clank(Level level, Vec3 middle, float pitch) {
-        level.playSound(null, BlockPos.containing(middle.add(0, 4, 0)), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1, pitch);
     }
 
     /** What hangs in the grab, left to the caller. */
