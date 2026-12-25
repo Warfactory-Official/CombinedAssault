@@ -23,6 +23,7 @@ import com.wf.combinedassault.rail.client.TrackRenderer;
 import com.wf.combinedassault.rail.gametest.TrackGameTest;
 import com.wf.combinedassault.rail.station.StationContent;
 import com.wf.combinedassault.rail.station.client.StationClient;
+import com.wf.combinedassault.rail.gametest.CargoFillGameTest;
 import com.wf.combinedassault.rail.gametest.StationGameTest;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.render.animation.context.AnimationContextFactory;
@@ -103,7 +104,8 @@ public final class RailSystem implements CombinedAssaultSystem {
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> send(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> send(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> send(event.getEntity()));
-        GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class, StationGameTest.class);
+        GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class, StationGameTest.class,
+                CargoFillGameTest.class);
     }
 
     @Override

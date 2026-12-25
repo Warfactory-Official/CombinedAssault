@@ -183,6 +183,13 @@ public final class MountDefaults {
                 put(cargo, "bay_center", vec(origin), "cargo.bay_center");
                 put(cargo, "bay_size", vec(mount.scale()), "cargo.bay_size");
             }
+            case "cargo_fill" -> {
+                none(mount, target);
+                Vector3f size = mount.scale();
+                if (!(Math.min(size.x, Math.min(size.y, size.z)) > 0)) {
+                    throw fail(mount, "scale is the box size; all of it must be > 0");
+                }
+            }
             case "center_of_mass" -> {
                 none(mount, target);
                 put(object(vehicle, "physics_info"), "center", vec(origin), "physics_info.center");

@@ -7,14 +7,14 @@
 const SYSTEMS = ['hull', 'engine', 'track', 'wheel', 'turret', 'barrel', 'fuel', 'ammo', 'optics', 'rotor',
 	'tail_rotor', 'wing'];
 const SOCKET_FIELDS = ['seat', 'dismount', 'view', 'sight', 'sight_lens', 'bolt', 'eject', 'era', 'slat', 'mount_point', 'hitch', 'towable',
-	'axle', 'exhaust', 'vortex', 'smoke', 'afterburner', 'camera', 'camera_zoomed', 'light', 'cargo_bay',
+	'axle', 'exhaust', 'vortex', 'smoke', 'afterburner', 'camera', 'camera_zoomed', 'light', 'cargo_bay', 'cargo_fill',
 	'center_of_mass', 'pivot', 'track', 'propeller', 'station', 'hand', 'foot', 'belt'];
 const MESH_FIELDS = ['era', 'slat', 'track', 'sight_lens'];
 const UNTARGETED = ['towable', 'axle', 'camera', 'camera_zoomed', 'exhaust', 'vortex', 'smoke', 'afterburner', 'light',
-	'cargo_bay', 'center_of_mass', 'pivot', 'propeller'];
+	'cargo_bay', 'cargo_fill', 'center_of_mass', 'pivot', 'propeller'];
 const ID_TARGETED = ['era', 'slat', 'mount_point', 'hitch'];
 // Node scale carries a size the game reads; Blockbench nodes always export scale 1.
-const SCALED_FIELDS = {bolt: 'barrel_length', eject: 'ejects speed', station: 'holder round length', propeller: 'radius', cargo_bay: 'cargo.bay_size'};
+const SCALED_FIELDS = {bolt: 'barrel_length', eject: 'ejects speed', station: 'holder round length', propeller: 'radius', cargo_bay: 'cargo.bay_size', cargo_fill: 'box size'};
 const ROLE = 'combinedassaultRole';
 const INTERFACE = 'combinedassaultInterface';
 const META = 'combinedassault';

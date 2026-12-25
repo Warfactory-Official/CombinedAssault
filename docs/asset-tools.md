@@ -15,7 +15,7 @@ Install: `python3 tools/blender/build_addon.py` -> `build/combinedassault_tools.
 | roles (body, part, collider, seat...) | Object tab > combinedassault: every §6 node key (frame limits, `follows_clips`; hit `system` / `side` / `unit` / `spin` / `health` / `rha` (`hit` only) / `swept` / `skip` / `road_wheel`; collider flags; socket `index`, light keys; scale-valued sockets show their value field) |
 | texture | Material tab > Set up texture (PNG): Image Texture -> Base Color, pixel-sharp; Transparency Solid / Cut-out / See-through; damage / paint siblings listed |
 | armour, hit effect, decor | Material tab: Armour plate (`armor:<id>`) / Hit effect / Decor = views of the material name (editing renames; drops a legacy `armor_<mm>`). Assign armour to faces (edit mode, plate id): per-face copy. Legacy / malformed plate token => check warning |
-| socket | Scene tab > Add socket (3D cursor): `era` / `slat` quad, `sight_lens` quad, `track` loop as starter meshes; `cargo_bay` cube / `propeller` circle drawn at the value size |
+| socket | Scene tab > Add socket (3D cursor): `era` / `slat` quad, `sight_lens` quad, `track` loop as starter meshes; `cargo_bay` / `cargo_fill` cube / `propeller` circle drawn at the value size |
 | tyre hit surface | Scene tab > Make hit cylinder: circumscribed prism `hit_surface` child per selected node (= `gen_hulls.py --hit-cylinder`, regenerable by it) |
 | screen | Scene tab > Add screen: `screen_<id>` quad (UV 0..1, faces the rider) + material `textureSlot`; bind in vehicle `screens` |
 | lights | Scene tab > Preview lights: Blender spot per `light` socket (kind defaults resolved). Rebuilt per call; never exported |
@@ -47,6 +47,10 @@ Install: `python3 tools/blender/build_addon.py` -> `build/combinedassault_tools.
 - Test: `blender -b --factory-startup --python "$PWD/tools/blender/test_combinedassault_tools.py"` (Flatpak:
   absolute path; its `/tmp` is private). Round-trips Humvee, C-5, T-90, Mavic, M777, M142, m2 kit (copy under
   `build/`); vocabularies parsed from the Java sources.
+
+## Cargo fill box (`tools/cargo_fill_node.py`)
+
+`cargo_fill_node.py <model.glb> <node> <parent> --centre X Y Z --size X Y Z`: adds or moves the `cargo_fill` socket (model frame) without a re-export; JSON chunk only, other chunks byte-identical. Parent chain must only translate. Generated models: generator must emit the node too.
 
 ## Plates (`tools/def_sockets.py plates`)
 

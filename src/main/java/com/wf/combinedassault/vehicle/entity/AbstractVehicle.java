@@ -3,6 +3,7 @@ package com.wf.combinedassault.vehicle.entity;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
+import com.wf.combinedassault.ballistics.hit.NodeRole;
 import com.wf.combinedassault.ballistics.DamageSystem;
 import com.wf.combinedassault.ballistics.VehicleBlastResolver;
 import com.wf.combinedassault.ballistics.VehicleExplosion;
@@ -1033,6 +1034,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.armorProfile = vehicleData.getArmor();
         this.addonArmor.bind(vehicleData.getAddonMounts());
         this.centerOffset = vehicleData.getCenterOffset();
+        this.cargoFills = vehicleData.getModel().mounts().of(NodeRole.CARGO_FILL);
         VehicleStructOBBs vehicleStruct = vehicleData.getVehicleStructObbs();
         // Reruns on every load (/data merge, save path): appending kept a stale part set first in partUnits.
         int[] riders = seats.stream().mapToInt(seat -> seat.passengerId).toArray();

@@ -56,7 +56,8 @@ SURFACE_ITEMS = [("STEEL", "Steel", "Sparks, holes"), ("RUBBER", "Rubber", "Blac
 SURFACE = {key: re.compile(r"(?i)(?:^|[_ .])(?:%s)(?:$|[_ .])" % words) for key, words in ca_validate.SURFACES.items()}
 # Socket fields whose node scale is a value: (axis label, meaning). glTF Z scale = Blender Y scale.
 SCALE_FIELDS = {"bolt": ("Y", "barrel_length"), "eject": ("Y", "throw speed b/s"), "station": ("Y", "round length"),
-                "propeller": ("mean", "radius"), "cargo_bay": ("all", "full size")}
+                "propeller": ("mean", "radius"), "cargo_bay": ("all", "full size"),
+                "cargo_fill": ("all", "full size")}
 # Mount model state nodes (by name), drawn while the carrying part's current weapon...
 STATE_NODES = [(re.compile(r"^ammo_can$"), "has rounds or is reloading"),
                (re.compile(r"^round@(\d+)$"), "has more than {0} rounds"),
@@ -1781,7 +1782,7 @@ SOCKET_MESHES = {
               [(0, 1, 2, 3, 4, 5)]),
 }
 # Empty look where the node's scale is a value (SCALE_FIELDS): drawn size at scale 1 = that value.
-SOCKET_EMPTIES = {"cargo_bay": ("CUBE", 0.5), "propeller": ("CIRCLE", 1.0), "light": ("CONE", 0.3),
+SOCKET_EMPTIES = {"cargo_bay": ("CUBE", 0.5), "cargo_fill": ("CUBE", 0.5), "propeller": ("CIRCLE", 1.0), "light": ("CONE", 0.3),
                   "center_of_mass": ("SPHERE", 0.15)}
 
 

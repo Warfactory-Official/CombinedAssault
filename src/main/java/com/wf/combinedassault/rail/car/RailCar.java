@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail.car;
 
+import com.wf.combinedassault.ballistics.hit.ModelMounts;
 import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
 import com.wf.combinedassault.pack.client.vehicle.SimpleVehicleDisplay;
@@ -110,7 +111,6 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     float wireElevation = 90;
     @Nullable
     SoundSpec horn;
-    double @Nullable [] openHold;
     List<Vec3> fluidPorts = List.of();
     private float turnSpeed;
     private float turned;
@@ -467,7 +467,11 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     /** World height a load dropped in from above lands on. */
     public double cargoSurface() {
-        return openHold == null ? getBoundingBox().maxY : getY() + Mth.lerp(getContainerFillRate(), openHold[0], openHold[1]);
+        if (cargoFills.isEmpty()) {
+            return getBoundingBox().maxY;
+        }
+        ModelMounts.Mount area = cargoFills.getFirst();
+        return getY() + area.origin().y + (getContainerFillRate() - 0.5) * area.scale().y;
     }
 
     /** kg; a mB weighs as much as water. */

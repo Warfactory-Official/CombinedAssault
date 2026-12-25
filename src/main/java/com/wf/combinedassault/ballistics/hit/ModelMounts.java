@@ -16,6 +16,10 @@ import java.util.List;
  */
 public record ModelMounts(List<Link> links, List<Mount> mounts, List<Wheel> wheels, ModelRig rig) {
 
+    public List<Mount> of(NodeRole role) {
+        return mounts.stream().filter(mount -> mount.role() == role).toList();
+    }
+
     /** @param centre rest origin */
     public record Wheel(String name, Vector3f centre) {
     }

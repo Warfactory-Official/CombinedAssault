@@ -34,6 +34,8 @@ public enum NodeRole {
     CAMERA_ZOOMED(Kind.SOCKET),
     LIGHT(Kind.SOCKET),
     CARGO_BAY(Kind.SOCKET),
+    /** Box the stored items are drawn in. */
+    CARGO_FILL(Kind.SOCKET),
     CENTER_OF_MASS(Kind.SOCKET),
     PIVOT(Kind.SOCKET),
     TRACK(Kind.SOCKET),

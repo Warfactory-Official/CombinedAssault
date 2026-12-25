@@ -25,11 +25,11 @@ SYSTEMS = ["hull", "engine", "track", "wheel", "turret", "barrel", "fuel", "ammo
            "tail_rotor", "wing", "propeller", "rudder", "compartment", "ballast"]
 # NodeRole SOCKET kind.
 SOCKET_FIELDS = ["seat", "dismount", "view", "sight", "sight_lens", "bolt", "eject", "era", "slat", "mount_point", "hitch", "towable",
-                 "axle", "exhaust", "vortex", "smoke", "afterburner", "camera", "camera_zoomed", "light", "cargo_bay",
+                 "axle", "exhaust", "vortex", "smoke", "afterburner", "camera", "camera_zoomed", "light", "cargo_bay", "cargo_fill",
                  "center_of_mass", "pivot", "track", "propeller", "station", "hand", "foot", "belt"]
 # Socket fields with no interface (MountDefaults `none`).
 UNTARGETED = {"towable", "axle", "camera", "camera_zoomed", "exhaust", "vortex", "smoke", "afterburner", "light",
-              "cargo_bay", "center_of_mass", "pivot", "propeller"}
+              "cargo_bay", "cargo_fill", "center_of_mass", "pivot", "propeller"}
 # Sockets whose mesh is drawn (PiP lens: texture without UV, shown).
 DRAWN_SOCKETS = {"sight_lens"}
 FRAME_ROLES = {"body", "part", "pitch"}

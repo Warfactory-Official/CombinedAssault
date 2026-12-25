@@ -68,6 +68,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
     private final TowCableVisual cable;
     private final HoseVisual hose;
     private final HeldRopeVisual heldRope;
+    private final CargoFillVisual cargo;
     private final List<VehicleMount> mounts = new ArrayList<>();
     private boolean mountsRead;
 
@@ -76,6 +77,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         this.cable = new TowCableVisual(context);
         this.hose = new HoseVisual(context);
         this.heldRope = new HeldRopeVisual(context);
+        this.cargo = new CargoFillVisual(context);
         updatePose(partialTick);
     }
 
@@ -162,6 +164,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         body.light(light);
         body.setChanged();
         updateMounts(gltf, snapshot, paint, light, partialTick);
+        cargo.update(entity, gltf, snapshot.palette(), snapshot.jointCount(), body.pose, light);
     }
 
     private void updateMounts(GemRenderGltfModel vehicle, GemRenderModelInstance.Snapshot snapshot, Paint paint,
@@ -238,6 +241,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
     }
 
     private void hide() {
+        cargo.delete();
         if (body != null) {
             body.setZeroTransform();
             body.setChanged();
@@ -255,6 +259,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
         cable.delete();
         hose.delete();
         heldRope.delete();
+        cargo.delete();
         if (body != null) {
             body.delete();
             body = null;

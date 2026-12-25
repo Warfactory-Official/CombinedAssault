@@ -1,4 +1,4 @@
-package com.wf.combinedassault.rail.station.client;
+package com.wf.combinedassault.render.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.engine_room.flywheel.api.model.Model;
@@ -28,9 +28,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** An item as it lies on the ground, tints baked in, about its own middle. */
-final class ItemMesh implements QuadMesh {
+public final class ItemMesh implements QuadMesh {
 
-    private record Tinted(BakedQuad quad, int rgb) {
+    public record Tinted(BakedQuad quad, int rgb) {
+    }
+
+    /** @param quads never empty */
+    public record Look(BakedModel model, List<Tinted> quads) {
     }
 
     /** Equal by model and tints: some models bake new quads on every call. */
@@ -57,14 +61,16 @@ final class ItemMesh implements QuadMesh {
     private final float[] data;
     private final Vector4fc sphere;
 
+    public static Model of(ItemStack stack, ClientLevel level) {
+        Look look = look(stack, level);
+        return MODELS.get(new Key(look.model, look.quads, look.quads.stream().map(Tinted::rgb).toList()));
+    }
+
     /** Items drawn by code have no quads: a barrel instead. */
-    static Model of(ItemStack stack, ClientLevel level) {
-        List<Tinted> quads = List.of();
+    public static Look look(ItemStack stack, ClientLevel level) {
         BakedModel model = Minecraft.getInstance().getItemRenderer().getModel(stack, level, null, 0);
-        if (!model.isCustomRenderer()) {
-            quads = quads(stack, model);
-        }
-        return quads.isEmpty() ? of(new ItemStack(Items.BARREL), level) : MODELS.get(new Key(model, quads, quads.stream().map(Tinted::rgb).toList()));
+        List<Tinted> quads = model.isCustomRenderer() ? List.of() : quads(stack, model);
+        return quads.isEmpty() ? look(new ItemStack(Items.BARREL), level) : new Look(model, quads);
     }
 
     private static List<Tinted> quads(ItemStack stack, BakedModel model) {

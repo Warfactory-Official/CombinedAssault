@@ -1,6 +1,8 @@
 package com.wf.combinedassault.vehicle.entity;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.ballistics.hit.ModelMounts;
+import com.wf.combinedassault.cargo.fill.CargoSummary;
 import com.wf.combinedassault.cargo.VehicleStorageMenu;
 import com.wf.combinedassault.cargo.pojo.StorageInfo;
 import com.wf.wflib.core.api.WFSystems;
@@ -38,6 +40,11 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
 
     private static final EntityDataAccessor<Float> HEALTH = SynchedEntityData.defineId(ContainerCraft.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> MAX_HEALTH = SynchedEntityData.defineId(ContainerCraft.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<CompoundTag> CARGO_FILL = SynchedEntityData.defineId(ContainerCraft.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Ticks between hold summaries. */
+    public static final int FILL_INTERVAL = 10;
+    /** glTF {@code cargo_fill} boxes. */
+    protected List<ModelMounts.Mount> cargoFills = List.of();
     private final InvWrapper itemHandler = new InvWrapper(this);
     protected double lerpX;
     protected double lerpY;
@@ -60,6 +67,7 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(HEALTH, -1F);
         builder.define(MAX_HEALTH, -1F);
+        builder.define(CARGO_FILL, new CompoundTag());
     }
 
     @Override
@@ -121,6 +129,19 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
     public void tick() {
         super.tick();
         tickHurt();
+        // Polled: menus shrink stacks in place without a notification.
+        if (!cargoFills.isEmpty() && !level().isClientSide() && (tickCount + getId()) % FILL_INTERVAL == 0) {
+            entityData.set(CARGO_FILL, CargoSummary.of(this));
+        }
+    }
+
+    public List<ModelMounts.Mount> cargoFills() {
+        return cargoFills;
+    }
+
+    /** Both sides: {@link CargoSummary} of the hold; same instance until it changes. */
+    public CompoundTag cargoFill() {
+        return entityData.get(CARGO_FILL);
     }
 
     protected void tickHurt() {

@@ -386,6 +386,12 @@ Sources: theworldwars.net protection table (M1A2 SEP turret 940-960 / 1320-1620,
 - Open: hull probe node "Open storage" (on foot); sneak + empty-hand click (not UAVs); wreck: any click. Ride-inventory key over a UAV link: refused.
 - Screen sized to the hold (5 slots = one row of 5, 54 = six rows); deeper => widens in steps of 9 columns, then scrolls (wheel, shift = window, bar drag). Shift-click fills the whole hold.
 
+`cargo_fill` box (open beds only; any number, each shows the whole hold):
+
+- Empty node, +Y up, floor = box bottom: `socket_<name>` with `combinedassaultRole` `cargo_fill`, translation = centre, scale = full size.
+- Fill = occupied slots / slots: heap peak = that share of the box height, full = flat at the box top. Rail wagon loader drops onto it (first box).
+- Drawn: up to 4 item kinds (largest shares), block models stacked, others strewn; items drawn by code => barrel. Hidden past 128 blocks and on wrecks.
+
 Changing `slots` on a pack that is already in a world resizes existing vehicles on load. Growing
 keeps everything; shrinking drops whatever no longer fits rather than spilling it into the world.
 
@@ -1154,6 +1160,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 | `propeller` | — | `attributes.propellers` (ship) | origin = hub; mean scale = radius |
 | `station` | part (`missile_holder`) | holder station (by `index`) | origin = round centre, +Z = nose, Z scale = length (launch = origin − length/2 along +Z); rides the holder's `part` frame |
 | `cargo_bay` | — | `cargo.bay_center`, `cargo.bay_size` | origin; scale = full size |
+| `cargo_fill` | — | none: box the held items are drawn in (below) | origin = centre, scale = full size; rides its parent |
 | `center_of_mass` | — | `physics_info.center` | origin |
 | `pivot` | — | `center_offset` | origin |
 | `track` | part (`track` type) | part `tracks` (by `index`) | mesh outline = path (edges of one triangle), winding order from the first triangle's outline edge; a face or fan |
