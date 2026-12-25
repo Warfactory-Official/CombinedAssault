@@ -8,6 +8,7 @@ import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.pack.client.vehicle.BaseDisplay;
 import com.wf.combinedassault.pack.sync.PartUnitSyncData;
 import com.wf.combinedassault.props.client.DecorationSettingsScreen;
+import com.wf.combinedassault.props.flag.FlagUnit;
 import com.wf.combinedassault.props.pojo.DecorationAction;
 import com.wf.combinedassault.render.gem.GemModels;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
@@ -15,6 +16,7 @@ import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.data.PartUnitData;
+import com.wf.combinedassault.vehicle.part.data.PartUnitPojo;
 import com.wf.wflib.geom.api.OBB;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -50,6 +52,16 @@ public class DecorationUnit extends PartUnit<PartUnitData> {
         OBB obb = new OBB(vehicle.position().toVector3f(), new Vector3f(0.5f, 0.5f, 0.5f), new Quaternionf());
         this.partCubeOBBs = new ArrayList<>();
         this.partCubeOBBs.add(new VehicleCubeOBB(obb));
+    }
+
+    /** Unit kind {@code saved} was written by; not yet read. */
+    public static DecorationUnit of(String id, AbstractVehicle vehicle, CompoundTag saved) {
+        if (FlagUnit.isFlag(saved)) {
+            return new FlagUnit(id, vehicle);
+        }
+        PartUnitPojo pojo = new PartUnitPojo();
+        pojo.id = id;
+        return new DecorationUnit(id.hashCode(), vehicle, new PartUnitData(pojo));
     }
 
     public void update(DecorationAction message) {

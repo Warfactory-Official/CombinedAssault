@@ -3,6 +3,7 @@ package com.wf.combinedassault.props.message;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.props.DecorationItem;
 import com.wf.combinedassault.props.PropsContent;
+import com.wf.combinedassault.props.flag.FlagUnit;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.props.pojo.DecorationAction;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -90,7 +91,8 @@ public class ClientDecorationAction extends DecorationAction implements CustomPa
                 itemStack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             }
         } else if (player.level().getEntity(message.vehicleId) instanceof AbstractVehicle vehicle
-                && vehicle.inReach(player) && VehicleLock.permits(vehicle, player)) {
+                && vehicle.inReach(player) && VehicleLock.permits(vehicle, player)
+                && !(vehicle.getDecorationUnits().get(message.decorationUnitId) instanceof FlagUnit)) {
             if (message.action == Action.SET) {
                 if (!Float.isFinite(message.scale + message.selfXRot + message.selfYRot + message.selfZRot)
                         || !Double.isFinite(message.offsetFromBone.x + message.offsetFromBone.y + message.offsetFromBone.z)) {

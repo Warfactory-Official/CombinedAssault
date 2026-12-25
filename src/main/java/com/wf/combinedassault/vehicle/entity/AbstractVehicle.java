@@ -78,8 +78,6 @@ import com.wf.combinedassault.vehicle.message.ServerVehicleChangeDisplay;
 import com.wf.combinedassault.vehicle.message.ServerVehicleSeatsChange;
 import com.wf.combinedassault.vehicle.message.VehicleCommand;
 import com.wf.combinedassault.vehicle.part.*;
-import com.wf.combinedassault.vehicle.part.data.PartUnitData;
-import com.wf.combinedassault.vehicle.part.data.PartUnitPojo;
 import com.wf.combinedassault.vehicle.pojo.MountableInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
 import com.wf.combinedassault.vehicle.remote.Mobility;
@@ -887,10 +885,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         for (String id : Nbt.keys(decorationUnitsTag)) {
             if (Nbt.contains(decorationUnitsTag, id, Tag.TAG_COMPOUND)) {
-                PartUnitPojo partUnitPojo = new PartUnitPojo();
-                partUnitPojo.id = id;
-                DecorationUnit decorationUnit = new DecorationUnit(id.hashCode(), this, new PartUnitData(partUnitPojo));
                 CompoundTag partTag = Nbt.getCompound(decorationUnitsTag, id);
+                DecorationUnit decorationUnit = DecorationUnit.of(id, this, partTag);
                 decorationUnit.deserializeNBT(registryAccess(), partTag);
                 decorationUnits.put(id, decorationUnit);
             }
