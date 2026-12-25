@@ -156,7 +156,7 @@ public final class Loading {
         samples = tag.getList("samples", Tag.TAG_COMPOUND).stream().map(kind -> ItemStack.parseOptional(registries, (CompoundTag) kind)).toList();
     }
 
-    /** Block entity with a chute; {@link com.wf.combinedassault.rail.station.client.LoadingVisual} draws it. */
+    /** Block entity with a chute; {@link com.wf.combinedassault.rail.station.client.LoadingLook} draws it. */
     public interface Machine extends StationMachine {
 
         Loading loading();

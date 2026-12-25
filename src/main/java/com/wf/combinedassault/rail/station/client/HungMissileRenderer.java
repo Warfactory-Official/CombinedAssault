@@ -6,20 +6,23 @@ import com.wf.combinedassault.tow.MissileSling;
 import com.wf.combinedassault.weapon.ordnance.RackedMissiles;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-/** Missile on a crane's pads; the crane itself: {@link CraneVisual}. */
-public final class HungMissileRenderer<T extends BlockEntity & Lifting.Machine> implements BlockEntityRenderer<T> {
+import java.util.function.Supplier;
 
-    private static final int VIEW = 128;
+/** Crane with the missile on its pads. */
+public final class HungMissileRenderer<T extends BlockEntity & Lifting.Machine> extends StationRenderer<T> {
+
+    public HungMissileRenderer(Supplier<StationLook<T>> look) {
+        super(look);
+    }
 
     @Override
     public void render(T machine, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        super.render(machine, partial, pose, buffers, light, overlay);
         MissileSling missile = machine.lifting().missile();
         if (!machine.assembled() || !missile.loaded()) {
             return;
@@ -32,20 +35,5 @@ public final class HungMissileRenderer<T extends BlockEntity & Lifting.Machine> 
                 .rotateY(missile.turned() ? (float) Math.PI : 0));
         RackedMissiles.renderCentered(missile.round(), Float.POSITIVE_INFINITY, pose, buffers, LevelRenderer.getLightColor(machine.getLevel(), BlockPos.containing(at)));
         pose.popPose();
-    }
-
-    @Override
-    public int getViewDistance() {
-        return VIEW;
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(T machine) {
-        return AABB.ofSize(machine.lifting().hanging(machine.middle(), machine.lift(), 0, 0, 0, 1), 24, 24, 24);
-    }
-
-    @Override
-    public boolean shouldRenderOffScreen(T machine) {
-        return true;
     }
 }

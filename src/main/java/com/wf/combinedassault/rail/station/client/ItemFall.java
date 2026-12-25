@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rail.station.client;
 
+import com.wf.combinedassault.render.gem.DirectMesh;
 import com.wf.combinedassault.render.item.ItemMesh;
 import com.wf.combinedassault.rail.station.Loading;
 import com.wf.combinedassault.rail.station.Unloading;
@@ -9,13 +10,18 @@ import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
 import com.wf.gemrender.particle.ParticleStyle;
 import dev.engine_room.flywheel.api.model.Model;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Items falling out of a chute or a grab onto what is below; one emitter per kind, as each has its own mesh. */
@@ -24,12 +30,13 @@ public final class ItemFall {
     record Stream(Model model, ParticleEmitter emitter) {
     }
 
+    private static final float GRAVITY = 16, SIZE = 0.8F, SPIN = 7;
     private static final int STYLE = ParticleBuffer.getInstance().registerStyle(ParticleStyle.builder()
-            .gravity(16)
-            .size(0.8F, 0)
+            .gravity(GRAVITY)
+            .size(SIZE, 0)
             .alpha(1, 1)
             .fadeOut(0.95F)
-            .spin(7)
+            .spin(SPIN)
             .bouncesOnContact(0.18F, 0.5F)
             .build());
     /** Of the chute, over the middle of the track. */
@@ -44,11 +51,38 @@ public final class ItemFall {
     private static final double PILE = 0.35;
     private static final int CAPACITY = 256;
 
+    /** Where Flywheel is off, and the particles with it. Straight down onto the cargo, no bounce. */
+    private record Drop(Model model, Vec3 from, double driftX, double driftZ, double floor, double born, float life, float size,
+                        float turn, int argb, int light) {
+
+        private static final double FALL = 3;
+
+        boolean gone(double time) {
+            return time - born > life * 20;
+        }
+
+        void draw(Matrix4f pose, BlockPos origin, double time) {
+            double age = Math.max(0, time - born) / 20;
+            double fallen = Math.min(age, (Math.sqrt(FALL * FALL + 2 * GRAVITY * Math.max(0, from.y - floor)) - FALL) / GRAVITY);
+            DirectMesh.submit(model, pose.translate((float) (from.x + driftX * fallen - origin.getX()),
+                            (float) (from.y - (FALL + GRAVITY / 2 * fallen) * fallen - origin.getY()),
+                            (float) (from.z + driftZ * fallen - origin.getZ()), new Matrix4f())
+                    .rotateY(turn).rotateX((float) (turn + SPIN * fallen)).scale(SIZE * size), light, argb);
+        }
+    }
+
+    private final List<Drop> drops = new ArrayList<>();
     private volatile List<Stream> streams = List.of();
     private List<ItemStack> kinds = List.of();
 
     List<Stream> streams() {
         return streams;
+    }
+
+    /** {@code pose}: world axes at {@code origin}. */
+    void draw(Matrix4f pose, BlockPos origin, double time) {
+        drops.removeIf(drop -> drop.gone(time));
+        drops.forEach(drop -> drop.draw(pose, origin, time));
     }
 
     /** Client tick of a chute. */
@@ -103,6 +137,8 @@ public final class ItemFall {
     /** {@code lit}: height the light is read at; the bin of a multiblock is solid blocks. */
     private void pour(ClientLevel level, Vec3 at, int count, double mouth, double bottom, double lit, double halfX, double halfZ) {
         RandomSource random = level.random;
+        boolean direct = !VisualizationManager.supportsVisualization(level);
+        drops.removeIf(drop -> drop.gone(level.getGameTime()));
         for (int i = 0; i < count; i++) {
             double height = random.nextDouble() * random.nextDouble();
             double floor = bottom + PILE * height;
@@ -117,6 +153,12 @@ public final class ItemFall {
                 return true;
             };
             double x = Mth.lerp(random.nextDouble(), -halfX, halfX), z = Mth.lerp(random.nextDouble(), -halfZ, halfZ);
+            if (direct) {
+                drops.add(new Drop(stream.model, new Vec3(at.x + x, mouth + 0.6 * random.nextDouble(), at.z + z), x * SPREAD, z * SPREAD, floor, level.getGameTime(),
+                        REST + random.nextFloat(), 0.8F + 0.4F * random.nextFloat(), random.nextFloat() * Mth.TWO_PI,
+                        0xFF << 24 | grey << 16 | grey << 8 | grey, LevelRenderer.getLightColor(level, BlockPos.containing(at.x + x, lit, at.z + z))));
+                continue;
+            }
             int look = ParticleLook.lit(level, at.x + x, lit, at.z + z, grey << 16 | grey << 8 | grey);
             stream.emitter.spawn(cargo, at.x + x, mouth + 0.6 * random.nextDouble(), at.z + z,
                     x * SPREAD, -3, z * SPREAD, REST + random.nextFloat(), 0.8F + 0.4F * random.nextFloat(), random.nextFloat() * Mth.TWO_PI, 1, 0, look);
@@ -126,6 +168,7 @@ public final class ItemFall {
     private void close() {
         streams.forEach(stream -> stream.emitter().close());
         streams = List.of();
+        drops.clear();
         kinds = List.of();
     }
 }

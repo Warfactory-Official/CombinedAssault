@@ -36,7 +36,7 @@ record FluidMesh(TextureAtlasSprite sprite, int rgb) implements QuadMesh {
     @Override
     public void write(MutableVertexList to) {
         for (int i = 0; i < 4; i++) {
-            boolean up = i == 1 || i == 2, far = i >= 2;
+            boolean up = i >= 2, far = i == 1 || i == 2;
             to.x(i, 0);
             to.y(i, up ? 1 : 0);
             to.z(i, far ? -HALF : HALF);

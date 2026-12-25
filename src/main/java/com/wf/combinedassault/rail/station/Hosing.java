@@ -191,7 +191,7 @@ public final class Hosing {
         fluid = FluidStack.parseOptional(registries, tag.getCompound("fluid"));
     }
 
-    /** Block entity with a hose; {@link com.wf.combinedassault.rail.station.client.HosingVisual} draws it. */
+    /** Block entity with a hose; {@link com.wf.combinedassault.rail.station.client.HosingLook} draws it. */
     public interface Machine extends StationMachine {
 
         Hosing hosing();

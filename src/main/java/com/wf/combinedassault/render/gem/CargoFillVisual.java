@@ -19,12 +19,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The hold's items in the vehicle's {@code cargo_fill} boxes: one instance per box, rebuilt when the summary changes. */
-// TODO shader packs that turn Flywheel off: DirectHull draws the hull, not this
 @OnlyIn(Dist.CLIENT)
 final class CargoFillVisual {
 
     /** Blocks from the camera. */
-    private static final double RANGE = 128;
+    static final double RANGE = 128;
 
     private final VisualizationContext context;
     private final List<TransformedInstance> instances = new ArrayList<>();

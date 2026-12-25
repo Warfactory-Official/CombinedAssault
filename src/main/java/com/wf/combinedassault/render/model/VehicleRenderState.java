@@ -1,5 +1,6 @@
 package com.wf.combinedassault.render.model;
 
+import com.wf.combinedassault.render.gem.DirectCargo;
 import com.wf.combinedassault.render.gem.VehicleMount;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 
@@ -17,6 +18,7 @@ public final class VehicleRenderState {
 
     /** {@link com.wf.combinedassault.render.gem.DirectHull}'s; null before its first draw. */
     public List<VehicleMount> mounts;
+    public final DirectCargo cargo = new DirectCargo();
 
     private int preparedTick = -1;
     private float preparedPartial;

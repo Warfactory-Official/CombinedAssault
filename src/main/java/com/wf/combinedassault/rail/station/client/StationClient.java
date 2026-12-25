@@ -4,6 +4,7 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.rail.station.Loading;
 import com.wf.combinedassault.rail.station.StationBlockEntity;
 import com.wf.combinedassault.rail.station.StationContent;
+import com.wf.combinedassault.rail.station.StationMachine;
 import com.wf.combinedassault.rail.station.Unloading;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
@@ -11,8 +12,12 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+
+import java.util.function.Supplier;
 
 public final class StationClient {
 
@@ -45,15 +50,18 @@ public final class StationClient {
                     ItemFall.end(unloader.unloading().fx);
                 }
             };
-            SimpleBlockEntityVisualizer.builder(StationContent.LOADER_ENTITY.get())
-                    .factory((context, loader, partial) -> new LoadingVisual<>(context, loader, partial, LOADER)).skipVanillaRender(loader -> true).apply();
-            SimpleBlockEntityVisualizer.builder(StationContent.UNLOADER_ENTITY.get())
-                    .factory((context, unloader, partial) -> new UnloadingVisual<>(context, unloader, partial, UNLOADER)).skipVanillaRender(unloader -> true).apply();
-            SimpleBlockEntityVisualizer.builder(StationContent.FLUID_ENTITY.get())
-                    .factory((context, station, partial) -> new HosingVisual<>(context, station, partial, FLUID, NOZZLE)).skipVanillaRender(station -> true).apply();
+            show(StationContent.LOADER_ENTITY.get(), () -> new LoadingLook<>(LOADER));
+            show(StationContent.UNLOADER_ENTITY.get(), () -> new UnloadingLook<>(UNLOADER));
+            show(StationContent.FLUID_ENTITY.get(), () -> new HosingLook<>(FLUID, NOZZLE));
             SimpleBlockEntityVisualizer.builder(StationContent.CRANE_ENTITY.get())
-                    .factory((context, crane, partial) -> new CraneVisual<>(context, crane, partial, CRANE)).skipVanillaRender(crane -> false).apply();
-            BlockEntityRenderers.register(StationContent.CRANE_ENTITY.get(), context -> new HungMissileRenderer<>());
+                    .factory((context, crane, partial) -> new StationVisual<>(context, crane, partial, new CraneLook<>(CRANE))).skipVanillaRender(crane -> false).apply();
+            BlockEntityRenderers.register(StationContent.CRANE_ENTITY.get(), context -> new HungMissileRenderer<>(() -> new CraneLook<>(CRANE)));
         }));
+    }
+
+    private static <T extends BlockEntity & StationMachine> void show(BlockEntityType<T> type, Supplier<StationLook<T>> look) {
+        SimpleBlockEntityVisualizer.builder(type)
+                .factory((context, machine, partial) -> new StationVisual<>(context, machine, partial, look.get())).skipVanillaRender(machine -> true).apply();
+        BlockEntityRenderers.register(type, context -> new StationRenderer<>(look));
     }
 }

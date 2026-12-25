@@ -68,14 +68,19 @@ public final class DirectRopes {
 
     private static void rope(AbstractVehicle vehicle, Matrix4f pose, float partialTick, Vec3 from, Vec3 to, float sag,
                              float radius, ResourceLocation texture) {
+        // Between the ends: a slack rope's middle can hang inside a block.
+        rope(pose, vehicle.getPosition(partialTick), from, to, sag, radius, texture,
+                LevelRenderer.getLightColor(vehicle.level(), BlockPos.containing(from)),
+                LevelRenderer.getLightColor(vehicle.level(), BlockPos.containing(to)));
+    }
+
+    /** {@code pose}: world axes at {@code origin}; packed light at each end. */
+    public static void rope(Matrix4f pose, Vec3 origin, Vec3 from, Vec3 to, float sag, float radius, ResourceLocation texture,
+                            int near, int far) {
         if (piece == null) {
             piece = bake();
         }
-        Vec3 origin = vehicle.getPosition(partialTick);
         Vector3f a = from.subtract(origin).toVector3f(), b = to.subtract(origin).toVector3f();
-        // Between the ends: a slack rope's middle can hang inside a block.
-        int near = LevelRenderer.getLightColor(vehicle.level(), BlockPos.containing(from));
-        int far = LevelRenderer.getLightColor(vehicle.level(), BlockPos.containing(to));
         int pieces = Mth.clamp(Mth.ceil(from.distanceTo(to) / PIECE), 1, MAX_PIECES);
         RopeCurve.point(A, a.x, a.y, a.z, b.x, b.y, b.z, sag, 0);
         for (int i = 1; i <= pieces; i++) {

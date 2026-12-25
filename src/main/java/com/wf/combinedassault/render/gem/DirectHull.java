@@ -46,6 +46,7 @@ public final class DirectHull {
         }
         submit(gltf, snapshot.palette(), snapshot.morphBlock(), pose, light, vehicle);
         VehicleRenderState state = VehicleRenderState.of(vehicle);
+        state.cargo.draw(vehicle, gltf, snapshot.palette(), snapshot.jointCount(), pose, light);
         if (state.mounts == null) {
             state.mounts = VehicleMount.read(vehicle);
         }
