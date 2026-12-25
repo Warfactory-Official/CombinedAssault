@@ -51,7 +51,7 @@ class GaitTest {
                     py[i] = gait.footY(i);
                     pz[i] = gait.footZ(i);
                     load[i] = gait.load(i);
-                    planted[i] = !gait.airborne(i);
+                    planted[i] = !gait.airborne(i) && !gait.foot(i).hanging;
                 }
                 double height = gait.height();
                 boolean stepping = gait.stepping();
@@ -111,7 +111,7 @@ class GaitTest {
     void walksAndTrotsOnTheFlatAtFullSpeed() {
         Walk slow = report("quad walk", new Walk(QUAD, FLAT).run(400, 0.07, 0));
         assertEquals(28.5, slow.z, 0.3);
-        assertEquals(3, slow.minPlanted);
+        assertEquals(2, slow.minPlanted);
         Walk fast = report("quad trot", new Walk(QUAD, FLAT).run(400, 0.19, 0));
         assertEquals(76.5, fast.z, 0.3);
         assertEquals(2, fast.minPlanted);
@@ -121,6 +121,42 @@ class GaitTest {
         for (Walk walk : new Walk[]{slow, fast, biped}) {
             assertTrue(walk.maxTrail <= walk.spec.extent(), walk.toString());
             assertTrue(walk.maxLoadStep < 0.6, walk.toString());
+        }
+    }
+
+    /** Order LH LF RH RF, 55-75 % of the stride on the ground: horse, intechopen.com/chapters/83285, table 1. */
+    @Test
+    void walksInAHorsesOrder() {
+        GaitSpec spec = new GaitSpec(new double[]{1.5, -1.5, 1.5, -1.5}, new double[]{1.6, 1.6, -1.6, -1.6},
+                new double[]{1.5, -1.5, 1.5, -1.5}, new double[]{1.7, 1.7, -1.7, -1.7},
+                new int[]{1, 3, 0, 2}, new int[]{0, 1, 1, 0}, 0.16, 4, 2.6, 2.5, 0.35, 0.3, 8, 20, 3.87, 2.9, 2.65, 2.65, 0.75);
+        for (double speed : new double[]{0.04, 0.07, 0.1, 0.15}) {
+            Gait gait = new Gait(spec);
+            gait.place(0, 0, 0, 0, FLAT);
+            gait.posture(0, 1);
+            double z = 0;
+            int last = -1, lifts = 0, down = 0, ticks = 0;
+            boolean[] was = new boolean[4];
+            for (int t = 0; t < 900; t++) {
+                z += speed * gait.allowed();
+                gait.tick(0, z, 0, 0, speed, 0, speed, FLAT);
+                for (int leg = 0; leg < 4; leg++) {
+                    boolean air = gait.airborne(leg);
+                    if (t >= 300) {
+                        down += air ? 0 : 1;
+                        ticks++;
+                        if (air && !was[leg]) {
+                            assertTrue(last < 0 || spec.walk()[leg] == (last + 1) % 4, speed + ": " + last + " -> " + spec.walk()[leg]);
+                            last = spec.walk()[leg];
+                            lifts++;
+                        }
+                    }
+                    was[leg] = air;
+                }
+            }
+            assertTrue(lifts > 30, speed + ": " + lifts);
+            double share = (double) down / ticks;
+            assertTrue(share > 0.55 && share < 0.75, speed + ": " + share);
         }
     }
 
@@ -254,6 +290,64 @@ class GaitTest {
         Terrain ridge = terrain((x, z) -> z >= 10 && x > 2 ? -20 : 0);
         assertTrue(report("wall", new Walk(SPIDER, wall).run(500, 0.2, 0)).z > 40);
         assertTrue(report("ridge", new Walk(SPIDER, ridge).run(500, 0.2, 0)).z > 40);
+    }
+
+    @Test
+    void checksGivenFootholds() {
+        Terrain stairs = terrain((x, z) -> Math.clamp(z - 3, 0, 12));
+        long[] asked = new long[1];
+        Terrain counted = (x, y, z) -> {
+            asked[0]++;
+            return stairs.top(x, y, z);
+        };
+        Gait client = new Gait(SPIDER), server = new Gait(SPIDER), cheated = new Gait(SPIDER);
+        for (Gait gait : new Gait[]{client, server, cheated}) {
+            gait.place(FAR, 0, 0.5, 0, stairs);
+        }
+        double z = 0.5;
+        long searching = 0, checking = 0;
+        for (int t = 0; t < 400; t++) {
+            z += 0.05 * client.allowed();
+            asked[0] = 0;
+            client.tick(FAR, z, 0, 0, 0.05, 0, 0.05, counted);
+            searching = Math.max(searching, asked[0]);
+            server.given(client.made());
+            asked[0] = 0;
+            server.tick(FAR, z, 0, 0, 0.05, 0, 0.05, counted);
+            checking = Math.max(checking, asked[0]);
+            Footholds lies = new Footholds();
+            for (int i = 0; i < SPIDER.legs(); i++) {
+                lies.at(i, i % 2 == 0 ? FAR + 30 : Double.NaN, z);
+            }
+            cheated.given(lies);
+            cheated.tick(FAR, z, 0, 0, 0.05, 0, 0.05, stairs);
+            for (int i = 0; i < SPIDER.legs(); i++) {
+                assertEquals(client.foot(i).to(), server.foot(i).to());
+                assertEquals(client.foot(i).to(), cheated.foot(i).to());
+            }
+        }
+        assertTrue(z > 6, "z " + z);
+        assertTrue(checking * 3 < searching, checking + " of " + searching);
+    }
+
+    @Test
+    void seldomSearchesAtRest() {
+        Terrain ledge = (x, y, z) -> z < 2 && y < 0 ? y + 1 : Double.NaN;
+        Gait gait = new Gait(SPIDER);
+        gait.place(FAR, 0, 0.5, 0, ledge);
+        int searches = 0;
+        for (int t = 0; t < 400; t++) {
+            gait.tick(FAR, 0.5, 0, 0, 0, 0, 0, ledge);
+            for (int i = 0; i < SPIDER.legs(); i++) {
+                searches += t >= 200 && gait.made().searched(i) ? 1 : 0;
+            }
+        }
+        assertTrue(searches > 0 && searches <= 200 / 40 * SPIDER.legs(), searches + " searches");
+        int waited = 0;
+        do {
+            gait.tick(FAR, 0.5, 0, 0, 0.05, 0, 0.05, ledge);
+        } while (gait.made().isEmpty() && ++waited < 40);
+        assertTrue(waited <= 5, "waited " + waited);
     }
 
     @Test

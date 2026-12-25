@@ -583,6 +583,10 @@ public class PhysicsEngine {
         }
         float liquidInfluence = Mth.sqrt(Mth.clamp(submergedRatio, 0, 1));
         angularVelocity.mul(1 - liquidInfluence * 0.2f);
+        // Sunk on the bed: levelling against the contacts never settles => never rests.
+        if (vehicle.onGround() && buoyancyAcceleration < G * submergedRatio) {
+            return;
+        }
         rig.setXRot(rightInLiquid(rig.getXRot(), liquidInfluence));
         rig.setZRot(lockZRot ? 0 : rightInLiquid(rig.getZRot(), liquidInfluence));
     }

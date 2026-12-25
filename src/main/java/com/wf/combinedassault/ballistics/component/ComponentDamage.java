@@ -12,6 +12,11 @@ public final class ComponentDamage {
     }
 
     public static ComponentKind kind(PartUnit<?> part) {
+        return part.componentKind();
+    }
+
+    /** Uncached {@link #kind}. */
+    public static ComponentKind resolve(PartUnit<?> part) {
         PartUnitData data = part.getData();
         ComponentKind declared = data == null ? null : ComponentKind.byName(data.getComponent());
         return declared != null ? declared : ComponentKind.infer(part);

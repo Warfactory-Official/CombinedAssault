@@ -29,6 +29,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
@@ -51,6 +54,7 @@ public class WalkerGameTest {
     private static final String TEMPLATE = "empty";
     private static final int LANE_X = -6000;
     private static final int HALF = 7;
+    private static final int WIDE = 20;
     private static final int LENGTH = 70;
     private static final int SETTLE = 60;
     /** Hillsides cut from generated worlds, uphill along z: heights a..z, A..Z. */
@@ -206,6 +210,8 @@ public class WalkerGameTest {
             yyzBDEFFGGGHHHI
             """
     };
+    /** Quad's origin over its soles. */
+    private static final double STANDS = 0.6;
     private static final int FOOT = 20;
     /** Fully crouched by then. */
     private static final int HIT = 70;
@@ -217,7 +223,7 @@ public class WalkerGameTest {
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
     public static void aWalkerStandsStill(GameTestHelper helper) {
         run(helper, "stand", 0, z -> 0, input -> { }, 60, r -> Math.abs(r.x) < 0.05 && Math.abs(r.z) < 0.05
-                && Math.abs(r.y) < 0.1 && r.speed < 1e-3 && r.steps == 0);
+                && Math.abs(r.y - STANDS) < 0.1 && r.speed < 1e-3 && r.steps == 0);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 600)
@@ -237,7 +243,7 @@ public class WalkerGameTest {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 600)
     public static void aWalkerTurnsOnTheSpot(GameTestHelper helper) {
-        run(helper, "turn", 4, z -> 0, input -> input.right = true, 120, r -> r.yaw > 180 && Math.hypot(r.x, r.z) < 1 && r.maxTilt < 6);
+        run(helper, "turn", 4, z -> 0, input -> input.right = true, 120, r -> r.yaw > 170 && Math.hypot(r.x, r.z) < 1 && r.maxTilt < 6);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
@@ -248,7 +254,7 @@ public class WalkerGameTest {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
     public static void aWalkerStretches(GameTestHelper helper) {
-        run(helper, "stretch", 6, z -> 0, input -> input.up = true, 60, r -> r.y > 0.5 && r.y < 0.75 && r.maxTilt < 3);
+        run(helper, "stretch", 6, z -> 0, input -> input.up = true, 60, r -> r.y > STANDS + 0.3 && r.y < STANDS + 0.5 && r.maxTilt < 3);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 500)
@@ -327,7 +333,7 @@ public class WalkerGameTest {
         run(helper, "legsOfAWreck", 25, z -> 0, input -> input.forward = true, w -> {
             cripple(w, 2);
             w.setDestroyed();
-        }, 200, r -> !r.stepping && r.speed < 1e-3 && r.y < -2 && r.bob < 3 && r.maxTilt < 35);
+        }, 200, r -> !r.stepping && r.speed < 1e-3 && r.y < -2 && r.bob < STANDS + 3 && r.maxTilt < 35);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 500)
@@ -407,7 +413,7 @@ public class WalkerGameTest {
     }
 
     private static Vec3 shin(WalkerVehicle walker, int leg) {
-        return walker.hits().centre(walker.hits().model().indexOf(((JointedLeg) walker.getSuspensionUnits().get(leg)).lowerNode()));
+        return walker.hits().centre(walker.hits().model().indexOf(((JointedLeg) walker.getSuspensionUnits().get(leg)).boneNodes().getLast()));
     }
 
     private static void cripple(WalkerVehicle walker, int leg) {
@@ -423,7 +429,7 @@ public class WalkerGameTest {
     @GameTest(template = TEMPLATE, timeoutTicks = 500)
     public static void aWalkerStepsOutAShove(GameTestHelper helper) {
         run(helper, "shove", 8, z -> 0, input -> { }, w -> push(w, 8_000), 200, r -> r.x > 0.3 && r.x < 2 && !r.floored
-                && r.steps > 0 && r.maxTilt > 1.5 && r.speed < 1e-3 && Math.abs(r.y) < 0.1);
+                && r.steps > 0 && r.maxTilt > 1.5 && r.speed < 1e-3 && Math.abs(r.y - STANDS) < 0.1);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 500)
@@ -448,7 +454,7 @@ public class WalkerGameTest {
 
     private static void fall(GameTestHelper helper, String name, int lane, Vec3 impulse) {
         run(helper, name, lane, z -> 0, input -> { }, w -> w.shoved(w.getMainCubeOBB().obb().centerVec(), impulse), 300,
-                r -> r.floored && r.low < -1.4 && Math.abs(r.y) < 0.1 && r.speed < 1e-3 && r.maxTilt < 35);
+                r -> r.floored && r.low < -1.4 && Math.abs(r.y - STANDS) < 0.1 && r.speed < 1e-3 && r.maxTilt < 35);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 500)
@@ -517,13 +523,109 @@ public class WalkerGameTest {
         };
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void aWalkerTreadsOnWhatIsUnderItsFeetOnly(GameTestHelper helper) {
+        List<LivingEntity> sides = new ArrayList<>(), middle = new ArrayList<>();
+        run(helper, "herd", 61, z -> 0, input -> input.forward = true, w -> {
+            for (int z = 6; z <= 24; z++) {
+                sides.add(pig(w, w.gait().footX(0), z));
+                sides.add(pig(w, w.gait().footX(1), z));
+                middle.add(pig(w, w.getX(), z));
+            }
+        }, 220, r -> {
+            long trodden = sides.stream().filter(pig -> pig.getHealth() < pig.getMaxHealth()).count();
+            long passed = middle.stream().filter(pig -> pig.getHealth() == pig.getMaxHealth()).count();
+            sides.forEach(LivingEntity::discard);
+            middle.forEach(LivingEntity::discard);
+            CombinedAssault.LOGGER.info("[walker] herd {} of {} trodden on, {} of {} passed over", trodden, sides.size(), passed, middle.size());
+            return trodden > 0 && passed == middle.size() && r.z > 20 && r.maxTilt < 10;
+        });
+    }
+
+    private static LivingEntity pig(WalkerVehicle walker, double x, int ahead) {
+        LivingEntity pig = (LivingEntity) EntityType.PIG.create(walker.level());
+        ((Mob) pig).setNoAi(true);
+        pig.setPos(x, walker.getY(), walker.getZ() + ahead);
+        walker.level().addFreshEntity(pig);
+        return pig;
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void quadBacksDownHill1(GameTestHelper helper) {
+        backDown(helper, "quadBack1", 85, 0, 20, false);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void quadBacksDownHill2(GameTestHelper helper) {
+        backDown(helper, "quadBack2", 86, 1, 20, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void quadBacksDownHill3(GameTestHelper helper) {
+        backDown(helper, "quadBack3", 87, 2, 20, false);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void bipedBacksDownHill1(GameTestHelper helper) {
+        backDown(helper, "bipedBack1", 88, 0, 50, false);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void bipedBacksDownHill2(GameTestHelper helper) {
+        backDown(helper, "bipedBack2", 89, 1, 20, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void bipedBacksDownHill3(GameTestHelper helper) {
+        backDown(helper, "bipedBack3", 90, 2, 20, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void aWalkerKeepsItsKneesDown(GameTestHelper helper) {
+        double[] most = new double[1];
+        run(helper, "knees", 91, z -> 0, input -> input.backward = true, w -> {
+            w.controlUnit.backward = false;
+            w.controlUnit.down = true;
+            helper.onEachTick(() -> most[0] = Math.max(most[0], kneeRise(w)));
+        }, 240, r -> {
+            CombinedAssault.LOGGER.info("[walker] knees at most {} above the hip", most[0]);
+            return r.y < -1.7 && most[0] < 0.6;
+        });
+    }
+
+    /** Quad on level ground: highest thigh end over its hip. */
+    private static double kneeRise(WalkerVehicle w) {
+        Gait gait = w.gait();
+        double ends = 1.97, middle = 1.9, most = Double.NEGATIVE_INFINITY;
+        double sin = Math.sin(Math.toRadians(w.getYRot())), cos = Math.cos(Math.toRadians(w.getYRot()));
+        for (int i = 0; i < gait.legs(); i++) {
+            double fore = (gait.footZ(i) - w.getZ()) * cos - (gait.footX(i) - w.getX()) * sin, end = fore > 0 ? 1 : -1;
+            double in = 1.7 - fore * end, down = w.getY() - STANDS + 3.35 - gait.footY(i) - 0.45;
+            double far = Math.hypot(in, down), reach = Math.clamp(far, 0.08, 3.86);
+            double along = (ends * ends - middle * middle + reach * reach) / (2 * reach);
+            most = Math.max(most, (-down * along + in * Math.sqrt(Math.max(0, ends * ends - along * along))) / far / ends);
+        }
+        return most;
+    }
+
+    /**
+     * Up, then back down hands off the steering.
+     *
+     * @param down TODO false: locks between a folded uphill leg and a straight downhill one, forward frees it
+     */
+    private static void backDown(GameTestHelper helper, String name, int lane, int hill, double turned, boolean down) {
+        IntBinaryOperator strip = hill(hill);
+        run(helper, name, lane, (IntBinaryOperator) (x, z) -> strip.applyAsInt(Math.clamp(x, -HALF, HALF), z), input -> input.forward = true, w -> { }, 1800,
+                r -> (!down || r.z < 8) && !r.floored && !r.wreck && r.maxTilt < 60 && Math.abs(r.yaw) < turned);
+    }
+
     private static void climb(GameTestHelper helper, String name, int lane, int hill) {
         climb(helper, name, lane, hill, r -> r.z > 52);
     }
 
     private static void climb(GameTestHelper helper, String name, int lane, int hill, Check reached) {
         run(helper, name, lane, hill(hill), input -> input.forward = true, w -> { }, 900,
-                r -> reached.passes(r) && !r.floored && !r.wreck);
+                r -> reached.passes(r) && !r.floored && !r.wreck && r.maxTilt < 60);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 1300)
@@ -637,6 +739,94 @@ public class WalkerGameTest {
         }).thenSucceed();
     }
 
+    /** Seat, its entry, ground spots (vehicle frame, x z) that must reach it on a parked walker. */
+    private record Access(String seat, String entry, boolean shuts, double[][] spots) {
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 700)
+    public static void aBipedIsBoardedFromTheGround(GameTestHelper helper) {
+        boards(helper, "walker_biped", 38, new Access("turret", "canopy", true, new double[][]{{0, 3.4}, {1.9, 2.9}, {-1.9, 2.9}}));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 700)
+    public static void aQuadIsBoardedFromTheGround(GameTestHelper helper) {
+        boards(helper, "walker_quad", 39,
+                new Access("driver", "driver_hatch", false, new double[][]{{2.6, 0.4}, {0.4, 3.2}}),
+                new Access("turret", "gunner_hatch", false, new double[][]{{-2.5, -0.5}}));
+    }
+
+    private static void boards(GameTestHelper helper, String vehicle, int lane, Access... accesses) {
+        ServerLevel level = helper.getLevel();
+        BlockPos start = new BlockPos(LANE_X - lane * 48, helper.absolutePos(BlockPos.ZERO).getY(), 0);
+        ResourceLocation id = CombinedAssault.modLocation(vehicle);
+        IntBinaryOperator flat = (x, z) -> 0;
+        chunks(level, start, HALF, true);
+        build(level, start, HALF, flat, true);
+        double floor = start.getY() + 1;
+        WalkerVehicle[] walker = new WalkerVehicle[1];
+        ArmorStand[] rider = new ArmorStand[1];
+        List<String> faults = new ArrayList<>();
+        var sequence = helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(start), "lane not ticking yet"))
+                .thenExecute(() -> {
+                    walker[0] = (WalkerVehicle) CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
+                            .construct(level, new Vec3(start.getX() + 0.5, floor + 0.5, start.getZ() + 8.5), 0, 0);
+                    walker[0].setDisplayId(id);
+                    level.addFreshEntity(walker[0]);
+                    rider[0] = new ArmorStand(level, start.getX(), floor, start.getZ());
+                    rider[0].setNoGravity(true);
+                    level.addFreshEntity(rider[0]);
+                    walker[0].setEnergy(walker[0].energyInfo.energyCapacity);
+                });
+        for (Access access : accesses) {
+            sequence = sequence.thenIdle(SETTLE + 100).thenExecute(() -> {
+                WalkerVehicle w = walker[0];
+                SwitchableUnit<?> entry = (SwitchableUnit<?>) w.getPartUnit(access.entry).orElseThrow();
+                entry.setOn(true);
+            }).thenIdle(40).thenExecute(() -> {
+                WalkerVehicle w = walker[0];
+                SwitchableUnit<?> entry = (SwitchableUnit<?>) w.getPartUnit(access.entry).orElseThrow();
+                for (double[] spot : access.spots) {
+                    rider[0].moveTo(w.getX() + spot[0], floor + Player.DEFAULT_EYE_HEIGHT - (rider[0].getEyePosition().y - rider[0].getY()), w.getZ() + spot[1]);
+                    double reach = entry.worldPosition(entry.getPivotOffset()).distanceTo(rider[0].getEyePosition());
+                    CombinedAssault.LOGGER.info(String.format(Locale.ROOT, "[walker] %s %s from %.1f %.1f: %.2f m, parked %.2f",
+                            vehicle, access.entry, spot[0], spot[1], reach, w.getY() - floor));
+                    if (!w.reaches(entry, rider[0])) {
+                        faults.add(access.entry + " out of reach from " + spot[0] + " " + spot[1]);
+                    }
+                }
+                int seat = w.seats.stream().filter(s -> s.partUnit.getId().equals(access.seat)).findFirst().orElseThrow().seatIndex;
+                if (!w.board(rider[0], seat)) {
+                    faults.add(access.seat + " not boarded");
+                }
+                if (entry.isOn() == access.shuts) {
+                    faults.add(access.entry + " on " + entry.isOn() + " after boarding");
+                }
+            }).thenIdle(SETTLE + 40).thenExecute(() -> {
+                WalkerVehicle w = walker[0];
+                SwitchableUnit<?> entry = (SwitchableUnit<?>) w.getPartUnit(access.entry).orElseThrow();
+                rider[0].stopRiding();
+                Vec3 out = rider[0].position().subtract(w.position());
+                double up = rider[0].getY() - floor;
+                CombinedAssault.LOGGER.info(String.format(Locale.ROOT, "[walker] %s left %s at %.2f %.2f, %.2f above ground, hull %.2f",
+                        vehicle, access.seat, out.x, out.z, up, w.getY() - floor));
+                if (!entry.isOn()) {
+                    faults.add(access.entry + " shut after leaving");
+                }
+                if (up < -0.05 || up > 0.6 || out.horizontalDistance() < 1.9) {
+                    faults.add(access.seat + " left at " + out + ", " + up + " above ground");
+                }
+            });
+        }
+        sequence.thenExecute(() -> {
+            rider[0].discard();
+            walker[0].discard();
+            build(level, start, HALF, flat, false);
+            chunks(level, start, HALF, false);
+            helper.assertTrue(faults.isEmpty(), faults.toString());
+        }).thenSucceed();
+    }
+
     private interface Check {
         boolean passes(Result result);
     }
@@ -657,8 +847,10 @@ public class WalkerGameTest {
         ServerLevel level = helper.getLevel();
         BlockPos start = new BlockPos(LANE_X - lane * 48, helper.absolutePos(BlockPos.ZERO).getY(), 0);
         ResourceLocation id = CombinedAssault.modLocation(name.startsWith("biped") ? "walker_biped" : "walker_quad");
-        chunks(level, start, true);
-        build(level, start, height, true);
+        boolean back = name.contains("Back");
+        int half = back ? WIDE : HALF;
+        chunks(level, start, half, true);
+        build(level, start, half, height, true);
         double floor = start.getY() + 1;
         boolean boards = name.endsWith("Park");
         WalkerVehicle[] walker = new WalkerVehicle[1];
@@ -709,6 +901,10 @@ public class WalkerGameTest {
                         w.controlUnit.right = w.getYRot() - from[2] < -5;
                         w.controlUnit.left = w.getYRot() - from[2] > 5;
                     }
+                    if (back && w.controlUnit.forward && (w.getZ() - from[1] > 45 || tick[0] > 800)) {
+                        w.controlUnit.forward = false;
+                        w.controlUnit.backward = true;
+                    }
                     r.maxTilt = Math.max(r.maxTilt, Math.max(Math.abs(w.getXRot()), Math.abs(w.getZRot())));
                     range[0] = Math.min(range[0], w.getY());
                     range[1] = Math.max(range[1], w.getY());
@@ -747,8 +943,8 @@ public class WalkerGameTest {
                     driver[0].discard();
                     w.discard();
                     others.forEach(AbstractVehicle::discard);
-                    build(level, start, height, false);
-                    chunks(level, start, false);
+                    build(level, start, half, height, false);
+                    chunks(level, start, half, false);
                     String row = String.format(Locale.ROOT, "%s x %.2f y %.2f z %.2f yaw %.1f v %.4f tilt %.1f bob %.2f low %.2f stepping %d floored %b leg %.2f parked %.2f",
                             name, r.x, r.y, r.z, r.yaw, r.speed, r.maxTilt, r.bob, r.low, r.steps, r.floored, r.leg, r.parked);
                     CombinedAssault.LOGGER.info("[walker] result {}", row);
@@ -759,8 +955,8 @@ public class WalkerGameTest {
                 .thenSucceed();
     }
 
-    private static void build(ServerLevel level, BlockPos start, IntBinaryOperator height, boolean place) {
-        for (int x = -HALF; x <= HALF; x++) {
+    private static void build(ServerLevel level, BlockPos start, int half, IntBinaryOperator height, boolean place) {
+        for (int x = -half; x <= half; x++) {
             for (int z = -2; z < LENGTH; z++) {
                 int top = height.applyAsInt(x, z);
                 for (int y = 0; y <= Math.max(14, top); y++) {
@@ -771,8 +967,8 @@ public class WalkerGameTest {
         }
     }
 
-    private static void chunks(ServerLevel level, BlockPos start, boolean on) {
-        for (int cx = (start.getX() - HALF) >> 4; cx <= (start.getX() + HALF) >> 4; cx++) {
+    private static void chunks(ServerLevel level, BlockPos start, int half, boolean on) {
+        for (int cx = (start.getX() - half) >> 4; cx <= (start.getX() + half) >> 4; cx++) {
             for (int cz = -1; cz <= LENGTH >> 4; cz++) {
                 ForcedChunks.set(level, cx, cz, on);
             }

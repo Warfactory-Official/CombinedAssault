@@ -4,22 +4,18 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Hip -> knee -> ankle in model space from the rest pose; the knee keeps its rest side of the hip -> ankle line. */
-public final class TwoBone {
-    private static final float REACH = 0.999f;
-
+final class TwoBone extends LegBones {
     private final Vector3f hip, thigh, shin, pole;
     private final Quaternionf restUpper, restLower;
     private final float thighLength, shinLength;
     private final Vector3f line = new Vector3f(), side = new Vector3f();
 
-    /** Solved pose, model space; {@link #ankle} within reach. */
-    public final Vector3f knee = new Vector3f(), ankle = new Vector3f();
-    public final Quaternionf upper = new Quaternionf(), lower = new Quaternionf();
-
-    public TwoBone(String name, Vector3f hip, Quaternionf restUpper, Vector3f restKnee, Quaternionf restLower, Vector3f restAnkle) {
-        this.hip = new Vector3f(hip);
-        this.restUpper = new Quaternionf(restUpper);
-        this.restLower = new Quaternionf(restLower);
+    TwoBone(String name, Vector3f[] joints, Quaternionf[] rest) {
+        super(2);
+        hip = new Vector3f(joints[0]);
+        restUpper = new Quaternionf(rest[0]);
+        restLower = new Quaternionf(rest[1]);
+        Vector3f restKnee = joints[1], restAnkle = joints[2];
         thigh = restKnee.sub(hip, new Vector3f());
         shin = restAnkle.sub(restKnee, new Vector3f());
         thighLength = thigh.length();
@@ -33,7 +29,9 @@ public final class TwoBone {
         }
     }
 
-    public void solve(Vector3f target) {
+    @Override
+    public void solve(Vector3f target, Vector3f up) {
+        Vector3f knee = joint[1], ankle = joint[2];
         target.sub(hip, line);
         float distance = line.length();
         line.div(distance);
@@ -43,8 +41,9 @@ public final class TwoBone {
         float out = (float) Math.sqrt(Math.max(0, thighLength * thighLength - along * along));
         knee.set(line).mul(along).fma(out, side);
         ankle.set(line).mul(reach);
-        upper.rotationTo(thigh, side.set(knee).normalize()).mul(restUpper);
-        lower.rotationTo(shin, ankle.sub(knee, side).normalize()).mul(restLower);
+        rotation[0].rotationTo(thigh, side.set(knee).normalize()).mul(restUpper);
+        rotation[1].rotationTo(shin, ankle.sub(knee, side).normalize()).mul(restLower);
+        joint[0].set(hip);
         knee.add(hip);
         ankle.add(hip);
     }

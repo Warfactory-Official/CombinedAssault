@@ -136,7 +136,7 @@ public final class VehicleEvents {
                 if (!event.getLevel().isClientSide()) {
                     DoorUnit doorUnit = vehicle.getNearestDoorUnit(livingEntity);
                     if (doorUnit != null && !doorUnit.isOn() && doorUnit.getData().opensOnDismount()
-                            && vehicle.openRefusal(doorUnit) == null) {
+                            && vehicle.openRefusal(doorUnit, livingEntity) == null) {
                         doorUnit.setOn(true);
                     }
                 }

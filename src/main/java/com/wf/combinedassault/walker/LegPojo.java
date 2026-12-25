@@ -2,6 +2,7 @@ package com.wf.combinedassault.walker;
 
 import com.google.gson.annotations.SerializedName;
 import com.wf.combinedassault.dynamics.part.data.SuspensionUnitPojo;
+import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 public class LegPojo extends SuspensionUnitPojo {
@@ -11,6 +12,11 @@ public class LegPojo extends SuspensionUnitPojo {
 
     @SerializedName("shin")
     public String shin;
+
+    /** Hip to ankle, instead of {@link #thigh} + {@link #shin}. */
+    @Nullable
+    @SerializedName("bones")
+    public List<String> bones;
 
     /** Hip above the sole at rest, blocks: where the leg carries the body. */
     @SerializedName("hip")

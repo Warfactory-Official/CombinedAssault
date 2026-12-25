@@ -116,6 +116,16 @@ public class ControlUnit {
         seq = from.seq;
     }
 
+    /** Aim and axes aside: the next input carries them again. */
+    boolean sameSwitches(ControlUnit other) {
+        return forward == other.forward && backward == other.backward && left == other.left && right == other.right
+                && up == other.up && down == other.down && leftYaw == other.leftYaw && rightYaw == other.rightYaw
+                && functionalUp == other.functionalUp && functionalDown == other.functionalDown
+                && functionalLeft == other.functionalLeft && functionalRight == other.functionalRight
+                && xRotKeep == other.xRotKeep && yRotKeep == other.yRotKeep && stick == other.stick
+                && reported == other.reported && wheelSteer == other.wheelSteer && gearRequest == other.gearRequest;
+    }
+
     /** Floats finite; false => reject. Axis inputs clamped to their range. */
     public boolean sanitize() {
         if (!Float.isFinite(xRot + yRot + stickX + stickY + wheel + reportedXRot + reportedYRot + reportedZRot)) {

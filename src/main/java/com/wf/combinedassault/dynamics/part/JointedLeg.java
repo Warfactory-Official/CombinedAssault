@@ -1,12 +1,12 @@
 package com.wf.combinedassault.dynamics.part;
 
+import java.util.List;
 import org.joml.Quaternionf;
 
-/** Part drawn as thigh + shin reaching for its foot node. */
+/** Part drawn as bones reaching for its foot node. */
 public interface JointedLeg {
-    String upperNode();
-
-    String lowerNode();
+    /** Hip to ankle, each under the one before. */
+    List<String> boneNodes();
 
     String footNode();
 

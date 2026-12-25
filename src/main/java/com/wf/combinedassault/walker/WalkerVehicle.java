@@ -23,14 +23,18 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Objects;
 
 /** Legged vehicle. */
 public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<AbstractVehicle, VehicleContext<AbstractVehicle>> {
+    private static final float HEADING = 0.1f, MAX_HEADING = 0.02f;
+    private static final int FOOTHOLDS = 8;
     private static final EntityDataAccessor<Float> FORWARD_SPEED = SynchedEntityData.defineId(WalkerVehicle.class, EntityDataSerializers.FLOAT);
     /** Every leg off the ground this long => falling: feet follow the body. */
     private static final int FALL_TICKS = 5;
@@ -48,6 +52,13 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private static final double MIN_CENTRE = 0.5;
     /** Righting per rad of error, spin shed per tick, most it can turn per tick: rad/tick. */
     private static final float RIGHTING = 0.05f, SPIN_SHED = 0.25f, MAX_RIGHTING = 0.035f;
+    /** Quad sinks to SPREAD_DROP * spread - FOLDED: lower over a foot still out => knee above the hip. */
+    private static final double SPREAD_DROP = 2, FOLDED = 3.25, SINK = 0.08;
+    /** Vigour while it waits for them. */
+    private static final double GATHERING = 0.1;
+    private static final float LEVEL = 0.985f;
+    /** On its feet: braking on two of them, steep hills. */
+    private static final float FIRM_RIGHTING = 0.2f, FIRM_SHED = 0.55f, MAX_FIRM = 0.06f, FIRM_HEADING = 0.3f, MAX_FIRM_HEADING = 0.05f;
     private static final float BALANCE = 0.15f, BALANCE_SHED = 0.45f, MAX_BALANCE = 0.1f;
     /** Sinking struts carry too little to hold the nose up against the brakes, blocks/tick. */
     private static final double LEVELLING = 0.005;
@@ -59,6 +70,12 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private WalkerPojo.Attributes attributes;
     @Nullable
     private Gait gait;
+    /** Heading held on a slope while nobody turns: hillside contact adds up to 50 degrees over a climb. */
+    private float course;
+    /** Server: arrived ahead of their input. */
+    private final ArrayDeque<ClientFootholds> footholds = new ArrayDeque<>();
+    /** Client: seq whose footholds went out; replays send nothing. */
+    private int footholdsSent = -1;
     @Nullable
     private HullTerrain terrain;
     private float turn;
@@ -89,6 +106,32 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     @Nullable
     public Gait gait() {
         return gait;
+    }
+
+    void keep(ClientFootholds sent) {
+        if (footholds.size() >= FOOTHOLDS) {
+            footholds.poll();
+        }
+        footholds.add(sent);
+    }
+
+    /** Null: none came for the input in effect, or it has been used. */
+    @Nullable
+    private Footholds footholds() {
+        while (!footholds.isEmpty() && footholds.peek().seq() < controlUnit.seq) {
+            footholds.poll();
+        }
+        return footholds.isEmpty() || footholds.peek().seq() != controlUnit.seq ? null : footholds.poll().footholds();
+    }
+
+    private void sendFootholds() {
+        if (controlUnit.seq <= footholdsSent) {
+            return;
+        }
+        footholdsSent = controlUnit.seq;
+        if (!gait.made().isEmpty()) {
+            PacketDistributor.sendToServer(new ClientFootholds(getId(), controlUnit.seq, gait.made()));
+        }
     }
 
     double support(int leg, double x, double z) {
@@ -136,6 +179,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         falling = physicsEngine.wheelsGrounded() || physicsEngine.bellyShare() > 0 ? 0 : falling + 1;
         if (gait == null) {
             gait = new Gait(spec());
+            course = getYRot();
             falling = FALL_TICKS;
         } else if (isDestroyed()) {
             entityData.set(FORWARD_SPEED, 0f);
@@ -167,6 +211,11 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         turn = Mth.approach(turn, turning, attributes.turnAcceleration / load);
 
         Vec3 shove = new Vec3(stagger.driftX, 0, stagger.driftZ);
+        if (turn != 0 || toppled() || carrierLink().active()) {
+            course = getYRot();
+        } else if (!inclined()) {
+            course = Mth.approachDegrees(course, getYRot(), 1);
+        }
         stagger();
         double yaw = Math.toRadians(getYRot());
         Vec3 heading = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -176,7 +225,11 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         }
         // Still rolling out counts: sinking takes the steps away and stops it dead.
         posture(power, wanted != 0 || turning != 0 || speed != 0 || turn != 0);
+        gait.given(footholds());
         gait.tick(getX(), getZ(), getYRot(), intent.x, intent.z, turn, Math.abs(wanted), tops);
+        if (predicted()) {
+            sendFootholds();
+        }
         if (hasTraction()) {
             double allowed = gait.allowed() * steady();
             Vec3 planar = new Vec3(getDeltaMovement().x, 0, getDeltaMovement().z).subtract(shove);
@@ -237,8 +290,16 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         double was = height;
         height = Mth.lerp(eased(parked), posture + adjusted, -attributes.park);
         height = Math.min(height, Mth.lerp(eased(sunk), height, -attributes.crouch));
+        double held = gait.legs() == Gait.CARRIERS && !isDestroyed() && sunk == 0 ? Math.min(was, Math.max(was - SINK, SPREAD_DROP * gait.spread() - FOLDED)) : height;
+        boolean waits = held > height;
+        height = Math.max(height, held);
         double vigour = height >= 0 ? 1 - (1 - STRETCHED) * (attributes.raise == 0 ? 0 : height / attributes.raise)
                 : Math.clamp((SQUAT + height / attributes.crouch) / (SQUAT - CRAWL), 0, 1);
+        if (waits) {
+            vigour = Math.max(vigour, GATHERING);
+        }
+        double stoop = attributes.stoop * Math.min(1, gait.grade() / Gait.STEEP);
+        height = Math.max(Math.min(height, -attributes.crouch), height - stoop);
         gait.posture(height, vigour);
         heightRate = height - was;
     }
@@ -250,7 +311,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         }
         stagger.tick(physicsEngine.mass, centre, gait::base);
         sunk = Mth.clamp(sunk + (stagger.down() || crippled() ? COLLAPSE : -RISE), 0, 1);
-        if (!stagger.steady() || sunk > 0 || falling > 0 || Math.abs(heightRate) > LEVELLING || biped() || gait.sloped() || gait.standingLegs() < getSuspensionUnits().size()) {
+        if (!stagger.steady() || sunk > 0 || falling > 0 || Math.abs(heightRate) > LEVELLING || biped() || gait.stepping() || inclined() || gait.standingLegs() < getSuspensionUnits().size()) {
             keepUpright();
         }
         gait.shoved(stagger.driftX, stagger.driftZ, Stagger.capture(centre), stagger.tiltX, stagger.tiltZ);
@@ -265,6 +326,11 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         return Math.clamp((OFF - off) / (OFF - ON), 0, 1);
     }
 
+    /** Over a crest the ground levels out before the body does. */
+    private boolean inclined() {
+        return gait.sloped() || gait.legs() == Gait.CARRIERS && rotYXZ().transform(new Vector3f(0, 1, 0)).y < LEVEL;
+    }
+
     boolean toppled() {
         return rotYXZ().transform(new Vector3f(0, 1, 0)).y < LOST;
     }
@@ -276,16 +342,19 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
             return;
         }
         Vector3f spin = physicsEngine.angularVelocity;
-        float shed = biped() ? BALANCE_SHED : SPIN_SHED, most = biped() ? MAX_BALANCE : MAX_RIGHTING;
-        Vector3f turn = up.cross(gait.up(attributes.bodySlope)).mul(biped() ? BALANCE : RIGHTING)
+        boolean firm = gait.legs() == Gait.CARRIERS && sunk == 0 && falling == 0 && stagger.steady();
+        float shed = biped() ? BALANCE_SHED : firm ? FIRM_SHED : SPIN_SHED, most = biped() ? MAX_BALANCE : firm ? MAX_FIRM : MAX_RIGHTING;
+        Vector3f turn = up.cross(gait.up(attributes.bodySlope)).mul(biped() ? BALANCE : firm ? FIRM_RIGHTING : RIGHTING)
                 .sub(spin.x * shed, 0, spin.z * shed);
         turn.y = 0;
         float size = turn.length();
         if (size > most) {
             turn.mul(most / size);
         }
+        float hold = firm ? FIRM_HEADING : HEADING, hardest = firm ? MAX_FIRM_HEADING : MAX_HEADING;
         // Planted feet hold the heading against a hull scraping a hillside.
-        turn.y = gait.sloped() && hasTraction() ? -spin.y : 0;
+        turn.y = inclined() && hasTraction()
+                ? Math.clamp((float) Math.toRadians(Mth.wrapDegrees(getYRot() - course)) * hold, -hardest, hardest) - spin.y : 0;
         physicsEngine.addImpulse(turn);
     }
 
@@ -416,6 +485,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         super.writePrediction(buf);
         buf.writeFloat(getForwardSpeed());
         buf.writeFloat(turn);
+        buf.writeFloat(course);
         buf.writeDouble(posture);
         buf.writeDouble(postureRate);
         buf.writeDouble(adjusted);
@@ -434,6 +504,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         super.readPrediction(buf);
         entityData.set(FORWARD_SPEED, buf.readFloat());
         turn = buf.readFloat();
+        course = buf.readFloat();
         posture = buf.readDouble();
         postureRate = buf.readDouble();
         adjusted = buf.readDouble();

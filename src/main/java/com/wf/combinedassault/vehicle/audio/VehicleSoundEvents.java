@@ -42,6 +42,8 @@ public class VehicleSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> AEROBATICS_SMOKE_LOOP = registerSoundEvent("aerobatics_smoke_loop", CombinedAssault.modLocation("aerobatics_smoke_loop"));
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_TURN_SERVO_V = registerSoundEvent("turret_turn_servo_v", CombinedAssault.modLocation("turret_turn_servo_v"));
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_TURN_SERVO_H = registerSoundEvent("turret_turn_servo_h", CombinedAssault.modLocation("turret_turn_servo_h"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> WALKER_STEP = registerSoundEvent("walker_step", CombinedAssault.modLocation("walker_step"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> WALKER_SERVO = registerSoundEvent("walker_servo", CombinedAssault.modLocation("walker_servo"));
     public static final DeferredHolder<SoundEvent, SoundEvent> SELECT_WEAPON = registerSoundEvent("select_weapon", CombinedAssault.modLocation("select_weapon"));
     public static final DeferredHolder<SoundEvent, SoundEvent> PARACHUTE_OPEN = registerSoundEvent("parachute_open", CombinedAssault.modLocation("parachute_open"));
     public static final DeferredHolder<SoundEvent, SoundEvent> PARACHUTE_DOWN = registerSoundEvent("parachute_down", CombinedAssault.modLocation("parachute_down"));

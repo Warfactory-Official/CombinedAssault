@@ -14,6 +14,7 @@ import com.wf.combinedassault.walker.gametest.WalkerGameTest;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.Set;
 
@@ -35,6 +36,8 @@ public final class WalkerSystem implements CombinedAssaultSystem {
         BuiltinPartUnits.add(LegUnit.TYPE);
         modBus.addListener(FMLCommonSetupEvent.class, event ->
                 event.enqueueWork(() -> SyncDataManager.get().registerSerializer(LegUnit.STEP)));
+        modBus.addListener(RegisterPayloadHandlersEvent.class, event ->
+                event.registrar("walker-1").playToServer(ClientFootholds.TYPE, ClientFootholds.STREAM_CODEC, ClientFootholds::handle));
         VehicleDataTypes.register("walker", json -> {
             WalkerData data = new WalkerData();
             data.build(GsonUtil.GSON.fromJson(json, WalkerPojo.class));

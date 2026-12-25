@@ -338,7 +338,7 @@ public final class HitFx {
         }
     }
 
-    private static void flash(Vec3 at, float size) {
+    static void flash(Vec3 at, float size) {
         ParticleEmitter em = HitFxWorld.emitter(HitFxKind.FLASH, at.x, at.y, at.z);
         if (em != null) {
             em.spawn(at.x, at.y, at.z, 0, 0, 0, 0.12F, size, RANDOM.nextFloat() * TAU, 1, ParticleLook.NONE);
@@ -346,7 +346,7 @@ public final class HitFx {
     }
 
     /** {@code n} along {@code out} (Gaussian spread 0.35), speed in [min, max] b/s, life in [life, life + random]. */
-    private static void burst(HitFxKind kind, ParticleCollision.Probe probe, Vec3 at, Vec3 out, int n, float min,
+    static void burst(HitFxKind kind, ParticleCollision.Probe probe, Vec3 at, Vec3 out, int n, float min,
                               float max, float life, float lifeRandom, int look) {
         ParticleEmitter em = HitFxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
@@ -361,7 +361,7 @@ public final class HitFx {
         }
     }
 
-    private static void puffs(HitFxKind kind, Vec3 at, Vec3 out, int n, float life, int look) {
+    static void puffs(HitFxKind kind, Vec3 at, Vec3 out, int n, float life, int look) {
         ParticleEmitter em = HitFxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
             return;
@@ -378,7 +378,7 @@ public final class HitFx {
         return Math.max(1, Math.round(base * scale));
     }
 
-    private static int look(ClientLevel level, Vec3 at, int rgb) {
+    static int look(ClientLevel level, Vec3 at, int rgb) {
         return ParticleLook.lit(level, at.x, at.y + 0.3, at.z, rgb);
     }
 }

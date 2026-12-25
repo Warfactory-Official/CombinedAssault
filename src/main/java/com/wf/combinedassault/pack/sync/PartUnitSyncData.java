@@ -1,5 +1,6 @@
 package com.wf.combinedassault.pack.sync;
 
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.message.ServerEntityDataUpdate;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -69,14 +70,22 @@ public class PartUnitSyncData {
     }
 
     public void tick() {
-        int entityId = partUnit.getVehicle().getId();
-        if (partUnit.getVehicle().tickCount % intervalTick == 0) {
-            var dirtyEntries = packDirty(false);
-            if (!dirtyEntries.isEmpty()) {
-                var message = new ServerEntityDataUpdate(entityId, partUnit.getIndex(), dirtyEntries);
-                PacketDistributor.sendToPlayersTrackingEntity(partUnit.getVehicle(), message);
-            }
+        AbstractVehicle vehicle = partUnit.getVehicle();
+        if (vehicle.tickCount % intervalTick == 0 && refresh()) {
+            PacketDistributor.sendToPlayersTrackingEntity(vehicle,
+                    new ServerEntityDataUpdate(vehicle.getId(), partUnit.getIndex(), packDirty(false)));
         }
+    }
+
+    /** @return any holder dirty */
+    private boolean refresh() {
+        boolean dirty = false;
+        for (int i = 0, size = dataHolders.size(); i < size; i++) {
+            SyncDataHolder<?> holder = dataHolders.get(i);
+            holder.refresh();
+            dirty |= holder.isDirty();
+        }
+        return dirty;
     }
 
     public List<SyncDataEntry<?>> packDirty(boolean force) {

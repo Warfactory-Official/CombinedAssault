@@ -3,6 +3,7 @@ package com.wf.combinedassault.walker;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.physics.api.CellTops;
 import com.wf.wflib.physics.api.DeckSnapshot;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -22,7 +23,14 @@ final class HullTerrain implements Terrain {
     private record Piece(AbstractVehicle hull, double x, double y, double z, Quaternionf inverse, Vector3f up, Vector3f half) {
     }
 
+    private static final int CELLS = 1 << 14;
+
     private final CellTops blocks;
+    /** Blocks already asked for this tick: a leg without a foothold asks some 20 000 times for a few hundred. */
+    private final long[] cells = new long[CELLS];
+    private final int[] asked = new int[CELLS];
+    private final double[] tops = new double[CELLS];
+    private int now;
     private final List<Piece> pieces = new ArrayList<>();
     /** Pieces over the last point asked for: bottom, top, index. */
     private double[] spans = new double[24];
@@ -35,6 +43,7 @@ final class HullTerrain implements Terrain {
     }
 
     void refresh(AbstractVehicle walker) {
+        now++;
         pieces.clear();
         spanX = Double.NaN;
         AABB box = walker.getBoundingBox().inflate(REACH);
@@ -64,6 +73,17 @@ final class HullTerrain implements Terrain {
         }
     }
 
+    private double block(int x, int y, int z) {
+        int at = x & 31 | (z & 31) << 5 | (y & 15) << 10;
+        long cell = BlockPos.asLong(x, y, z);
+        if (asked[at] != now || cells[at] != cell) {
+            asked[at] = now;
+            cells[at] = cell;
+            tops[at] = blocks.top(x, y, z);
+        }
+        return tops[at];
+    }
+
     @Override
     public double top(int x, int y, int z) {
         return top(x + 0.5, y, z + 0.5);
@@ -71,7 +91,7 @@ final class HullTerrain implements Terrain {
 
     @Override
     public double top(double px, int y, double pz) {
-        double top = blocks.top(Mth.floor(px), y, Mth.floor(pz));
+        double top = block(Mth.floor(px), y, Mth.floor(pz));
         if (pieces.isEmpty()) {
             return top;
         }

@@ -524,6 +524,7 @@ src/main/java/com/wf/combinedassault/render/fx/JetExhaustFx.java:net.neoforged.n
 src/main/java/com/wf/combinedassault/render/fx/JetExhaustFx.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/render/fx/WakeFx.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/combinedassault/render/fx/WakeFx.java:net.neoforged.neoforge.common.NeoForge
+src/main/java/com/wf/combinedassault/render/fx/WorkshopFx.java:net.minecraft.util.FastColor
 src/main/java/com/wf/combinedassault/render/gem/DirectRopes.java:net.minecraft.client.renderer.LightTexture
 src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraft.client.renderer.LightTexture
 src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraft.core.component.DataComponents

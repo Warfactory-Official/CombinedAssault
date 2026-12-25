@@ -62,7 +62,10 @@ public class WalkerDeckGameTest {
 
     private static void deck(GameTestHelper helper, String name, double way) {
         ServerLevel level = helper.getLevel();
-        ShipVehicle ship = (ShipVehicle) add(helper, "nimitz", helper.absolutePos(new BlockPos(24, way == 0 ? 13 : 60, 24)).getBottomCenter());
+        // Stern away from the rows before: water of a taller arena stands over the deck there.
+        float yaw = way == 0 ? 180 : 0;
+        // Under way: keel above the naval arenas' leftover water (y 36), else the ship pitches 13 deg.
+        ShipVehicle ship = (ShipVehicle) add(helper, "nimitz", yaw, helper.absolutePos(new BlockPos(24, way == 0 ? 13 : 120, 24)).getBottomCenter());
         double height = ship.getY();
         if (way != 0) {
             // Clear of the pool: it is too short to sail in.
@@ -93,7 +96,7 @@ public class WalkerDeckGameTest {
                     int o = widest * 6;
                     Vector3d at = DeckFrame.toWorld(deck.rotation(), deck.pivotX(), deck.pivotY(), deck.pivotZ(),
                             (boxes[o] + boxes[o + 3]) / 2, boxes[o + 4] + 0.3, (boxes[o + 2] + boxes[o + 5]) / 2, new Vector3d());
-                    WalkerVehicle w = (WalkerVehicle) add(helper, name, new Vec3(at.x, at.y, at.z));
+                    WalkerVehicle w = (WalkerVehicle) add(helper, name, yaw, new Vec3(at.x, at.y, at.z));
                     walker[0] = w;
                     chunks(level, w.blockPosition(), true);
                     w0[0] = w.position();
@@ -149,9 +152,9 @@ public class WalkerDeckGameTest {
         }
     }
 
-    private static AbstractVehicle add(GameTestHelper helper, String name, Vec3 at) {
+    private static AbstractVehicle add(GameTestHelper helper, String name, float yaw, Vec3 at) {
         var id = CombinedAssault.modLocation(name);
-        AbstractVehicle vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow().construct(helper.getLevel(), at, 0, 0);
+        AbstractVehicle vehicle = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow().construct(helper.getLevel(), at, 0, yaw);
         vehicle.setDisplayId(id);
         helper.getLevel().addFreshEntity(vehicle);
         vehicle.setEnergy(vehicle.energyInfo.capacityUnits());

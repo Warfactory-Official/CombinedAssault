@@ -2,8 +2,8 @@ package com.wf.combinedassault.ballistics.hit;
 
 import com.wf.combinedassault.dynamics.part.ClipFrames;
 import com.wf.combinedassault.dynamics.part.JointedLeg;
+import com.wf.combinedassault.dynamics.part.LegBones;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
-import com.wf.combinedassault.dynamics.part.TwoBone;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
@@ -71,10 +71,11 @@ public final class VehicleHits implements HullMesh {
     private boolean[] clipMoved;
     private int posedVersion = -1;
     private final List<LegNodes> legs = new ArrayList<>();
+    private final Vector3f up = new Vector3f();
     private int legVersion;
     private final Vector3f ankle = new Vector3f();
 
-    private record LegNodes(int upper, int lower, int foot, TwoBone bones) {
+    private record LegNodes(JointedLeg leg, int[] bone, int foot, LegBones bones) {
     }
 
     public VehicleHits(AbstractVehicle vehicle, HitModel model, Map<VehicleCubeGroup, VehicleCubeGroup> copies,
@@ -113,12 +114,18 @@ public final class VehicleHits implements HullMesh {
     }
 
     private void bindLeg(PartUnit<?> part, JointedLeg leg) {
-        int upper = node(leg.upperNode()), lower = node(leg.lowerNode()), foot = node(leg.footNode());
-        parts[upper] = part;
-        parts[lower] = part;
-        HitMesh.Node thigh = model.nodes().get(upper).mesh(), shin = model.nodes().get(lower).mesh();
-        legs.add(new LegNodes(upper, lower, foot, new TwoBone(leg.footNode(), thigh.origin(), thigh.rotation(),
-                shin.origin(), shin.rotation(), model.nodes().get(foot).mesh().origin())));
+        int[] bone = leg.boneNodes().stream().mapToInt(this::node).toArray();
+        int foot = node(leg.footNode());
+        Vector3f[] joints = new Vector3f[bone.length + 1];
+        Quaternionf[] rest = new Quaternionf[bone.length];
+        for (int i = 0; i < bone.length; i++) {
+            parts[bone[i]] = part;
+            HitMesh.Node mesh = model.nodes().get(bone[i]).mesh();
+            joints[i] = mesh.origin();
+            rest[i] = mesh.rotation();
+        }
+        joints[bone.length] = model.nodes().get(foot).mesh().origin();
+        legs.add(new LegNodes(leg, bone, foot, LegBones.of(leg.footNode(), joints, rest)));
     }
 
     private int node(String name) {
@@ -135,11 +142,12 @@ public final class VehicleHits implements HullMesh {
             LegNodes leg = legs.get(i);
             int foot = groupIndex[model.nodes().get(leg.foot).group()];
             vehicle.groupRotation(foot).transform(ankle.set(offset[leg.foot])).add(vehicle.groupOffset(foot));
-            TwoBone bones = leg.bones;
-            bones.solve(ankle);
-            HitMesh.Node thigh = model.nodes().get(leg.upper).mesh();
-            model.toGroup(model.nodes().get(leg.upper).group(), thigh.origin(), bones.upper, toGroup[leg.upper], offset[leg.upper]);
-            model.toGroup(model.nodes().get(leg.lower).group(), bones.knee, bones.lower, toGroup[leg.lower], offset[leg.lower]);
+            LegBones bones = leg.bones;
+            bones.solve(ankle, leg.leg.soleRotation(1).transform(up.set(0, 1, 0)));
+            for (int b = 0; b < leg.bone.length; b++) {
+                int node = leg.bone[b];
+                model.toGroup(model.nodes().get(node).group(), bones.joint[b], bones.rotation[b], toGroup[node], offset[node]);
+            }
         }
         legVersion += legs.isEmpty() ? 0 : 1;
     }

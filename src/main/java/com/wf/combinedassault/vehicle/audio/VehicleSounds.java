@@ -26,6 +26,9 @@ public final class VehicleSounds {
     public static final SoundSpec HULL_IMPLOSION = spec(VehicleSoundEvents.HULL_IMPLOSION, 400);
     public static final SoundSpec SMOKE_START = spec(VehicleSoundEvents.AEROBATICS_SMOKE_START, 64);
     public static final SoundSpec SMOKE_LOOP = spec(VehicleSoundEvents.AEROBATICS_SMOKE_LOOP, 96);
+    public static final List<SoundSpec> WALKER_FOOTFALL = List.of(
+            SoundSpec.of(VehicleSoundEvents.LANDING.getId(), 0.35f, 64), SoundSpec.of(VehicleSoundEvents.WALKER_STEP.getId(), 0.8f, 64));
+    public static final SoundSpec WALKER_SERVO = SoundSpec.of(VehicleSoundEvents.WALKER_SERVO.getId(), 0.5f, 32);
     public static final SoundSpec SERVO_H = spec(VehicleSoundEvents.TURRET_TURN_SERVO_H, 24);
     public static final SoundSpec SERVO_V = spec(VehicleSoundEvents.TURRET_TURN_SERVO_V, 24);
 

@@ -1,6 +1,8 @@
 package com.wf.combinedassault.vehicle.part;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wf.combinedassault.ballistics.component.ComponentDamage;
+import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.pojo.DefenseStats;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
@@ -47,6 +49,7 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
 
     protected final int index;
     protected final String id;
+    private ComponentKind componentKind;
     protected final Component name;
     protected final AbstractVehicle vehicle;
     protected VehicleCubeGroup structureGroup;
@@ -622,6 +625,14 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
     @NotNull
     public String getId() {
         return id;
+    }
+
+    /** Id, class and data are fixed per instance. */
+    public ComponentKind componentKind() {
+        if (componentKind == null) {
+            componentKind = ComponentDamage.resolve(this);
+        }
+        return componentKind;
     }
 
     public boolean isDefensive() {

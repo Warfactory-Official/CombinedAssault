@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * An aircraft at one pose cut into square skin plates, independent of its triangulation. Any thread.
@@ -67,6 +68,8 @@ public final class ShardCut {
     /** rest xyz, normal xyz, uv, posed xyz. */
     private static final int STRIDE = 11;
     private static final int POSED = 8;
+    /** {@link Plate#side}: skin only. */
+    private static final int SLICE = -2;
 
     public record Section(int parent, Vector3f centre, int[] shards, float extent, Vector3f[] hull, boolean rotor) {
     }
@@ -85,15 +88,18 @@ public final class ShardCut {
     /** Section the killing hit tears off first, 0 = none; shard it struck, -1 = unknown. */
     public final int torn;
     public final int struck;
+    /** Palette slot of the source model per shard. */
+    public final int[] joints;
     final Matrix4f[] lead;
     final List<Group> groups;
     final int paintReference;
 
-    private ShardCut(Shard[] shards, Section[] sections, int torn, int struck, Matrix4f[] lead, List<Group> groups, int paintReference) {
+    private ShardCut(Shard[] shards, Section[] sections, int torn, int struck, int[] joints, Matrix4f[] lead, List<Group> groups, int paintReference) {
         this.shards = shards;
         this.sections = sections;
         this.torn = torn;
         this.struck = struck;
+        this.joints = joints;
         this.lead = lead;
         this.groups = groups;
         this.paintReference = paintReference;
@@ -117,12 +123,13 @@ public final class ShardCut {
 
     private static final class Plate {
         final int joint;
-        /** Outward axis * 2 + (negative ? 1 : 0); -1 = core. */
+        /** Outward axis * 2 + (negative ? 1 : 0); -1 = core, {@link #SLICE}. */
         final int side;
         final List<Poly> polys = new ArrayList<>();
         final Vector3f centre = new Vector3f();
         float area;
         float depth = DEPTH;
+        int underside = UNDERSIDE;
         /** Opposite skin carried by the same plate. */
         List<Poly> back;
         boolean merged;
@@ -170,28 +177,15 @@ public final class ShardCut {
      */
     public static ShardCut of(GemRenderGltfModel model, Matrix4f[] death, Matrix4f[] rest, int[] rotor,
                               @Nullable Vector3f hit, long seed) {
-        List<Source> sources = new ArrayList<>();
-        Map<Mesh, Source> byMesh = new IdentityHashMap<>();
-        for (Model.ConfiguredMesh configured : model.model().meshes()) {
-            if (configured.mesh() instanceof GltfMesh gltf) {
-                Source source = byMesh.computeIfAbsent(gltf, m -> {
-                    Source made = new Source(gltf.geometry());
-                    sources.add(made);
-                    return made;
-                });
-                source.materials.add(configured.material());
-                source.twoSided |= !configured.material().backfaceCulling();
-            }
-        }
+        return of(model, death, rest, rotor, hit, seed, UNDERSIDE);
+    }
 
+    /** @param underside tint of every reverse side */
+    public static ShardCut of(GemRenderGltfModel model, Matrix4f[] death, Matrix4f[] rest, int[] rotor,
+                              @Nullable Vector3f hit, long seed, int underside) {
+        List<Source> sources = sources(model);
         int joints = death.length;
-        Matrix4f[] turn = new Matrix4f[joints];
-        for (int j = 0; j < joints; j++) {
-            if (Math.abs(death[j].determinant3x3()) > 1e-9f && Math.abs(rest[j].determinant3x3()) > 1e-9f) {
-                turn[j] = new Matrix4f(death[j]).mul(new Matrix4f(rest[j]).invert());
-            }
-        }
-
+        Matrix4f[] turn = turns(death, rest);
         List<Poly>[] byJoint = triangles(sources, rest, turn);
         float edge = edge(byJoint, rotor);
         List<Plate> plates = new ArrayList<>();
@@ -245,7 +239,117 @@ public final class ShardCut {
         }
         plates = scraps(plates, edge);
         plates.sort(Comparator.comparingInt(p -> p.section));
+        plates.forEach(plate -> plate.underside = underside);
         return build(model, plates, sections, rotor, hit, turn, edge);
+    }
+
+    /**
+     * The same pose in slices across its length, joints apart: section = slice, front (+z) = last. Skin only, no plate
+     * edges.
+     *
+     * @param width of a slice, blocks
+     */
+    public static ShardCut slices(GemRenderGltfModel model, Matrix4f[] pose, Matrix4f[] rest, float width) {
+        Matrix4f[] turn = turns(pose, rest);
+        List<Poly>[] byJoint = triangles(sources(model), rest, turn);
+        Map<Cell, Plate> cells = new HashMap<>();
+        int first = Integer.MAX_VALUE, last = Integer.MIN_VALUE;
+        for (int j = 0; j < byJoint.length; j++) {
+            if (byJoint[j] == null) {
+                continue;
+            }
+            for (Poly poly : byJoint[j]) {
+                float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
+                for (int i = POSED + 2; i < poly.v.length; i += STRIDE) {
+                    lo = Math.min(lo, poly.v[i]);
+                    hi = Math.max(hi, poly.v[i]);
+                }
+                for (int s = (int) Math.floor(lo / width); s <= (int) Math.floor(hi / width); s++) {
+                    float[] piece = half(half(poly.v, POSED + 2, s * width, 1), POSED + 2, (s + 1) * width, -1);
+                    if (piece.length < 3 * STRIDE) {
+                        continue;
+                    }
+                    int joint = j;
+                    cells.computeIfAbsent(new Cell(j, 0, s, 0, 0), k -> new Plate(joint, SLICE)).polys
+                            .add(new Poly(poly.source, piece, 0));
+                    first = Math.min(first, s);
+                    last = Math.max(last, s);
+                }
+            }
+        }
+        List<Plate> plates = new ArrayList<>();
+        for (Map.Entry<Cell, Plate> entry : cells.entrySet()) {
+            Plate plate = entry.getValue();
+            plate.section = entry.getKey().u - first;
+            plate.measure();
+            if (plate.area > 0) {
+                plates.add(plate);
+            }
+        }
+        plates.sort(Comparator.comparingInt((Plate p) -> p.section).thenComparingInt(p -> p.joint));
+        return build(model, plates, new Sections(new int[0], new int[last - first + 1], 0), new int[byJoint.length],
+                null, turn, width);
+    }
+
+    /** Per joint: {top, area} of each triangle in turn, posed; null = joint draws nothing. */
+    public static float[][] tops(GemRenderGltfModel model, Matrix4f[] pose, Matrix4f[] rest) {
+        List<Poly>[] byJoint = triangles(sources(model), rest, turns(pose, rest));
+        float[][] out = new float[byJoint.length][];
+        for (int j = 0; j < out.length; j++) {
+            if (byJoint[j] == null) {
+                continue;
+            }
+            out[j] = new float[byJoint[j].size() * 2];
+            for (int i = 0; i < byJoint[j].size(); i++) {
+                Plate one = new Plate(j, SLICE);
+                one.polys.add(byJoint[j].get(i));
+                one.measure();
+                out[j][i * 2] = box(one)[1].y;
+                out[j][i * 2 + 1] = one.area;
+            }
+        }
+        return out;
+    }
+
+    /** Same shards on the same meshes, other materials; released apart. */
+    public ShardCut reskinned(UnaryOperator<Material> skin) {
+        List<Group> worn = new ArrayList<>();
+        for (Group group : groups) {
+            GemRenderGltfModel m = group.model;
+            List<Model.ConfiguredMesh> meshes = m.model().meshes().stream()
+                    .map(c -> new Model.ConfiguredMesh(skin.apply(c.material()), c.mesh())).toList();
+            worn.add(new Group(new GemRenderGltfModel(new SimpleModel(meshes), m.layout(), m.bounds(), m.morphs(),
+                    m.animations(), m.atlas(), m.textures(), m.variants(), m.paintReference(), List.of()), group.first, group.count));
+        }
+        return new ShardCut(shards, sections, torn, struck, joints, lead, worn, paintReference);
+    }
+
+    private static List<Source> sources(GemRenderGltfModel model) {
+        List<Source> sources = new ArrayList<>();
+        Map<Mesh, Source> byMesh = new IdentityHashMap<>();
+        for (Model.ConfiguredMesh configured : model.model().meshes()) {
+            if (configured.mesh() instanceof GltfMesh gltf) {
+                Source source = byMesh.computeIfAbsent(gltf, m -> {
+                    Source made = new Source(gltf.geometry());
+                    sources.add(made);
+                    return made;
+                });
+                source.materials.add(configured.material());
+                source.twoSided |= !configured.material().backfaceCulling();
+            }
+        }
+        return sources;
+    }
+
+    /** Rest -> pose per joint; null = scaled to nothing. */
+    private static Matrix4f[] turns(Matrix4f[] pose, Matrix4f[] rest) {
+        Matrix4f[] turn = new Matrix4f[pose.length];
+        for (int j = 0; j < turn.length; j++) {
+            if (Math.abs(pose[j].determinant3x3()) > 1e-9f && Math.abs(rest[j].determinant3x3()) > 1e-9f) {
+                turn[j] = new Matrix4f(pose[j]).mul(new Matrix4f(rest[j]).invert());
+            }
+        }
+        return turn;
     }
 
     /** Nearest plate, whole small parts only when there is none. */
@@ -549,7 +653,8 @@ public final class ShardCut {
             sections[s] = new Section(parent[s], centre, own, extent, hull(own, plates), own.length > 0
                     && rotor[plates.get(own[0]).joint] != 0);
         }
-        return new ShardCut(shards, sections, found.struck(), hit == null ? -1 : nearest(plates, hit), lead, groups, model.paintReference());
+        return new ShardCut(shards, sections, found.struck(), hit == null ? -1 : nearest(plates, hit),
+                plates.stream().mapToInt(p -> p.joint).toArray(), lead, groups, model.paintReference());
     }
 
     private static Vector3f[] box(Plate plate) {
@@ -611,8 +716,8 @@ public final class ShardCut {
             for (Poly poly : plate.polys) {
                 Vertices out = builders.computeIfAbsent(poly.source, s -> new Vertices());
                 out.fan(poly.v, slot, false, null, -1);
-                if (!poly.source.twoSided) {
-                    out.fan(poly.v, slot, true, null, UNDERSIDE);
+                if (!poly.source.twoSided && plate.side != SLICE) {
+                    out.fan(poly.v, slot, true, null, plate.underside);
                 }
             }
             return;
@@ -621,19 +726,19 @@ public final class ShardCut {
         out.setComponent(plate.side >> 1, (plate.side & 1) == 0 ? 1 : -1);
         new Matrix4f(turn).invert().transformDirection(out).normalize();
         Vector3f down = new Vector3f(out).mul(-plate.depth);
-        skin(plate.polys, slot, down, plate.back == null, builders);
+        skin(plate.polys, slot, down, plate.back == null ? plate.underside : 0, builders);
         if (plate.back != null) {
-            skin(plate.back, slot, null, false, builders);
+            skin(plate.back, slot, null, 0, builders);
         }
     }
 
-    private static void skin(List<Poly> polys, int slot, Vector3f down, boolean underside,
+    private static void skin(List<Poly> polys, int slot, Vector3f down, int underside,
                              Map<Source, Vertices> builders) {
         Map<Long, Integer> owners = new HashMap<>();
         for (Poly poly : polys) {
             builders.computeIfAbsent(poly.source, s -> new Vertices()).fan(poly.v, slot, false, null, -1);
-            if (underside) {
-                builders.get(poly.source).fan(poly.v, slot, true, down, UNDERSIDE);
+            if (underside != 0) {
+                builders.get(poly.source).fan(poly.v, slot, true, down, underside);
             }
             for (int i = 0; i < poly.v.length; i += STRIDE) {
                 owners.merge(edgeKey(poly.v, i, (i + STRIDE) % poly.v.length), 1, Integer::sum);

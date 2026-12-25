@@ -165,6 +165,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.scores.PlayerTeam;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -1504,7 +1505,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     private boolean atRest() {
-        if (mainCubeOBB == null || !restSupported() || isDestroyed() || this.isRemoved()) {
+        if (mainCubeOBB == null || !restSupported() || this.isRemoved()) {
             return false;
         }
         if (carrierLink.active() || TowLinks.awake(this) || !controlsNeutral()) {
@@ -4219,14 +4220,20 @@ public abstract class AbstractVehicle extends ContainerCraft
         return refusal == null;
     }
 
-    /** Off door with a {@code closed_with} seat taken => reason; else null. */
     @Nullable
     public Component openRefusal(SwitchableUnit<?> part) {
+        return openRefusal(part, null);
+    }
+
+    /** Off door with a {@code closed_with} seat taken by other than {@code leaving} => reason; else null. */
+    @Nullable
+    public Component openRefusal(SwitchableUnit<?> part, @Nullable Entity leaving) {
         if (part.isOn() || !(part instanceof DoorUnit door) || door.closedWith().isEmpty()) {
             return null;
         }
         for (Seat seat : seats) {
-            if (seat.passengerId != -1 && door.closedWith().contains(seat.partUnit)) {
+            if (seat.passengerId != -1 && (leaving == null || seat.passengerId != leaving.getId())
+                    && door.closedWith().contains(seat.partUnit)) {
                 String id = seat.partUnit.getId();
                 return Component.translatable("door.combinedassault.seat_taken",
                         Component.translatableWithFallback("part.combinedassault." + id, id));
@@ -5069,9 +5076,37 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Blocks; partial-height cells (soul sand, snow, honey) still reach above it. */
     private static final double INSIDE_FLOOR = 1.0 / 16;
 
-    /** No fluid in any section palette under the box => vanilla's per-cell scan finds none. */
+    private static final int FLUID_RECHECK_TICKS = 10;
+
+    /** Cells of the last fluid scan, + what it met (null: dry; else the deepest fluid only). */
+    private BlockPos fluidMin, fluidMax;
+    @Nullable
+    private FluidType fluidMet;
+    private double fluidMetHeight;
+
+    /**
+     * No fluid in any section palette under the box => vanilla's per-cell scan finds none. Same cells, dry or
+     * resting: rescanned every {@link #FLUID_RECHECK_TICKS} (fluid placed or flowing in).
+     */
     @Override
     public void updateFluidHeightAndDoFluidPushing() {
+        AABB box = getBoundingBox();
+        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
+        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+        if (tickCount % FLUID_RECHECK_TICKS != 0 && (fluidMet == null || resting()) && min.equals(fluidMin) && max.equals(fluidMax)) {
+            if (fluidMet != null) {
+                setFluidTypeHeight(fluidMet, fluidMetHeight);
+            }
+            return;
+        }
+        scanFluid();
+        fluidMin = min;
+        fluidMax = max;
+        fluidMet = isInFluidType() ? getMaxHeightFluidType() : null;
+        fluidMetHeight = fluidMet == null ? 0 : getFluidTypeHeight(fluidMet);
+    }
+
+    private void scanFluid() {
         if (SectionScan.maybeAny(level(), getBoundingBox().deflate(0.001), state -> !state.getFluidState().isEmpty())) {
             super.updateFluidHeightAndDoFluidPushing();
         }

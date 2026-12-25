@@ -238,6 +238,27 @@
     "sounds": ["combinedassault:misc/aerobatics_smoke_loop"],
     "subtitle": "combinedassault.sounds.aerobatics_smoke_loop"
   },
+  "walker_step": {
+    "sounds": [
+      "combinedassault:walker/step_01",
+      "combinedassault:walker/step_02",
+      "combinedassault:walker/step_03"
+    ],
+    "subtitle": "subtitles.combinedassault.walker_step"
+  },
+  "walker_servo": {
+    "sounds": [
+      "combinedassault:walker/servo_01",
+      "combinedassault:walker/servo_02",
+      "combinedassault:walker/servo_03",
+      "combinedassault:walker/servo_04",
+      "combinedassault:walker/servo_05",
+      "combinedassault:walker/servo_06",
+      "combinedassault:walker/servo_07",
+      "combinedassault:walker/servo_08"
+    ],
+    "subtitle": "subtitles.combinedassault.walker_servo"
+  },
   "turret_turn_servo_h": {
     "sounds": ["combinedassault:misc/turret_turn_servo_h"],
     "subtitle": "combinedassault.sounds.turret_turn_servo_h"

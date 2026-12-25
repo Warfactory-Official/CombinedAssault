@@ -112,7 +112,7 @@
         "pivot": "bottom_right",
         "child": {
           "type": "when",
-          "if": "(station.present && station.weapon_count > 0)",
+          "if": "primary.present",
           "then": {
             "type": "row",
             "gap": 4,

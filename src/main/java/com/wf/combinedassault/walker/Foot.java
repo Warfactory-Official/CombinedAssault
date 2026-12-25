@@ -15,15 +15,15 @@ final class Foot {
      * takes over the foot's motion, not only its place. Lengths in the frame of {@code hull}'s {@link Footing}.
      */
     record Step(int hull, double x, double y, double z, double fromY, double toX, double toY, double toZ, float apex, float ticks,
-                float progress, float vx, float vy, float vz, float ax, float ay, float az, boolean hanging) {
-        static final Step NONE = new Step(-1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, true);
+                float progress, float vx, float vy, float vz, float ax, float ay, float az, float bowX, float bowZ, boolean hanging) {
+        static final Step NONE = new Step(-1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, true);
 
         void write(FriendlyByteBuf buf) {
             buf.writeVarInt(hull + 1);
             for (double v : new double[]{x, y, z, fromY, toX, toY, toZ}) {
                 buf.writeDouble(v);
             }
-            for (float v : new float[]{apex, ticks, progress, vx, vy, vz, ax, ay, az}) {
+            for (float v : new float[]{apex, ticks, progress, vx, vy, vz, ax, ay, az, bowX, bowZ}) {
                 buf.writeFloat(v);
             }
             buf.writeBoolean(hanging);
@@ -33,7 +33,7 @@ final class Foot {
             return new Step(buf.readVarInt() - 1, buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
                     buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
                     buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    buf.readFloat(), buf.readBoolean());
+                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean());
         }
 
         private double x(double air, int order) {
@@ -54,7 +54,7 @@ final class Foot {
 
         Vec3 at(double progress) {
             return progress >= 1 - SHIFT ? new Vec3(toX, toY, toZ)
-                    : new Vec3(x(air(progress), 0), y(air(progress), 0), z(air(progress), 0));
+                    : new Vec3(x(air(progress), 0) + bowX * bow(air(progress)), y(air(progress), 0), z(air(progress), 0) + bowZ * bow(air(progress)));
         }
     }
 
@@ -72,20 +72,21 @@ final class Foot {
         this.hanging = hanging;
         progress = 1;
         Vec3 at = on.local(new Vec3(x, y, z));
-        step = new Step(on.id(), at.x, at.y, at.z, at.y, at.x, at.y, at.z, (float) at.y, 1, 1, 0, 0, 0, 0, 0, 0, hanging);
+        step = new Step(on.id(), at.x, at.y, at.z, at.y, at.x, at.y, at.z, (float) at.y, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, hanging);
     }
 
     void hang() {
         stand(Footing.GROUND, x, y, z, true);
     }
 
-    void lift(Footing on, double toX, double toY, double toZ, double apex, double ticks) {
+    /** {@code bowX, bowZ}: off the straight way at mid-swing. */
+    void lift(Footing on, double toX, double toY, double toZ, double apex, double ticks, double bowX, double bowZ) {
         this.on = on;
         progress = 0;
         hanging = false;
-        Vec3 from = on.local(new Vec3(x, y, z)), to = on.local(new Vec3(toX, toY, toZ));
+        Vec3 from = on.local(new Vec3(x, y, z)), to = on.local(new Vec3(toX, toY, toZ)), bow = on.local(new Vec3(x + bowX, y, z + bowZ)).subtract(from);
         step = new Step(on.id(), from.x, from.y, from.z, from.y, to.x, to.y, to.z, (float) on.local(new Vec3(toX, apex, toZ)).y,
-                (float) ticks, 0, 0, 0, 0, 0, 0, 0, false);
+                (float) ticks, 0, 0, 0, 0, 0, 0, 0, (float) bow.x, (float) bow.z, false);
     }
 
     /** Before mid-swing. */
@@ -93,10 +94,11 @@ final class Foot {
         double air = air(progress), fromY = fromY(), high = Math.max(height(step.apex), apex);
         this.on = on;
         Vec3 from = on.local(new Vec3(x, y, z)), to = on.local(new Vec3(toX, toY, toZ));
-        step = new Step(on.id(), from.x, from.y, from.z, on.local(new Vec3(x, fromY, z)).y, to.x, to.y, to.z,
+        double out = bow(air);
+        step = new Step(on.id(), from.x - step.bowX * out, from.y, from.z - step.bowZ * out, on.local(new Vec3(x, fromY, z)).y, to.x, to.y, to.z,
                 (float) on.local(new Vec3(toX, high, toZ)).y, step.ticks,
                 (float) progress, (float) step.x(air, 1), (float) step.y(air, 1), (float) step.z(air, 1),
-                (float) step.x(air, 2), (float) step.y(air, 2), (float) step.z(air, 2), false);
+                (float) step.x(air, 2), (float) step.y(air, 2), (float) step.z(air, 2), step.bowX, step.bowZ, false);
     }
 
     Step step() {
@@ -182,9 +184,19 @@ final class Foot {
         return Math.clamp((progress - SHIFT) / (1 - 2 * SHIFT), 0, 1);
     }
 
+    /** Share of the bow {@code along} the way, 0..1. */
+    static double bowed(double along) {
+        return bow(swung(Math.min(along, 1 - along)));
+    }
+
     /** Share of the apex reached {@code along} the way, 0..1, from the nearer end. */
     static double risen(double along) {
-        double u = Math.min(along, 1 - along), low = 0, high = 0.5;
+        return Math.max(1.0e-3, quintic(0, 0, 0, 1, 1, 2 * swung(Math.min(along, 1 - along)), 0));
+    }
+
+    /** Swing fraction at {@code u} <= 0.5 of the way. */
+    private static double swung(double u) {
+        double low = 0, high = 0.5;
         for (int i = 0; i < 12; i++) {
             double mid = (low + high) / 2;
             if (quintic(0, 0, 0, 1, 1, mid, 0) < u) {
@@ -193,7 +205,13 @@ final class Foot {
                 high = mid;
             }
         }
-        return Math.max(1.0e-3, quintic(0, 0, 0, 1, 1, 2 * high, 0));
+        return high;
+    }
+
+    /** 0 at rest at both ends of the swing, 1 halfway. */
+    private static double bow(double air) {
+        double u = 4 * air * (1 - air);
+        return u * u * u;
     }
 
     boolean airborne() {

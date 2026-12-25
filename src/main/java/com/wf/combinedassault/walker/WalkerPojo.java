@@ -44,6 +44,9 @@ public class WalkerPojo extends BaseVehicleDataPojo {
         public double crouch;
         @SerializedName("park")
         public double park;
+        /** How much lower it goes on a steep slope. */
+        @SerializedName("stoop")
+        public double stoop;
         /** Highest a foot tucks up from standing; 0: {@link #park}. */
         @SerializedName("tuck")
         public double tuck;

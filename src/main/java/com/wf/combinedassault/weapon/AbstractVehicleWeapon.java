@@ -725,8 +725,8 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
     }
 
     public boolean canReload() {
-        return hasStorageAmmo() && !isReloading() && (weaponUnit.getOwner() != null || weaponUnit.unmanned())
-                && CrewRules.canLoad(weaponUnit);
+        return !isReloading() && (weaponUnit.getOwner() != null || weaponUnit.unmanned())
+                && CrewRules.canLoad(weaponUnit) && hasStorageAmmo();
     }
 
     /** Server: trigger held this tick; true once spun up. */

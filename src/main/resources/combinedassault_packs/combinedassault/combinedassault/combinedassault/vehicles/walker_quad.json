@@ -7,17 +7,19 @@
     "max_speed_backward": 0.08,
     "turn_acceleration": 0.25,
     "max_turn": 2.0,
-    "trot_speed": 0.08,
+    "trot_speed": 0.16,
     "stride": 4.0,
     "extent": 2.6,
-    "climb": 2.5,
+    "climb": 3.5,
+    "body_slope": 0.9,
     "clearance": 0.35,
     "foot_radius": 0.3,
     "min_step_ticks": 8,
-    "max_step_ticks": 14,
-    "raise": 0.6,
-    "crouch": 1.8,
-    "park": 2.05
+    "max_step_ticks": 20,
+    "raise": 0.4,
+    "crouch": 2.4,
+    "stoop": 1.2,
+    "park": 2.65
   },
   "physics_info": {
     "mass": 8000,
@@ -124,7 +126,12 @@
         "driver"
       ],
       "pose": "recline",
-      "hatch": "driver_hatch"
+      "hatch": "driver_hatch",
+      "dismount_offset": [
+        2.7,
+        -0.6,
+        0.2
+      ]
     },
     {
       "id": "turret",
@@ -159,7 +166,12 @@
         "mode": "zero",
         "max_range": 4000
       },
-      "hatch": "gunner_hatch"
+      "hatch": "gunner_hatch",
+      "dismount_offset": [
+        -2.9,
+        -0.6,
+        -0.4
+      ]
     },
     {
       "id": "tow",
@@ -199,8 +211,6 @@
       "type": "combinedassault:leg",
       "max_health": 150,
       "detachable": false,
-      "thigh": "thigh_fl",
-      "shin": "shin_fl",
       "length": 3.87,
       "ankle": 0.45,
       "walk_group": 1,
@@ -210,9 +220,18 @@
       "rest_length": 0.4,
       "max_compression": 0.4,
       "max_extension": 0.4,
-      "hip": 2.75,
-      "max_droop": 3.15,
-      "render_bone": "foot_fl"
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_fl",
+      "bones": [
+        "thigh_fl",
+        "shin_fl",
+        "cannon_fl"
+      ],
+      "joint": [
+        1.5,
+        1.7
+      ]
     },
     {
       "id": "leg_fr",
@@ -220,8 +239,6 @@
       "type": "combinedassault:leg",
       "max_health": 150,
       "detachable": false,
-      "thigh": "thigh_fr",
-      "shin": "shin_fr",
       "length": 3.87,
       "ankle": 0.45,
       "walk_group": 3,
@@ -231,9 +248,18 @@
       "rest_length": 0.4,
       "max_compression": 0.4,
       "max_extension": 0.4,
-      "hip": 2.75,
-      "max_droop": 3.15,
-      "render_bone": "foot_fr"
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_fr",
+      "bones": [
+        "thigh_fr",
+        "shin_fr",
+        "cannon_fr"
+      ],
+      "joint": [
+        -1.5,
+        1.7
+      ]
     },
     {
       "id": "leg_rl",
@@ -241,8 +267,6 @@
       "type": "combinedassault:leg",
       "max_health": 150,
       "detachable": false,
-      "thigh": "thigh_rl",
-      "shin": "shin_rl",
       "length": 3.87,
       "ankle": 0.45,
       "walk_group": 0,
@@ -252,9 +276,18 @@
       "rest_length": 0.4,
       "max_compression": 0.4,
       "max_extension": 0.4,
-      "hip": 2.75,
-      "max_droop": 3.15,
-      "render_bone": "foot_rl"
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_rl",
+      "bones": [
+        "thigh_rl",
+        "shin_rl",
+        "cannon_rl"
+      ],
+      "joint": [
+        1.5,
+        -1.7
+      ]
     },
     {
       "id": "leg_rr",
@@ -262,8 +295,6 @@
       "type": "combinedassault:leg",
       "max_health": 150,
       "detachable": false,
-      "thigh": "thigh_rr",
-      "shin": "shin_rr",
       "length": 3.87,
       "ankle": 0.45,
       "walk_group": 2,
@@ -273,9 +304,18 @@
       "rest_length": 0.4,
       "max_compression": 0.4,
       "max_extension": 0.4,
-      "hip": 2.75,
-      "max_droop": 3.15,
-      "render_bone": "foot_rr"
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_rr",
+      "bones": [
+        "thigh_rr",
+        "shin_rr",
+        "cannon_rr"
+      ],
+      "joint": [
+        -1.5,
+        -1.7
+      ]
     }
   ],
   "model": "combinedassault:models/ground/walker_quad/walker_quad.glb",

@@ -1,18 +1,19 @@
 package com.wf.combinedassault.walker;
 
+import java.util.List;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.dynamics.part.JointedLeg;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.pack.part.PartUnitType;
 import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.pack.sync.SyncDataSerializer;
-import com.wf.combinedassault.vehicle.audio.VehicleSoundEvents;
+import com.wf.combinedassault.vehicle.audio.VehicleSounds;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.ParticleUtil;
+import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.client.Sounds;
 import com.wf.wflib.physics.api.CellTops;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -38,7 +39,6 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     private static final double TUCKED = 1;
     private static final int PUFFS = 6;
     private static final double SOLE = 0.4;
-    private static final float VOLUME = 0.35f;
 
     private int leg = -1;
     private final Foot drawn = new Foot();
@@ -52,6 +52,7 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     private Vec3 gap = Vec3.ZERO, gapO = Vec3.ZERO, correction = Vec3.ZERO;
     private float dangle = 1, dangleO = 1;
     private boolean steered;
+    private boolean aloft;
     private Foot.Step planned = Foot.Step.NONE;
 
     public LegUnit(int index, AbstractVehicle vehicle, LegData data) {
@@ -151,6 +152,8 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
             steered = gait != null;
             if (flying && !drawn.airborne() && !drawn.hanging) {
                 footfall();
+            } else if (!flying && drawn.airborne() && walker().hasPower()) {
+                Sounds.at(VehicleSounds.WALKER_SERVO, drawn.x, drawn.y + data.hip, drawn.z, AudioCategory.VEHICLES, vehicle.level().random.nextLong());
             }
             lies = drawn.on().frozen();
             gapO = gap.add(correction);
@@ -158,6 +161,12 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
             correction = Vec3.ZERO;
             dangleO = dangle;
             dangle = Mth.approach(dangle, drawn.hanging ? 1 : 0, DANGLE);
+        } else {
+            Foot foot = foot();
+            if (aloft && !foot.airborne() && !foot.hanging && !isDestroyed() && !isDetached()) {
+                Stomp.land(walker(), new Vec3(foot.x, foot.y, foot.z), SOLE);
+            }
+            aloft = foot.airborne();
         }
         super.tick();
     }
@@ -168,13 +177,11 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     }
 
     private void footfall() {
-        Level level = vehicle.level();
         for (int i = 0; i < PUFFS; i++) {
             double angle = Math.TAU * i / PUFFS;
             ParticleUtil.spawnTrackDust(vehicle, new Vec3(drawn.x + SOLE * Math.cos(angle), drawn.y, drawn.z + SOLE * Math.sin(angle)));
         }
-        level.playLocalSound(drawn.x, drawn.y, drawn.z, VehicleSoundEvents.LANDING.get(), SoundSource.NEUTRAL, VOLUME,
-                0.9f + 0.2f * level.random.nextFloat(), false);
+        Sounds.at(VehicleSounds.WALKER_FOOTFALL, drawn.x, drawn.y, drawn.z, AudioCategory.VEHICLES, vehicle.level().random.nextLong());
     }
 
     @Override
@@ -216,13 +223,8 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     }
 
     @Override
-    public String upperNode() {
-        return data.thigh;
-    }
-
-    @Override
-    public String lowerNode() {
-        return data.shin;
+    public List<String> boneNodes() {
+        return data.bones;
     }
 
     @Override

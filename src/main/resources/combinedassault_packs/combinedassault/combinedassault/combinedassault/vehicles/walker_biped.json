@@ -118,7 +118,12 @@
   "parts": [
     {
       "id": "turret",
-      "name": "driver",
+      "name": "part.combinedassault.pilot",
+      "dismount_offset": [
+        0,
+        0,
+        2.3
+      ],
       "type": "combinedassault:weapon",
       "crew_roles": [
         "driver",
@@ -172,6 +177,16 @@
         "x_rot_speed": 3,
         "y_rot_speed": 0
       }
+    },
+    {
+      "id": "canopy",
+      "name": "part.combinedassault.walker_biped.canopy",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "turret",
+      "closed_with": [
+        "turret"
+      ]
     },
     {
       "id": "top_hatch",
@@ -349,9 +364,32 @@
     }
   },
   "entry": [
+    "canopy",
     "top_hatch"
   ],
   "interactions": {
+    "canopy": {
+      "node": [
+        "handle_canopy_l",
+        "handle_canopy_r",
+        "handle_canopy_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "canopy"
+        }
+      ]
+    },
+    "canopy_entrance": {
+      "node": "enter_canopy",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "canopy"
+        }
+      ]
+    },
     "top_hatch": {
       "node": [
         "handle_top_hatch",

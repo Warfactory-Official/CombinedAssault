@@ -23,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -374,5 +375,47 @@ public class WreckGameTest {
             helper.assertTrue(down[0] && p[0].getZ() - start[0] > 2.0 && inside[0] < 1.0, read);
         }), at -> {
         });
+    }
+
+    /** A wreck lying still solves on the heartbeat only. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aStillWreckRests(GameTestHelper helper) {
+        TestLanes.run(helper, -8300, 12, 16, CombinedAssault.modLocation("m1a2"), (seq, vehicle) -> seq
+                .thenExecute(() -> {
+                    AbstractVehicle v = vehicle.get();
+                    VehicleSystems.cells(v).forEach(cell -> cell.members().forEach(m -> m.setHealth(0)));
+                    v.hurt(helper.getLevel().damageSources().generic(), 1);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(vehicle.get().isDestroyed() && vehicle.get().resting(),
+                        "destroyed " + vehicle.get().isDestroyed() + ", awake at " + vehicle.get().getDeltaMovement())), at -> {
+        });
+    }
+
+    /** Sunk across a step: lies along it and rests, instead of being levelled against its contacts for ever. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aTankSunkAcrossAStepLiesAlongItAndRests(GameTestHelper helper) {
+        TestLanes.run(helper, -8400, 8, 10, CombinedAssault.modLocation("m1a2"), (seq, vehicle) -> seq.thenExecute(() -> {
+            AbstractVehicle v = vehicle.get();
+            BlockPos at = BlockPos.containing(v.getX(), v.getY() - 0.5, v.getZ());
+            v.setPos(v.getX(), v.getY() + 2.5, v.getZ());
+            v.holdAwake();
+            pool(helper, at, Blocks.STONE, Blocks.WATER);
+        }).thenIdle(40).thenWaitUntil(() -> {
+            AbstractVehicle v = vehicle.get();
+            helper.assertTrue(v.isInWater() && v.resting() && Math.abs(v.getXRot()) > 3, String.format(Locale.ROOT,
+                    "in water %s, resting %s, pitch %.2f, v %s", v.isInWater(), v.resting(), v.getXRot(), v.getDeltaMovement()));
+        }), at -> pool(helper, at, Blocks.AIR, Blocks.AIR));
+    }
+
+    /** Walled basin 17 x 21, 6 deep; its +Z half one block higher. */
+    private static void pool(GameTestHelper helper, BlockPos floor, Block solid, Block fill) {
+        for (int y = 1; y <= 6; y++) {
+            for (int x = -8; x <= 8; x++) {
+                for (int z = -10; z <= 10; z++) {
+                    boolean wall = Math.abs(x) == 8 || Math.abs(z) == 10 || y == 1 && z > 0;
+                    helper.getLevel().setBlock(floor.offset(x, y, z), (wall ? solid : fill).defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
     }
 }

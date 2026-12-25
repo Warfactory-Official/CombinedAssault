@@ -7,6 +7,7 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.vehicle.crew.CrewRole;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.DoorUnit;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
@@ -27,7 +28,8 @@ import java.util.function.Supplier;
  * Near-occluder audit of every first-person camera of a vehicle: rays through a {@link #W} x {@link #H} grid of the
  * real frustum (16:9, per zoom level) against {@link SightMesh} as posed; a ray is obstructed by a drawn surface
  * within {@link #REACH} of the eye. Sweep: own station yaw x pitch (or the ride frame's station), each switchable
- * flipped alone from spawn state, the seat's {@code hatch} held open; other stations at spawn. Worst pose reported.
+ * flipped alone from spawn state, the seat's {@code hatch} held open, its {@code closed_with} doors
+ * never flipped; other stations at spawn. Worst pose reported.
  */
 public final class Sightlines {
 
@@ -238,7 +240,8 @@ public final class Sightlines {
         Vector3f eye = rest(cam, switches, spawn, hatch);
         Worst worst = new Worst(cam.role);
         for (int flip = -1; flip < switches.size(); flip++) {
-            if (flip >= 0 && switches.get(flip).getId().equals(hatch)) {
+            if (flip >= 0 && (switches.get(flip).getId().equals(hatch)
+                    || switches.get(flip) instanceof DoorUnit door && door.closedWith().contains(cam.seat))) {
                 continue;
             }
             String open = state(switches, spawn, hatch, flip);

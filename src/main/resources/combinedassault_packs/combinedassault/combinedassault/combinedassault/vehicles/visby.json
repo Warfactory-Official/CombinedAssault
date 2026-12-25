@@ -199,7 +199,13 @@
             "max_scan_distance": 640,
             "anti_ground": true,
             "recon_role": "BOTH"
-        }
+        },
+        {"id": "raft_door_l", "name": "part.combinedassault.ship.raft_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "raft_door_r", "name": "part.combinedassault.ship.raft_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "crew_door_l", "name": "part.combinedassault.ship.crew_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "crew_door_r", "name": "part.combinedassault.ship.crew_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "mooring_flap_l", "name": "part.combinedassault.ship.mooring_flap_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "mooring_flap_r", "name": "part.combinedassault.ship.mooring_flap_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false}
     ],
     "model": "combinedassault:models/ships/visby/visby.glb",
     "display": {

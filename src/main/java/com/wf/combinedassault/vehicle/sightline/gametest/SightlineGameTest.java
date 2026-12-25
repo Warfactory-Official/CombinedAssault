@@ -65,6 +65,7 @@ public class SightlineGameTest {
             Map.entry("combinedassault:amazog sighting_system sight", new Known(45, 0.147f)),
             Map.entry("combinedassault:bob_semple turret view", new Known(0, 0.170f)),
             Map.entry("combinedassault:bob_semple turret sight", new Known(0, 0.189f)),
+            Map.entry("combinedassault:t84 commander sight", new Known(41, 0.113f)),
             Map.entry("combinedassault:bmp2 turret sight", new Known(88, 0.242f)),
             Map.entry("combinedassault:bmp2 commander periscope", new Known(75, 0.423f)),
             Map.entry("combinedassault:bmp2 crew periscope", new Known(85, 0.571f)),

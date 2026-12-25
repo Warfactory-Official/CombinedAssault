@@ -110,6 +110,12 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
     @Override
     @OnlyIn(Dist.CLIENT)
     public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, float partialTick) {
+        render(poseStack, packedLight, partialTick, 1);
+    }
+
+    /** @param laid share of each loop's links drawn */
+    @OnlyIn(Dist.CLIENT)
+    public void render(PoseStack poseStack, int packedLight, float partialTick, float laid) {
         if (isDetached() || tracks.isEmpty()) {
             return;
         }
@@ -139,7 +145,7 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
             }
             for (TrackPath track : tracks) {
                 if (track.isValid()) {
-                    renderTrack(track, config.model, poseStack, modelLight);
+                    renderTrack(track, config.model, poseStack, modelLight, laid);
                 }
             }
         } finally {
@@ -198,11 +204,11 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
     }
 
     @OnlyIn(Dist.CLIENT)
-    private static void renderTrack(TrackPath track, ResourceLocation model, PoseStack poseStack, int packedLight) {
+    private static void renderTrack(TrackPath track, ResourceLocation model, PoseStack poseStack, int packedLight, float laid) {
         Vector3f position = new Vector3f();
         Vector3f tangent = new Vector3f();
         Vector3f inward = new Vector3f();
-        for (int index = 0; index < track.linkCount(); index++) {
+        for (int index = 0; index < Math.round(track.linkCount() * laid); index++) {
             track.sample(track.phase() + index * track.spacing(), position, tangent, inward);
             poseStack.pushPose();
             poseStack.translate(position.x, position.y, position.z);
