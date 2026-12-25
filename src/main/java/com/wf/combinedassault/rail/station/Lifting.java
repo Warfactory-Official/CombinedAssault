@@ -1,12 +1,14 @@
 package com.wf.combinedassault.rail.station;
 
 import com.wf.combinedassault.tow.CraneHook;
+import com.wf.combinedassault.tow.MissileSling;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.tow.TowMode;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.UUID;
@@ -53,6 +56,7 @@ public final class Lifting {
     };
 
     private final CraneHook hook = new CraneHook(SLING);
+    private final MissileSling missile = new MissileSling();
     private final float[] at = {0, 3, 0}, before = {0, 3, 0}, speed = new float[3];
     private final int[] wish = new int[3], drive = new int[3];
     private float pace = 1;
@@ -79,10 +83,23 @@ public final class Lifting {
 
     /** Foot of a pad; {@code across}, {@code beside}: -1 or 1. Client. */
     public Vec3 pad(Vec3 middle, Direction lift, int across, int beside, float partial) {
-        Vector3f arm = new Vector3f((float) (across * PAD_X), (float) -(ROPE + SLING + Mth.lerp(partial, before[HOIST], at[HOIST])), (float) (beside * PAD_Z))
-                .rotateX((0.5F - lean(1, partial)) * 2 * LEAN).rotateZ((lean(0, partial) - 0.5F) * 2 * LEAN);
+        return hanging(middle, lift, across * PAD_X, 0, beside * PAD_Z, partial);
+    }
+
+    /** Point {@code below} the pads' plane, off their middle across and along the track. Client. */
+    public Vec3 hanging(Vec3 middle, Direction lift, double across, double below, double beside, float partial) {
+        Vector3f arm = leaning(partial).transform(new Vector3f((float) across, (float) -(ROPE + SLING + below + Mth.lerp(partial, before[HOIST], at[HOIST])), (float) beside));
         return middle.relative(lift, Mth.lerp(partial, before[TROLLEY], at[TROLLEY]) + arm.x)
                 .relative(lift.getClockWise(), Mth.lerp(partial, before[BRIDGE], at[BRIDGE]) + arm.z).add(0, TOP + arm.y, 0);
+    }
+
+    /** Of what hangs, in the machine's axes: x across, z along the track. Client. */
+    public Quaternionf leaning(float partial) {
+        return new Quaternionf().rotateZ((lean(0, partial) - 0.5F) * 2 * LEAN).rotateX((0.5F - lean(1, partial)) * 2 * LEAN);
+    }
+
+    public MissileSling missile() {
+        return missile;
     }
 
     /** Client. */
@@ -143,11 +160,21 @@ public final class Lifting {
     /** Picks up or sets down. */
     public CraneHook.Refusal grab(ServerLevel level, Direction lift) {
         if (hook.loaded()) {
-            drop();
+            letGo();
             return CraneHook.Refusal.NONE;
         }
-        if (clearance(level, lift) > GRASP) {
+        if (hook.position() == null) {
             return CraneHook.Refusal.NOTHING;
+        }
+        if (missile.loaded()) {
+            boolean done = missile.set(level, pads());
+            changed |= done;
+            return done ? CraneHook.Refusal.NONE : CraneHook.Refusal.NO_ROOM;
+        }
+        if (clearance(level, lift) > GRASP) {
+            boolean done = missile.pick(level, pads(), Vec3.atLowerCornerOf(lift.getClockWise().getNormal()));
+            changed |= done;
+            return done ? CraneHook.Refusal.NONE : CraneHook.Refusal.NOTHING;
         }
         AbstractVehicle vehicle = hook.under(level);
         CraneHook.Refusal refusal = hook.pick(level, CAPACITY);
@@ -180,7 +207,7 @@ public final class Lifting {
         }
         advance();
         hook.tick(level, top(middle, lift), ROPE + at[HOIST], CAPACITY);
-        float now = (float) hook.mass();
+        float now = (float) (hook.mass() + missile.mass());
         int id = hook.load() == null ? -1 : hook.load().getId();
         changed |= id != loadId || moving() && level.getGameTime() % RESEND == 0;
         mass = now;
@@ -189,7 +216,12 @@ public final class Lifting {
 
     /** Lowering on would pay out rope over a load, or push the pads into a roof. */
     private boolean stands(ServerLevel level, Direction lift) {
-        return hook.loaded() ? hook.slack() > SLACK && hook.load() != null && hook.load().getDeltaMovement().y > -0.01 : clearance(level, lift) <= 0.03;
+        return hook.loaded() ? hook.slack() > SLACK && hook.load() != null && hook.load().getDeltaMovement().y > -0.01
+                : !missile.loaded() && clearance(level, lift) <= 0.03 || hook.position() != null && missile.stands(level, pads());
+    }
+
+    private Vec3 pads() {
+        return hook.position().subtract(0, SLING, 0);
     }
 
     /** Pads over the roof below them. */
@@ -261,15 +293,22 @@ public final class Lifting {
     }
 
     /** Owner gone. */
-    public void drop() {
+    public void drop(Level level) {
+        letGo();
+        if (hook.position() != null) {
+            missile.drop(level, pads());
+        }
+    }
+
+    private void letGo() {
         hook.release();
         rise = 0;
         hook.sling(SLING);
     }
 
     /** To the client. */
-    public CompoundTag save() {
-        CompoundTag tag = place();
+    public CompoundTag save(HolderLookup.Provider registries) {
+        CompoundTag tag = place(registries);
         for (int axis = 0; axis < 3; axis++) {
             tag.putFloat("speed" + axis, speed[axis]);
             tag.putInt("drive" + axis, drive[axis]);
@@ -283,8 +322,8 @@ public final class Lifting {
         return tag;
     }
 
-    public void load(CompoundTag tag) {
-        place(tag);
+    public void load(CompoundTag tag, HolderLookup.Provider registries) {
+        place(tag, registries);
         for (int axis = 0; axis < 3; axis++) {
             speed[axis] = tag.getFloat("speed" + axis);
             drive[axis] = tag.getInt("drive" + axis);
@@ -296,15 +335,15 @@ public final class Lifting {
     }
 
     /** To disk. */
-    public CompoundTag store() {
-        CompoundTag tag = place();
+    public CompoundTag store(HolderLookup.Provider registries) {
+        CompoundTag tag = place(registries);
         tag.put("hook", hook.save());
         tag.putDouble("rise", rise);
         return tag;
     }
 
-    public void restore(CompoundTag tag) {
-        place(tag);
+    public void restore(CompoundTag tag, HolderLookup.Provider registries) {
+        place(tag, registries);
         for (int axis = 0; axis < 3; axis++) {
             before[axis] = at[axis];
         }
@@ -313,15 +352,17 @@ public final class Lifting {
         hook.sling(SLING + rise);
     }
 
-    private CompoundTag place() {
+    private CompoundTag place(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
+        tag.put("missile", missile.save(registries));
         for (int axis = 0; axis < 3; axis++) {
             tag.putFloat("at" + axis, at[axis]);
         }
         return tag;
     }
 
-    private void place(CompoundTag tag) {
+    private void place(CompoundTag tag, HolderLookup.Provider registries) {
+        missile.load(tag.getCompound("missile"), registries);
         for (int axis = 0; axis < 3; axis++) {
             at[axis] = Mth.clamp(tag.getFloat("at" + axis), LOW[axis], HIGH[axis]);
         }

@@ -57,7 +57,7 @@ public class CraneBlockEntity extends StationBlockEntity implements Lifting.Mach
 
     @Override
     void spill() {
-        lifting.drop();
+        lifting.drop(level);
         super.spill();
     }
 
@@ -69,25 +69,25 @@ public class CraneBlockEntity extends StationBlockEntity implements Lifting.Mach
 
     @Override
     CompoundTag show(HolderLookup.Provider registries) {
-        return lifting.save();
+        return lifting.save(registries);
     }
 
     @Override
     void shown(CompoundTag tag, HolderLookup.Provider registries) {
-        lifting.load(tag);
+        lifting.load(tag, registries);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("crane", lifting.store());
+        tag.put("crane", lifting.store(registries));
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("crane")) {
-            lifting.restore(tag.getCompound("crane"));
+            lifting.restore(tag.getCompound("crane"), registries);
         }
     }
 }

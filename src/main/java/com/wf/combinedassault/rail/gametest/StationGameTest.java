@@ -14,6 +14,7 @@ import com.wf.combinedassault.rail.station.StationContent;
 import com.wf.combinedassault.rail.station.StationItem;
 import com.wf.combinedassault.rail.station.UnloaderBlockEntity;
 import com.wf.combinedassault.tow.CraneHook;
+import com.wf.combinedassault.tow.MissileSling;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -209,6 +211,91 @@ public final class StationGameTest {
                 .thenExecute(() -> {
                     helper.assertTrue(!load[0].isRemoved() && load[0].getY() - middle.getY() < 2.5, "fell to " + (load[0].getY() - middle.getY()));
                     load[0].discard();
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void aCraneLoadsAMissile(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 38);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-16, 0, 0), from.add(16, 0, 60));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        CraneBlockEntity[] crane = new CraneBlockEntity[1];
+        float[] seen = new float[4];
+        UUID hand = UUID.randomUUID();
+        Item nuclear = TrainGameTest.missile("nuclear");
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 30)), core = middle.offset(10, 1, -7);
+        AABB pad = AABB.ofSize(from.add(5.1, 1, 30), 4, 4, 4);
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 60);
+                    BlockPos.betweenClosed(middle.offset(3, -1, -6), middle.offset(9, -1, 6)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+                    StationItem.Spot spot = StationContent.CRANE_ITEM.get().spot(rail.map(), from.add(0, 0, 30), from.add(5, 0, 30));
+                    helper.assertTrue(spot.refusal() == null && StationContent.CRANE_ITEM.get().place(level, spot) == null, "not placed: " + spot);
+                    crane[0] = (CraneBlockEntity) level.getBlockEntity(core);
+                    level.getCapability(Capabilities.EnergyStorage.BLOCK, middle.offset(-4, 1, 7), null).receiveEnergy(100_000, false);
+                    car[0] = car(helper, "rail_transporter", from.add(0, 0.5, 30));
+                    level.addFreshEntity(new ItemEntity(level, from.x + 5.1, middle.getY() + 0.1, from.z + 30, new ItemStack(nuclear, 1), 0, 0, 0));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenWaitUntil(() -> helper.assertTrue(held(crane[0], hand, 0, crane[0].lifting().at(Lifting.TROLLEY) < 4.3F ? 1 : 0, 0)
+                        && crane[0].lifting().at(Lifting.TROLLEY) > 4.2F && !crane[0].lifting().moving(), "at " + crane[0].lifting().at(Lifting.TROLLEY)))
+                .thenExecuteFor(200, () -> held(crane[0], hand, 0, 0, 1))
+                .thenExecute(() -> {
+                    Lifting lifting = crane[0].lifting();
+                    seen[0] = lifting.at(Lifting.HOIST);
+                    CraneHook.Refusal refusal = lifting.grab(level, Direction.EAST);
+                    helper.assertTrue(refusal == CraneHook.Refusal.NONE && lifting.missile().round().is(nuclear), "not picked at " + lifting.at(Lifting.TROLLEY) + " " + seen[0] + ": " + refusal);
+                })
+                .thenExecuteFor(140, () -> held(crane[0], hand, 0, 0, -1))
+                .thenExecute(() -> {
+                    helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, pad).isEmpty(), "still on the pad");
+                    helper.assertTrue(crane[0].lifting().mass() == (float) TrainGameTest.missile("nuclear").preset().massKg(), "weighs " + crane[0].lifting().mass());
+                    helper.assertTrue(crane[0].lifting().grab(level, Direction.EAST) == CraneHook.Refusal.NO_ROOM, "let go in the air");
+                    var saved = crane[0].saveWithFullMetadata(level.registryAccess());
+                    BlockState state = level.getBlockState(core);
+                    level.removeBlockEntity(core);
+                    crane[0] = (CraneBlockEntity) BlockEntity.loadStatic(core, state, saved, level.registryAccess());
+                    level.setBlockEntity(crane[0]);
+                })
+                .thenIdle(20)
+                .thenWaitUntil(() -> helper.assertTrue(held(crane[0], hand, 0, crane[0].lifting().at(Lifting.TROLLEY) > 0.9F ? -1 : 0, 0)
+                        && Math.abs(crane[0].lifting().at(Lifting.TROLLEY)) < 0.6F && !crane[0].lifting().moving(), "at " + crane[0].lifting().at(Lifting.TROLLEY)))
+                .thenExecuteFor(160, () -> held(crane[0], hand, 0, 0, 1))
+                .thenExecute(() -> {
+                    seen[1] = crane[0].lifting().at(Lifting.HOIST);
+                    CraneHook.Refusal refusal = crane[0].lifting().grab(level, Direction.EAST);
+                    helper.assertTrue(refusal == CraneHook.Refusal.NONE && car[0].getItem(2).is(nuclear) && !crane[0].lifting().missile().loaded(), "not in the long cradle at " + seen[1] + ": " + refusal);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    CraneHook.Refusal refusal = crane[0].lifting().grab(level, Direction.EAST);
+                    helper.assertTrue(refusal == CraneHook.Refusal.NONE && car[0].isEmpty(), "not off the car again: " + refusal);
+                })
+                .thenExecuteFor(140, () -> held(crane[0], hand, 0, 0, -1))
+                .thenWaitUntil(() -> helper.assertTrue(held(crane[0], hand, 0, crane[0].lifting().at(Lifting.TROLLEY) < 4.3F ? 1 : 0, 0)
+                        && crane[0].lifting().at(Lifting.TROLLEY) > 4.2F && !crane[0].lifting().moving(), "at " + crane[0].lifting().at(Lifting.TROLLEY)))
+                .thenExecuteFor(200, () -> held(crane[0], hand, 0, 0, 1))
+                .thenExecute(() -> {
+                    seen[2] = crane[0].lifting().at(Lifting.HOIST);
+                    CraneHook.Refusal refusal = crane[0].lifting().grab(level, Direction.EAST);
+                    CombinedAssault.LOGGER.info("[crane] missile picked at {}, into the car at {}, down at {}, depth {}", seen[0], seen[1], seen[2], MissileSling.depth(new ItemStack(nuclear)));
+                    helper.assertTrue(refusal == CraneHook.Refusal.NONE && level.getEntitiesOfClass(ItemEntity.class, pad).size() == 1, "not down on the pad: " + refusal);
+                    helper.assertTrue(crane[0].lifting().grab(level, Direction.EAST) == CraneHook.Refusal.NONE, "not up again");
+                    level.removeBlock(middle.offset(-4, 4, 0), false);
+                    helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, pad.inflate(2), item -> item.getItem().is(nuclear)).size() == 1, "lost with the crane");
+                    level.getEntitiesOfClass(ItemEntity.class, pad.inflate(12)).forEach(ItemEntity::discard);
                     car[0].discard();
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))

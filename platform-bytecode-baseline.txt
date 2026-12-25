@@ -1629,6 +1629,7 @@ com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.Flui
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#isSameFluidSameComponents
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#parseOptional
 com.wf.combinedassault.rail.station.Hosing -> net.neoforged.neoforge.fluids.FluidStack#saveOptional
+com.wf.combinedassault.rail.station.Lifting -> net.minecraft.core.Direction#getNormal
 com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getCompound
 com.wf.combinedassault.rail.station.Lifting -> net.minecraft.nbt.CompoundTag#getDouble
@@ -1703,6 +1704,8 @@ com.wf.combinedassault.rail.station.client.FluidMesh -> net.neoforged.neoforge.c
 com.wf.combinedassault.rail.station.client.FluidMesh -> net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions#getTintColor
 com.wf.combinedassault.rail.station.client.FluidMesh -> net.neoforged.neoforge.fluids.FluidStack#getFluid
 com.wf.combinedassault.rail.station.client.HosingVisual -> net.minecraft.util.Mth#sin
+com.wf.combinedassault.rail.station.client.HungMissileRenderer -> com.mojang.blaze3d.vertex.PoseStack#mulPose
+com.wf.combinedassault.rail.station.client.HungMissileRenderer -> net.minecraft.client.renderer.LevelRenderer#getLightColor
 com.wf.combinedassault.rail.station.client.ItemFall -> net.minecraft.core.Direction#getNormal
 com.wf.combinedassault.rail.station.client.ItemFall -> net.minecraft.world.item.ItemStack#listMatches
 com.wf.combinedassault.rail.station.client.ItemMesh -> net.minecraft.client.Minecraft#getItemColors
@@ -1712,6 +1715,7 @@ com.wf.combinedassault.rail.station.client.ItemMesh -> net.minecraft.client.rend
 com.wf.combinedassault.rail.station.client.ItemMesh -> net.minecraft.client.resources.model.BakedModel
 com.wf.combinedassault.rail.station.client.ItemMesh -> net.minecraft.world.item.ItemStack#<init>
 com.wf.combinedassault.rail.station.client.ItemMesh -> net.neoforged.neoforge.client.model.data.ModelData
+com.wf.combinedassault.rail.station.client.StationClient -> net.minecraft.client.renderer.blockentity.BlockEntityRenderers#register
 com.wf.combinedassault.rail.station.client.StationClient -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.rail.station.client.StationClient -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.station.client.StationVisual -> net.minecraft.client.Camera#getPosition
@@ -1947,6 +1951,13 @@ com.wf.combinedassault.screen.OreScreen -> net.minecraft.client.gui.GuiGraphics
 com.wf.combinedassault.screen.OreScreen -> net.minecraft.client.sounds.SoundManager#play
 com.wf.combinedassault.tow.CraneHook -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.tow.CraneHook -> net.minecraft.server.level.ServerLevel#getEntity
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.nbt.CompoundTag#getBoolean
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.nbt.CompoundTag#getCompound
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.world.item.ItemStack#parseOptional
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.world.item.ItemStack#save
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.world.level.ClipContext#<init>
+com.wf.combinedassault.tow.MissileSling -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.tow.TowLinks -> net.minecraft.world.level.ChunkPos#asLong

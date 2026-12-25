@@ -10,6 +10,7 @@ import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -51,7 +52,8 @@ public final class StationClient {
             SimpleBlockEntityVisualizer.builder(StationContent.FLUID_ENTITY.get())
                     .factory((context, station, partial) -> new HosingVisual<>(context, station, partial, FLUID, NOZZLE)).skipVanillaRender(station -> true).apply();
             SimpleBlockEntityVisualizer.builder(StationContent.CRANE_ENTITY.get())
-                    .factory((context, crane, partial) -> new CraneVisual<>(context, crane, partial, CRANE)).skipVanillaRender(crane -> true).apply();
+                    .factory((context, crane, partial) -> new CraneVisual<>(context, crane, partial, CRANE)).skipVanillaRender(crane -> false).apply();
+            BlockEntityRenderers.register(StationContent.CRANE_ENTITY.get(), context -> new HungMissileRenderer<>());
         }));
     }
 }

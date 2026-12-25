@@ -37,7 +37,7 @@ public final class CraneHook {
     private static final Set<UUID> HUNG = ConcurrentHashMap.newKeySet();
 
     public enum Refusal {
-        NONE, NOTHING, HUNG, HELD_DOWN, COUPLED, TOO_HEAVY
+        NONE, NOTHING, HUNG, HELD_DOWN, COUPLED, TOO_HEAVY, NO_ROOM
     }
 
     /** Hook to the load's top, blocks. */

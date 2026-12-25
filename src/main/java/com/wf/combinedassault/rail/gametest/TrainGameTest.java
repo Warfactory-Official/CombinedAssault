@@ -1044,7 +1044,7 @@ public class TrainGameTest {
                 .thenSucceed();
     }
 
-    private static MissileItem missile(String id) {
+    static MissileItem missile(String id) {
         return (MissileItem) BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_" + id));
     }
 
