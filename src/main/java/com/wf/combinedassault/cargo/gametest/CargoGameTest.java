@@ -1,6 +1,7 @@
 package com.wf.combinedassault.cargo.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.cargo.CraneHook;
 import com.wf.combinedassault.cargo.VehicleParachute;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.tow.HitchInfo;
@@ -393,6 +394,79 @@ public class CargoGameTest {
                 })
                 .thenExecuteFor(120, () -> pin(pair[0], hover[0]))
                 .thenExecute(() -> lane.check(pair[1].onGround(), "released load still in the air"))
+                .thenExecute(lane::close)
+                .thenSucceed();
+    }
+
+    private static final double SLING = 1.6;
+
+    /** Hook from a moving point: refuses what is too heavy, lifts a humvee, stops without a lasting swing, sets it down unhurt. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aCraneHookCarriesAHumvee(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 4);
+        AbstractVehicle[] load = new AbstractVehicle[1];
+        CraneHook[] hook = {new CraneHook(SLING)};
+        Vec3[] from = new Vec3[1];
+        double[] rope = {6}, seen = new double[4];
+        float[] health = new float[1];
+        double capacity = 40_000;
+        Runnable hold = () -> {
+            Vec3 pull = hook[0].tick(helper.getLevel(), from[0], rope[0], capacity);
+            seen[2] = pull.y;
+        };
+        lane.ready()
+                .thenExecute(() -> load[0] = lane.spawn("humvee", Vec3.ZERO))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    Vec3 eye = TowLinks.attachPoint(load[0], TowMode.SLING);
+                    from[0] = eye.add(0.4, rope[0] + SLING - 0.3, 0);
+                    health[0] = load[0].getHealth();
+                    hold.run();
+                    lane.check(hook[0].pick(helper.getLevel(), 1000) == CraneHook.Refusal.TOO_HEAVY, "took more than it may");
+                    CraneHook.Refusal refusal = hook[0].pick(helper.getLevel(), capacity);
+                    lane.check(refusal == CraneHook.Refusal.NONE, "refused: " + refusal);
+                    lane.check(new CraneHook(SLING).pick(helper.getLevel(), capacity) == CraneHook.Refusal.NOTHING, "a hook that hangs nowhere picked");
+                })
+                .thenExecuteFor(80, () -> {
+                    rope[0] -= 0.05;
+                    hold.run();
+                })
+                .thenExecuteFor(40, hold)
+                .thenExecute(() -> {
+                    seen[0] = load[0].getY() - lane.floorY;
+                    lane.check(seen[0] > 2.5 && !load[0].onGround(), "not lifted: " + seen[0]);
+                    double weight = load[0].physicsEngine.mass * 9.81;
+                    lane.check(Math.abs(seen[2] + weight) < weight * 0.2, "pull " + seen[2] + " N, weight " + weight);
+                    // reload of the owner
+                    CompoundTag saved = hook[0].save();
+                    hook[0].unload();
+                    hook[0] = new CraneHook(SLING);
+                    hook[0].load(saved);
+                })
+                .thenExecuteFor(40, () -> {
+                    from[0] = from[0].add(0.12, 0, 0);
+                    hold.run();
+                })
+                .thenExecuteFor(160, () -> {
+                    hold.run();
+                    seen[1] = Math.max(seen[1], load[0].position().subtract(from[0]).horizontalDistance());
+                })
+                .thenExecute(() -> {
+                    seen[3] = load[0].position().subtract(from[0]).horizontalDistance();
+                    CombinedAssault.LOGGER.info("[hook] lifted {}, swing {}, settled {}, tilt {}", seen[0], seen[1], seen[3], load[0].getXRot());
+                    lane.check(hook[0].load() == load[0], "lost over the reload");
+                    lane.check(seen[1] < 2.5 && seen[3] < 0.8, "swing " + seen[1] + ", settled " + seen[3]);
+                })
+                .thenExecuteFor(140, () -> {
+                    rope[0] = Math.min(6.5, rope[0] + 0.05);
+                    hold.run();
+                })
+                .thenExecute(() -> {
+                    lane.check(load[0].onGround(), "not down");
+                    lane.check(load[0].getHealth() == health[0], "hurt: " + health[0] + " -> " + load[0].getHealth());
+                    hook[0].release();
+                    lane.check(!hook[0].loaded(), "still on the hook");
+                })
                 .thenExecute(lane::close)
                 .thenSucceed();
     }

@@ -443,6 +443,8 @@ com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.network.chat.Compone
 com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.network.codec.StreamCodec
 com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.combinedassault.cargo.CargoTransfer -> net.minecraft.server.level.ServerPlayer#openMenu
+com.wf.combinedassault.cargo.CraneHook -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.cargo.CraneHook -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.cargo.ItemMass -> net.minecraft.core.component.DataComponents
 com.wf.combinedassault.cargo.ItemMass -> net.minecraft.world.item.component.BundleContents
 com.wf.combinedassault.cargo.ItemMass -> net.minecraft.world.item.component.ItemContainerContents
