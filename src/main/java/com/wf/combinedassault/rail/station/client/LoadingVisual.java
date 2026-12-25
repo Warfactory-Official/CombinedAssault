@@ -5,9 +5,7 @@ import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.particle.GemRenderParticleTypes;
-import com.wf.gemrender.particle.ParticleModels;
 import com.wf.gemrender.particle.ParticlePool;
-import com.wf.gemrender.particle.ParticleQuad;
 import com.wf.gemrender.render.GemRenderInstance;
 import com.wf.gemrender.render.GemRenderInstanceTypes;
 import com.wf.gemrender.render.PoseCache;
@@ -96,9 +94,7 @@ public class LoadingVisual<T extends BlockEntity & Loading.Machine> extends Abst
             pools.forEach(ParticlePool::delete);
             pools.clear();
             streams = falling;
-            streams.forEach(stream -> pools.add(new ParticlePool(visualizationContext, stream.emitter(), GemRenderParticleTypes.BILLBOARD,
-                    ParticleModels.sprite(ParticleQuad.ofUv(stream.sprite().getU0(), stream.sprite().getV0(), stream.sprite().getU1(), stream.sprite().getV1()),
-                            stream.sprite().atlasLocation()))));
+            streams.forEach(stream -> pools.add(new ParticlePool(visualizationContext, stream.emitter(), GemRenderParticleTypes.BODY, stream.model())));
         }
     }
 

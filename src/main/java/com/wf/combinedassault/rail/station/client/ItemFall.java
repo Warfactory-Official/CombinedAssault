@@ -6,9 +6,8 @@ import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleLook;
 import com.wf.gemrender.particle.ParticleStyle;
-import net.minecraft.client.Minecraft;
+import dev.engine_room.flywheel.api.model.Model;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -16,18 +15,19 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** Items pouring out of a chute onto the cargo below; one emitter per kind, as each has its own sprite. */
+/** Items pouring out of a chute onto the cargo below; one emitter per kind, as each has its own mesh. */
 public final class ItemFall {
 
-    record Stream(TextureAtlasSprite sprite, ParticleEmitter emitter) {
+    record Stream(Model model, ParticleEmitter emitter) {
     }
 
     private static final int STYLE = ParticleBuffer.getInstance().registerStyle(ParticleStyle.builder()
             .gravity(16)
-            .size(0.34F, 0)
+            .size(0.8F, 0)
             .alpha(1, 1)
             .fadeOut(0.95F)
-            .stopsOnContact()
+            .spin(7)
+            .bouncesOnContact(0.18F, 0.5F)
             .build());
     /** Of the chute, over the middle of the track. */
     private static final double MOUTH = 6.2, HALF = 0.5;
@@ -66,14 +66,16 @@ public final class ItemFall {
         if (kinds != loading.samples()) {
             close();
             kinds = loading.samples();
-            streams = kinds.stream().map(kind -> Minecraft.getInstance().getItemRenderer().getModel(kind, level, null, 0).getParticleIcon())
-                    .distinct().map(sprite -> new Stream(sprite, ParticleEmitter.create(STYLE, CAPACITY, middle.x, middle.y, middle.z))).toList();
+            List<Model> meshes = kinds.stream().map(kind -> ItemMesh.of(kind, level)).distinct().toList();
+            streams = meshes.stream().map(mesh -> new Stream(mesh, ParticleEmitter.create(STYLE, CAPACITY / meshes.size(), middle.x, middle.y, middle.z))).toList();
         }
         RandomSource random = level.random;
         double mouth = middle.y + MOUTH;
-        int look = ParticleLook.lit(level, middle.x, mouth - 0.5, middle.z, ParticleLook.WHITE);
         for (int i = 0; i < PER_TICK; i++) {
-            double floor = loading.surface() + 0.12 + PILE * random.nextDouble() * random.nextDouble();
+            double height = random.nextDouble() * random.nextDouble();
+            double floor = loading.surface() + 0.12 + PILE * height;
+            Stream stream = streams.get(random.nextInt(streams.size()));
+            int grey = (int) (255 * (0.75 + 0.15 * height + 0.1 * random.nextDouble()));
             ParticleCollision.Probe cargo = (x0, y0, z0, x1, y1, z1, into) -> {
                 if (y0 < floor || y1 >= floor) {
                     return false;
@@ -83,7 +85,8 @@ public final class ItemFall {
                 return true;
             };
             double x = Mth.lerp(random.nextDouble(), -HALF, HALF), z = Mth.lerp(random.nextDouble(), -HALF, HALF);
-            streams.get(random.nextInt(streams.size())).emitter().spawn(cargo, middle.x + x, mouth + 0.6 * random.nextDouble(), middle.z + z,
+            int look = ParticleLook.lit(level, middle.x + x, floor + 0.2, middle.z + z, grey << 16 | grey << 8 | grey);
+            stream.emitter.spawn(cargo, middle.x + x, mouth + 0.6 * random.nextDouble(), middle.z + z,
                     x * 0.9, -3, z * 1.6, REST + random.nextFloat(), 0.8F + 0.4F * random.nextFloat(), random.nextFloat() * Mth.TWO_PI, 1, 0, look);
         }
     }
