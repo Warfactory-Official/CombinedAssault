@@ -1,19 +1,13 @@
 package com.wf.combinedassault.render.gem;
 
-import com.wf.combinedassault.dynamics.part.PartClipTracks;
 import com.wf.combinedassault.naval.client.EnclosedSeatView;
 import com.wf.combinedassault.render.entity.vehicle.VehicleFrame;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
-import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.vehicle.part.data.PartMount;
 import com.wf.combinedassault.weapon.client.StationPip;
-import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.gltf.GltfPose;
-import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.iris.ShaderPacks;
 import com.wf.gemrender.render.BoneBuffer;
 import com.wf.gemrender.render.GemRenderInstance;
@@ -37,10 +31,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -76,64 +68,8 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
     private final TowCableVisual cable;
     private final HoseVisual hose;
     private final HeldRopeVisual heldRope;
-    private final List<Mount> mounts = new ArrayList<>();
+    private final List<VehicleMount> mounts = new ArrayList<>();
     private boolean mountsRead;
-
-    /** One of a part's {@link PartMount}s: own instance at its bone's posed frame; rest palette, or its clips posed. */
-    private static final class Mount {
-        final PartUnit<?> part;
-        final PartMount mount;
-        final String bone;
-        final ModelCache.Handle<GemRenderGltfModel> handle;
-        GemRenderGltfModel bound;
-        GemRenderInstance instance;
-        Matrix4f[] rest;
-        final Vector4f sphere = new Vector4f();
-        PartClipTracks clipsTracks;
-        @Nullable
-        PartClips clips;
-        @Nullable
-        MountNodes nodes;
-        int[] damageKeys;
-        float[] damageUv;
-        boolean damaged;
-        int damageTick;
-        float[] state = new float[0];
-        Matrix4f[] palette;
-        final GltfPose.Scratch scratch = new GltfPose.Scratch();
-
-        /** Rest + clips at current progress. */
-        Matrix4f[] posed(GemRenderGltfModel gltf, float partialTick) {
-            NodeTable table = gltf.layout().nodeTable();
-            if (state.length != table.scratchFloats()) {
-                state = table.newScratch();
-            }
-            table.resetToRest(state);
-            if (clips != null) {
-                clips.advance(partialTick);
-                clips.apply(state);
-            }
-            if (nodes != null) {
-                nodes.apply(table, state, part);
-            }
-            int joints = gltf.jointCount();
-            if (palette == null || palette.length != joints) {
-                palette = new Matrix4f[joints];
-                for (int i = 0; i < joints; i++) {
-                    palette[i] = new Matrix4f();
-                }
-            }
-            GltfPose.evaluate(gltf.layout(), state, palette, gltf.morphs(), null, scratch);
-            return palette;
-        }
-
-        Mount(PartUnit<?> part, PartMount mount) {
-            this.part = part;
-            this.mount = mount;
-            this.bone = mount.node();
-            this.handle = GemRenderModelLoader.mount(mount.model());
-        }
-    }
 
     public VehicleGemVisual(VisualizationContext context, T entity, float partialTick) {
         super(context, entity, partialTick);
@@ -232,13 +168,9 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
                               int light, float partialTick) {
         if (!mountsRead) {
             mountsRead = true;
-            for (PartUnit<?> part : entity.getPartUnits()) {
-                for (PartMount mount : part.getData().getMounts()) {
-                    mounts.add(new Mount(part, mount));
-                }
-            }
+            mounts.addAll(VehicleMount.read(entity));
         }
-        for (Mount mount : mounts) {
+        for (VehicleMount mount : mounts) {
             GemRenderGltfModel gltf = mount.handle.get();
             int slot = vehicle.layout().nodeTable().slotOfName(mount.bone);
             if (gltf == null || slot < 0 || slot >= snapshot.jointCount() || mount.part.isDetached()
@@ -253,27 +185,19 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
                 if (mount.instance != null) {
                     mount.instance.delete();
                 }
-                mount.bound = gltf;
-                mount.rest = RestPalettes.of(gltf);
-                gltf.bounds().evaluate(mount.rest, mount.sphere);
+                mount.bind(gltf);
                 mount.instance = instancerProvider()
                         .instancer(GemRenderInstanceTypes.SKINNED, gltf.model())
                         .createInstance();
                 mount.instance.colorArgb(0xFFFFFFFF);
-                mount.clipsTracks = null;
-                mount.nodes = MountNodes.of(gltf.layout().nodeTable());
                 mount.damageKeys = gltf.variantCount() > 1 ? DamageSkin.slotKeys(gltf) : null;
                 mount.damageUv = mount.damageKeys == null ? null : new float[mount.damageKeys.length * 2];
                 mount.damageTick = -DAMAGE_REFRESH_TICKS;
             }
-            PartClipTracks tracks = entity.clipTracks();
-            if (mount.clipsTracks != tracks) {
-                mount.clipsTracks = tracks;
-                mount.clips = tracks == null ? null : PartClips.bind(gltf, tracks, mount.part.getId());
-            }
+            mount.track(entity.clipTracks());
             GemRenderInstance instance = mount.instance;
             instance.pose.set(body.pose).mul(snapshot.palette()[slot]);
-            int palette = mount.clips == null && mount.nodes == null ? BoneBuffer.getInstance().addSharedPalette(mount.rest, gltf.jointCount())
+            int palette = mount.still() ? BoneBuffer.getInstance().addSharedPalette(mount.rest, gltf.jointCount())
                     : BoneBuffer.getInstance().addPalette(mount.posed(gltf, partialTick), gltf.jointCount());
             instance.boneBase = palette;
             instance.boneSphere.set(mount.sphere);
@@ -318,7 +242,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
             body.setZeroTransform();
             body.setChanged();
         }
-        for (Mount mount : mounts) {
+        for (VehicleMount mount : mounts) {
             if (mount.instance != null) {
                 mount.instance.setZeroTransform();
                 mount.instance.setChanged();
@@ -335,7 +259,7 @@ public class VehicleGemVisual<T extends AbstractVehicle> extends AbstractEntityV
             body.delete();
             body = null;
         }
-        for (Mount mount : mounts) {
+        for (VehicleMount mount : mounts) {
             if (mount.instance != null) {
                 mount.instance.delete();
             }

@@ -15,6 +15,8 @@ import com.wf.combinedassault.render.animation.VehicleAnimationInstance;
 import com.wf.combinedassault.render.animation.context.EntityContext;
 import com.wf.combinedassault.render.fx.BreachFx;
 import com.wf.combinedassault.render.fx.GlassChips;
+import com.wf.combinedassault.render.gem.DirectHull;
+import com.wf.combinedassault.render.gem.DirectRopes;
 import com.wf.combinedassault.render.gem.GemScreens;
 import com.wf.combinedassault.render.gem.VehicleShards;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
@@ -108,6 +110,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         pPoseStack.pushPose();
         try {
             super.render(vehicle, pEntityYaw, pPartialTick, pPoseStack, bufferSource, pPackedLight);
+            DirectRopes.draw(vehicle, pPoseStack.last().pose(), pPartialTick);
             VehicleShards.watch(vehicle, modelInstance);
             if (VehicleShards.hides(vehicle)) {
                 return;
@@ -123,6 +126,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
                 decoration.render(pPoseStack, bufferSource, pPackedLight, pPartialTick);
             }
             RoundStations.render(vehicle, modelInstance, pPoseStack, bufferSource, modelLight);
+            DirectHull.draw(vehicle, modelInstance, pPoseStack.last().pose(), modelLight, pPartialTick);
             GemScreens.draw(vehicle, modelInstance, pPoseStack.last().pose(), modelLight, pPartialTick);
             KitBelts.draw(vehicle, pPoseStack.last().pose(), modelLight, pPartialTick);
             CargoRenderer.render(vehicle, pPoseStack, modelLight);

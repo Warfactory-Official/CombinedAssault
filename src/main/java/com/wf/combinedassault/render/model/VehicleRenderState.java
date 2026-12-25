@@ -1,6 +1,9 @@
 package com.wf.combinedassault.render.model;
 
+import com.wf.combinedassault.render.gem.VehicleMount;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+
+import java.util.List;
 
 /** Client-side drawing state of one vehicle entity, held by it: a model instance refers back to its vehicle. */
 public final class VehicleRenderState {
@@ -11,6 +14,9 @@ public final class VehicleRenderState {
     public VehicleModelInstance cabin;
     /** Epoch ms of the last draw, 0 before the first. */
     public long lastRenderTime;
+
+    /** {@link com.wf.combinedassault.render.gem.DirectHull}'s; null before its first draw. */
+    public List<VehicleMount> mounts;
 
     private int preparedTick = -1;
     private float preparedPartial;

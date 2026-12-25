@@ -24,13 +24,13 @@ import org.jetbrains.annotations.Nullable;
 @OnlyIn(Dist.CLIENT)
 final class HoseVisual {
 
-    private static final ResourceLocation TEXTURE = CombinedAssault.modLocation("textures/entity/fuel_hose.png");
+    static final ResourceLocation TEXTURE = CombinedAssault.modLocation("textures/entity/fuel_hose.png");
     private static final int RINGS = 16;
     private static final int SIDES = 4;
-    private static final float RADIUS = 0.07f;
+    static final float RADIUS = 0.07f;
     private static final float TILING = 0.5f;
     /** Rope length / gap: constant droop, hose length is not synced. */
-    private static final double SLACK = 1.05;
+    static final double SLACK = 1.05;
 
     private final VisualizationContext context;
     private final BlockPos.MutableBlockPos lightPos = new BlockPos.MutableBlockPos();
@@ -41,13 +41,20 @@ final class HoseVisual {
         this.context = context;
     }
 
-    void update(AbstractVehicle tanker, Vec3i origin, float partialTick) {
+    /** [tanker end, far end]; null: no hose out. */
+    @Nullable
+    static Vec3[] ends(AbstractVehicle tanker, float partialTick) {
         FuelHose.State state = FuelHose.of(tanker);
         Entity peer = state == null ? null : tanker.level().getEntity(state.peer());
         Vec3 to = peer == null ? null : state.plugged()
                 ? peer instanceof AbstractVehicle receiver ? FuelHose.point(receiver, state.to(), partialTick) : null
                 : peer instanceof Player player ? FuelHose.hand(player, partialTick) : null;
-        if (to == null) {
+        return to == null ? null : new Vec3[] {FuelHose.point(tanker, state.from(), partialTick), to};
+    }
+
+    void update(AbstractVehicle tanker, Vec3i origin, float partialTick) {
+        Vec3[] ends = ends(tanker, partialTick);
+        if (ends == null) {
             delete();
             return;
         }
@@ -57,7 +64,8 @@ final class HoseVisual {
                     .createInstance();
             rope.colorArgb(0xFFFFFFFF);
         }
-        Vec3 from = FuelHose.point(tanker, state.from(), partialTick);
+        Vec3 from = ends[0];
+        Vec3 to = ends[1];
         rope.between((float) (from.x - origin.getX()), (float) (from.y - origin.getY()), (float) (from.z - origin.getZ()),
                         (float) (to.x - origin.getX()), (float) (to.y - origin.getY()), (float) (to.z - origin.getZ()))
                 .sag(TowCable.sag(from, to, from.distanceTo(to) * SLACK))

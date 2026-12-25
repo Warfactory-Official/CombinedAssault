@@ -26,13 +26,13 @@ import org.jetbrains.annotations.Nullable;
 @OnlyIn(Dist.CLIENT)
 final class HeldRopeVisual {
 
-    private static final ResourceLocation TEXTURE = CombinedAssault.modLocation("textures/entity/tow_cable.png");
+    static final ResourceLocation TEXTURE = CombinedAssault.modLocation("textures/entity/tow_cable.png");
     private static final int RINGS = 16;
     private static final int SIDES = 4;
-    private static final float RADIUS = 0.07f;
+    static final float RADIUS = 0.07f;
     private static final float TILING = 0.5f;
     /** Rope length / gap: constant droop. */
-    private static final double SLACK = 1.05;
+    static final double SLACK = 1.05;
 
     private final VisualizationContext context;
     private final BlockPos.MutableBlockPos lightPos = new BlockPos.MutableBlockPos();
@@ -43,11 +43,18 @@ final class HeldRopeVisual {
         this.context = context;
     }
 
+    /** [hitch, hand]; null: nobody holds it. */
+    @Nullable
+    static Vec3[] ends(AbstractVehicle vehicle, float partialTick) {
+        HitchInfo hitch = TowRope.looseHitch(vehicle);
+        Entity peer = hitch == null ? null : vehicle.level().getEntity(vehicle.getEntityData().get(AbstractVehicle.ROPE_HOLDER));
+        return peer instanceof Player player
+                ? new Vec3[] {TowCable.point(vehicle, hitch.offset, partialTick), FuelHose.hand(player, partialTick)} : null;
+    }
+
     void update(AbstractVehicle tanker, Vec3i origin, float partialTick) {
-        HitchInfo hitch = TowRope.looseHitch(tanker);
-        Entity peer = hitch == null ? null : tanker.level().getEntity(tanker.getEntityData().get(AbstractVehicle.ROPE_HOLDER));
-        Vec3 to = peer instanceof Player player ? FuelHose.hand(player, partialTick) : null;
-        if (to == null) {
+        Vec3[] ends = ends(tanker, partialTick);
+        if (ends == null) {
             delete();
             return;
         }
@@ -57,7 +64,8 @@ final class HeldRopeVisual {
                     .createInstance();
             rope.colorArgb(0xFFFFFFFF);
         }
-        Vec3 from = TowCable.point(tanker, hitch.offset, partialTick);
+        Vec3 from = ends[0];
+        Vec3 to = ends[1];
         rope.between((float) (from.x - origin.getX()), (float) (from.y - origin.getY()), (float) (from.z - origin.getZ()),
                         (float) (to.x - origin.getX()), (float) (to.y - origin.getY()), (float) (to.z - origin.getZ()))
                 .sag(TowCable.sag(from, to, from.distanceTo(to) * SLACK))

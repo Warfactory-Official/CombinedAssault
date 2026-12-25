@@ -1663,6 +1663,12 @@ com.wf.combinedassault.render.fx.WakeFx -> net.neoforged.bus.api.IEventBus#addLi
 com.wf.combinedassault.render.fx.WakeFx -> net.neoforged.neoforge.common.NeoForge
 com.wf.combinedassault.render.gem.Breakup -> net.minecraft.client.renderer.LevelRenderer#getLightColor
 com.wf.combinedassault.render.gem.Breakup -> net.minecraft.world.phys.AABB#move
+com.wf.combinedassault.render.gem.DirectHull -> net.minecraft.client.Camera#getPosition
+com.wf.combinedassault.render.gem.DirectRopes -> net.minecraft.client.renderer.LevelRenderer#getLightColor
+com.wf.combinedassault.render.gem.DirectRopes -> net.minecraft.client.renderer.LightTexture
+com.wf.combinedassault.render.gem.DirectRopes -> net.minecraft.util.Mth#clamp
+com.wf.combinedassault.render.gem.DirectRopes -> net.minecraft.util.Mth#cos
+com.wf.combinedassault.render.gem.DirectRopes -> net.minecraft.util.Mth#sin
 com.wf.combinedassault.render.gem.GemScreens -> net.minecraft.client.Camera#getLookVector
 com.wf.combinedassault.render.gem.HardwareItemClient -> com.mojang.blaze3d.vertex.PoseStack#mulPose
 com.wf.combinedassault.render.gem.HeldRopeVisual -> net.minecraft.client.renderer.LevelRenderer#getLightColor

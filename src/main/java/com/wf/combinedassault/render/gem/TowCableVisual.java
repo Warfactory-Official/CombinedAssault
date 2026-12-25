@@ -58,7 +58,7 @@ final class TowCableVisual {
             }
         }
         for (int i = 0; i < count; i++) {
-            draw(ropes[i], towed, origin, ends[i * 2], ends[i * 2 + 1], count > 1 ? TowLinks.slingLegLength(towed, paidOut(towed), i) : paidOut(towed));
+            draw(ropes[i], towed, origin, ends[i * 2], ends[i * 2 + 1], length(towed, i, count));
         }
     }
 
@@ -74,6 +74,10 @@ final class TowCableVisual {
                 .refresh();
         rope.light(lightAt(towed, from));
         rope.setChanged();
+    }
+
+    static double length(AbstractVehicle towed, int i, int count) {
+        return count > 1 ? TowLinks.slingLegLength(towed, paidOut(towed), i) : paidOut(towed);
     }
 
     private static double paidOut(AbstractVehicle towed) {
