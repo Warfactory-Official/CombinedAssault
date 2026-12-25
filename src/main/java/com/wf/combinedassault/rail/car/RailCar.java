@@ -111,6 +111,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     @Nullable
     SoundSpec horn;
     double @Nullable [] openHold;
+    List<Vec3> fluidPorts = List.of();
     private float turnSpeed;
     private float turned;
     private float turnedBefore;
@@ -456,6 +457,12 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     public double length() {
         return spec.length();
+    }
+
+    /** Couplings for a filling station, world. */
+    public List<Vec3> fluidPorts(float partial) {
+        Vec3 pivot = getPosition(partial).add(centerOffset);
+        return fluidPorts.stream().map(at -> pivot.add(new Vec3(rotYXZ(partial).transform(at.toVector3f())))).toList();
     }
 
     /** World height a load dropped in from above lands on. */

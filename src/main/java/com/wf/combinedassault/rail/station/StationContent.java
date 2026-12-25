@@ -23,12 +23,27 @@ public final class StationContent {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, CombinedAssault.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CombinedAssault.MOD_ID);
 
-    public static final DeferredHolder<Block, LoaderBlock> LOADER = BLOCKS.register("rail_loader", () -> new LoaderBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 8).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)
-                    .noOcclusion().noLootTable().isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
-    public static final DeferredHolder<Item, LoaderItem> LOADER_ITEM = ITEMS.register("rail_loader", () -> new LoaderItem(new Item.Properties()));
+    public static final DeferredHolder<Block, StationBlock> LOADER = BLOCKS.register("rail_loader",
+            () -> new StationBlock(StationFrame.LOADER, StationContent.LOADER_ENTITY, properties()));
+    public static final DeferredHolder<Block, StationBlock> UNLOADER = BLOCKS.register("rail_unloader",
+            () -> new StationBlock(StationFrame.UNLOADER, StationContent.UNLOADER_ENTITY, properties()));
+    public static final DeferredHolder<Item, StationItem> LOADER_ITEM = ITEMS.register("rail_loader", () -> new StationItem(LOADER.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, StationItem> UNLOADER_ITEM = ITEMS.register("rail_unloader", () -> new StationItem(UNLOADER.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LoaderBlockEntity>> LOADER_ENTITY = BLOCK_ENTITIES.register("rail_loader",
             () -> BlockEntityType.Builder.of(LoaderBlockEntity::new, LOADER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnloaderBlockEntity>> UNLOADER_ENTITY = BLOCK_ENTITIES.register("rail_unloader",
+            () -> BlockEntityType.Builder.of(UnloaderBlockEntity::new, UNLOADER.get()).build(null));
+
+    public static final DeferredHolder<Block, StationBlock> FLUID = BLOCKS.register("rail_fluid",
+            () -> new StationBlock(StationFrame.FLUID, StationContent.FLUID_ENTITY, properties()));
+    public static final DeferredHolder<Item, StationItem> FLUID_ITEM = ITEMS.register("rail_fluid", () -> new StationItem(FLUID.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FluidBlockEntity>> FLUID_ENTITY = BLOCK_ENTITIES.register("rail_fluid",
+            () -> BlockEntityType.Builder.of(FluidBlockEntity::new, FLUID.get()).build(null));
+
+    private static BlockBehaviour.Properties properties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 8).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)
+                .noOcclusion().noLootTable().isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false);
+    }
 
     private StationContent() {
     }
@@ -38,15 +53,19 @@ public final class StationContent {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         VehicleTabs.addMisc(LOADER_ITEM);
+        VehicleTabs.addMisc(UNLOADER_ITEM);
+        VehicleTabs.addMisc(FLUID_ITEM);
         modBus.addListener(RegisterCapabilitiesEvent.class, event -> {
             event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
-                LoaderBlockEntity core = LoaderBlock.core(level, pos, state);
-                return core == null ? null : core.hopper;
-            }, LOADER.get());
+                StationBlockEntity core = StationBlock.core(level, pos, state);
+                return core == null ? null : core.items;
+            }, LOADER.get(), UNLOADER.get());
             event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) -> {
-                LoaderBlockEntity core = LoaderBlock.core(level, pos, state);
+                StationBlockEntity core = StationBlock.core(level, pos, state);
                 return core == null ? null : core.power;
-            }, LOADER.get());
+            }, LOADER.get(), UNLOADER.get(), FLUID.get());
+            event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, entity, side) ->
+                    StationBlock.core(level, pos, state) instanceof FluidBlockEntity core ? core.tank : null, FLUID.get());
         });
     }
 }

@@ -6,11 +6,12 @@ import com.wf.combinedassault.rail.map.RailMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -19,21 +20,21 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Click straight, level track: the loader goes over it, cabinet on the player's side. */
-public class LoaderItem extends Item {
+/** Click straight, level track: the station goes over it, cabinet on the player's side. */
+public class StationItem extends BlockItem {
 
     private static final double REACH = 2;
     /** sin of the largest angle off north-south or east-west. */
     private static final double SKEW = 0.05;
     private static final double RISE = 0.15;
 
-    public LoaderItem(Properties properties) {
-        super(properties);
+    public StationItem(StationBlock block, Properties properties) {
+        super(block, properties);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("item.combinedassault.rail_loader.hint").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("item." + BuiltInRegistries.ITEM.getKey(this).toLanguageKey() + ".hint").withStyle(ChatFormatting.GRAY));
     }
 
     @Override
@@ -81,11 +82,12 @@ public class LoaderItem extends Item {
     }
 
     @Nullable
-    public static Component place(ServerLevel level, Spot spot) {
-        if (!LoaderBlock.hasRoom(level, spot.middle(), spot.lift())) {
+    public Component place(ServerLevel level, Spot spot) {
+        StationBlock block = (StationBlock) getBlock();
+        if (!block.hasRoom(level, spot.middle(), spot.lift())) {
             return Component.translatable("rail.combinedassault.loader_no_room");
         }
-        StationContent.LOADER.get().build(level, spot.middle(), spot.lift());
+        block.build(level, spot.middle(), spot.lift());
         return null;
     }
 }

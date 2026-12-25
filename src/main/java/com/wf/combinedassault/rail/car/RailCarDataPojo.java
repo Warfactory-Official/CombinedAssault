@@ -58,6 +58,9 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         /** Bottom and rim of an open hold, above the rails, m; null => closed, loaded through its roof. */
         @SerializedName("open_hold")
         public double[] openHold;
+        /** Where a filling station's hose couples, vehicle frame. */
+        @SerializedName("fluid_ports")
+        public double[][] fluidPorts = {};
 
         /** Blocks/tick. */
         @SerializedName("max_speed")

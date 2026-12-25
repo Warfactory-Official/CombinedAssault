@@ -1,0 +1,94 @@
+package com.wf.combinedassault.rail.station;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/** Cells of a station about the middle of the track under it: x to its working side, y from the track block, z along the track. */
+public final class StationFrame {
+
+    /** Core: control cabinet. */
+    static final StationFrame LOADER = new StationFrame(new BlockPos(3, 1, 1));
+    static final StationFrame UNLOADER = new StationFrame(new BlockPos(6, 1, 0));
+
+    static final StationFrame FLUID = new StationFrame(new BlockPos(6, 1, 1));
+
+    static {
+        for (int side = -3; side <= 3; side += 6) {
+            LOADER.box(side, 0, -2, side, 0, 2);
+            LOADER.box(side, 1, -2, side, 6, -2);
+            LOADER.box(side, 1, 2, side, 6, 2);
+            LOADER.box(side, 3, -1, side, 3, 1);
+        }
+        LOADER.box(3, 1, 0, 3, 10, 0);
+        LOADER.box(3, 1, -1, 3, 1, 1);
+        LOADER.box(3, 2, 1, 3, 2, 1);
+        LOADER.box(-3, 7, -2, 3, 7, 2);
+        LOADER.box(-1, 8, -1, 1, 8, 1);
+        LOADER.box(-3, 9, -2, 2, 9, 2);
+        for (int x = -3; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                if (x == -3 || x == 2 || Math.abs(z) == 2) {
+                    LOADER.box(x, 10, z, x, 10, z);
+                }
+            }
+        }
+        for (int end = -4; end <= 4; end += 8) {
+            UNLOADER.box(-3, 0, end, -3, 6, end);
+            UNLOADER.box(3, 0, end, 3, 6, end);
+            UNLOADER.box(-3, 7, end, 3, 7, end);
+            UNLOADER.box(-3, 6, end * 3 / 4, -3, 6, end * 3 / 4);
+            UNLOADER.box(3, 6, end * 3 / 4, 3, 6, end * 3 / 4);
+        }
+        UNLOADER.box(-3, 7, -3, -3, 7, 3);
+        for (int side = -1; side <= 1; side += 2) {
+            UNLOADER.box(3, 7, side, 3, 7, side * 3);
+            UNLOADER.box(-3, 8, side, 6, 8, side);
+            UNLOADER.box(6, 0, side, 6, 7, side);
+            UNLOADER.box(4, 1, side, 5, 3, side);
+        }
+        UNLOADER.box(4, 0, -1, 5, 1, 1);
+        UNLOADER.box(6, 0, 0, 6, 1, 0);
+        FLUID.box(3, 0, -2, 6, 0, 2);
+        for (int end = -2; end <= 2; end += 4) {
+            FLUID.box(3, 1, end, 3, 6, end);
+        }
+        FLUID.box(3, 7, -2, 4, 7, 2);
+        FLUID.box(4, 1, -2, 6, 4, 0);
+        FLUID.box(4, 1, 1, 6, 1, 2);
+        FLUID.box(4, 2, 1, 4, 6, 1);
+        FLUID.box(3, 6, 0, 3, 6, 1);
+    }
+
+    final BlockPos core;
+    final Set<BlockPos> cells = new LinkedHashSet<>();
+
+    private StationFrame(BlockPos core) {
+        this.core = core;
+    }
+
+    private void box(int x0, int y0, int z0, int x1, int y1, int z1) {
+        BlockPos.betweenClosed(new BlockPos(x0, y0, z0), new BlockPos(x1, y1, z1)).forEach(cell -> cells.add(cell.immutable()));
+    }
+
+    /** {@code way}: where local +x points. */
+    static BlockPos turned(BlockPos cell, Direction way) {
+        return switch (way) {
+            case NORTH -> new BlockPos(cell.getZ(), cell.getY(), -cell.getX());
+            case WEST -> new BlockPos(-cell.getX(), cell.getY(), -cell.getZ());
+            case SOUTH -> new BlockPos(-cell.getZ(), cell.getY(), cell.getX());
+            default -> cell;
+        };
+    }
+
+    BlockPos middle(BlockPos core, Direction way) {
+        return core.subtract(turned(this.core, way));
+    }
+
+    Vec3 foot(BlockPos core, Direction way) {
+        return Vec3.atBottomCenterOf(middle(core, way));
+    }
+}

@@ -1,6 +1,10 @@
 {
   "type": "combinedassault:rail_car",
   "attributes": {
+    "fluid_ports": [
+      [1.46, 1.1, 0],
+      [-1.46, 1.1, 0]
+    ],
     "length": 14,
     "com_height": 1.7,
     "brake_force": 150000,

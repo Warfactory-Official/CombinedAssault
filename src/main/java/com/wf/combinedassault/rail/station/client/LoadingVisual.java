@@ -3,130 +3,75 @@ package com.wf.combinedassault.rail.station.client;
 import com.wf.combinedassault.rail.station.Loading;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
-import com.wf.gemrender.gltf.GltfAnimation;
-import com.wf.gemrender.particle.GemRenderParticleTypes;
-import com.wf.gemrender.particle.ParticlePool;
-import com.wf.gemrender.render.GemRenderInstance;
-import com.wf.gemrender.render.GemRenderInstanceTypes;
-import com.wf.gemrender.render.PoseCache;
-import com.wf.gemrender.render.PoseLod;
-import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
-import dev.engine_room.flywheel.lib.visual.AbstractBlockEntityVisual;
-import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
+import dev.engine_room.flywheel.lib.instance.TransformedInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
+/** Clips {@code run_loop} (bucket lift) and {@code chute}. */
+public class LoadingVisual<T extends BlockEntity & Loading.Machine> extends StationVisual<T> {
 
-/** A chute machine from its core, clips {@code run_loop} + {@code chute}, and what falls out of it. */
-public class LoadingVisual<T extends BlockEntity & Loading.Machine> extends AbstractBlockEntityVisual<T> implements SimpleDynamicVisual {
+    /** Of the drawn lift, tools/internal/model_station.py: bucket spacing, its time, lowest bucket. */
+    private static final int BUCKETS = 15;
+    private static final float PITCH = 0.6F, PITCH_TIME = 0.5F, LOWEST = 1.2F;
+    /** Bucket loads that differ; whole number of them in the loop. */
+    private static final int LOADS = 4;
+    /** Items on a bucket: two on its closed top, one over them. */
+    private static final int HEAP = 3;
 
-    private final ModelCache.Handle<GemRenderGltfModel> handle;
-    private final GltfAnimation[] clips = new GltfAnimation[2];
-    private final float[] times = new float[2];
-    private final List<ParticlePool> pools = new ArrayList<>();
-    private List<ItemFall.Stream> streams = List.of();
-    private GemRenderGltfModel model;
-    private GemRenderInstance instance;
-    private int light;
+    private final TransformedInstance[] lifted = new TransformedInstance[HEAP * BUCKETS];
+    /** Bit k: bucket k from the bottom carries something. */
+    private int filled;
+    private int step;
     private float ran;
-    private float last = -1;
 
     public LoadingVisual(VisualizationContext context, T machine, float partial, ModelCache.Handle<GemRenderGltfModel> handle) {
-        super(context, machine, partial);
-        this.handle = handle;
+        super(context, machine, partial, handle, "run_loop", "chute");
     }
 
     @Override
-    public void beginFrame(Context context) {
-        GemRenderGltfModel now = blockEntity.assembled() ? handle.get() : null;
-        if (now == null) {
-            clear();
+    protected ItemFall fall() {
+        return (ItemFall) blockEntity.loading().fx;
+    }
+
+    @Override
+    protected void pose(float partial, float passed, float[] times) {
+        float chute = blockEntity.loading().chute(partial);
+        if (passed < 0 && blockEntity.loading().pouring()) {
+            filled = (1 << BUCKETS) - 1;
+        }
+        if (passed > 0 && (chute > 0 || filled != 0)) {
+            ran = (ran + passed) % clips[0].duration();
+        }
+        times[0] = ran;
+        times[1] = chute * clips[1].duration();
+    }
+
+    @Override
+    protected void items(float partial) {
+        boolean feeding = blockEntity.loading().chute(partial) > 0;
+        int now = (int) (ran / PITCH_TIME);
+        for (; step != now; step = (step + 1) % LOADS) {
+            filled = (filled << 1 | (feeding ? 1 : 0)) & (1 << BUCKETS) - 1;
+        }
+        if (filled == 0 || streams().isEmpty()) {
+            drop(lifted);
             return;
         }
-        Loading loading = blockEntity.loading();
-        if (model != now) {
-            model = now;
-            if (instance != null) {
-                instance.delete();
+        for (int i = 0; i < lifted.length; i++) {
+            int bucket = i / HEAP, place = i % HEAP, load = Math.floorMod(bucket - step, LOADS) * HEAP + place;
+            if ((filled >> bucket & 1) == 0) {
+                drop(lifted, i);
+                continue;
             }
-            clips[0] = model.animations().get("run_loop");
-            clips[1] = model.animations().get("chute");
-            instance = instancerProvider().instancer(GemRenderInstanceTypes.SKINNED, model.model()).createInstance();
-            instance.colorArgb(0xFFFFFFFF);
-            Vec3 at = blockEntity.middle();
-            Vec3i origin = renderOrigin();
-            instance.pose.translation((float) (at.x - origin.getX()), (float) (at.y - origin.getY()), (float) (at.z - origin.getZ()))
-                    .rotateY((float) Math.toRadians(-90 - blockEntity.lift().toYRot()));
-            light = -1;
-            shown(true);
-        }
-        // at the core it is dark: a controller block is solid
-        int bright = LevelRenderer.getLightColor(level, BlockPos.containing(blockEntity.middle().add(0, 3, 0)));
-        if (bright != light) {
-            light = bright;
-            instance.light(bright);
-            instance.setChanged();
-        }
-        float clock = level.getGameTime() + context.partialTick();
-        if (last >= 0 && loading.pouring()) {
-            ran = (ran + Math.max(0, clock - last) / 20) % clips[0].duration();
-        }
-        last = clock;
-        times[0] = ran;
-        times[1] = loading.chute(context.partialTick()) * clips[1].duration();
-        PoseCache.Pose posed = PoseCache.getInstance().pose(model.layout(), model.bounds(), model.morphs(), clips, times,
-                PoseLod.getInstance().levelAt(pos.distToCenterSqr(context.camera().getPosition())));
-        if (instance.boneBase != posed.boneBase() || instance.morphBase != posed.morphBase() || !instance.boneSphere.equals(posed.sphere())) {
-            instance.boneBase = posed.boneBase();
-            instance.morphBase = posed.morphBase();
-            instance.boneSphere.set(posed.sphere());
-            instance.setChanged();
-        }
-        List<ItemFall.Stream> falling = loading.fx instanceof ItemFall fall ? fall.streams() : List.of();
-        if (falling != streams) {
-            pools.forEach(ParticlePool::delete);
-            pools.clear();
-            streams = falling;
-            streams.forEach(stream -> pools.add(new ParticlePool(visualizationContext, stream.emitter(), GemRenderParticleTypes.BODY, stream.model())));
+            lifted[i] = item(lifted[i], load);
+            lifted[i].translate(3.04F, LOWEST + (place == 2 ? 0.49F : 0.40F) + PITCH * (bucket + ran / PITCH_TIME - now), place == 2 ? 0 : 0.3F * place - 0.15F)
+                    .rotateY(load * 2.4F).rotateX(1.1F + 0.3F * (load % 3)).scale(0.7F);
+            lifted[i].setChanged();
         }
     }
 
     @Override
-    public void updateLight(float partial) {
-    }
-
-    @Override
-    public void collectCrumblingInstances(Consumer<Instance> consumer) {
-        if (instance != null) {
-            consumer.accept(instance);
-        }
-    }
-
-    /** The model came or went. */
-    protected void shown(boolean shown) {
-    }
-
-    private void clear() {
-        if (instance != null) {
-            instance.delete();
-            instance = null;
-            shown(false);
-        }
-        model = null;
-        pools.forEach(ParticlePool::delete);
-        pools.clear();
-        streams = List.of();
-    }
-
-    @Override
-    protected void _delete() {
-        clear();
+    protected void dropItems() {
+        drop(lifted);
     }
 }

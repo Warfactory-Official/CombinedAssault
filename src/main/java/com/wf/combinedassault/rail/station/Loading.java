@@ -2,7 +2,6 @@ package com.wf.combinedassault.rail.station;
 
 import com.wf.combinedassault.rail.car.RailCar;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -158,19 +157,8 @@ public final class Loading {
     }
 
     /** Block entity with a chute; {@link com.wf.combinedassault.rail.station.client.LoadingVisual} draws it. */
-    public interface Machine {
+    public interface Machine extends StationMachine {
 
         Loading loading();
-
-        /** Foot of the machine, middle of the track. */
-        Vec3 middle();
-
-        /** From the track to the lift. */
-        Direction lift();
-
-        /** Draw the model. */
-        default boolean assembled() {
-            return true;
-        }
     }
 }
