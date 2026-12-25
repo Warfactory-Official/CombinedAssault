@@ -58,6 +58,7 @@
   },
   "model": "combinedassault:models/ground/rail_flatbed/rail_flatbed.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_flatbed.png",
     "controller": "combinedassault:rail_wheels_controller",
     "tab_index": 953
   }

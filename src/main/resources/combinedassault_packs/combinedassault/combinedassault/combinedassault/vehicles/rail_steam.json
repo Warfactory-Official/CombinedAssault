@@ -95,6 +95,7 @@
   },
   "model": "combinedassault:models/ground/rail_steam/rail_steam.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_steam.png",
     "engine": {
       "loops": [
         {"sound": {"event": "combinedassault:rail_steam_idle", "range": 64}, "input": "power", "volume": [[0.05, 0], [0.3, 1]], "pitch": [[0, 1]]}

@@ -203,6 +203,7 @@
   },
   "model": "combinedassault:models/ground/rail_coach/rail_coach.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_coach.png",
     "controller": "combinedassault:rail_wheels_controller",
     "tab_index": 954
   },

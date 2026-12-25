@@ -72,6 +72,7 @@
   },
   "model": "combinedassault:models/ground/rail_transporter/rail_transporter.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_transporter.png",
     "controller": "combinedassault:rail_transporter_controller",
     "tab_index": 955
   }

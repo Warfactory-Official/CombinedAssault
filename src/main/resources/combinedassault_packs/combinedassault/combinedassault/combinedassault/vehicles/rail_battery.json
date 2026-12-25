@@ -97,6 +97,7 @@
   },
   "model": "combinedassault:models/ground/rail_battery/rail_battery.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_battery.png",
     "controller": "combinedassault:rail_wheels_controller",
     "tab_index": 947,
     "engine": {

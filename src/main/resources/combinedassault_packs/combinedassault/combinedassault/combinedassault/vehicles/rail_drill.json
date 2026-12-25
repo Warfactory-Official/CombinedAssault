@@ -73,6 +73,7 @@
   },
   "model": "combinedassault:models/ground/rail_drill/rail_drill.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_drill.png",
     "tab_index": 951,
     "engine": {
       "start": {"event": "combinedassault:locomotive_start", "range": 96},

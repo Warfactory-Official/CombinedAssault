@@ -46,6 +46,7 @@
   },
   "model": "combinedassault:models/ground/rail_pylon/rail_pylon.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_pylon.png",
     "tab_index": 951,
     "controller": "combinedassault:rail_pylon_controller"
   }

@@ -101,6 +101,7 @@
   },
   "model": "combinedassault:models/ground/rail_locomotive/rail_locomotive.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_locomotive.png",
     "controller": "combinedassault:rail_wheels_controller",
     "tab_index": 950,
     "engine": {

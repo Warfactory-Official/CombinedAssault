@@ -97,6 +97,7 @@
   },
   "model": "combinedassault:models/ground/rail_electric/rail_electric.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_electric.png",
     "controller": "combinedassault:rail_electric_controller",
     "tab_index": 948,
     "engine": {

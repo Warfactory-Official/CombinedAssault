@@ -99,6 +99,7 @@
   },
   "model": "combinedassault:models/ground/rail_mim104/rail_mim104.glb",
   "display": {
+    "icon": "combinedassault:textures/slot/rail_mim104.png",
     "controller": "combinedassault:rail_mim104_controller",
     "tab_index": 956
   }
