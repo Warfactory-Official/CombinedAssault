@@ -92,7 +92,7 @@
         ],
         "source": "steering_angle",
         "axis": "y",
-        "multiplier": 3.0
+        "multiplier": 0.6
       },
       {
         "bones": [

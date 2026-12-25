@@ -26,15 +26,15 @@
       "band_from": "computer.stop_low", "band_to": "computer.stop_high", "band_offset": 4, "band_size": 3, "band_color": "#70ffffff",
       "needles": [{"value": "computer.elevation", "inner": 4, "outer": 50, "size": 2, "color": "$white"}]}},
 
-    {"type": "place", "x": 104, "y": 20, "child": {"type": "column", "gap": 3, "children": [
+    {"type": "place", "x": 104, "y": 18, "child": {"type": "column", "gap": 1, "children": [
       {"type": "combinedassault:gun_computer_row", "key": "ui.computer.elevation", "value": "{computer.elevation|.1}"},
       {"type": "combinedassault:gun_computer_row", "key": "ui.computer.bearing", "value": "{mod(round(computer.bearing), 360)|03}"},
-      {"type": "when", "if": "computer.has_round", "then": {"type": "column", "gap": 3, "children": [
+      {"type": "when", "if": "computer.has_round", "then": {"type": "column", "gap": 1, "children": [
         {"type": "combinedassault:gun_computer_row", "key": "ui.computer.range", "value": "{tr:ui.indirect.metres(round(computer.range))}"},
         {"type": "combinedassault:gun_computer_row", "key": "ui.computer.flight", "value": "{computer.flight|.1}s"}]}}
     ]}},
 
-    {"type": "place", "x": 104, "y": 70, "child": {"type": "sized", "w": 82, "h": 22, "child": {"type": "stack", "children": [
+    {"type": "place", "x": 104, "y": 71, "child": {"type": "sized", "w": 82, "h": 22, "child": {"type": "stack", "children": [
       {"type": "when", "if": "computer.state == computer.state.loading", "then": {"type": "stack", "children": [
         {"type": "text", "text": "{tr:ui.computer.loading(computer.load_seconds|.1)}", "color": "$amber"},
         {"type": "place", "y": 11, "child": {"type": "bar", "w": 82, "h": 4, "value": "computer.load_progress", "fill": "$amber", "back": "#80000000"}},

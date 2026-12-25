@@ -81,9 +81,18 @@ public final class ParticleUtil {
     public static void spawnEngineSmoke(Level level, Iterable<Vec3> offsets, Vec3 vehiclePosition, Vec3 previousVehiclePosition,
                                         Function<Vec3, Vec3> positionTransform, Vec3 velocity,
                                         int count, int lifetime, float startSize, float endSize) {
+        spawnEngineSmoke(level, offsets, vehiclePosition, previousVehiclePosition, positionTransform, offset -> velocity,
+                count, lifetime, startSize, endSize);
+    }
+
+    /** @param velocityAt exhaust offset -> world velocity */
+    public static void spawnEngineSmoke(Level level, Iterable<Vec3> offsets, Vec3 vehiclePosition, Vec3 previousVehiclePosition,
+                                        Function<Vec3, Vec3> positionTransform, Function<Vec3, Vec3> velocityAt,
+                                        int count, int lifetime, float startSize, float endSize) {
         Vec3 movement = vehiclePosition.subtract(previousVehiclePosition);
         for (Vec3 offset : offsets) {
             Vec3 smokePosition = positionTransform.apply(vehiclePosition.add(offset)).subtract(movement);
+            Vec3 velocity = velocityAt.apply(offset);
             for (int i = 0; i < count; i++) {
                 level.addParticle(new SmokeCloudOption(0.3f, 0.3f, 0.3f,
                                 0.0f, 0.0f, 0.0f, 0.7f,

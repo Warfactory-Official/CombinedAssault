@@ -345,13 +345,23 @@ public class TrackedVehicle extends GroundVehicle
             double velocity = Math.abs(entityData.get(FORWARD_SPEED)) + Math.abs(entityData.get(TURN_SPEED));
             if (engineParticleTick > (maxSpeedForward * 0.5 - velocity) / maxSpeedForward * 10) {
                 ParticleUtil.spawnEngineSmoke(level(), energyInfo.engineParticleOffsets, position(), new Vec3(xo, yo, zo),
-                        pos -> relativeRotPos(pos, false), getLookAngle().normalize().scale(-0.2),
+                        pos -> relativeRotPos(pos, false), this::exhaustVelocity,
                         (int) Math.ceil(velocity / 16 + 1), 20, 0.3f, 0.4f);
                 engineParticleTick = 0;
             } else {
                 engineParticleTick += 1;
             }
         }
+    }
+
+    /** Exhausts ahead of the turret: straight back = through turret and crew. */
+    private Vec3 exhaustVelocity(Vec3 offset) {
+        Vec3 back = getLookAngle().normalize().scale(-0.2);
+        if (offset.z <= 0) {
+            return back;
+        }
+        Vec3 out = relativeRotDirection(new Vec3(Math.signum(offset.x) * 0.15, 0.08, 0), false);
+        return back.scale(0.5).add(out);
     }
 
     @Override
