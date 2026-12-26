@@ -86,6 +86,8 @@ public final class CarAssembly {
             return cloud != null;
         }
         if (cutting == null) {
+            // One pose per tick: posed before its model is loaded => empty until the next tick.
+            ghost.tickCount++;
             if (!(VehicleFrame.prepare(ghost, 1) instanceof GemRenderModelInstance gem)) {
                 return false;
             }
