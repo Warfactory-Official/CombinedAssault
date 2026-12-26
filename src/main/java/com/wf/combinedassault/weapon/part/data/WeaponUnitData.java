@@ -44,6 +44,8 @@ public class WeaponUnitData extends RotatableUnitData {
     private int coldLaunchTimeTick;
     private Vec3 coldLaunchVelocity;
     private boolean parentWeaponUnitAim;
+    @Nullable
+    private String follows;
     private Vec3 opticalSightOffset;
     private Vec3 operatorViewOffset;
     private boolean operatorOnWeaponUnit;
@@ -88,6 +90,7 @@ public class WeaponUnitData extends RotatableUnitData {
         this.coldLaunchTimeTick = pojo.coldLaunchTimeTick;
         this.coldLaunchVelocity = pojo.coldLaunchVelocity;
         this.parentWeaponUnitAim = pojo.parentWeaponUnitAim;
+        this.follows = pojo.follows;
         this.opticalSightOffset = pojo.opticalSightOffset;
         this.operatorViewOffset = pojo.operatorViewOffset;
         this.operatorOnWeaponUnit = pojo.operatorOnWeaponUnit;
@@ -230,6 +233,11 @@ public class WeaponUnitData extends RotatableUnitData {
 
     public boolean isParentWeaponUnitAim() {
         return parentWeaponUnitAim;
+    }
+
+    @Nullable
+    public String getFollows() {
+        return follows;
     }
 
     public Vec3 getOpticalSightOffset() {

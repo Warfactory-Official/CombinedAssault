@@ -1,0 +1,463 @@
+{
+  "type": "combinedassault:walker",
+  "view_info": {
+    "third_person_distance": 10
+  },
+  "energy_info": {
+    "energy_capacity": 300,
+    "energy_consumption_per_tick": 0.0008
+  },
+  "display": {
+    "icon": "combinedassault:textures/slot/walker_quad.png",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_run",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.75,
+    "tab_index": 107,
+    "variants": {
+      "walker_quad_black": {
+        "paint": "combinedassault:black"
+      },
+      "walker_quad_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "walker_quad_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "walker_quad_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "walker_quad_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "walker_quad_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  },
+  "attributes": {
+    "acceleration": 0.006,
+    "brake_acceleration": 0.008,
+    "max_speed_forward": 0.2,
+    "max_speed_backward": 0.08,
+    "turn_acceleration": 0.15,
+    "max_turn": 1.5,
+    "trot_speed": 0.08,
+    "stride": 3.2,
+    "extent": 3.5,
+    "climb": 3.5,
+    "clearance": 0.4,
+    "foot_radius": 0.4,
+    "min_step_ticks": 8,
+    "max_step_ticks": 16,
+    "raise": 0.8,
+    "crouch": 1.1,
+    "park": 1.6,
+    "tuck": 5.0
+  },
+  "physics_info": {
+    "mass": 28000,
+    "can_destroy_block": false
+  },
+  "max_health": 900,
+  "armor": {
+    "front": 25,
+    "side": 17,
+    "rear": 14,
+    "top": 10,
+    "bottom": 10,
+    "plates": {
+      "leg": {
+        "curved": true,
+        "hull": 0,
+        "layers": [
+          {
+            "mm": 16,
+            "mat": "hha"
+          }
+        ]
+      }
+    }
+  },
+  "model": "combinedassault:models/ground/walker_spider/walker_spider.glb",
+  "parts": [
+    {
+      "id": "driver",
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ]
+    },
+    {
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 500,
+      "rot_info": {
+        "x_rot_speed": 0.75,
+        "y_rot_speed": 0.75
+      },
+      "loading": "autoloader",
+      "indirect_fire": {
+        "map": true
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "zoom_max": 8,
+      "weapons": [
+        "combinedassault:howitzer_155mm"
+      ],
+      "id": "turret",
+      "name": "turret",
+      "render_bone": "turret"
+    },
+    {
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 500,
+      "rot_info": {
+        "x_rot_speed": 0.75,
+        "y_rot_speed": 0.75
+      },
+      "loading": "autoloader",
+      "indirect_fire": {
+        "map": true
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "zoom_max": 8,
+      "weapons": [
+        "combinedassault:howitzer_155mm"
+      ],
+      "id": "gun_right",
+      "name": "gun_right",
+      "render_bone": "gun_right",
+      "follows": "turret"
+    },
+    {
+      "id": "commander",
+      "name": "commander",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "commander"
+      ],
+      "max_health": 150,
+      "render_bone": "commander",
+      "rot_info": {
+        "x_rot_speed": 4,
+        "y_rot_speed": 4
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_thermal_imager": true,
+      "zoom_max": 10,
+      "weapons": [
+        "combinedassault:gun_12.7mm"
+      ]
+    },
+    {
+      "id": "leg_fl",
+      "name": "part.combinedassault.walker_spider.leg_fl",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_fl",
+        "femur_fl",
+        "tibia_fl",
+        "metatarsus_fl"
+      ],
+      "walk_group": 0,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_fl",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.5,
+        2.1
+      ]
+    },
+    {
+      "id": "leg_fr",
+      "name": "part.combinedassault.walker_spider.leg_fr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_fr",
+        "femur_fr",
+        "tibia_fr",
+        "metatarsus_fr"
+      ],
+      "walk_group": 2,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_fr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.5,
+        2.1
+      ]
+    },
+    {
+      "id": "leg_ml",
+      "name": "part.combinedassault.walker_spider.leg_ml",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_ml",
+        "femur_ml",
+        "tibia_ml",
+        "metatarsus_ml"
+      ],
+      "walk_group": 1,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_ml",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.8,
+        0.75
+      ]
+    },
+    {
+      "id": "leg_mr",
+      "name": "part.combinedassault.walker_spider.leg_mr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_mr",
+        "femur_mr",
+        "tibia_mr",
+        "metatarsus_mr"
+      ],
+      "walk_group": 3,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_mr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.8,
+        0.75
+      ]
+    },
+    {
+      "id": "leg_nl",
+      "name": "part.combinedassault.walker_spider.leg_nl",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_nl",
+        "femur_nl",
+        "tibia_nl",
+        "metatarsus_nl"
+      ],
+      "walk_group": 2,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_nl",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.8,
+        -0.75
+      ]
+    },
+    {
+      "id": "leg_nr",
+      "name": "part.combinedassault.walker_spider.leg_nr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_nr",
+        "femur_nr",
+        "tibia_nr",
+        "metatarsus_nr"
+      ],
+      "walk_group": 0,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_nr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.8,
+        -0.75
+      ]
+    },
+    {
+      "id": "leg_rl",
+      "name": "part.combinedassault.walker_spider.leg_rl",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_rl",
+        "femur_rl",
+        "tibia_rl",
+        "metatarsus_rl"
+      ],
+      "walk_group": 3,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_rl",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.5,
+        -2.1
+      ]
+    },
+    {
+      "id": "leg_rr",
+      "name": "part.combinedassault.walker_spider.leg_rr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_rr",
+        "femur_rr",
+        "tibia_rr",
+        "metatarsus_rr"
+      ],
+      "walk_group": 1,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_rr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.5,
+        -2.1
+      ]
+    }
+  ]
+}

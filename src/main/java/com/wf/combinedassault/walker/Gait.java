@@ -735,7 +735,7 @@ public final class Gait {
     /** Finds the next foothold, short of the aim if need be: steep ground puts the reachable tread nearer. */
     private boolean step(int leg, Terrain tops) {
         boolean steps = (vigour > 0 || shoveX != 0 || shoveZ != 0) && (given == null || !given.searched(leg) ? searched(leg, tops)
-                : given.found(leg) && (checked(leg, tops) && better(leg) || searched(leg, tops)));
+                : given.found(leg) && (checked(leg, tops) && (tucks(leg) || better(leg)) || searched(leg, tops)));
         if (steps) {
             made.at(leg, foundX, foundZ);
         } else {
@@ -767,7 +767,16 @@ public final class Gait {
                 return true;
             }
         }
-        return legs == CARRIERS && allowed < STUCK && aside(leg, tops);
+        return tucks(leg) ? tucked(leg, tops) : legs == CARRIERS && allowed < STUCK && aside(leg, tops);
+    }
+
+    private boolean tucks(int leg) {
+        return legs > CARRIERS && feet[leg].hanging;
+    }
+
+    /** Down a steep face only the ground close under the hip is in reach. Left hanging, the feet behind hold the body up and it stops. */
+    private boolean tucked(int leg, Terrain tops) {
+        return foothold(leg, (aimX[leg] + hipX) / 2, (aimZ[leg] + hipZ) / 2, tops) || foothold(leg, hipX, hipZ, tops);
     }
 
     /** Nothing ahead: the nearest foothold beside the way. */
@@ -853,7 +862,8 @@ public final class Gait {
     private boolean checked(int leg, Terrain tops) {
         double cx = given.x(leg), cz = given.z(leg);
         // NaN fails
-        if (!(off(cx, cz, fromX, fromZ, aimX[leg] - fromX, aimZ[leg] - fromZ) <= SEARCH + EPSILON)) {
+        if (!(off(cx, cz, fromX, fromZ, aimX[leg] - fromX, aimZ[leg] - fromZ) <= SEARCH + EPSILON)
+                && !(tucks(leg) && off(cx, cz, hipX, hipZ, aimX[leg] - hipX, aimZ[leg] - hipZ) <= SEARCH + EPSILON)) {
             return false;
         }
         double body = body(hipX, hipZ), top = body + spec.fold() + up;

@@ -507,7 +507,7 @@ public class InputHandler {
                         weapon.doClientShoot();
                     }
                 } else {
-                    weaponUnit.getCurrentWeapon().ifPresent(w -> weaponUnit.salvo(w).forEach(AbstractVehicleWeapon::doClientShoot));
+                    weaponUnit.trigger().forEach(AbstractVehicleWeapon::doClientShoot);
                 }
             } else {
                 LocalVehiclePlayer.instance().sendMessage("tips.spotter");

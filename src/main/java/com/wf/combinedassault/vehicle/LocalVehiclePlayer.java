@@ -301,7 +301,7 @@ public class LocalVehiclePlayer {
         control.xAimRot = weaponUnit.getXAimRot();
         control.yAimRot = weaponUnit.getYAimRot();
         PacketDistributor.sendToServer(control);
-        weaponUnit.getSubWeaponUnits().forEach(subWeaponUnit -> subWeaponUnit.aim(hitPosition));
+        weaponUnit.aimAlongside(hitPosition);
     }
 
     /** Left vehicle => server clears the vacated seat; no message. */

@@ -34,7 +34,8 @@ public abstract class LegBones {
         return switch (rest.length) {
             case 2 -> new TwoBone(name, joints, rest);
             case 3 -> new PantographLeg(name, joints, rest);
-            default -> throw new IllegalStateException("leg " + name + ": 2 or 3 bones, not " + rest.length);
+            case 4 -> new ArchedLeg(name, joints, rest);
+            default -> throw new IllegalStateException("leg " + name + ": 2 to 4 bones, not " + rest.length);
         };
     }
 }

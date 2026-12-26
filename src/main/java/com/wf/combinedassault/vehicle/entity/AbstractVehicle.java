@@ -4959,6 +4959,16 @@ public abstract class AbstractVehicle extends ContainerCraft
     public void shoved(Vec3 at, Vec3 impulse) {
     }
 
+    /** Own gun's {@code recoil_impulse}. */
+    public void recoiled(Vec3 at, Vec3 impulse) {
+        shoved(at, impulse);
+    }
+
+    /** 0 .. 1 set for the shot. */
+    public float braced() {
+        return 1;
+    }
+
     /** Contact losses of a hull slide not yet ploughed ({@link CrashCrater#scrape}), J. */
     private double scrapeEnergy;
 

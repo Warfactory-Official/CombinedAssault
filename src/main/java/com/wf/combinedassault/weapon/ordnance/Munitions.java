@@ -101,7 +101,7 @@ public final class Munitions {
         if (round.getItem() instanceof MissileItem) {
             return BallisticsMissiles.shootRound(vehicle, unit, aim, round, locked, operator);
         }
-        LivingEntity owner = unit.getOwner();
+        LivingEntity owner = unit.gunner();
         Entity shooter = owner != null ? owner : vehicle;
         Vec3 heading = VectorUtil.rotToVec(aim.direction.x, aim.direction.y);
         if (round.getItem() instanceof CountermeasureItem cm) {

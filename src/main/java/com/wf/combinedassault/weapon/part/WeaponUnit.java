@@ -109,6 +109,9 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     private float zoom;
     private WeaponUnit parentWeaponUnit;
     private final List<WeaponUnit> subWeaponUnits = new ArrayList<>();
+    @Nullable
+    private WeaponUnit leader, follower;
+    private boolean split;
     private WeaponUnitData.LockSensorType lockSensorType;
     private Vec3 focusLockPos;
     private Entity lockedEntity;
@@ -198,6 +201,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 this::getCurrentSecondaryWeaponIndex,
                 currentSecondaryWeaponIndex
         );
+        this.getSyncData().define(SyncDataSerializers.BOOLEAN, v -> split = v, () -> split, false);
         currentWeaponIndex = 0;
         currentSecondaryWeaponIndex = 0;
     }
@@ -316,6 +320,10 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     public void switchWeapon(boolean secondary, boolean next, boolean modding) {
         int size = secondary ? secondaryWeapons.size() : weapons.size();
         if (size < 2) {
+            WeaponUnit second = leader != null ? this : follower;
+            if (secondary && second != null) {
+                second.split = !second.split;
+            }
             return;
         }
         int at = secondary ? currentSecondaryWeaponIndex : currentWeaponIndex;
@@ -330,6 +338,39 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                 return;
             }
         }
+    }
+
+    /** Laid and fired by the leader's gunner. */
+    public boolean following() {
+        return leader != null && (!split || getOwner() == null);
+    }
+
+    @Nullable
+    private WeaponUnit linked() {
+        return following() ? leader : follower != null && follower.following() ? follower : null;
+    }
+
+    @Override
+    @Nullable
+    public LivingEntity gunner() {
+        return following() ? leader.getOwner() : getOwner();
+    }
+
+    /** What the main trigger fires now. Linked guns: the one that has waited longer, a shot interval apart. */
+    public List<AbstractVehicleWeapon<?>> trigger() {
+        AbstractVehicleWeapon<?> own = currentWeapon();
+        if (own == null || following()) {
+            return List.of();
+        }
+        AbstractVehicleWeapon<?> other = linked() == null ? null : follower.currentWeapon();
+        if (other == null) {
+            return salvo(own);
+        }
+        if (own.isCoolingDown() || other.isCoolingDown()) {
+            return List.of();
+        }
+        boolean next = own.hasAmmo() == other.hasAmmo() ? other.lastShot() < own.lastShot() : other.hasAmmo();
+        return List.of(next ? other : own);
     }
 
     /** One trigger pull with {@code weapon} current: its {@code salvo} group on the same trigger, else itself. */
@@ -387,6 +428,14 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             if (kit >= 0) {
                 switchable.setOn(true);
             }
+        }
+        if (data.getFollows() != null) {
+            if (!(partUnitsView.get(data.getFollows()) instanceof WeaponUnit unit) || unit == this || unit.follower != null
+                    || unit.data.getFollows() != null) {
+                throw new IllegalArgumentException("part " + getId() + ": follows " + data.getFollows() + ", not a free weapon part");
+            }
+            leader = unit;
+            unit.follower = this;
         }
         int index = 0;
         WeaponUnit parentWeaponUnit = this;
@@ -532,7 +581,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     @Override
     protected void tickRot() {
         super.tickRot();
-        if (withStabilizer && getOwner() != null
+        if (withStabilizer && gunner() != null
                 && !isDestroyed() && (!needPower || vehicle.hasPower())
                 && VectorUtil.angleBetween(worldAimVec, worldVec) < Math.PI / 36) {
             Vec2 aimLocalRot = worldVecToLocalRot(worldAimVec);
@@ -591,7 +640,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     private boolean aimedLocally() {
         LocalVehiclePlayer local = LocalVehiclePlayer.instance();
         Player me = local.getPlayer();
-        return getOwner() == me ? !spottedBy(me) && !aimedFromSensorSeat() : local.sightUnit() == this;
+        return gunner() == me ? !spottedBy(me) && !aimedFromSensorSeat() : local.sightUnit() == this;
     }
 
     public void afterVehicleRot(float dXRot, float dYRot, float dZRot) {
@@ -863,6 +912,10 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         }
         if (weaponIndex < indexedWeapons.size()) {
             AbstractVehicleWeapon<?> weapon = indexedWeapons.get(weaponIndex);
+            WeaponUnit linked = linked();
+            if (linked != null && linked.currentWeapon() != null && linked.currentWeapon().isCoolingDown()) {
+                return;
+            }
             WeaponBayUnit weaponBayUnit = weaponBayUnits.get(weapon);
             if (weaponBayUnit != null && !weaponBayUnit.isOn()) {
                 weaponBayUnit.setOn(true);
@@ -963,7 +1016,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
 
     public void aim(Vec3 worldPos) {
         // A gun laid to a figure is not aimed by looking at things; see IndirectFire.lay.
-        if (indirectFire.isIndirect()) {
+        if (indirectFire.isIndirect() || following()) {
             return;
         }
         aimAt(worldPos);
@@ -981,6 +1034,17 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             }
         }
         subWeaponUnits.forEach(weaponUnit -> weaponUnit.aimAt(worldPos));
+        if (follower != null && follower.following()) {
+            follower.aimAt(worldPos);
+        }
+    }
+
+    /** The guns this one's gunner lays besides it. */
+    public void aimAlongside(Vec3 worldPos) {
+        subWeaponUnits.forEach(weaponUnit -> weaponUnit.aim(worldPos));
+        if (follower != null && follower.following()) {
+            follower.aimAt(worldPos);
+        }
     }
 
     private void sendAim() {

@@ -35,6 +35,14 @@ public class BaseVehicleWeaponData {
     @SerializedName("inaccuracy")
     private float inaccuracy = 0.5f;
 
+    /** Added to {@link #inaccuracy} on a walker that does not squat still. */
+    @SerializedName("unbraced_inaccuracy")
+    private float unbracedInaccuracy = 0;
+
+    /** N s into the hull at the trunnion; walkers only. */
+    @SerializedName("recoil_impulse")
+    private float recoilImpulse = 0;
+
     @SerializedName("recoil")
     private float recoil = 0f;
 
@@ -274,6 +282,14 @@ public class BaseVehicleWeaponData {
 
     public float getInaccuracy() {
         return inaccuracy;
+    }
+
+    public float getUnbracedInaccuracy() {
+        return unbracedInaccuracy;
+    }
+
+    public float getRecoilImpulse() {
+        return recoilImpulse;
     }
 
     public float getRecoil() {

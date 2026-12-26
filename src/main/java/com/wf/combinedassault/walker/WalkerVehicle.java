@@ -50,6 +50,8 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     /** Shares of the way per tick: down with no driver, up with one. */
     private static final double PARK = 0.02, UNPARK = 0.025;
     private static final double MIN_CENTRE = 0.5;
+    /** Recoil kept off the body by a full brace; shares of the crouch where the brace starts and is full. */
+    private static final double DUG_IN = 0.75, HALF_DOWN = 0.5, NEARLY_DOWN = 0.9;
     /** Righting per rad of error, spin shed per tick, most it can turn per tick: rad/tick. */
     private static final float RIGHTING = 0.05f, SPIN_SHED = 0.25f, MAX_RIGHTING = 0.035f;
     /** Quad sinks to SPREAD_DROP * spread - FOLDED: lower over a foot still out => knee above the hip. */
@@ -363,6 +365,20 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         if (gait != null) {
             stagger.shove(impulse.x, impulse.z, Math.max(0, at.y - gait.height()));
         }
+    }
+
+    @Override
+    public void recoiled(Vec3 at, Vec3 impulse) {
+        shoved(at, impulse.scale(1 - DUG_IN * braced()));
+    }
+
+    /** Squatting still on its feet. */
+    @Override
+    public float braced() {
+        if (gait == null || gait.stepping() || getForwardSpeed() != 0 || turn != 0) {
+            return 0;
+        }
+        return (float) Math.clamp((-height / attributes.crouch - HALF_DOWN) / (NEARLY_DOWN - HALF_DOWN), 0, 1);
     }
 
     /** Two struts in line hold no pitch: always balancing; one leg gone => falls, wreck. */

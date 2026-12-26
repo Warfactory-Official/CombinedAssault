@@ -1,5 +1,7 @@
 package com.wf.combinedassault.walker.gametest;
 
+import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.mojang.authlib.GameProfile;
 import com.wf.ahf.geometry.Obb;
 import com.wf.ahf.rig.HumanoidRig;
@@ -213,6 +215,7 @@ public class WalkerGameTest {
     /** Quad's origin over its soles. */
     private static final double STANDS = 0.6;
     private static final int FOOT = 20;
+    private static final int CREST = 58;
     /** Fully crouched by then. */
     private static final int HIT = 70;
     /** N s. */
@@ -550,6 +553,124 @@ public class WalkerGameTest {
         return pig;
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderStands(GameTestHelper helper) {
+        run(helper, "spiderStand", 70, z -> 0, input -> { }, 100, r -> r.maxTilt < 3 && Math.abs(r.y) < 0.3);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderWalks(GameTestHelper helper) {
+        run(helper, "spiderWalk", 71, z -> 0, input -> input.forward = true, 200, r -> r.maxTilt < 6 && r.z > 25);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderTurns(GameTestHelper helper) {
+        run(helper, "spiderTurn", 72, z -> 0, input -> input.right = true, 200, r -> r.maxTilt < 6 && Math.abs(r.yaw) > 90);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderCrouches(GameTestHelper helper) {
+        run(helper, "spiderCrouch", 73, z -> 0, input -> input.down = true, 200, r -> r.maxTilt < 5 && r.y < -0.8);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderLosesLegs(GameTestHelper helper) {
+        run(helper, "spiderLegs", 74, z -> 0, input -> input.forward = true, w -> { cripple(w, 0); cripple(w, 5); }, 260, r -> r.maxTilt < 15 && !r.wreck && r.z > 15);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderIsShoved(GameTestHelper helper) {
+        run(helper, "spiderShove", 75, z -> 0, input -> { }, w -> w.shoved(new Vec3(w.getX(), w.getY() + 3.55, w.getZ()), new Vec3(0, 0, -45000)), 200, r -> r.maxTilt < 25 && !r.wreck);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderFiresStanding(GameTestHelper helper) {
+        run(helper, "spiderFire", 79, z -> 0, input -> { }, WalkerGameTest::fire, 200, r -> r.maxTilt < 15 && !r.floored && Math.abs(r.y) < 0.1 && r.z < -0.3);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderFiresBothStanding(GameTestHelper helper) {
+        run(helper, "spiderFireBoth", 80, z -> 0, input -> { }, w -> { fire(w); fire(w, "gun_right"); }, 200, r -> r.maxTilt < 30 && !r.wreck);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500)
+    public static void spiderFiresBraced(GameTestHelper helper) {
+        run(helper, "spiderFireBraced", 81, z -> 0, input -> input.down = true, w -> { }, 200, r -> r.maxTilt < 5 && !r.floored && Math.abs(r.z) < 0.25);
+    }
+
+    private static void fire(WalkerVehicle w) {
+        fire(w, "turret");
+    }
+
+    private static void fire(WalkerVehicle w, String part) {
+        WeaponUnit gun = (WeaponUnit) w.getPartUnit(part).orElseThrow();
+        gun.currentWeapon().setLoadedRound(AmmoItems.stack(Ids.of("wflib", "155mm/he"), 1));
+        gun.currentWeapon().setRemainAmmo(1);
+        boolean fired = gun.currentWeapon().shoot(List.of(gun.aimContext()), null);
+        CombinedAssault.LOGGER.info("[walker] fired {} {} braced {}", part, fired, w.braced());
+        if (!fired) {
+            throw new IllegalStateException(part + " did not fire");
+        }
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderClimbsHill1(GameTestHelper helper) {
+        climb(helper, "spiderHill1", 76, 0);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderClimbsHill2(GameTestHelper helper) {
+        climb(helper, "spiderHill2", 77, 1);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderClimbsHill3(GameTestHelper helper) {
+        climb(helper, "spiderHill3", 78, 2);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderWalksDownHill1(GameTestHelper helper) {
+        IntBinaryOperator strip = hill(0);
+        down(helper, "spiderDownHill1", 92, (x, z) -> strip.applyAsInt(Math.clamp(x, -HALF, HALF), FOOT + CREST - z));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderWalksDownHill2(GameTestHelper helper) {
+        IntBinaryOperator strip = hill(1);
+        down(helper, "spiderDownHill2", 93, (x, z) -> strip.applyAsInt(Math.clamp(x, -HALF, HALF), FOOT + CREST - z));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderWalksDownHill3(GameTestHelper helper) {
+        IntBinaryOperator strip = hill(2);
+        down(helper, "spiderDownHill3", 94, (x, z) -> strip.applyAsInt(Math.clamp(x, -HALF, HALF), FOOT + CREST - z));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1600)
+    public static void spiderWalksDownASteepFace(GameTestHelper helper) {
+        down(helper, "spiderDownHillFace", 95, (x, z) -> (int) Math.clamp(24 - 1.8 * (z - FOOT + 1.2 * Math.sin(x * 0.9 + z * 0.35) + 0.9 * Math.sin(z * 1.3 - x * 0.55)), 0, 24));
+    }
+
+    private static void down(GameTestHelper helper, String name, int lane, IntBinaryOperator height) {
+        run(helper, name, lane, height, input -> input.forward = true, w -> { }, 1200,
+                r -> r.z > 50 && r.y < 1 && !r.floored && !r.wreck && r.maxTilt < 60);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void spiderBacksDownHill1(GameTestHelper helper) {
+        backDown(helper, "spiderBack1", 82, 0, 20, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void spiderBacksDownHill2(GameTestHelper helper) {
+        backDown(helper, "spiderBack2", 83, 1, 20, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 2200)
+    public static void spiderBacksDownHill3(GameTestHelper helper) {
+        backDown(helper, "spiderBack3", 84, 2, 20, true);
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 2200)
     public static void quadBacksDownHill1(GameTestHelper helper) {
         backDown(helper, "quadBack1", 85, 0, 20, false);
@@ -624,7 +745,7 @@ public class WalkerGameTest {
     }
 
     private static void climb(GameTestHelper helper, String name, int lane, int hill, Check reached) {
-        run(helper, name, lane, hill(hill), input -> input.forward = true, w -> { }, 900,
+        run(helper, name, lane, hill(hill), input -> input.forward = true, w -> { }, name.startsWith("spider") ? 1200 : 900,
                 r -> reached.passes(r) && !r.floored && !r.wreck && r.maxTilt < 60);
     }
 
@@ -846,9 +967,9 @@ public class WalkerGameTest {
                             Consumer<WalkerVehicle> hit, int ticks, Check check) {
         ServerLevel level = helper.getLevel();
         BlockPos start = new BlockPos(LANE_X - lane * 48, helper.absolutePos(BlockPos.ZERO).getY(), 0);
-        ResourceLocation id = CombinedAssault.modLocation(name.startsWith("biped") ? "walker_biped" : "walker_quad");
+        ResourceLocation id = CombinedAssault.modLocation(name.startsWith("biped") ? "walker_biped" : name.startsWith("spider") ? "walker_spider" : "walker_quad");
         boolean back = name.contains("Back");
-        int half = back ? WIDE : HALF;
+        int half = back || name.contains("Down") ? WIDE : HALF;
         chunks(level, start, half, true);
         build(level, start, half, height, true);
         double floor = start.getY() + 1;
@@ -863,7 +984,7 @@ public class WalkerGameTest {
                 .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(start), "lane not ticking yet"))
                 .thenExecute(() -> {
                     walker[0] = (WalkerVehicle) CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
-                            .construct(level, new Vec3(start.getX() + 0.5, floor + 0.5, start.getZ() + 8.5), 0, 0);
+                            .construct(level, new Vec3(start.getX() + 0.5, floor + height.applyAsInt(0, 8) + 0.5, start.getZ() + 8.5), 0, 0);
                     walker[0].setDisplayId(id);
                     level.addFreshEntity(walker[0]);
                     driver[0] = new ArmorStand(level, start.getX(), floor, start.getZ());
@@ -909,6 +1030,9 @@ public class WalkerGameTest {
                     range[0] = Math.min(range[0], w.getY());
                     range[1] = Math.max(range[1], w.getY());
                     r.steps += gait.stepping() ? 1 : 0;
+                    if (name.equals("spiderFireBraced") && tick[0] == 120) {
+                        fire(w);
+                    }
                     r.stepping = gait.stepping();
                     r.floored |= w.floored();
                     if (tick[0] == HIT) {

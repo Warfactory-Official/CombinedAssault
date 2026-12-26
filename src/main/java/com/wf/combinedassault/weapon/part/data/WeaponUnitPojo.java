@@ -35,6 +35,10 @@ public class WeaponUnitPojo extends RotatableUnitPojo {
     @SerializedName("parent_weapon_unit_aim")
     public boolean parentWeaponUnitAim = false;
 
+    /** Weapon part this gun is laid and fired with, one shot at a time in turn; its own gunner can split it off. */
+    @SerializedName("follows")
+    public String follows = null;
+
     @SerializedName("optical_sight_offset")
     public Vec3 opticalSightOffset = Vec3.ZERO;
 

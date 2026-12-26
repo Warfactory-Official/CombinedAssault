@@ -2485,6 +2485,12 @@ com.wf.combinedassault.walker.WalkerVehicle -> net.minecraft.network.syncher.Syn
 com.wf.combinedassault.walker.WalkerVehicle -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.walker.WalkerVehicle -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.walker.WalkerVehicle -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
+com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
+com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.world.entity.EntityType#create
+com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.neoforged.neoforge.gametest.GameTestHolder
+com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.walker.gametest.WalkerDeckGameTest -> net.minecraft.core.BlockPos#getBottomCenter
 com.wf.combinedassault.walker.gametest.WalkerDeckGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.walker.gametest.WalkerDeckGameTest -> net.minecraft.world.phys.Vec3#<init>

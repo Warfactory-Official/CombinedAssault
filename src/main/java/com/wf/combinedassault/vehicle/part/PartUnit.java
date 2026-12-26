@@ -439,6 +439,12 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
         return this.owner;
     }
 
+    /** Who aims and fires it. */
+    @Nullable
+    public LivingEntity gunner() {
+        return getOwner();
+    }
+
     public void setOwner(LivingEntity owner) {
         if (owner == null) {
             this.owner = null;
@@ -554,7 +560,7 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
         PartUnit<?> target = vehicle.getPartUnits().get(message.partUnitIndex);
         PartUnit<?> own = vehicle.getOwnOperatorUnit(player);
         boolean spotting = !message.shoot && own != null && own.sensorUnit() == target;
-        if (!spotting && (target.getOwner() != player || CrewRules.enabled() && (!CrewRules.has(vehicle, player, CrewRole.GUNNER)
+        if (!spotting && (target.gunner() != player || CrewRules.enabled() && (!CrewRules.has(vehicle, player, CrewRole.GUNNER)
                 || !message.shoot && target.aimedFromSensorSeat()))) {
             return;
         }

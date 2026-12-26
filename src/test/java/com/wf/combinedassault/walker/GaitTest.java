@@ -293,6 +293,30 @@ class GaitTest {
     }
 
     @Test
+    void aSpiderWalksDownASteepFace() {
+        Terrain face = terrain((x, z) -> (int) Math.clamp(24 - 1.8 * (z - 20 + 1.2 * Math.sin(x * 0.9 + z * 0.35) + 0.9 * Math.sin(z * 1.3 - x * 0.55)), 0, 24));
+        int starts = 40, stuck = 0;
+        for (int start = 0; start < starts; start++) {
+            Gait client = new Gait(SPIDER), server = new Gait(SPIDER);
+            double x = FAR - 2 + 4.0 * start / starts, z = 9;
+            client.place(x, 24, z, 0, face);
+            server.place(x, 24, z, 0, face);
+            for (int t = 0; t < 1500 && z < 40; t++) {
+                z += 0.2 * client.allowed();
+                client.tick(x, z, 0, 0, 0.2, 0, 0.2, face);
+                server.given(client.made());
+                server.tick(x, z, 0, 0, 0.2, 0, 0.2, face);
+                for (int i = 0; i < SPIDER.legs(); i++) {
+                    assertEquals(client.foot(i).to(), server.foot(i).to());
+                }
+            }
+            stuck += z < 40 ? 1 : 0;
+        }
+        // TODO rare lock left: feet behind folded, front ones out of reach
+        assertTrue(stuck <= 3, stuck + " of " + starts + " stuck");
+    }
+
+    @Test
     void checksGivenFootholds() {
         Terrain stairs = terrain((x, z) -> Math.clamp(z - 3, 0, 12));
         long[] asked = new long[1];

@@ -228,10 +228,15 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
             float lead = (float) fired / rounds;
             float spread = barrel == null ? 0 : barrel.fired();
             for (AimContext aimContext : aimContexts) {
-                if (Munitions.fire(vehicle, weaponUnit, aimContext, feed(), data.getInaccuracy() + spread,
-                        root.getLockedEntity(), cookOff ? null : root.getOwner(), lead,
+                if (Munitions.fire(vehicle, weaponUnit, aimContext, feed(),
+                        data.getInaccuracy() + spread + data.getUnbracedInaccuracy() * (1 - vehicle.braced()),
+                        root.getLockedEntity(), cookOff ? null : root.gunner(), lead,
                         barrel == null ? 1 : barrel.velocity())) {
                     vehicle.queueRecoil(weaponUnit, data.getRecoil());
+                    if (data.getRecoilImpulse() > 0) {
+                        vehicle.recoiled(weaponUnit.aimPivot(), VectorUtil.rotToVec(aimContext.direction.x, aimContext.direction.y)
+                                .normalize().scale(-data.getRecoilImpulse()));
+                    }
                     if (data.getBackblast() != null && vehicle.level() instanceof ServerLevel level) {
                         data.getBackblast().fire(level, vehicle, aimContext,
                                 weaponUnit.barrelLength(weaponUnit.getCurrentBolt()), root.getOwner());
@@ -306,6 +311,11 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
 
     public boolean isCoolingDown() {
         return System.currentTimeMillis() - lastShootTime < (this.getShootInterval() - (vehicle.level().isClientSide() ? 0 : 20));
+    }
+
+    /** ms, wall clock; 0 never. */
+    public long lastShot() {
+        return lastShootTime;
     }
 
     /** Wall-clock cooldown off; a sprinting gametest server runs 40 ticks in ~60 ms. */
