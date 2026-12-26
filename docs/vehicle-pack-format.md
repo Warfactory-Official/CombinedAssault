@@ -629,7 +629,7 @@ that type adds — there is no nested `data` object.
 | `combinedassault:generic` | a plain part; seats are generic parts with `is_seat` |
 | `combinedassault:switchable` | a part with an on/off state; probe node like `door` |
 | `combinedassault:rotatable` | a part that turns; adds `rot_info` |
-| `combinedassault:door` | adds `door_for_seat_id`; probe node (look + use / G, on foot) at its drawn bounds centre; shown + toggled (server too) only with no drawn surface of another part > 0.05 m short of it on eye -> node, or eye within 1 m (`VehicleHits.probeReaches`); named by an `interactions` `toggle` => that node instead; part click never toggles; destroyed = jammed. Node name: `name` if a lang key, else `part.combinedassault.<id>`, else id spelled out |
+| `combinedassault:door` | adds `door_for_seat_id`; probe node (look + use / G, on foot) at its drawn bounds centre; shown + toggled (server too) only with no drawn surface of another part > 0.05 m short of it on eye -> node, or eye within 1 m (`VehicleHits.probeReaches`); named by an `interactions` `toggle` => that node instead; part click never toggles; destroyed = jammed. Boarding shuts it: seat's own door at once; `entry` come through (hatches too) at once, or up to 5 s later while a seat it leads to is free and a player on foot is within 5 m; no `entry` => nearest open door within 3 m, `opens_on_dismount: false` excepted. Node name: `name` if a lang key, else `part.combinedassault.<id>`, else id spelled out |
 | `combinedassault:landing_gear` | adds `drag_k` |
 | `combinedassault:airbrake` | adds `drag_k` |
 | `combinedassault:flaps` | notched deflection = part xRot; §4.6 |

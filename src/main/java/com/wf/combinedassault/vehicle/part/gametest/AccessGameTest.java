@@ -13,6 +13,7 @@ import com.wf.combinedassault.vehicle.interact.InteractionActions;
 import com.wf.combinedassault.vehicle.interact.InteractionContext;
 import com.wf.combinedassault.vehicle.part.AccessActions;
 import com.wf.combinedassault.vehicle.part.DoorUnit;
+import com.wf.combinedassault.vehicle.part.DoorsBehind;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
@@ -1187,6 +1188,75 @@ public class AccessGameTest {
             return;
         }
         helper.succeed();
+    }
+
+    /** Door beside the seat taken shuts, with or without {@code entry}; a door nobody came through stays open. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aPassengerShutsTheirDoorHumvee(GameTestHelper helper) {
+        shutBehind(helper, "humvee", "door_rr", "rear_right", "door_fl", false);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aPassengerShutsTheirDoorKamaz(GameTestHelper helper) {
+        shutBehind(helper, "kamaz4310", "door_r", "passenger", "door_l", false);
+    }
+
+    /** Shared ways in: rear door, buttoned driver's hatch. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aDriverShutsTheRearDoorBehindThem(GameTestHelper helper) {
+        shutBehind(helper, "centauro", "rear_door", "driver", "commander_hatch", false);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aDriverShutsTheirHatchBehindThem(GameTestHelper helper) {
+        shutBehind(helper, "m1a2", "driver_hatch", "seat", "loader_hatch", false);
+    }
+
+    /** Shared door with someone on foot beside it: open until {@link DoorsBehind#WAIT}, then shut. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void aSharedDoorWaitsForTheRestOfTheCrew(GameTestHelper helper) {
+        shutBehind(helper, "centauro", "rear_door", "driver", "commander_hatch", true);
+    }
+
+    private static void shutBehind(GameTestHelper helper, String id, String doorId, String seatId, String otherId, boolean crew) {
+        AbstractVehicle vehicle = spawn(helper, id);
+        if (vehicle == null) {
+            return;
+        }
+        SwitchableUnit<?> door = switchable(vehicle, doorId);
+        SwitchableUnit<?> other = switchable(vehicle, otherId);
+        List<Entity> people = new ArrayList<>();
+        int[] at = new int[1];
+        helper.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    door.setOn(true);
+                    other.setOn(true);
+                    settle(vehicle);
+                    Vec3 feet = door.worldPosition(door.getPivotOffset()).subtract(0, 1.5, 0);
+                    ArmorStand rider = stand(helper, feet);
+                    people.add(rider);
+                    if (crew) {
+                        FakePlayer mate = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "access_mate"));
+                        mate.setPos(feet);
+                        helper.getLevel().addFreshEntity(mate);
+                        people.add(mate);
+                        helper.assertTrue(helper.getLevel().players().contains(mate), "mate not in the level");
+                    }
+                    helper.assertTrue(vehicle.board(rider, seatIndex(vehicle, seatId)) && door.isOn(), "not boarded");
+                    at[0] = vehicle.tickCount;
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!door.isOn(), doorId + " still open"))
+                .thenExecute(() -> {
+                    int after = vehicle.tickCount - at[0];
+                    boolean aboard = seatId.equals(seatOf(vehicle, (ArmorStand) people.get(0)));
+                    boolean left = other.isOn();
+                    people.forEach(Entity::discard);
+                    vehicle.discard();
+                    helper.assertTrue(aboard && left && (crew ? after >= DoorsBehind.WAIT : after <= 3),
+                            "aboard " + aboard + ", " + otherId + " left open " + left + ", shut after " + after);
+                })
+                .thenSucceed();
     }
 
     private static FakePlayer player(GameTestHelper helper) {

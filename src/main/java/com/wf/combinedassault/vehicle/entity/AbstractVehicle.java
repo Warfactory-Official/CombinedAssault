@@ -510,6 +510,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     protected int requestedSeat = -1;
     /** Server: passenger id -> seat index, moved once every seat {@code hatch} involved is open. */
     private final Map<Integer, Integer> pendingSeats = new HashMap<>();
+    private final DoorsBehind doorsBehind = new DoorsBehind(this);
     /** Claimed side (WarForge faction / team UUID), server only; null = crew's team. */
     @Nullable
     private UUID side;
@@ -1404,6 +1405,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (!pendingSeats.isEmpty()) {
             tickPendingSeats();
         }
+        doorsBehind.tick();
         tickDecorations();
         TrialProfile.stop(TrialProfile.Stage.PARTS, rightAt);
         this.level().getProfiler().push("vehicle_obb");
@@ -2654,9 +2656,10 @@ public abstract class AbstractVehicle extends ContainerCraft
             targetSeat.partUnit.setOwner(livingEntity);
             targetSeat.passengerId = livingEntity.getId();
             closeFor(targetSeat);
+            doorsBehind.boarded(livingEntity, targetSeat);
             if (CrewRules.drives(this, targetSeat)) {
                 partUnits.forEach(partUnit -> {
-                    // Entries stay as left: the rest of the crew boards through them.
+                    // Entries: DoorsBehind, else the rest of the crew is shut out.
                     if (partUnit instanceof DoorUnit doorUnit && !entries.contains(doorUnit) && mayClose(doorUnit, null)) {
                         doorUnit.setOn(false);
                     }
@@ -2761,6 +2764,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         toSeat.partUnit.setOwner(pPassenger);
         toSeat.passengerId = pPassenger.getId();
         closeFor(toSeat);
+        doorsBehind.seated(toSeat);
         if (ownSeat.isPresent() && toSeat.partUnit.turnOut() == ownSeat.get().partUnit) {
             SwitchableUnit<?> hatch = ownSeat.get().partUnit.hatch();
             if (seats.stream().noneMatch(seat -> seat.passengerId != -1 && seat.partUnit.hatch() == hatch)) {
