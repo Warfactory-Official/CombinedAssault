@@ -782,7 +782,55 @@ public final class VehicleAssembly {
                 patch.forEach(i -> low[i] = false);
             }
         }
+        carriers(low);
         return low;
+    }
+
+    /** Adds to {@code low} the hull pieces between it and the running gear nothing else would hold. */
+    private void carriers(boolean[] low) {
+        boolean[] on = low.clone();
+        List<Unit> left = new ArrayList<>(units.stream().filter(u -> u.stage == Stage.RUNNING).toList());
+        while (!left.isEmpty()) {
+            List<Unit> held = left.stream().filter(u -> holds(u, on)).toList();
+            if (held.isEmpty()) {
+                held = List.of(left.getFirst());
+                for (int i : carrier(left.getFirst(), low)) {
+                    low[i] = true;
+                    on[i] = true;
+                }
+            }
+            left.removeAll(held);
+            held.forEach(u -> u.shards.forEach(i -> on[i] = true));
+        }
+    }
+
+    /** Fewest hull pieces, each joined to the next, from {@code unit} to one in {@code low}; none => empty. */
+    private List<Integer> carrier(Unit unit, boolean[] low) {
+        Map<Integer, Integer> from = new HashMap<>();
+        List<Integer> open = new ArrayList<>();
+        for (int i : unit.shards) {
+            for (int k : touch.near[i]) {
+                if (unitOf[k] == null && from.putIfAbsent(k, -1) == null) {
+                    open.add(k);
+                }
+            }
+        }
+        for (int at = 0; at < open.size(); at++) {
+            int piece = open.get(at);
+            for (int k : touch.joined[piece]) {
+                if (low[k]) {
+                    List<Integer> way = new ArrayList<>();
+                    for (int i = piece; i >= 0; i = from.get(i)) {
+                        way.add(i);
+                    }
+                    return way;
+                }
+                if (unitOf[k] == null && from.putIfAbsent(k, piece) == null) {
+                    open.add(k);
+                }
+            }
+        }
+        return List.of();
     }
 
     /** A stand under each quarter, or the scheme's; returns the parts they hold. */
