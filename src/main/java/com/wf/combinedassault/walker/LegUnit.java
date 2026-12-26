@@ -51,6 +51,7 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     /** Drawn minus planned position after a correction from the server, fading. */
     private Vec3 gap = Vec3.ZERO, gapO = Vec3.ZERO, correction = Vec3.ZERO;
     private float dangle = 1, dangleO = 1;
+    private boolean placed;
     private boolean steered;
     private boolean aloft;
     private Foot.Step planned = Foot.Step.NONE;
@@ -102,8 +103,21 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
         drawn.follow();
         Vec3 was = new Vec3(drawn.x, drawn.y, drawn.z);
         plan.run();
+        if (!placed && !drawn.step().equals(Foot.Step.NONE)) {
+            place();
+            return;
+        }
         Vec3 jump = was.subtract(new Vec3(drawn.x, drawn.y, drawn.z));
         correction = jump.length() > SNAP ? Vec3.ZERO : correction.add(jump);
+    }
+
+    /** First plan since it came into view: nothing drawn before to blend from. */
+    private void place() {
+        placed = true;
+        shown = drawn.step();
+        shownProgress = drawn.progress;
+        shownOn = shownFrom = lies = drawn.on().frozen();
+        dangle = dangleO = drawn.hanging ? 1 : 0;
     }
 
     /** Straight down while the body is upright: a leg stands under a pitched hull, a hull-fixed strut lets go at 45 degrees. */
@@ -212,6 +226,9 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
     public Vec3 getVisualOffset(float partialTick) {
         if (walker().toppled()) {
             return getOffset();
+        }
+        if (!placed) {
+            return Vec3.ZERO;
         }
         float loose = Mth.lerp(partialTick, dangleO, dangle);
         if (loose >= 1) {
