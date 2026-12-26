@@ -25,6 +25,7 @@ import java.util.Optional;
 @PrefixGameTestTemplate(false)
 public class WartyShipsGameTest {
 
+    /** 48 blocks: a longer hull reaches into the next arena => batch of its own. */
     private static final String POOL = "water_pool";
 
     private record Expect(String id, double sinkAt, double listMax, Map<ComponentKind, Integer> pools) {
@@ -43,12 +44,12 @@ public class WartyShipsGameTest {
             ComponentKind.COMPARTMENT, 6, ComponentKind.ENGINE, 1, ComponentKind.FUEL, 2, ComponentKind.BALLAST, 2,
             ComponentKind.PROPELLER, 1, ComponentKind.RUDDER, 1, ComponentKind.OPTICS, 1));
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 900)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval_meko", template = POOL, timeoutTicks = 900)
     public static void wartyShipMekoSystems(GameTestHelper helper) {
         systems(helper, MEKO);
     }
 
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 900)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval_visby", template = POOL, timeoutTicks = 900)
     public static void wartyShipVisbySystems(GameTestHelper helper) {
         systems(helper, VISBY);
     }
