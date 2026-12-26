@@ -800,6 +800,13 @@ public class WalkerGameTest {
         crewFits(helper, "walker_biped", new Cabin("turret", "top_hatch", 3.265, 5.0, 9));
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aSpiderCrewFitsInside(GameTestHelper helper) {
+        crewFits(helper, "walker_spider", new Cabin("driver", "driver_hatch", 1.99, 3.12, 2.42),
+                new Cabin("turret", "gunner_left_hatch", 2.40, 4.19, 9), new Cabin("gun_right", "gunner_right_hatch", 2.40, 4.19, 9),
+                new Cabin("commander", "gunner_left_hatch", 2.40, 4.12, 9));
+    }
+
     private static void crewFits(GameTestHelper helper, String vehicle, Cabin... cabins) {
         ServerLevel level = helper.getLevel();
         ResourceLocation id = CombinedAssault.modLocation(vehicle);

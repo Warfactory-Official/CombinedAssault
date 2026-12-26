@@ -1,6 +1,9 @@
 package com.wf.combinedassault.walker.gametest;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.indirect.GunLaying;
+import com.wf.combinedassault.indirect.IndirectFire;
+import com.wf.combinedassault.indirect.LayingMode;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
@@ -10,6 +13,7 @@ import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -111,6 +115,67 @@ public class SpiderGunGameTest {
                     helper.succeed();
                 } else {
                     helper.fail(String.join("; ", wrong.subList(0, Math.min(6, wrong.size()))));
+                }
+            }
+        });
+    }
+
+    /** Both guns swung with the hull level; tilted hull: laid angles only, a hull tilted every tick drifts out of the ticking chunks. */
+    @GameTest(template = "empty", timeoutTicks = 1700, batch = "spider_guns_upright")
+    public static void spiderGunsLayUpright(GameTestHelper helper) {
+        var id = CombinedAssault.modLocation("walker_spider");
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        AbstractVehicle spider = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
+                .construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY() + 80, at.getZ() + 0.5), 0, 0);
+        spider.setDisplayId(id);
+        spider.setNoGravity(true);
+        helper.getLevel().addFreshEntity(spider);
+        spider.setEnergy(spider.energyInfo.capacityUnits());
+        spider.toggleEngine(true);
+        WeaponUnit left = (WeaponUnit) spider.getPartUnit("turret").orElseThrow(), right = (WeaponUnit) spider.getPartUnit("gun_right").orElseThrow();
+        LivingEntity gunner = EntityType.VILLAGER.create(helper.getLevel());
+        double[][] lays = {{45, 0}, {80, 60}, {87, -70}, {89, 150}, {89.9, 20}};
+        List<String> wrong = new ArrayList<>();
+        int[] tick = {0};
+        helper.onEachTick(() -> {
+            int t = tick[0]++, lay = t / LAID;
+            if (lay >= lays.length) {
+                return;
+            }
+            left.setOwner(gunner);
+            GunLaying laying = left.indirectFire();
+            laying.setMode(LayingMode.MANUAL);
+            laying.setElevation(lays[lay][0]);
+            laying.setAzimuth(lays[lay][1]);
+            IndirectFire.lay(left);
+            if (t % LAID != LAID - 1) {
+                return;
+            }
+            for (WeaponUnit gun : List.of(left, right)) {
+                Vec3 bore = gun.worldVec().normalize();
+                double off = Math.toDegrees(Math.acos(Math.min(1, bore.dot(laying.direction()))));
+                double bearing = Math.abs(Mth.wrapDegrees(gun.worldRot().y - lays[lay][1]));
+                CombinedAssault.LOGGER.info("[spider] laid {} / {}: {} off {} bearing off {} hull {}/{}", lays[lay][0], lays[lay][1],
+                        gun.getData().getId(), off, bearing, spider.getXRot(), spider.getZRot());
+                check(wrong, gun.getData().getId() + " at " + lays[lay][0] + " off " + off + " bearing " + bearing, off < 0.05 && bearing < 3);
+            }
+            spider.setXRot(6);
+            spider.setZRot(-4);
+            IndirectFire.lay(left);
+            for (WeaponUnit gun : List.of(left, right)) {
+                Vec3 bore = gun.worldVec(gun.getXAimRot(), gun.getYAimRot()).normalize();
+                double off = Math.toDegrees(Math.acos(Math.min(1, bore.dot(laying.direction()))));
+                CombinedAssault.LOGGER.info("[spider] tilted, laid {}: {} off {}", lays[lay][0], gun.getData().getId(), off);
+                check(wrong, gun.getData().getId() + " tilted at " + lays[lay][0] + " off " + off, off < 0.05);
+            }
+            spider.setXRot(0);
+            spider.setZRot(0);
+            if (lay == lays.length - 1) {
+                spider.discard();
+                if (wrong.isEmpty()) {
+                    helper.succeed();
+                } else {
+                    helper.fail(String.join("; ", wrong));
                 }
             }
         });

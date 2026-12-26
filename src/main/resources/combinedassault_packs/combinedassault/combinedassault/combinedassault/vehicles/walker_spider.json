@@ -8,7 +8,7 @@
     "energy_consumption_per_tick": 0.0008
   },
   "display": {
-    "icon": "combinedassault:textures/slot/walker_quad.png",
+    "icon": "combinedassault:textures/slot/walker_spider.png",
     "engine": {
       "start": {
         "event": "combinedassault:lav150_engine_start",
@@ -82,22 +82,22 @@
     "cabin_muffle": 0.75,
     "tab_index": 107,
     "variants": {
-      "walker_quad_black": {
+      "walker_spider_black": {
         "paint": "combinedassault:black"
       },
-      "walker_quad_olive_drab": {
+      "walker_spider_olive_drab": {
         "paint": "combinedassault:olive_drab"
       },
-      "walker_quad_sand": {
+      "walker_spider_sand": {
         "paint": "combinedassault:sand"
       },
-      "walker_quad_urban": {
+      "walker_spider_urban": {
         "paint": "combinedassault:urban"
       },
-      "walker_quad_winter": {
+      "walker_spider_winter": {
         "paint": "combinedassault:winter"
       },
-      "walker_quad_woodland": {
+      "walker_spider_woodland": {
         "paint": "combinedassault:woodland"
       }
     }
@@ -143,6 +143,70 @@
             "mat": "hha"
           }
         ]
+      },
+      "front": {
+        "facing": "front",
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "hha"
+          }
+        ]
+      },
+      "side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 17,
+            "mat": "hha"
+          }
+        ]
+      },
+      "rear": {
+        "facing": "rear",
+        "layers": [
+          {
+            "mm": 14,
+            "mat": "hha"
+          }
+        ]
+      },
+      "roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "belly": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "turret": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "hha"
+          }
+        ]
       }
     }
   },
@@ -155,7 +219,14 @@
       "is_seat": true,
       "crew_roles": [
         "driver"
-      ]
+      ],
+      "hatch": "driver_hatch",
+      "dismount_offset": [
+        0,
+        -0.6,
+        4.0
+      ],
+      "pose": "recline"
     },
     {
       "type": "combinedassault:weapon",
@@ -175,11 +246,26 @@
       "with_stabilizer": true,
       "zoom_max": 8,
       "weapons": [
-        "combinedassault:howitzer_155mm"
+        "combinedassault:howitzer_155mm",
+        {
+          "id": "combinedassault:launcher_smoke_grenade",
+          "part_unit_id": "turret_smoke_grenade"
+        }
       ],
       "id": "turret",
       "name": "turret",
-      "render_bone": "turret"
+      "render_bone": "turret",
+      "hatch": "gunner_left_hatch",
+      "dismount_offset": [
+        3.1,
+        -0.6,
+        0
+      ],
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "view_hide": [
+        "mast_l"
+      ]
     },
     {
       "type": "combinedassault:weapon",
@@ -204,7 +290,18 @@
       "id": "gun_right",
       "name": "gun_right",
       "render_bone": "gun_right",
-      "follows": "turret"
+      "follows": "turret",
+      "hatch": "gunner_right_hatch",
+      "dismount_offset": [
+        -3.1,
+        -0.6,
+        0
+      ],
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "view_hide": [
+        "mast_r"
+      ]
     },
     {
       "id": "commander",
@@ -225,7 +322,45 @@
       "zoom_max": 10,
       "weapons": [
         "combinedassault:gun_12.7mm"
+      ],
+      "hatch": "gunner_left_hatch",
+      "dismount_offset": [
+        3.1,
+        -0.6,
+        -0.6
+      ],
+      "view_hide": [
+        "mast_l",
+        "mast_r"
       ]
+    },
+    {
+      "id": "turret_smoke_grenade",
+      "name": "turret_smoke_grenade",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "driver_hatch",
+      "name": "part.combinedassault.walker_spider.driver_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "gunner_left_hatch",
+      "name": "part.combinedassault.walker_spider.gunner_left_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "gunner_right_hatch",
+      "name": "part.combinedassault.walker_spider.gunner_right_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
     },
     {
       "id": "leg_fl",
@@ -459,5 +594,159 @@
         -2.1
       ]
     }
-  ]
+  ],
+  "screens": {
+    "driver": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_systems",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "gunner_left": {
+      "pages": [
+        {
+          "layout": "combinedassault:tank_sight",
+          "kind": "sight",
+          "part": "turret",
+          "max_fps": 30,
+          "objective": 0
+        },
+        {
+          "layout": "combinedassault:walker_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "gunner_right": {
+      "pages": [
+        {
+          "layout": "combinedassault:tank_sight",
+          "kind": "sight",
+          "part": "gun_right",
+          "max_fps": 30,
+          "objective": 0
+        },
+        {
+          "layout": "combinedassault:walker_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "commander": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:tank_sight",
+          "kind": "sight",
+          "part": "commander",
+          "max_fps": 30,
+          "objective": 0
+        },
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    }
+  },
+  "entry": [
+    "driver_hatch",
+    "gunner_left_hatch",
+    "gunner_right_hatch"
+  ],
+  "interactions": {
+    "driver_hatch": {
+      "node": [
+        "handle_driver_hatch",
+        "handle_driver_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "driver_hatch"
+        }
+      ]
+    },
+    "driver_hatch_entrance": {
+      "node": "enter_driver_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "driver_hatch"
+        }
+      ]
+    },
+    "gunner_left_hatch": {
+      "node": [
+        "handle_gunner_left_hatch",
+        "handle_gunner_left_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "gunner_left_hatch"
+        }
+      ]
+    },
+    "gunner_left_hatch_entrance": {
+      "node": "enter_gunner_left_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "gunner_left_hatch"
+        }
+      ]
+    },
+    "gunner_right_hatch": {
+      "node": [
+        "handle_gunner_right_hatch",
+        "handle_gunner_right_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "gunner_right_hatch"
+        }
+      ]
+    },
+    "gunner_right_hatch_entrance": {
+      "node": "enter_gunner_right_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "gunner_right_hatch"
+        }
+      ]
+    }
+  }
 }
