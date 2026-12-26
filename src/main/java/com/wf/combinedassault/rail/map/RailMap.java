@@ -24,12 +24,12 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** The network on the ground: laying, joining and finding track. */
 public final class RailMap {
 
-    public static final double MIN_RADIUS = 25;
-    public static final double MAX_GRADE = 0.04;
+    public static final double MAX_GRADE = TrackKind.RAILS.maxGrade;
     public static final double MAX_LENGTH = 256;
     /** Half the width of the bed, blocks. */
     public static final double HALF_WIDTH = 1.25;
@@ -42,8 +42,12 @@ public final class RailMap {
     private static final double SAME_ANGLE = 2e-3;
     private static final double SHORTEST = 1;
     private static final int CELL = 16;
+    /** Monorail pieces keep this far apart but for their joints. */
+    private static final double CLEAR = 2.5;
+    /** How far below a girder something counts as under it. */
+    private static final double UNDER = 64;
 
-    public enum Refusal { TOO_SHORT, TOO_LONG, TOO_STEEP, TOO_TIGHT, ANGLE, DOUBLE_SWITCH, BUFFERED }
+    public enum Refusal { TOO_SHORT, TOO_LONG, TOO_STEEP, TOO_TIGHT, ANGLE, DOUBLE_SWITCH, BUFFERED, CROSSING }
 
     public record Laid(int edge, Refusal refusal) {
     }
@@ -76,6 +80,7 @@ public final class RailMap {
     private Map<Integer, List<Mark>> marksByEdge;
     /** Edge -> {@link Supply} bits. */
     private final Map<Integer, Integer> supplies = new TreeMap<>();
+    private final Set<Integer> monorail = new TreeSet<>();
     private int nextMark;
     private int version;
 
@@ -115,6 +120,10 @@ public final class RailMap {
             for (int left = in.readInt(); left > 0; left--) {
                 map.supplies.put(in.readInt(), in.readInt());
             }
+            // Networks saved before there were monorails end here.
+            for (int left = in.available() > 0 ? in.readInt() : 0; left > 0; left--) {
+                map.monorail.add(in.readInt());
+            }
             return map;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -137,10 +146,18 @@ public final class RailMap {
                 out.writeInt(each.getKey());
                 out.writeInt(each.getValue());
             }
+            out.writeInt(monorail.size());
+            for (int edge : monorail) {
+                out.writeInt(edge);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         return bytes.toByteArray();
+    }
+
+    public TrackKind kind(int edge) {
+        return monorail.contains(edge) ? TrackKind.MONORAIL : TrackKind.RAILS;
     }
 
     /** Changes with everything but the switches. */
@@ -188,9 +205,13 @@ public final class RailMap {
 
     /** Closest end of track nearer than {@code reach}, or -1. */
     public int openEnd(double x, double y, double z, double reach) {
+        return openEnd(TrackKind.RAILS, x, y, z, reach);
+    }
+
+    public int openEnd(TrackKind kind, double x, double y, double z, double reach) {
         int best = -1;
         double limit = reach;
-        for (int edge : near(x, z)) {
+        for (int edge : near(kind, x, z)) {
             for (boolean atTo : new boolean[] {false, true}) {
                 int end = RailNetwork.end(edge, atTo);
                 double d = distance(outOf(end), x, y, z);
@@ -264,6 +285,10 @@ public final class RailMap {
 
     /** Track from {@code start} to a point, ending in the heading one arc gives. */
     public static Optional<TrackPath> toPoint(Pose start, double x, double y, double z) {
+        return toPoint(TrackKind.RAILS, start, x, y, z);
+    }
+
+    public static Optional<TrackPath> toPoint(TrackKind kind, Pose start, double x, double y, double z) {
         double dx = x - start.x();
         double dz = z - start.z();
         double bearing = Math.atan2(dz, dx);
@@ -273,14 +298,18 @@ public final class RailMap {
         }
         double straight = Math.hypot(dx, dz);
         double slope = straight == 0 ? 0 : (y - start.y()) / Math.hypot(straight, y - start.y());
-        return toPose(start, new Pose(x, y, z, start.heading() + turn, slope));
+        return toPose(kind, start, new Pose(x, y, z, start.heading() + turn, slope));
     }
 
     /** Track from {@code start} to {@code end}, both facing the direction of laying; the longest easement that fits. */
     public static Optional<TrackPath> toPose(Pose start, Pose end) {
+        return toPose(TrackKind.RAILS, start, end);
+    }
+
+    public static Optional<TrackPath> toPose(TrackKind kind, Pose start, Pose end) {
         for (double easement : EASEMENTS) {
             Optional<TrackPath> path = TrackFit.join(start.x(), start.y(), start.z(), start.heading(), start.grade(),
-                    end.x(), end.y(), end.z(), end.heading(), end.grade(), MIN_RADIUS, easement);
+                    end.x(), end.y(), end.z(), end.heading(), end.grade(), kind.minRadius, easement);
             if (path.isPresent()) {
                 return path;
             }
@@ -290,6 +319,10 @@ public final class RailMap {
 
     /** Null when {@link #lay} would accept the piece. */
     public Refusal check(TrackPath path) {
+        return check(TrackKind.RAILS, path);
+    }
+
+    public Refusal check(TrackKind kind, TrackPath path) {
         double length = path.length();
         if (length < SHORTEST) {
             return Refusal.TOO_SHORT;
@@ -300,24 +333,35 @@ public final class RailMap {
         TrackSample s = new TrackSample();
         for (int i = 0, n = (int) Math.ceil(length); i <= n; i++) {
             path.sample(length * i / n, s);
-            if (Math.abs(s.grade) > MAX_GRADE + 1e-9) {
+            if (Math.abs(s.grade) > kind.maxGrade + 1e-9) {
                 return Refusal.TOO_STEEP;
             }
-            if (Math.abs(s.curvature) > 1 / MIN_RADIUS + 1e-9) {
+            if (Math.abs(s.curvature) > 1 / kind.minRadius + 1e-9) {
                 return Refusal.TOO_TIGHT;
             }
+            if (kind == TrackKind.MONORAIL && crosses(s, Math.min(length * i / n, length - length * i / n))) {
+                return Refusal.CROSSING;
+            }
         }
-        Refusal start = checkEnd(startOf(path));
-        return start != null ? start : checkEnd(endOf(path).turned());
+        Refusal start = checkEnd(kind, startOf(path));
+        return start != null ? start : checkEnd(kind, endOf(path).turned());
+    }
+
+    /** {@code in}: from the nearer end of the new piece. */
+    private boolean crosses(TrackSample s, double in) {
+        return in > CLEAR && nearest(TrackKind.MONORAIL, s.x, s.y, s.z, Math.min(CLEAR, in - 0.1)) != null;
     }
 
     /** {@code out} leaves the junction along the new piece. */
-    private Refusal checkEnd(Pose out) {
-        int node = nodeAt(out);
+    private Refusal checkEnd(TrackKind kind, Pose out) {
+        int node = nodeAt(kind, out);
         if (node == -1) {
-            Hit hit = nearest(out.x(), out.y(), out.z(), SAME_PLACE);
+            Hit hit = nearest(kind, out.x(), out.y(), out.z(), SAME_PLACE);
             if (hit == null) {
                 return null;
+            }
+            if (kind == TrackKind.MONORAIL) {
+                return Refusal.CROSSING;
             }
             TrackSample s = new TrackSample();
             net.shape(hit.edge()).sample(hit.chainage(), s);
@@ -338,21 +382,30 @@ public final class RailMap {
                 return Refusal.ANGLE;
             }
         }
-        return Math.min(same, opposite) > 1 ? Refusal.DOUBLE_SWITCH : null;
+        // FIXME a monorail has no switches
+        return kind == TrackKind.MONORAIL && same > 1 ? Refusal.CROSSING : Math.min(same, opposite) > 1 ? Refusal.DOUBLE_SWITCH : null;
     }
 
     /** Adds a piece and joins both ends to the track they touch, cutting that track where they touch it midway. */
     public Laid lay(TrackPath path) {
-        Refusal refusal = check(path);
+        return lay(TrackKind.RAILS, path);
+    }
+
+    public Laid lay(TrackKind kind, TrackPath path) {
+        Refusal refusal = check(kind, path);
         if (refusal != null) {
             return new Laid(-1, refusal);
         }
         version++;
         Pose start = startOf(path);
         Pose end = endOf(path);
-        int from = junction(start);
-        int to = junction(end);
+        int from = junction(kind, start);
+        int to = junction(kind, end);
         int edge = net.addEdge(path, from, to);
+        if (kind == TrackKind.MONORAIL) {
+            monorail.add(edge);
+            supplies.put(edge, Supply.THIRD_RAIL.bit());
+        }
         index(edge);
         join(from, RailNetwork.end(edge, false));
         join(to, RailNetwork.end(edge, true));
@@ -364,6 +417,7 @@ public final class RailMap {
         marks.values().removeIf(m -> m.edge() == edge);
         marksByEdge = null;
         supplies.remove(edge);
+        monorail.remove(edge);
         int from = net.from(edge);
         int to = net.to(edge);
         cells.values().forEach(c -> c.remove(edge));
@@ -416,13 +470,13 @@ public final class RailMap {
         return Math.IEEEremainder(there - outOf(leg).heading(), 2 * Math.PI);
     }
 
-    private int junction(Pose at) {
-        int node = nodeAt(at);
+    private int junction(TrackKind kind, Pose at) {
+        int node = nodeAt(kind, at);
         if (node != -1) {
             return node;
         }
         node = net.addNode();
-        Hit hit = nearest(at.x(), at.y(), at.z(), SAME_PLACE);
+        Hit hit = nearest(kind, at.x(), at.y(), at.z(), SAME_PLACE);
         if (hit != null) {
             cells.values().forEach(c -> c.remove(hit.edge()));
             TrackPath[] parts = path(hit.edge()).split(hit.chainage());
@@ -473,8 +527,8 @@ public final class RailMap {
         return Pose.of(s);
     }
 
-    private int nodeAt(Pose at) {
-        for (int edge : near(at.x(), at.z())) {
+    private int nodeAt(TrackKind kind, Pose at) {
+        for (int edge : near(kind, at.x(), at.z())) {
             for (boolean atTo : new boolean[] {false, true}) {
                 int node = atTo ? net.to(edge) : net.from(edge);
                 Pose p = nodes.get(node);
@@ -504,14 +558,18 @@ public final class RailMap {
      * track within {@code reach} (continuing it), else a point on it (branching off), else null.
      */
     public Pose snap(double x, double y, double z, double heading, double reach) {
-        int end = openEnd(x, y, z, reach);
-        return end != -1 ? leaving(end) : midway(x, y, z, heading, reach);
+        return snap(TrackKind.RAILS, x, y, z, heading, reach);
+    }
+
+    public Pose snap(TrackKind kind, double x, double y, double z, double heading, double reach) {
+        int end = openEnd(kind, x, y, z, reach);
+        return end != -1 ? leaving(end) : kind == TrackKind.RAILS ? midway(x, y, z, heading, reach) : null;
     }
 
     /** Where a piece coming in along {@code heading} joins the track near {@code (x, y, z)}, or null. */
-    public Pose snapTarget(double x, double y, double z, double heading, double reach) {
-        int end = openEnd(x, y, z, reach);
-        return end != -1 ? outOf(end) : midway(x, y, z, heading, reach);
+    public Pose snapTarget(TrackKind kind, double x, double y, double z, double heading, double reach) {
+        int end = openEnd(kind, x, y, z, reach);
+        return end != -1 ? outOf(end) : kind == TrackKind.RAILS ? midway(x, y, z, heading, reach) : null;
     }
 
     private Pose midway(double x, double y, double z, double heading, double reach) {
@@ -529,10 +587,14 @@ public final class RailMap {
 
     /** Closest point of any track within {@code reach}, or null. */
     public Hit nearest(double x, double y, double z, double reach) {
+        return nearest(TrackKind.RAILS, x, y, z, reach);
+    }
+
+    public Hit nearest(TrackKind kind, double x, double y, double z, double reach) {
         Hit best = null;
         double limit = reach;
         TrackSample s = new TrackSample();
-        for (int edge : near(x, z)) {
+        for (int edge : near(kind, x, z)) {
             TrackPath path = path(edge);
             double length = path.length();
             double at = 0;
@@ -565,8 +627,57 @@ public final class RailMap {
         return best;
     }
 
+    /** The lowest girder above {@code (x, y, z)}, or around it, whose middle passes within {@code reach} of it on the map; null when there is none. */
+    public Hit overhead(double x, double y, double z, double reach) {
+        Hit best = null;
+        double lowest = y + UNDER;
+        TrackSample s = new TrackSample();
+        for (int edge : near(TrackKind.MONORAIL, x, z)) {
+            TrackPath path = path(edge);
+            double limit = reach;
+            int n = (int) Math.ceil(path.length() * 4);
+            Hit here = null;
+            double height = 0;
+            for (int i = 0; i <= n; i++) {
+                path.sample(path.length() * i / n, s);
+                double d = Math.hypot(s.x - x, s.z - z);
+                if (d <= limit && s.y > y - TrackKind.GIRDER - 0.5) {
+                    limit = d;
+                    here = new Hit(edge, path.length() * i / n, d);
+                    height = s.y;
+                }
+            }
+            if (here != null && (height < lowest - 1 || height < lowest + 1 && (best == null || here.distance() < best.distance()))) {
+                lowest = height;
+                best = here;
+            }
+        }
+        return best;
+    }
+
     private static double distance(Pose p, double x, double y, double z) {
         return Math.sqrt((p.x() - x) * (p.x() - x) + (p.y() - y) * (p.y() - y) + (p.z() - z) * (p.z() - z));
+    }
+
+    public static List<Bed> bed(TrackKind kind, TrackPath path) {
+        return kind == TrackKind.RAILS ? bed(path) : girder(path);
+    }
+
+    /** Blocks a girder fills. */
+    private static List<Bed> girder(TrackPath path) {
+        Map<Long, Bed> columns = new HashMap<>();
+        TrackSample s = new TrackSample();
+        int n = (int) Math.ceil(path.length() * 4);
+        for (int i = 0; i <= n; i++) {
+            path.sample(path.length() * i / n, s);
+            int y = (int) Math.round(s.y - TrackKind.UNDERSIDE);
+            for (double side = 0.25 - TrackKind.HALF_GIRDER; side < TrackKind.HALF_GIRDER; side += 0.25) {
+                int x = (int) Math.floor(s.x - Math.sin(s.heading) * side);
+                int z = (int) Math.floor(s.z + Math.cos(s.heading) * side);
+                columns.putIfAbsent(key(x, z), new Bed(x, y, z, 8));
+            }
+        }
+        return columns.values().stream().flatMap(b -> IntStream.range(0, TrackKind.GIRDER).mapToObj(up -> new Bed(b.x(), b.y() + up, b.z(), 8))).toList();
     }
 
     /** Bed blocks under a piece, one per column. */
@@ -609,6 +720,10 @@ public final class RailMap {
             }
         }
         return out;
+    }
+
+    private List<Integer> near(TrackKind kind, double x, double z) {
+        return near(x, z).stream().filter(edge -> kind(edge) == kind).toList();
     }
 
     private static long cell(double x, double z, int i, int j) {

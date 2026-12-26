@@ -44,6 +44,6 @@ public final class RailHud {
     private static RailCar driven() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.player != null && minecraft.player.getVehicle() instanceof RailCar car && car.isRailed()
-                && car.isLocomotive() && car.getDriver() == minecraft.player ? car : null;
+                && car.isLocomotive() && car.driver() == minecraft.player ? car : null;
     }
 }

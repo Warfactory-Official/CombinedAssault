@@ -4,6 +4,7 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -29,9 +30,13 @@ public final class RailContent {
     public static final DeferredHolder<Block, TrackBlock> TRACK = BLOCKS.register("track", () -> new TrackBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(1.5F, 6).sound(SoundType.GRAVEL)
                     .pushReaction(PushReaction.BLOCK).noOcclusion().noLootTable()));
+    public static final DeferredHolder<Block, GirderBlock> GIRDER = BLOCKS.register("monorail_girder", () -> new GirderBlock(steel()));
+    public static final DeferredHolder<Block, PillarBlock> PILLAR = BLOCKS.register("monorail_pillar", () -> new PillarBlock(steel()));
     static final List<DeferredHolder<Item, BlockItem>> BLOCK_ITEMS = new ArrayList<>();
     public static final DeferredHolder<Item, TrackItem> TRACK_ITEM = ITEMS.register("track",
-            () -> new TrackItem(new Item.Properties()));
+            () -> new TrackItem(TrackKind.RAILS, new Item.Properties()));
+    public static final DeferredHolder<Item, TrackItem> MONORAIL_ITEM = ITEMS.register("monorail_girder",
+            () -> new TrackItem(TrackKind.MONORAIL, new Item.Properties()));
 
     public static final DeferredHolder<Block, PostBlock> SIGNAL = post("rail_signal", Mark.Kind.SIGNAL);
     public static final DeferredHolder<Block, PostBlock> CHAIN_SIGNAL = post("rail_chain_signal", Mark.Kind.CHAIN);
@@ -66,6 +71,19 @@ public final class RailContent {
     }
 
     private RailContent() {
+    }
+
+    private static BlockBehaviour.Properties steel() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 9).sound(SoundType.METAL)
+                .pushReaction(PushReaction.BLOCK).noOcclusion().noLootTable();
+    }
+
+    static Block block(TrackKind kind) {
+        return (kind == TrackKind.RAILS ? TRACK : GIRDER).get();
+    }
+
+    static TrackItem item(TrackKind kind) {
+        return (kind == TrackKind.RAILS ? TRACK_ITEM : MONORAIL_ITEM).get();
     }
 
     private static DeferredHolder<Block, PostBlock> post(String name, Mark.Kind kind) {

@@ -6,6 +6,7 @@ import com.wf.combinedassault.rail.RailContent;
 import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.rail.train.Trains;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -58,9 +59,10 @@ final class Obstacles {
         Vec3 face = new Vec3(place.x(), place.y(), place.z()).add(way.scale(car.spec().length() / 2));
         var hull = car.getMainCubeOBB().obb();
         double high = hull.centerY() + hull.extents().y - place.y();
+        double low = car.kind() == TrackKind.RAILS ? CLEARS : hull.centerY() - hull.extents().y - place.y();
         double ahead = REACH + speed / 20;
         AABB around = new AABB(face.add(way.scale(-moved)), face.add(way.scale(ahead)))
-                .inflate(RailMap.HALF_WIDTH, 0, RailMap.HALF_WIDTH).expandTowards(0, high, 0);
+                .inflate(RailMap.HALF_WIDTH, 0, RailMap.HALF_WIDTH).expandTowards(0, high, 0).expandTowards(0, low, 0);
         double perHardness = VehicleSettings.current().ramBreakMomentum();
         double mass = car.laserMassKg();
         double momentum = mass * speed / 20;
@@ -72,11 +74,12 @@ final class Obstacles {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || state.is(RailContent.TRACK)) {
+            if (state.isAir() || state.is(RailContent.TRACK) || state.is(RailContent.GIRDER)) {
                 continue;
             }
             VoxelShape shape = state.getCollisionShape(level, pos);
-            if (shape.isEmpty() || !meets(shape.bounds().move(pos), face, way, moved, ahead, high) || !overTrack(level, pos, face.y)) {
+            if (shape.isEmpty() || !meets(shape.bounds().move(pos), face, way, moved, ahead, low, high)
+                    || !(car.kind() == TrackKind.RAILS ? overTrack(level, pos, face.y) : underGirder(level, pos, face.y))) {
                 continue;
             }
             float hardness = state.getDestroySpeed(level, pos);
@@ -107,7 +110,7 @@ final class Obstacles {
         return false;
     }
 
-    private static boolean meets(AABB box, Vec3 face, Vec3 way, double moved, double ahead, double high) {
+    private static boolean meets(AABB box, Vec3 face, Vec3 way, double moved, double ahead, double low, double high) {
         Vec3 to = box.getCenter().subtract(face);
         double flat = Math.hypot(way.x, way.z);
         double along = (to.x * way.x + to.z * way.z) / flat;
@@ -115,7 +118,18 @@ final class Obstacles {
         double half = (Math.abs(way.x) * box.getXsize() + Math.abs(way.z) * box.getZsize()) / flat / 2;
         double rail = face.y + along * way.y / flat;
         return aside <= RailMap.HALF_WIDTH && along + half > -moved && along - half < ahead
-                && box.maxY > rail + CLEARS && box.minY < rail + high;
+                && box.maxY > rail + low && box.minY < rail + high;
+    }
+
+    /** A car is wider than its girder. */
+    private static boolean underGirder(ServerLevel level, BlockPos pos, double lineY) {
+        int y = (int) Math.floor(lineY);
+        for (BlockPos at : BlockPos.betweenClosed(pos.getX() - 1, y - 1, pos.getZ() - 1, pos.getX() + 1, y + 1, pos.getZ() + 1)) {
+            if (level.getBlockState(at).is(RailContent.GIRDER)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean overTrack(ServerLevel level, BlockPos pos, double railY) {

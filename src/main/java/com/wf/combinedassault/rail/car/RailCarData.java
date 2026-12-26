@@ -4,6 +4,7 @@ import java.util.Arrays;
 import com.wf.combinedassault.rail.RailContent;
 import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.audio.api.SoundSpec;
@@ -16,8 +17,11 @@ import java.util.Locale;
 public class RailCarData extends BaseVehicleData<RailCar> {
 
     private static final double GAUGE = 1.435;
+    /** Side pull that tears a hanging car off its girder, g. */
+    private static final double HANGS_ON = 0.5;
 
     private CarSpec spec;
+    private TrackKind kind;
     private Supply collector;
     private boolean steam;
     private boolean drill;
@@ -34,13 +38,14 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         double mass = getPhysicsInfo().mass;
         collector = a.collector == null ? null : Supply.valueOf(a.collector.toUpperCase(Locale.ROOT));
         steam = a.steam;
+        kind = TrackKind.valueOf(a.track.toUpperCase(Locale.ROOT));
         drill = a.drill;
         drones = a.drones;
         wireElevation = a.wireElevation == null ? 90 : a.wireElevation;
         fluidPorts = a.fluidPorts;
         chargeContact = a.chargeContact;
         horn = a.horn == null ? null : SoundSpec.fromJson(a.horn);
-        spec = new CarSpec(a.length, mass, a.comHeight, GAUGE, a.brakeForce, a.startTraction, a.enginePower * 1000,
+        spec = new CarSpec(a.length, mass, a.comHeight, kind == TrackKind.RAILS ? GAUGE : a.comHeight * 2 * HANGS_ON, a.brakeForce, a.startTraction, a.enginePower * 1000,
                 a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
     }
 
@@ -64,6 +69,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
     @Override
     public void inject(RailCar car) {
         car.spec = spec;
+        car.kind = kind;
         car.collector = collector;
         car.drill = drill;
         car.flat = getInteractions().stream().anyMatch(i -> i.actions().stream().anyMatch(StrapAction.class::isInstance));

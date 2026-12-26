@@ -10,9 +10,12 @@ import com.wf.combinedassault.rail.RailTraffic;
 import com.wf.combinedassault.rail.client.Straps;
 import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.rail.train.Trains;
 import com.wf.combinedassault.render.animation.context.VehicleContext;
 import com.wf.combinedassault.tow.TowLinks;
+import com.wf.combinedassault.vehicle.crew.CrewRole;
+import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -95,6 +98,13 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Byte> RIDING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BYTE);
 
     private static final EntityDataAccessor<Boolean> COLLECTING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    /** Degrees the front and the rear bogie are turned under the car. */
+    private static final EntityDataAccessor<Vector3f> BOGIES = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> DOORS = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    /** Ticks the doors take. */
+    private static final int DOOR_TIME = 24;
+    /** A hanging car swings about this, below the running surface (tools/internal/model_tram.py PIVOT). */
+    private static final Vec3 PIVOT = new Vec3(0, -0.45, 0);
     private static final EntityDataAccessor<Boolean> HORN = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> UNDER_WIRE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     /** Steps of pressure clients are told, bar. */
@@ -110,6 +120,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private final Map<UUID, Integer> places = new HashMap<>();
     private boolean broughtBack;
     CarSpec spec;
+    TrackKind kind = TrackKind.RAILS;
     @Nullable
     Supply collector;
     @Nullable
@@ -134,6 +145,14 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private float turnedBefore;
     private float raised;
     private float raisedBefore;
+    private float doors;
+    private float doorsBefore;
+    private final Vector3f bogies = new Vector3f();
+    private final Vector3f bogiesBefore = new Vector3f();
+    private boolean atStop;
+    /** Its place on the track in the last tick. */
+    @Nullable
+    private Vec3 stood;
     private double rolled;
     private double rolledBefore;
     private final Exhaust exhaust = new Exhaust(this);
@@ -294,6 +313,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(COLLECTING, false);
         builder.define(UNDER_WIRE, false);
         builder.define(HORN, false);
+        builder.define(BOGIES, new Vector3f());
+        builder.define(DOORS, false);
     }
 
     @Override
@@ -381,6 +402,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             }
             Straps.tick(this);
             raised = Mth.approach(raised, entityData.get(COLLECTING) ? 1 : 0, 1F / RAISING);
+            doorsBefore = doors;
+            doors = Mth.approach(doors, doorsOpen() ? 1 : 0, 1F / DOOR_TIME);
+            bogiesBefore.set(bogies);
+            bogies.lerp(entityData.get(BOGIES), 0.4F);
             return;
         }
         RailTraffic traffic = RailTraffic.of(level);
@@ -397,6 +422,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         RailTraffic.Place place = traffic.place(getUUID());
         if (place == null) {
             leaving = false;
+            stood = null;
             entityData.set(RAILED, false);
             entityData.set(COLLECTING, false);
             underWire(false);
@@ -419,7 +445,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             wrecked(traffic);
             return;
         }
-        double moved = isRailed() ? position().distanceTo(new Vec3(place.x(), place.y(), place.z())) : 0;
+        Vec3 stands = new Vec3(place.x(), place.y(), place.z());
+        double moved = stood != null ? stood.distanceTo(stands) : 0;
+        stood = stands;
         stand(place);
         riding.slide(place);
         setDeltaMovement(place.vx(), place.vy(), place.vz());
@@ -433,6 +461,14 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         }
         physicsEngine.angularVelocity.set(0);
         entityData.set(SPEED, (float) place.speed());
+        entityData.set(BOGIES, new Vector3f(place.frontBogie(), place.rearBogie(), 0));
+        boolean stop = traffic.atStop.contains(getUUID());
+        if (place.speed() != 0) {
+            openDoors(false);
+        } else if (stop != atStop) {
+            openDoors(stop);
+        }
+        atStop = stop;
         entityData.set(DIGGING, traffic.digging.contains(getUUID()));
         entityData.set(AWAY, Math.min(drones, traffic.away.getOrDefault(getUUID(), 0)));
         entityData.set(PERMITTED, (float) place.permitted());
@@ -446,7 +482,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             Obstacles.sweep(level, this, traffic, place, moved);
         }
         float output = boiler != null ? steam() : hasPower() ? getPower() / 100 : 0;
-        traffic.order(this, new RailTraffic.Order(getDriver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
+        traffic.order(this, new RailTraffic.Order(driver() != null, throttle(), reverser(), trainBrake(), locoBrake(),
                 controlUnit.functionalRight, output, hauled(), fill(), wants()));
     }
 
@@ -459,6 +495,21 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         setYRot(at.yaw());
         setXRot(at.pitch());
         setZRot(at.roll());
+        if (kind == TrackKind.MONORAIL) {
+            setPos(position().add(position().add(PIVOT)).subtract(TowLinks.worldPoint(this, PIVOT)));
+        }
+    }
+
+    public TrackKind kind() {
+        return kind;
+    }
+
+    public boolean doorsOpen() {
+        return entityData.get(DOORS);
+    }
+
+    void openDoors(boolean open) {
+        entityData.set(DOORS, open);
     }
 
     private void wrecked(RailTraffic traffic) {
@@ -674,9 +725,25 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return Mth.lerp(partialTick, raisedBefore, raised);
     }
 
+    @Override
+    public float doorsOpened(float partialTick) {
+        return Mth.lerp(partialTick, doorsBefore, doors);
+    }
+
+    @Override
+    public float bogieTurned(int bogie, float partialTick) {
+        return Mth.lerp(partialTick, bogiesBefore.get(bogie), bogies.get(bogie));
+    }
+
+    /** Null in a car without a driver's seat, whoever is aboard. */
+    @Nullable
+    public LivingEntity driver() {
+        return seats.stream().anyMatch(seat -> CrewRules.roles(seat).contains(CrewRole.DRIVER)) ? getDriver() : null;
+    }
+
     private void drive(@Nullable Double schedule) {
-        entityData.set(HORN, getDriver() != null && controlUnit.functionalLeft);
-        if (getDriver() == null) {
+        entityData.set(HORN, driver() != null && controlUnit.functionalLeft);
+        if (driver() == null) {
             controlUnit.reset();
             if (isLocomotive() && (schedule != null) != automatic) {
                 toggleEngine(schedule != null);

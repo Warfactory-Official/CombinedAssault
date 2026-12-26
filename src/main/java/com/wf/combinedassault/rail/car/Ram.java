@@ -2,6 +2,7 @@ package com.wf.combinedassault.rail.car;
 
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.rail.RailTraffic;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.rail.train.Trains;
 import com.wf.combinedassault.vehicle.VehicleDamageTypes;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -43,7 +44,7 @@ final class Ram {
         }
         Vec3 way = new Vec3(place.vx(), place.vy(), place.vz()).normalize();
         double top = hull.centerY() + hull.extents().y;
-        double bottom = place.y() - SKIRT;
+        double bottom = car.kind() == TrackKind.RAILS ? place.y() - SKIRT : hull.centerY() - hull.extents().y;
         double depth = DEPTH + speed / 20 + moved;
         Vec3 face = new Vec3(place.x(), (top + bottom) / 2, place.z()).add(way.scale(car.spec().length() / 2 + depth / 2 - moved));
         OBB front = new OBB(face.toVector3f(), new Vector3f(hull.extents().x, (float) (top - bottom) / 2, (float) depth / 2),

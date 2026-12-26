@@ -1,0 +1,30 @@
+{
+    "name": "rail_tram_controller",
+    "script": "combinedassault:rail_tram",
+    "parameters": {},
+    "graph": {
+        "type": "merge",
+        "inputs": [
+            {
+                "type": "script",
+                "function": "updateBones"
+            },
+            {
+                "type": "bone_binding",
+                "special_bindings": [
+                    {
+                        "bones": [
+                            "axle_0",
+                            "axle_1",
+                            "axle_2",
+                            "axle_3"
+                        ],
+                        "source": "wheel_rotation",
+                        "axis": "x",
+                        "param": 0.48
+                    }
+                ]
+            }
+        ]
+    }
+}

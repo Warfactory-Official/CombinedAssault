@@ -4,6 +4,7 @@ import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -28,13 +29,19 @@ public class TrackItem extends Item {
     private static final double HEADING_STEP = Math.PI / 12;
     private static final String START = "track_start";
 
-    public TrackItem(Properties properties) {
+    /** From the ground clicked to a girder's underside. */
+    private static final int HIGH = 9;
+
+    public final TrackKind kind;
+
+    public TrackItem(TrackKind kind, Properties properties) {
         super(properties);
+        this.kind = kind;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(RailBlockItem.hint("item.combinedassault.track.hint"));
+        lines.add(RailBlockItem.hint(getDescriptionId() + ".hint"));
     }
 
     @Override
@@ -48,7 +55,7 @@ public class TrackItem extends Item {
             int held = Price.held(player, this);
             if (clear && start == null) {
                 level.getServer().execute(() -> {
-                    RailLevel.TakenUp taken = RailLevel.get(level).takeUp(at, REACH);
+                    RailLevel.TakenUp taken = RailLevel.get(level).takeUp(kind, at, REACH);
                     RailLevel.onOwner(level, player.blockPosition(), () -> {
                         taken.items().forEach((item, count) -> Price.give(player, item, count));
                         player.displayClientMessage(taken.message(), true);
@@ -58,7 +65,7 @@ public class TrackItem extends Item {
             }
             level.getServer().execute(() -> {
                 Click click = clear ? new Click(null, Component.translatable("rail.combinedassault.cleared"), 0)
-                        : click(RailLevel.get(level), start, at, heading, held);
+                        : click(kind, RailLevel.get(level), start, at, heading, held);
                 RailLevel.onOwner(level, player.blockPosition(), () -> {
                     setStart(stack, click.next());
                     Price.take(player, stack, click.cost());
@@ -75,15 +82,21 @@ public class TrackItem extends Item {
 
     /** Main thread. {@code held}: track items to pay with. */
     public static Click click(RailLevel rail, Pose start, Vec3 at, double heading, int held) {
+        return click(TrackKind.RAILS, rail, start, at, heading, held);
+    }
+
+    public static Click click(TrackKind kind, RailLevel rail, Pose start, Vec3 clicked, double heading, int held) {
+        Vec3 at = aim(kind, rail.map(), clicked);
         if (start == null) {
-            if (rail.repair(at.x, at.y, at.z, REACH)) {
+            if (rail.repair(kind, at.x, at.y, at.z, REACH)) {
                 return new Click(null, Component.translatable("rail.combinedassault.repaired"), 0);
             }
-            Pose snapped = rail.map().snap(at.x, at.y, at.z, heading, REACH);
-            return new Click(snapped != null ? snapped : new Pose(Math.floor(at.x) + 0.5, at.y, Math.floor(at.z) + 0.5,
+            Pose snapped = rail.map().snap(kind, at.x, at.y, at.z, heading, REACH);
+            Vec3 free = free(kind, at);
+            return new Click(snapped != null ? snapped : new Pose(free.x, free.y, free.z,
                     Math.round(heading / HEADING_STEP) * HEADING_STEP, 0), Component.translatable("rail.combinedassault.start"), 0);
         }
-        Optional<TrackPath> path = plan(rail.map(), start, at);
+        Optional<TrackPath> path = plan(kind, rail.map(), start, clicked);
         if (path.isEmpty()) {
             return new Click(start, Component.translatable("rail.combinedassault.no_curve"), 0);
         }
@@ -91,7 +104,7 @@ public class TrackItem extends Item {
         if (cost > held) {
             return new Click(start, Component.translatable("rail.combinedassault.too_few", cost, held), 0);
         }
-        Component refusal = rail.lay(path.get());
+        Component refusal = rail.lay(kind, path.get());
         if (refusal != null) {
             return new Click(start, refusal, 0);
         }
@@ -101,12 +114,29 @@ public class TrackItem extends Item {
                 Component.translatable("rail.combinedassault.laid", Math.round(path.get().length())), cost);
     }
 
-    public static Optional<TrackPath> plan(RailMap map, Pose start, Vec3 at) {
-        Pose target = map.snapTarget(at.x, at.y, at.z, Math.atan2(at.z - start.z(), at.x - start.x()), REACH);
-        if (target != null) {
-            return RailMap.toPose(start, target);
+    public static Optional<TrackPath> plan(TrackKind kind, RailMap map, Pose start, Vec3 clicked) {
+        Vec3 at = aim(kind, map, clicked);
+        Pose target = map.snapTarget(kind, at.x, at.y, at.z, Math.atan2(at.z - start.z(), at.x - start.x()), REACH);
+        Vec3 free = free(kind, at);
+        return target != null ? RailMap.toPose(kind, start, target) : RailMap.toPoint(kind, start, free.x, free.y, free.z);
+    }
+
+    private static Vec3 free(TrackKind kind, Vec3 at) {
+        return kind == TrackKind.RAILS ? new Vec3(Math.floor(at.x) + 0.5, at.y, Math.floor(at.z) + 0.5) : at;
+    }
+
+    /** Where track ends when {@code clicked}: a girder's middle runs between blocks, high above or along the one already there. */
+    private static Vec3 aim(TrackKind kind, RailMap map, Vec3 clicked) {
+        if (kind == TrackKind.RAILS) {
+            return clicked;
         }
-        return RailMap.toPoint(start, Math.floor(at.x) + 0.5, at.y, Math.floor(at.z) + 0.5);
+        RailMap.Hit there = map.overhead(clicked.x, clicked.y, clicked.z, REACH + 1);
+        if (there != null) {
+            TrackSample s = new TrackSample();
+            map.path(there.edge()).sample(there.chainage(), s);
+            return new Vec3(s.x, s.y, s.z);
+        }
+        return new Vec3(Math.round(clicked.x), Math.round(clicked.y) + HIGH + TrackKind.UNDERSIDE, Math.round(clicked.z));
     }
 
     public static Pose start(ItemStack stack) {

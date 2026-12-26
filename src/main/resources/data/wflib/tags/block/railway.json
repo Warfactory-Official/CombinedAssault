@@ -1,5 +1,7 @@
 {
   "values": [
-    "combinedassault:track"
+    "combinedassault:track",
+    "combinedassault:monorail_girder",
+    "combinedassault:monorail_pillar"
   ]
 }

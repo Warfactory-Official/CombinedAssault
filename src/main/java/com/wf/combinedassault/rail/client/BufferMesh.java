@@ -73,6 +73,24 @@ final class BufferMesh {
         hexahedron(mesh, argb, p);
     }
 
+    /** From one chainage to another. */
+    static void bar(StaticMesh.Builder mesh, int argb, Frame a, Frame b, float left, float right, float low, float high) {
+        Vector3f[] p = new Vector3f[8];
+        for (int i = 0; i < 8; i++) {
+            p[i] = ((i & 1) == 0 ? a : b).point(0, (i & 2) == 0 ? left : right, (i & 4) == 0 ? low : high);
+        }
+        hexahedron(mesh, argb, p);
+    }
+
+    /** Triangular web, {@code half} thick each way: upright at {@code root} from {@code foot} to {@code top}, along the top out to {@code tip}. */
+    static void wedge(StaticMesh.Builder mesh, int argb, Frame f, float half, float root, float tip, float top, float foot) {
+        Vector3f[] p = new Vector3f[8];
+        for (int i = 0; i < 8; i++) {
+            p[i] = f.point((i & 1) == 0 ? -half : half, (i & 2) == 0 ? root : tip, (i & 4) != 0 ? top : (i & 2) == 0 ? foot : top - 0.05F);
+        }
+        hexahedron(mesh, argb, p);
+    }
+
     /** From a post down and back to the rail. */
     private static void strut(StaticMesh.Builder mesh, int argb, Frame f, float side, float topAt, float top, float footAt, float foot) {
         Vector3f[] p = new Vector3f[8];

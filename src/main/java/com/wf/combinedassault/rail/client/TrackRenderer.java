@@ -7,6 +7,7 @@ import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
@@ -35,6 +36,8 @@ public final class TrackRenderer {
     private static final Map<Integer, Edge> EDGES = new HashMap<>();
     /** By mark. */
     private static final Map<Integer, TrackMesh> BUFFERS = new HashMap<>();
+    /** By edge end. */
+    private static final Map<Integer, TrackMesh> STOPS = new HashMap<>();
     /** By node; null = to be looked up. */
     private static Map<Integer, Switch> switches;
     static final Matrix4fc IDENTITY = new Matrix4f();
@@ -51,16 +54,18 @@ public final class TrackRenderer {
         final TrackMesh[] wires;
         final TrackMesh[] powerRails;
         final boolean wired;
+        final TrackKind kind;
         final boolean[] baked;
         final double[] blades;
         final boolean[] open;
         final AABB whole;
 
-        Edge(TrackPath path, boolean wired, double[] blades, boolean[] open) {
+        Edge(TrackPath path, TrackKind kind, boolean wired, double[] blades, boolean[] open) {
             this.path = path;
             this.blades = blades;
             this.open = open;
             this.wired = wired;
+            this.kind = kind;
             int n = Math.max(1, (int) Math.round(path.length() / STRETCH));
             bounds = new AABB[n];
             meshes = new TrackMesh[n];
@@ -76,6 +81,7 @@ public final class TrackRenderer {
                     AABB point = new AABB(s.x - 2, s.y - 1, s.z - 2, s.x + 2, s.y + 1, s.z + 2);
                     box = box == null ? point : box.minmax(point);
                 }
+                box = kind == TrackKind.MONORAIL ? box.expandTowards(0, 1.2, 0) : box;
                 box = wired ? box.inflate(2, 0, 2).expandTowards(0, 7, 0) : box;
                 bounds[i] = box;
                 all = all == null ? box : all.minmax(box);
@@ -176,6 +182,7 @@ public final class TrackRenderer {
             }
             return !same;
         });
+        forgetStops();
         forgetSwitches();
     }
 
@@ -190,8 +197,14 @@ public final class TrackRenderer {
         EDGES.values().forEach(Edge::release);
         EDGES.clear();
         forgetBuffers();
+        forgetStops();
         forgetSwitches();
         Straps.clear();
+    }
+
+    private static void forgetStops() {
+        STOPS.values().forEach(mesh -> DirectRenderer.release(mesh.model));
+        STOPS.clear();
     }
 
     static void forgetBuffers() {
@@ -228,7 +241,7 @@ public final class TrackRenderer {
             Edge edge = EDGES.get(id);
             if (edge == null || edge.path != map.path(id)) {
                 forget(id);
-                edge = new Edge(map.path(id), map.supplied(id, Supply.OVERHEAD), blades(map, id), open(map, id));
+                edge = new Edge(map.path(id), map.kind(id), map.supplied(id, Supply.OVERHEAD), blades(map, id), open(map, id));
                 EDGES.put(id, edge);
             }
             if (edge.whole.distanceToSqr(camera) > range * range || !frustum.isVisible(edge.whole)) {
@@ -241,13 +254,14 @@ public final class TrackRenderer {
                 if (!edge.baked[i]) {
                     int at = id;
                     double length = edge.path.length();
-                    edge.meshes[i] = TrackMesh.bake(edge.path, length * i / edge.meshes.length,
+                    edge.meshes[i] = edge.kind == TrackKind.MONORAIL ? GirderMesh.bake(edge.path, length * i / edge.meshes.length,
+                            length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s)) : TrackMesh.bake(edge.path, length * i / edge.meshes.length,
                             length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s), edge.blades);
                     if (edge.wired) {
                         edge.wires[i] = WireMesh.bake(edge.path, length * i / edge.meshes.length,
                                 length * (i + 1) / edge.meshes.length, edge.open, s -> map.net().broken(at, s));
                     }
-                    if (map.supplied(id, Supply.THIRD_RAIL)) {
+                    if (edge.kind == TrackKind.RAILS && map.supplied(id, Supply.THIRD_RAIL)) {
                         edge.powerRails[i] = WireMesh.thirdRail(edge.path, length * i / edge.meshes.length,
                                 length * (i + 1) / edge.meshes.length, s -> map.net().broken(at, s));
                     }
@@ -262,14 +276,38 @@ public final class TrackRenderer {
             }
         }
         switches(map, frustum, camera, view, range);
+        stops(map, frustum, camera, view, range);
         for (Mark mark : map.marks()) {
-            if (mark.kind() != Mark.Kind.BUFFER) {
+            if (mark.kind() != Mark.Kind.BUFFER && mark.kind() != Mark.Kind.PILLAR) {
                 continue;
             }
-            TrackMesh mesh = BUFFERS.computeIfAbsent(mark.id(), id -> BufferMesh.bake(map.leaving(RailNetwork.end(mark.edge(), mark.rising()))));
+            boolean pillar = mark.kind() == Mark.Kind.PILLAR;
+            TrackMesh mesh = BUFFERS.computeIfAbsent(mark.id(), id -> pillar ? PillarMesh.bake(map.path(mark.edge()), mark)
+                    : BufferMesh.bake(map.leaving(RailNetwork.end(mark.edge(), mark.rising()))));
             AABB box = new AABB(mesh.x, mesh.y, mesh.z, mesh.x, mesh.y, mesh.z).inflate(2.6);
+            box = pillar ? box.inflate(3, 2, 3).expandTowards(0, -mark.limit(), 0) : box;
             if (box.distanceToSqr(camera) <= range * range && frustum.isVisible(box)) {
                 submit(mesh, camera, view, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
+            }
+        }
+    }
+
+    /** Every open end of a girder has one. */
+    private static void stops(RailMap map, Frustum frustum, Vec3 camera, Matrix4fc view, double range) {
+        if (STOPS.isEmpty()) {
+            for (int id = 0; id < map.net().edgeLimit(); id++) {
+                for (boolean atTo : new boolean[] {false, true}) {
+                    int end = RailNetwork.end(id, atTo);
+                    if (map.net().isLive(id) && map.kind(id) == TrackKind.MONORAIL && map.net().exitAt(end) == -1) {
+                        STOPS.put(end, GirderMesh.stop(map.leaving(end)));
+                    }
+                }
+            }
+        }
+        for (TrackMesh mesh : STOPS.values()) {
+            AABB box = new AABB(mesh.x, mesh.y, mesh.z, mesh.x, mesh.y, mesh.z).inflate(2.6);
+            if (box.distanceToSqr(camera) <= range * range && frustum.isVisible(box)) {
+                submit(mesh, camera, view, LevelRenderer.getLightColor(Minecraft.getInstance().level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
             }
         }
     }

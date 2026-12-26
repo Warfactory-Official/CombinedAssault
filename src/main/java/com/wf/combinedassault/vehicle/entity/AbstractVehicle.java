@@ -2589,6 +2589,16 @@ public abstract class AbstractVehicle extends ContainerCraft
         return 0;
     }
 
+    /** Share a rail car's passenger doors are open. */
+    public float doorsOpened(float partialTick) {
+        return 0;
+    }
+
+    /** Degrees a rail car's bogie, 0 front, 1 rear, is turned under it. */
+    public float bogieTurned(int bogie, float partialTick) {
+        return 0;
+    }
+
     /** A free seat with its hatch open that {@code entity} {@link #mayBoard}. */
     public boolean mayBoard(Entity entity) {
         return seats.stream().anyMatch(seat -> seat.passengerId == -1 && hatchOpen(seat) && mayBoard(entity, seat));

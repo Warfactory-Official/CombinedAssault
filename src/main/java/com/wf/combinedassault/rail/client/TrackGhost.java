@@ -6,6 +6,7 @@ import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
 import net.minecraft.client.Minecraft;
@@ -38,6 +39,7 @@ public final class TrackGhost {
 
     private Pose start;
     private Vec3 target;
+    private TrackKind kind;
     private long planned;
     private TrackMesh mesh;
     private boolean valid;
@@ -66,17 +68,18 @@ public final class TrackGhost {
             HitResult aim = from == null || player.distanceToSqr(camera) > SEEN * SEEN ? null
                     : player == minecraft.player ? minecraft.hitResult : player.pick(player.blockInteractionRange(), 1, false);
             if (aim instanceof BlockHitResult hit && hit.getType() != HitResult.Type.MISS) {
-                GHOSTS.computeIfAbsent(player, p -> new TrackGhost()).show(minecraft, player, map, from, hit.getLocation(), camera);
+                GHOSTS.computeIfAbsent(player, p -> new TrackGhost()).show(minecraft, player, map, ((TrackItem) stack.getItem()).kind, from, hit.getLocation(), camera);
             } else if (GHOSTS.containsKey(player)) {
                 GHOSTS.remove(player).drop();
             }
         }
     }
 
-    private void show(Minecraft minecraft, AbstractClientPlayer player, RailMap map, Pose from, Vec3 at, Vec3 camera) {
+    private void show(Minecraft minecraft, AbstractClientPlayer player, RailMap map, TrackKind with, Pose from, Vec3 at, Vec3 camera) {
         long now = minecraft.level.getGameTime();
-        if (!from.equals(start) || target == null || target.distanceToSqr(at) > 1e-4 && now != planned || now - planned >= REFRESH) {
+        if (with != kind || !from.equals(start) || target == null || target.distanceToSqr(at) > 1e-4 && now != planned || now - planned >= REFRESH) {
             drop();
+            kind = with;
             start = from;
             target = at;
             planned = now;
@@ -88,11 +91,11 @@ public final class TrackGhost {
     }
 
     private void plan(Minecraft minecraft, AbstractClientPlayer player, RailMap map) {
-        if (target.distanceToSqr(start.x(), start.y(), start.z()) < AT_START * AT_START) {
+        if (Math.hypot(target.x - start.x(), target.z - start.z()) < AT_START) {
             return;
         }
         boolean own = player == minecraft.player;
-        Optional<TrackPath> path = TrackItem.plan(map, start, target);
+        Optional<TrackPath> path = TrackItem.plan(kind, map, start, target);
         if (path.isEmpty()) {
             if (own) {
                 player.displayClientMessage(Component.translatable("rail.combinedassault.no_curve"), true);
@@ -100,9 +103,10 @@ public final class TrackGhost {
             return;
         }
         TrackPath piece = path.get();
-        Component refusal = RailLevel.refusal(minecraft.level, map, piece, RailMap.bed(piece));
+        Component refusal = RailLevel.refusal(minecraft.level, map, kind, piece, RailMap.bed(kind, piece));
         valid = refusal == null;
-        mesh = TrackMesh.bake(piece, 0, piece.length(), s -> false, new double[4]);
+        mesh = kind == TrackKind.RAILS ? TrackMesh.bake(piece, 0, piece.length(), s -> false, new double[4])
+                : GirderMesh.bake(piece, 0, piece.length(), s -> false);
         if (own) {
             player.displayClientMessage(valid ? describe(piece) : refusal, true);
         }

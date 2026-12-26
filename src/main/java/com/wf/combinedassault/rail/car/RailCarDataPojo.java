@@ -11,11 +11,15 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
 
     public static class Attributes {
 
+        /** {@code rails} | {@code monorail}. */
+        @SerializedName("track")
+        public String track = "rails";
+
         /** Over the couplers, m. */
         @SerializedName("length")
         public double length;
 
-        /** Empty car, above the rails, m. */
+        /** Empty car, above the rails, m; hanging: below the running surface. */
         @SerializedName("com_height")
         public double comHeight;
 

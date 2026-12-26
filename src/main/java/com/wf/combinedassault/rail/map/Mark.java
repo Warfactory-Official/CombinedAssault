@@ -11,12 +11,13 @@ import java.io.UncheckedIOException;
 
 /**
  * A signal, stop or substation beside the track, for trains going toward higher chainage ({@code rising}) or lower; {@code post} is its packed block position.
- * A buffer stop has none and closes the end trains going that way come to. {@code limit}: trains a stop takes at once, 0 for any number.
+ * A buffer stop has none and closes the end trains going that way come to. {@code limit}: trains a stop takes at once, 0 for any number;
+ * blocks of a monorail pillar, {@code post} the top one.
  */
 public record Mark(int id, Kind kind, int edge, double at, boolean rising, String name, long post, int limit) {
 
     /** {@code CHAIN}: opens only with the way through to the next plain signal. */
-    public enum Kind { STOP, SIGNAL, CHAIN, SUBSTATION, BUFFER }
+    public enum Kind { STOP, SIGNAL, CHAIN, SUBSTATION, BUFFER, PILLAR }
 
     private static final long NO_POST = Long.MIN_VALUE;
 

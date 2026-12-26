@@ -15,6 +15,8 @@ import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.RailChange;
 import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.map.Supply;
+import com.wf.combinedassault.rail.map.TrackKind;
+import com.wf.combinedassault.rail.plan.Pillars;
 import com.wf.combinedassault.rail.net.TrackCursor;
 import com.wf.combinedassault.rail.train.Dispatcher;
 import com.wf.combinedassault.rail.train.Train;
@@ -60,6 +62,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /** A dimension's railway. Main thread only; blocks are written on the thread that owns them. */
 public final class RailLevel extends SavedData {
@@ -69,15 +72,15 @@ public final class RailLevel extends SavedData {
     private static final double GAP = 0.75;
     /** sin of the largest angle between parallel tracks. */
     private static final double ASKEW = 0.03;
-    /** Rail head above the track's line, as drawn. */
-    private static final double RAIL_TOP = 0.36;
     /** A lost bed block within this of the track breaks it. */
     private static final double BED_REACH = RailMap.HALF_WIDTH + 0.75;
+    /** A block of a girder from its line. */
+    private static final double GIRDER_REACH = 2.2;
+    /** Swing of a hanging car: rad/s, damping ratio, degrees it can go to. */
+    private static final double SWING = 2, SWING_DAMPING = 0.35, SWING_STOP = 15;
     private static final float LOOSE_HARDNESS = 0.25F;
     private static final double LOOSE_HEIGHT = 0.2;
     private static final double SWITCH_REACH = 5;
-    /** Bogie centres from the car's middle, share of its length. */
-    private static final double BOGIES = 0.35;
     /** Steps a train may be ahead of the regions its cars are in. */
     private static final int LEAD = 2;
     /** Blocks above the track the wire needs. */
@@ -103,6 +106,8 @@ public final class RailLevel extends SavedData {
     /** Game time of the last look that found a stop powered. */
     private final Map<Long, Long> powered = new HashMap<>();
     private final Map<UUID, Stored> stored = new HashMap<>();
+    /** Hanging car -> angle and its rate, rad and rad/s. */
+    private final Map<UUID, double[]> swings = new HashMap<>();
 
     /** A car without an entity: its save, and where it lies when it is on no track. */
     private static final class Stored {
@@ -151,7 +156,7 @@ public final class RailLevel extends SavedData {
             }
         });
         map.onCut(trains::edgeCut);
-        trains.buffers(end -> map.buffer(end) != null);
+        trains.buffers(end -> map.buffer(end) != null || map.kind(RailNetwork.edgeOf(end)) == TrackKind.MONORAIL);
     }
 
     public static RailLevel get(ServerLevel level) {
@@ -173,7 +178,7 @@ public final class RailLevel extends SavedData {
             CompoundTag at = Nbt.contains(car, "at") ? Nbt.getCompound(car, "at") : null;
             rail.stored.put(car.getUUID("id"), new Stored(Nbt.getCompound(car, "entity"), at == null ? null
                     : new RailTraffic.Place(0, Nbt.getDouble(at, "x"), Nbt.getDouble(at, "y"), Nbt.getDouble(at, "z"),
-                    Nbt.getFloat(at, "yaw"), Nbt.getFloat(at, "pitch"), 0, 0, 0, 0, 0, 0, 0, 0, false, false, false),
+                    Nbt.getFloat(at, "yaw"), Nbt.getFloat(at, "pitch"), 0, 0, 0, 0, 0, 0, 0, 0, false, false, false, 0, 0),
                     new Engine(Nbt.getFloat(car, "burn"), Nbt.getFloat(car, "capacity"), Nbt.getInt(car, "fePerUnit"), Nbt.contains(car, "collector") ? Supply.valueOf(Nbt.getString(car, "collector")) : null)));
         }
         return rail;
@@ -270,7 +275,9 @@ public final class RailLevel extends SavedData {
         trains.blocked((car, front) -> (traffic.blocked(car) & (front ? 1 : 2)) != 0);
         trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
         for (int end : trains.rammed()) {
-            change(RailChange.unmark(map.buffer(end).id()));
+            if (map.buffer(end) != null) {
+                change(RailChange.unmark(map.buffer(end).id()));
+            }
         }
         trains.bumps().forEach((id, bump) -> {
             RailCar car = traffic.live.get(id);
@@ -301,6 +308,9 @@ public final class RailLevel extends SavedData {
             }
             trains.remove(car);
         }
+        swing();
+        traffic.atStop = trains.all().stream().filter(train -> dispatcher.state(train) == Dispatcher.State.WAITING)
+                .flatMap(train -> train.cars().stream()).map(Train.Car::id).collect(Collectors.toUnmodifiableSet());
         Map<UUID, RailTraffic.Place> places = new HashMap<>();
         for (Train train : trains.all()) {
             places(traffic, train, places);
@@ -322,12 +332,15 @@ public final class RailLevel extends SavedData {
     }
 
     /** Keeps the turn of the curve; a car that tipped goes over {@code toward}, or outward. */
-    private static RailTraffic.Throw thrown(Train train, int i, RailTraffic.Place from, Vector3d toward, RailCar car) {
+    private RailTraffic.Throw thrown(Train train, int i, RailTraffic.Place from, Vector3d toward, RailCar car) {
         Consist c = train.consist();
         TrackSample s = new TrackSample();
         train.path().sample(c.position(i), s);
         Vector3d spin = new Vector3d(0, -c.speed(i) * s.curvature / 20, 0);
-        if (toward == null && c.tipRatio(i) > 1) {
+        boolean hangs = kind(train, i) == TrackKind.MONORAIL;
+        if (hangs) {
+            toward = null;
+        } else if (toward == null && c.tipRatio(i) > 1) {
             toward = new Vector3d(-Math.sin(s.heading), 0, Math.cos(s.heading)).mul(-Math.signum(c.lateral(i)));
         }
         Vector3d velocity = new Vector3d(Math.cos(s.heading), 0, Math.sin(s.heading)).mul(Math.sqrt(1 - s.grade * s.grade))
@@ -502,7 +515,8 @@ public final class RailLevel extends SavedData {
                 waits = true;
             }
         }
-        return waits || !level.isLoaded(BlockPos.containing(at)) && rail.map.nearest(at.x, at.y, at.z, blast) != null;
+        return waits || !level.isLoaded(BlockPos.containing(at)) && (rail.map.nearest(at.x, at.y, at.z, blast) != null
+                || rail.map.nearest(TrackKind.MONORAIL, at.x, at.y, at.z, blast) != null);
     }
 
     private void loadStops(RailTraffic traffic) {
@@ -551,7 +565,8 @@ public final class RailLevel extends SavedData {
     /** Sets up the signal or stop at {@code pos}, in place of the one there; false when no track is near. */
     boolean post(BlockPos pos, Mark.Kind kind, String name) {
         Vec3 at = Vec3.atBottomCenterOf(pos);
-        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, POST_REACH);
+        RailMap.Hit rails = find(TrackKind.RAILS, at, POST_REACH);
+        RailMap.Hit hit = rails != null ? rails : find(TrackKind.MONORAIL, at, POST_REACH);
         if (hit == null) {
             return false;
         }
@@ -631,6 +646,35 @@ public final class RailLevel extends SavedData {
         return map.marks().stream().filter(m -> m.post() == pos.asLong()).findFirst().orElse(null);
     }
 
+    private TrackKind kind(Train train, int i) {
+        return map.kind(train.path().cursor(train.consist().position(i)).edge);
+    }
+
+    /** Hanging cars follow the side pull as damped pendulums. */
+    private void swing() {
+        Set<UUID> hanging = new HashSet<>();
+        for (Train train : trains.all()) {
+            for (int i = 0; i < train.cars().size(); i++) {
+                if (kind(train, i) == TrackKind.MONORAIL) {
+                    UUID car = train.cars().get(i).id();
+                    hanging.add(car);
+                    double[] now = swings.computeIfAbsent(car, id -> new double[2]);
+                    double toward = Math.atan2(train.consist().lateral(i), PhysicsEngine.G * 400);
+                    now[1] += (SWING * SWING * (toward - now[0]) - 2 * SWING_DAMPING * SWING * now[1]) / 20;
+                    double stop = Math.toRadians(SWING_STOP);
+                    double next = Math.clamp(now[0] + now[1] / 20, -stop, stop);
+                    now[1] = Math.abs(next) == stop ? 0 : now[1];
+                    now[0] = next;
+                }
+            }
+        }
+        swings.keySet().retainAll(hanging);
+    }
+
+    private static float turned(TrackSample bogie, double x, double z) {
+        return (float) Math.toDegrees(Math.IEEEremainder(bogie.heading - Math.atan2(z, x), 2 * Math.PI));
+    }
+
     private void places(RailTraffic traffic, Train train, Map<UUID, RailTraffic.Place> out) {
         Consist c = train.consist();
         List<Train.Car> cars = train.cars();
@@ -640,7 +684,8 @@ public final class RailLevel extends SavedData {
         TrackSample rear = new TrackSample();
         for (int i = 0; i < cars.size(); i++) {
             Train.Car car = cars.get(i);
-            double reach = c.length(i) * BOGIES;
+            TrackKind kind = kind(train, i);
+            double reach = c.length(i) * kind.bogies;
             train.path().sample(c.position(i) + reach, front);
             train.path().sample(c.position(i) - reach, rear);
             double sign = car.turned() ? -1 : 1;
@@ -649,14 +694,18 @@ public final class RailLevel extends SavedData {
             double dz = (front.z - rear.z) * sign;
             double span = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double speed = c.speed(i) * sign;
+            double roll = kind == TrackKind.RAILS ? (front.cant + rear.cant) / 2 : swings.getOrDefault(car.id(), new double[2])[0];
+            float ahead0 = turned(front, front.x - rear.x, front.z - rear.z);
+            float behind0 = turned(rear, front.x - rear.x, front.z - rear.z);
             double step = speed / 20 / span;
             boolean ahead = i > 0;
             boolean behind = i + 1 < cars.size();
-            out.put(car.id(), new RailTraffic.Place(level.getGameTime(), (front.x + rear.x) / 2, (front.y + rear.y) / 2 + RAIL_TOP, (front.z + rear.z) / 2,
+            out.put(car.id(), new RailTraffic.Place(level.getGameTime(), (front.x + rear.x) / 2, (front.y + rear.y) / 2 + kind.railTop, (front.z + rear.z) / 2,
                     (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.asin(dy / span)),
-                    (float) Math.toDegrees((front.cant + rear.cant) / 2 * sign), dx * step, dy * step, dz * step, speed, c.lateral(i) * sign, permitted,
+                    (float) Math.toDegrees(roll * sign), dx * step, dy * step, dz * step, speed, c.lateral(i) * sign, permitted,
                     c.brakePressure(i), car.turned() ? behind : ahead, car.turned() ? ahead : behind,
-                    wired(train, c.position(i) + reach) || wired(train, c.position(i) - reach)));
+                    wired(train, c.position(i) + reach) || wired(train, c.position(i) - reach),
+                    car.turned() ? behind0 : ahead0, car.turned() ? ahead0 : behind0));
         }
     }
 
@@ -684,13 +733,19 @@ public final class RailLevel extends SavedData {
 
     /** Onto the track within {@code reach} of {@code at}; false when there is none or it has no room. */
     public boolean board(RailCar car, double load, Vec3 at, double heading, double reach) {
-        TrackCursor on = on(at, heading, reach);
+        TrackCursor on = on(car.kind(), at, heading, reach);
         return on != null && trains.of(car.getUUID()) == null && trains.place(car.getUUID(), car.spec(), load, on) != null;
     }
 
+    /** A girder counts from anywhere below it. */
     @Nullable
-    private TrackCursor on(Vec3 at, double heading, double reach) {
-        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, reach);
+    private RailMap.Hit find(TrackKind kind, Vec3 at, double reach) {
+        return kind == TrackKind.RAILS ? map.nearest(at.x, at.y, at.z, reach) : map.overhead(at.x, at.y, at.z, reach);
+    }
+
+    @Nullable
+    private TrackCursor on(TrackKind kind, Vec3 at, double heading, double reach) {
+        RailMap.Hit hit = find(kind, at, reach);
         if (hit == null) {
             return null;
         }
@@ -702,7 +757,7 @@ public final class RailLevel extends SavedData {
     /** From the track at {@code at} to a parallel one near {@code to}; null unless a car like this has room there. */
     @Nullable
     public Vec3 across(CarSpec spec, Vec3 at, Vec3 to, double heading, double reach) {
-        TrackCursor from = on(at, heading, reach), on = on(to, heading, reach);
+        TrackCursor from = on(TrackKind.RAILS, at, heading, reach), on = on(TrackKind.RAILS, to, heading, reach);
         if (from == null || on == null) {
             return null;
         }
@@ -771,24 +826,44 @@ public final class RailLevel extends SavedData {
 
     /** Lays a piece and its bed; null on success, else why not. */
     public MutableComponent lay(TrackPath path) {
-        List<RailMap.Bed> bed = RailMap.bed(path);
-        MutableComponent refusal = refusal(level, map, path, bed);
+        return lay(TrackKind.RAILS, path);
+    }
+
+    public MutableComponent lay(TrackKind kind, TrackPath path) {
+        List<RailMap.Bed> bed = RailMap.bed(kind, path);
+        MutableComponent refusal = refusal(level, map, kind, path, bed);
         if (refusal != null) {
             return refusal;
         }
-        change(RailChange.lay(path));
-        place(bed);
+        change(RailChange.lay(kind, path));
+        place(kind, bed);
         TrackSample end = new TrackSample();
         path.sample(path.length(), end);
+        if (kind == TrackKind.MONORAIL) {
+            pillars(map.nearest(kind, end.x, end.y, end.z, GAP).edge(), path);
+        }
         RailSounds.at(level, new Vec3(end.x, end.y, end.z), RailSounds.LAY);
         return null;
     }
 
+    private void pillars(int edge, TrackPath path) {
+        for (Pillars.Pillar pillar : Pillars.under(path, pos -> level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP),
+                pos -> level.isLoaded(pos) && level.getBlockState(pos).canBeReplaced())) {
+            BlockPos top = pillar.top();
+            change(RailChange.mark(new Mark(0, Mark.Kind.PILLAR, edge, pillar.at(), true, "", top.asLong(), pillar.blocks())));
+            onOwner(level, top, () -> {
+                for (int up = 1 - pillar.blocks(); up <= 0; up++) {
+                    level.setBlock(top.above(up), RailContent.PILLAR.get().defaultBlockState().setValue(PillarBlock.TOP, up == 0), Block.UPDATE_ALL);
+                }
+            });
+        }
+    }
+
     /** Null when the piece can be laid. Either side. */
-    public static MutableComponent refusal(Level level, RailMap map, TrackPath path, List<RailMap.Bed> bed) {
-        RailMap.Refusal refusal = map.check(path);
+    public static MutableComponent refusal(Level level, RailMap map, TrackKind kind, TrackPath path, List<RailMap.Bed> bed) {
+        RailMap.Refusal refusal = map.check(kind, path);
         if (refusal != null) {
-            return Component.translatable("rail.combinedassault." + refusal.name().toLowerCase(Locale.ROOT));
+            return Component.translatable("rail.combinedassault." + refusal.name().toLowerCase(Locale.ROOT), Math.round(kind.maxGrade * 100));
         }
         for (RailMap.Bed b : bed) {
             BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
@@ -796,7 +871,7 @@ public final class RailLevel extends SavedData {
                 return Component.translatable("rail.combinedassault.unloaded");
             }
             BlockState there = level.getBlockState(pos);
-            if (!there.is(RailContent.TRACK) && !(there.getFluidState().isEmpty() && (there.canBeReplaced() || loose(level, pos, there)))) {
+            if (!there.is(RailContent.block(kind)) && !(there.getFluidState().isEmpty() && (there.canBeReplaced() || loose(level, pos, there)))) {
                 return Component.translatable("rail.combinedassault.obstructed", there.getBlock().getName(), b.x(), b.y(), b.z());
             }
         }
@@ -832,23 +907,27 @@ public final class RailLevel extends SavedData {
 
     /** Main thread. The whole piece at {@code at}, with its bed, wire, buffer stops and posts. */
     public TakenUp takeUp(Vec3 at, double reach) {
-        RailMap.Hit hit = map.nearest(at.x, at.y, at.z, reach);
+        return takeUp(TrackKind.RAILS, at, reach);
+    }
+
+    public TakenUp takeUp(TrackKind kind, Vec3 at, double reach) {
+        RailMap.Hit hit = find(kind, at, reach);
         if (hit == null) {
             return new TakenUp(Component.translatable("rail.combinedassault.no_track"), Map.of());
         }
         int edge = hit.edge();
         TrackPath path = map.path(edge);
-        List<RailMap.Bed> bed = RailMap.bed(path);
+        List<RailMap.Bed> bed = RailMap.bed(kind, path);
         if (bed.stream().anyMatch(b -> !level.isLoaded(new BlockPos(b.x(), b.y(), b.z())))) {
             return new TakenUp(Component.translatable("rail.combinedassault.unloaded"), Map.of());
         }
         Map<Item, Integer> items = new HashMap<>();
         int pieces = Price.refund(path.length());
-        items.put(RailContent.TRACK_ITEM.get(), pieces);
+        items.put(RailContent.item(kind), pieces);
         if (map.supplied(edge, Supply.OVERHEAD)) {
             items.put(RailContent.OVERHEAD_WIRE.get(), pieces);
         }
-        if (map.supplied(edge, Supply.THIRD_RAIL)) {
+        if (kind == TrackKind.RAILS && map.supplied(edge, Supply.THIRD_RAIL)) {
             items.put(RailContent.THIRD_RAIL.get(), pieces);
         }
         List<BlockPos> posts = new ArrayList<>();
@@ -867,17 +946,32 @@ public final class RailLevel extends SavedData {
         for (BlockPos post : posts) {
             onOwner(level, post, () -> level.destroyBlock(post, true));
         }
+        Set<RailMap.Bed> kept = kind == TrackKind.RAILS ? Set.of() : joined(path);
         for (RailMap.Bed b : bed) {
-            if (map.nearest(b.x() + 0.5, b.y() + (b.layer() - 0.5) / 8, b.z() + 0.5, BED_REACH) == null) {
+            if (kind == TrackKind.RAILS ? map.nearest(b.x() + 0.5, b.y() + (b.layer() - 0.5) / 8, b.z() + 0.5, BED_REACH) == null : !kept.contains(b)) {
                 BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
                 onOwner(level, pos, () -> {
-                    if (level.getBlockState(pos).is(RailContent.TRACK)) {
+                    if (level.getBlockState(pos).is(RailContent.block(kind))) {
                         level.removeBlock(pos, false);
                     }
                 });
             }
         }
         return new TakenUp(Component.translatable("rail.combinedassault.taken_up", Math.round(path.length())), items);
+    }
+
+    /** Blocks of the girders that go on from the ends of {@code path}. */
+    private Set<RailMap.Bed> joined(TrackPath path) {
+        Set<RailMap.Bed> out = new HashSet<>();
+        TrackSample s = new TrackSample();
+        for (double at : new double[] {0, path.length()}) {
+            path.sample(at, s);
+            RailMap.Hit next = map.nearest(TrackKind.MONORAIL, s.x, s.y, s.z, GAP);
+            if (next != null) {
+                out.addAll(RailMap.bed(TrackKind.MONORAIL, map.path(next.edge())));
+            }
+        }
+        return out;
     }
 
     static void sendAll(ServerPlayer player) {
@@ -898,7 +992,7 @@ public final class RailLevel extends SavedData {
         }
     }
 
-    private void place(List<RailMap.Bed> bed) {
+    private void place(TrackKind kind, List<RailMap.Bed> bed) {
         Map<Long, List<RailMap.Bed>> chunks = new HashMap<>();
         for (RailMap.Bed b : bed) {
             chunks.computeIfAbsent(SectionPos.asLong(b.x() >> 4, 0, b.z() >> 4), c -> new ArrayList<>()).add(b);
@@ -909,8 +1003,12 @@ public final class RailLevel extends SavedData {
                 for (RailMap.Bed b : blocks) {
                     BlockPos pos = new BlockPos(b.x(), b.y(), b.z());
                     BlockState there = level.getBlockState(pos);
-                    if (!there.is(RailContent.TRACK) && !there.canBeReplaced()) {
+                    if (!there.is(RailContent.block(kind)) && !there.canBeReplaced()) {
                         level.destroyBlock(pos, true);
+                    }
+                    if (kind == TrackKind.MONORAIL) {
+                        level.setBlock(pos, RailContent.GIRDER.get().defaultBlockState(), Block.UPDATE_ALL);
+                        continue;
                     }
                     int layers = there.is(RailContent.TRACK) ? Math.max(b.layer(), there.getValue(TrackBlock.LAYERS)) : b.layer();
                     level.setBlock(pos, RailContent.TRACK.get().defaultBlockState().setValue(TrackBlock.LAYERS, layers),
@@ -928,9 +1026,32 @@ public final class RailLevel extends SavedData {
         }
     }
 
+    /** The girder is cut through there. */
+    void girderLost(BlockPos pos) {
+        RailMap.Hit hit = map.nearest(TrackKind.MONORAIL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, GIRDER_REACH);
+        if (hit == null || map.net().broken(hit.edge(), hit.chainage())) {
+            return;
+        }
+        List<RailMap.Bed> bed = RailMap.bed(TrackKind.MONORAIL, map.path(hit.edge()));
+        // Not when the girder before it was taken down.
+        if (bed.stream().noneMatch(b -> b.x() == pos.getX() && b.y() == pos.getY() && b.z() == pos.getZ())) {
+            return;
+        }
+        double from = Math.max(0, hit.chainage() - GAP), to = Math.min(map.path(hit.edge()).length(), hit.chainage() + GAP);
+        change(RailChange.damage(hit.edge(), from, to));
+        for (RailMap.Bed b : bed) {
+            RailMap.Hit at = Math.abs(b.x() - pos.getX()) > 3 || Math.abs(b.z() - pos.getZ()) > 3 ? null
+                    : map.nearest(TrackKind.MONORAIL, b.x() + 0.5, b.y() + 0.5, b.z() + 0.5, GIRDER_REACH);
+            if (at != null && at.edge() == hit.edge() && at.chainage() >= from && at.chainage() <= to) {
+                BlockPos gone = new BlockPos(b.x(), b.y(), b.z());
+                onOwner(level, gone, () -> level.removeBlock(gone, false));
+            }
+        }
+    }
+
     /** Closes the broken stretch within {@code reach}; false when there is none. */
-    public boolean repair(double x, double y, double z, double reach) {
-        RailMap.Hit hit = map.nearest(x, y, z, reach);
+    public boolean repair(TrackKind kind, double x, double y, double z, double reach) {
+        RailMap.Hit hit = map.nearest(kind, x, y, z, reach);
         if (hit == null) {
             return false;
         }
@@ -948,7 +1069,7 @@ public final class RailLevel extends SavedData {
         TrackSample at = new TrackSample();
         path.sample(hit.chainage(), at);
         double range = reach + RailMap.HALF_WIDTH + 1;
-        place(RailMap.bed(path).stream().filter(b -> Math.hypot(b.x() + 0.5 - at.x, b.z() + 0.5 - at.z) <= range).toList());
+        place(kind, RailMap.bed(kind, path).stream().filter(b -> Math.hypot(b.x() + 0.5 - at.x, b.z() + 0.5 - at.z) <= range).toList());
         return true;
     }
 }

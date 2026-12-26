@@ -1588,7 +1588,9 @@ com.wf.combinedassault.rail.TrackItem -> net.minecraft.core.component.DataCompon
 com.wf.combinedassault.rail.TrackItem -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.TrackItem -> net.minecraft.nbt.CompoundTag#remove
 com.wf.combinedassault.rail.TrackItem -> net.minecraft.server.level.ServerPlayer#displayClientMessage
+com.wf.combinedassault.rail.TrackItem -> net.minecraft.world.item.Item#getDescriptionId
 com.wf.combinedassault.rail.TrackItem -> net.minecraft.world.item.component.CustomData
+com.wf.combinedassault.rail.TrackItem -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.WireItem -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.combinedassault.rail.car.Boiler -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.rail.car.Boiler -> net.minecraft.nbt.CompoundTag#getInt
@@ -1662,6 +1664,13 @@ com.wf.combinedassault.rail.gametest.CargoFillGameTest -> net.minecraft.gametest
 com.wf.combinedassault.rail.gametest.CargoFillGameTest -> net.minecraft.world.item.ItemStack#<init>
 com.wf.combinedassault.rail.gametest.CargoFillGameTest -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.rail.gametest.CargoFillGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.minecraft.world.entity.Mob#startRiding
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.minecraft.world.entity.npc.Villager
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.minecraft.world.phys.Vec3#<init>
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.rail.gametest.MonorailGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.gametest.framework.GameTestHelper#makeMockPlayer
 com.wf.combinedassault.rail.gametest.StationGameTest -> net.minecraft.world.item.ItemStack#<init>
