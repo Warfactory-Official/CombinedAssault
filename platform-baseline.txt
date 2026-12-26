@@ -547,7 +547,6 @@ src/main/java/com/wf/combinedassault/render/fx/JetExhaustFx.java:net.neoforged.n
 src/main/java/com/wf/combinedassault/render/fx/JetExhaustFx.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/render/fx/WakeFx.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/combinedassault/render/fx/WakeFx.java:net.neoforged.neoforge.common.NeoForge
-src/main/java/com/wf/combinedassault/render/fx/WorkshopFx.java:net.minecraft.util.FastColor
 src/main/java/com/wf/combinedassault/render/gem/CargoFillMesh.java:net.minecraft.client.renderer.block.model.BakedQuad
 src/main/java/com/wf/combinedassault/render/gem/CargoFillMesh.java:net.minecraft.client.resources.model.BakedModel
 src/main/java/com/wf/combinedassault/render/gem/DirectCargo.java:net.minecraft.client.resources.model.BakedModel
