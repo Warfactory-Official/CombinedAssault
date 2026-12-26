@@ -40,9 +40,6 @@ public final class RailContent {
     public static final DeferredHolder<Block, PumpBlock> PUMP = BLOCKS.register("rail_pump", () -> new PumpBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.METAL)));
 
-    public static final DeferredHolder<Block, ChargerBlock> CHARGER = BLOCKS.register("rail_charger", () -> new ChargerBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.METAL)));
-
     public static final DeferredHolder<Block, SubstationBlock> SUBSTATION = BLOCKS.register("rail_substation", () -> new SubstationBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.METAL)));
     public static final DeferredHolder<Item, WireItem> OVERHEAD_WIRE = ITEMS.register("overhead_wire",
@@ -56,7 +53,7 @@ public final class RailContent {
     static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CombinedAssault.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerBlockEntity>> POWER_ENTITY =
-            BLOCK_ENTITIES.register("rail_power", () -> BlockEntityType.Builder.of(PowerBlockEntity::new, CHARGER.get(), SUBSTATION.get()).build(null));
+            BLOCK_ENTITIES.register("rail_power", () -> BlockEntityType.Builder.of(PowerBlockEntity::new, SUBSTATION.get()).build(null));
 
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, CombinedAssault.MOD_ID);
 
@@ -65,7 +62,6 @@ public final class RailContent {
 
     static {
         BLOCK_ITEMS.add(ITEMS.register("rail_pump", () -> new RailBlockItem("rail_pump", PUMP.get())));
-        BLOCK_ITEMS.add(ITEMS.register("rail_charger", () -> new RailBlockItem("rail_charger", CHARGER.get())));
         BLOCK_ITEMS.add(ITEMS.register("rail_substation", () -> new RailBlockItem("rail_substation", SUBSTATION.get())));
     }
 

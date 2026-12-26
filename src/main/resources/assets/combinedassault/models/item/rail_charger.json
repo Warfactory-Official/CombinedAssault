@@ -1,3 +1,6 @@
 {
-  "parent": "combinedassault:block/rail/rail_charger"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "combinedassault:item/rail_charger"
+  }
 }

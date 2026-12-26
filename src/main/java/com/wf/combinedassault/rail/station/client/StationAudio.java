@@ -1,6 +1,7 @@
 package com.wf.combinedassault.rail.station.client;
 
 import com.wf.combinedassault.rail.RailSounds;
+import com.wf.combinedassault.rail.station.Charging;
 import com.wf.combinedassault.rail.station.Hosing;
 import com.wf.combinedassault.rail.station.Lifting;
 import com.wf.combinedassault.rail.station.Loading;
@@ -69,6 +70,7 @@ public final class StationAudio {
             case Loading.Machine loader -> new StationAudio(RailSounds.LOADER_LIFT, RailSounds.ORE_POUR);
             case Unloading.Machine unloader -> new StationAudio(RailSounds.CRANE_TRAVEL, RailSounds.CRANE_HOIST);
             case Hosing.Machine fluid -> new StationAudio(RailSounds.PUMP);
+            case Charging.Machine charger -> new StationAudio(RailSounds.CHARGE, RailSounds.CRANE_HOIST);
             case Lifting.Machine crane -> new StationAudio(RailSounds.CRANE_TRAVEL, RailSounds.CRANE_HOIST);
             default -> new StationAudio();
         };
@@ -91,6 +93,11 @@ public final class StationAudio {
                 motor(loops.get(1), at, on * Math.min(1, rope / 0.16F));
             }
             case Hosing.Machine fluid -> loops.get(0).play(middle.relative(lift, 3).add(0, 1, 0), fluid.hosing().pumping() ? on : 0, 1);
+            case Charging.Machine charger -> {
+                Charging charging = charger.charging();
+                loops.get(0).play(middle.relative(lift, 4.5).add(0, 3, 0), charging.flowing() ? on : 0, 1);
+                loops.get(1).play(middle.add(0, 8, 0), charging.moving() ? 0.4F * on : 0, 1.2F);
+            }
             case Lifting.Machine crane -> {
                 Lifting lifting = crane.lifting();
                 Vec3 at = middle.relative(lift, lifting.at(Lifting.TROLLEY)).relative(lift.getClockWise(), lifting.at(Lifting.BRIDGE)).add(0, 11, 0);

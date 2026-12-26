@@ -430,5 +430,8 @@
     "rail_sling": {"sounds": ["combinedassault:rail/rail_sling_1", "combinedassault:rail/rail_sling_2"]},
     "rail_load_down": {"sounds": ["combinedassault:rail/rail_load_down_1", "combinedassault:rail/rail_load_down_2"]},
     "rail_hose_couple": {"sounds": ["combinedassault:rail/rail_hose_couple_1", "combinedassault:rail/rail_hose_couple_2"]},
-    "rail_hose_release": {"sounds": ["combinedassault:rail/rail_hose_release_1", "combinedassault:rail/rail_hose_release_2"]}
+    "rail_hose_release": {"sounds": ["combinedassault:rail/rail_hose_release_1", "combinedassault:rail/rail_hose_release_2"]},
+    "rail_charge": {"sounds": ["combinedassault:rail/rail_charge"]},
+    "rail_contact_on": {"sounds": ["combinedassault:rail/rail_contact_on_1", "combinedassault:rail/rail_contact_on_2"]},
+    "rail_contact_off": {"sounds": ["combinedassault:rail/rail_contact_off_1", "combinedassault:rail/rail_contact_off_2"]}
 }

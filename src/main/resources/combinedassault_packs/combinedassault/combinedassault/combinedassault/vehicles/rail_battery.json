@@ -8,7 +8,8 @@
     "start_traction": 400000,
     "engine_power": 2000,
     "max_speed": 1.39,
-    "collector": "third_rail"
+    "collector": "third_rail",
+    "charge_contact": [0, 4.3, 0]
   },
   "physics_info": {
     "mass": 120000,

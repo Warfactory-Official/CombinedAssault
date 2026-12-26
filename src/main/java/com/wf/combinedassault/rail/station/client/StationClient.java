@@ -26,6 +26,7 @@ public final class StationClient {
 
     private static final ModelCache.Handle<GemRenderGltfModel> FLUID = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_fluid.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> NOZZLE = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_nozzle.glb"));
+    private static final ModelCache.Handle<GemRenderGltfModel> CHARGER = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_charger.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> CRANE = GemRenderModels.handle(CombinedAssault.modLocation("models/station/rail_crane.glb"));
 
     private StationClient() {
@@ -54,6 +55,7 @@ public final class StationClient {
             show(StationContent.LOADER_ENTITY.get(), () -> new LoadingLook<>(LOADER));
             show(StationContent.UNLOADER_ENTITY.get(), () -> new UnloadingLook<>(UNLOADER));
             show(StationContent.FLUID_ENTITY.get(), () -> new HosingLook<>(FLUID, NOZZLE));
+            show(StationContent.CHARGER_ENTITY.get(), () -> new ChargingLook<>(CHARGER));
             SimpleBlockEntityVisualizer.builder(StationContent.CRANE_ENTITY.get())
                     .factory((context, crane, partial) -> new StationVisual<>(context, crane, partial, new CraneLook<>(CRANE))).skipVanillaRender(crane -> false).apply();
             BlockEntityRenderers.register(StationContent.CRANE_ENTITY.get(), context -> new HungMissileRenderer<>(() -> new CraneLook<>(CRANE)));

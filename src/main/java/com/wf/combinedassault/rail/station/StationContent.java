@@ -40,6 +40,12 @@ public final class StationContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FluidBlockEntity>> FLUID_ENTITY = BLOCK_ENTITIES.register("rail_fluid",
             () -> BlockEntityType.Builder.of(FluidBlockEntity::new, FLUID.get()).build(null));
 
+    public static final DeferredHolder<Block, StationBlock> CHARGER = BLOCKS.register("rail_charger",
+            () -> new StationBlock(StationFrame.CHARGER, StationContent.CHARGER_ENTITY, properties()));
+    public static final DeferredHolder<Item, StationItem> CHARGER_ITEM = ITEMS.register("rail_charger", () -> new StationItem(CHARGER.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChargerBlockEntity>> CHARGER_ENTITY = BLOCK_ENTITIES.register("rail_charger",
+            () -> BlockEntityType.Builder.of(ChargerBlockEntity::new, CHARGER.get()).build(null));
+
     public static final DeferredHolder<Block, StationBlock> CRANE = BLOCKS.register("rail_crane",
             () -> new StationBlock(StationFrame.CRANE, StationContent.CRANE_ENTITY, properties()));
     public static final DeferredHolder<Item, StationItem> CRANE_ITEM = ITEMS.register("rail_crane", () -> new StationItem(CRANE.get(), new Item.Properties()));
@@ -61,6 +67,7 @@ public final class StationContent {
         VehicleTabs.addMisc(LOADER_ITEM);
         VehicleTabs.addMisc(UNLOADER_ITEM);
         VehicleTabs.addMisc(FLUID_ITEM);
+        VehicleTabs.addMisc(CHARGER_ITEM);
         VehicleTabs.addMisc(CRANE_ITEM);
         modBus.addListener(RegisterCapabilitiesEvent.class, event -> {
             event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
@@ -70,7 +77,7 @@ public final class StationContent {
             event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) -> {
                 StationBlockEntity core = StationBlock.core(level, pos, state);
                 return core == null ? null : core.power;
-            }, LOADER.get(), UNLOADER.get(), FLUID.get(), CRANE.get());
+            }, LOADER.get(), UNLOADER.get(), FLUID.get(), CHARGER.get(), CRANE.get());
             event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, entity, side) ->
                     StationBlock.core(level, pos, state) instanceof FluidBlockEntity core ? core.tank : null, FLUID.get());
         });

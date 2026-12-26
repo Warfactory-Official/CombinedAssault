@@ -8,7 +8,8 @@
     "start_traction": 300000,
     "engine_power": 3000,
     "max_speed": 1.94,
-    "collector": "overhead"
+    "collector": "overhead",
+    "charge_contact": [0, 4.3, 0]
   },
   "physics_info": {
     "mass": 90000,

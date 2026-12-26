@@ -34,6 +34,7 @@ public final class RailSounds {
     public static final SoundSpec CRANE_HOIST = spec("rail_crane_hoist", 0.6F, 0, 64);
     public static final SoundSpec LOADER_LIFT = spec("rail_loader_lift", 0.5F, 0, 48);
     public static final SoundSpec ORE_POUR = spec("rail_ore_pour", 0.8F, 0, 64);
+    public static final SoundSpec CHARGE = spec("rail_charge", 0.4F, 0, 32);
     public static final SoundSpec PUMP = spec("rail_pump", 0.4F, 0, 32);
     public static final SoundSpec CHUTE_OPEN = spec("rail_chute_open", 0.7F, 0.08F, 48);
     public static final SoundSpec CHUTE_CLOSE = spec("rail_chute_close", 0.7F, 0.08F, 48);
@@ -43,6 +44,8 @@ public final class RailSounds {
     public static final SoundSpec LOAD_DOWN = spec("rail_load_down", 0.8F, 0.1F, 64);
     public static final SoundSpec HOSE_COUPLE = spec("rail_hose_couple", 0.6F, 0.08F, 32);
     public static final SoundSpec HOSE_RELEASE = spec("rail_hose_release", 0.6F, 0.08F, 32);
+    public static final SoundSpec CONTACT_ON = spec("rail_contact_on", 0.7F, 0.08F, 48);
+    public static final SoundSpec CONTACT_OFF = spec("rail_contact_off", 0.6F, 0.08F, 48);
 
     private RailSounds() {
     }

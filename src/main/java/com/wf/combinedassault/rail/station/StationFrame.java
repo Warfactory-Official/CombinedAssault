@@ -15,6 +15,7 @@ public final class StationFrame {
     static final StationFrame UNLOADER = new StationFrame(new BlockPos(6, 1, 0));
 
     static final StationFrame FLUID = new StationFrame(new BlockPos(6, 1, 1));
+    static final StationFrame CHARGER = new StationFrame(new BlockPos(5, 1, 2));
     static final StationFrame CRANE = new StationFrame(new BlockPos(10, 1, -7));
 
     static {
@@ -76,6 +77,20 @@ public final class StationFrame {
         FLUID.box(4, 1, 1, 6, 1, 2);
         FLUID.box(4, 2, 1, 4, 6, 1);
         FLUID.box(3, 6, 0, 3, 6, 1);
+        CHARGER.box(-3, 0, -1, -3, 0, 1);
+        CHARGER.box(3, 0, -2, 5, 0, 2);
+        for (int end = -1; end <= 1; end += 2) {
+            CHARGER.box(-3, 1, end, -3, 6, end);
+            CHARGER.box(3, 1, end, 3, 6, end);
+        }
+        CHARGER.box(-3, 4, 0, -3, 4, 0);
+        CHARGER.box(-3, 6, 0, -3, 6, 0);
+        CHARGER.box(3, 1, 0, 3, 6, 0);
+        CHARGER.box(-3, 7, -1, 3, 7, 1);
+        CHARGER.box(0, 8, 0, 0, 8, 0);
+        CHARGER.box(4, 1, -2, 5, 4, 1);
+        CHARGER.box(4, 5, -1, 5, 5, 0);
+        CHARGER.box(4, 1, 2, 5, 1, 2);
     }
 
     final BlockPos core;

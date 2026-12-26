@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.EnergyStorage;
 
-/** What cables fill: charger and substation. */
+/** What cables fill. */
 public class PowerBlockEntity extends BlockEntity {
 
     private static final int CAPACITY = 100_000;

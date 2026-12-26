@@ -119,6 +119,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     @Nullable
     SoundSpec horn;
     List<Vec3> fluidPorts = List.of();
+    @Nullable
+    Vec3 chargeContact;
+    /** Until this tick the battery counts as cargo. */
+    private int plugged;
     private float turnSpeed;
     private float turned;
     private float turnedBefore;
@@ -516,6 +520,17 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return fluidPorts.stream().map(at -> pivot.add(new Vec3(rotYXZ(partial).transform(at.toVector3f())))).toList();
     }
 
+    /** Where a charging station's arm lands, world; null: has none. */
+    @Nullable
+    public Vec3 chargeContact() {
+        return chargeContact == null ? null : position().add(centerOffset).add(new Vec3(rotYXZ().transform(chargeContact.toVector3f())));
+    }
+
+    /** A charging station's arm is on it: a train waiting to be full waits for the battery. */
+    public void plugged() {
+        plugged = tickCount + 2;
+    }
+
     /** World height a load dropped in from above lands on. */
     public double cargoSurface() {
         if (cargoFills.isEmpty()) {
@@ -531,6 +546,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     }
 
     private double fill() {
+        if (tickCount < plugged) {
+            return rawEnergy() / maxEnergy();
+        }
         if (cradles.any()) {
             return cradles.fill();
         }

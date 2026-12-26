@@ -59,6 +59,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("fluid_ports")
         public double[][] fluidPorts = {};
 
+        /** Between the roof rails a charging station's arm lands on, vehicle frame. */
+        @SerializedName("charge_contact")
+        public double[] chargeContact;
+
         /** Blocks/tick. */
         @SerializedName("max_speed")
         public double maxSpeed;

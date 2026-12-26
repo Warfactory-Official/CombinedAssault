@@ -23,6 +23,8 @@ import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
 import com.wf.combinedassault.rail.train.Dispatcher;
+import com.wf.combinedassault.rail.station.StationContent;
+import com.wf.combinedassault.rail.station.StationItem;
 import com.wf.combinedassault.rail.train.Schedule;
 import com.wf.combinedassault.rail.train.Train;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -631,7 +633,7 @@ public class TrainGameTest {
         int[] edge = new int[1];
         RailCar[] car = new RailCar[1];
         BlockPos stop = BlockPos.containing(from.add(-2, 0, 110));
-        BlockPos charger = BlockPos.containing(from.add(-2, 0, 20));
+        BlockPos charger = BlockPos.containing(from.add(5, 1, 22));
         helper.startSequence()
                 .thenWaitUntil(ForcedChunks.ticking(level, chunks))
                 .thenExecute(() -> {
@@ -639,7 +641,8 @@ public class TrainGameTest {
                     car[0] = car(helper, "rail_battery", from.add(0, 0.5, 20));
                     car[0].setEnergy(0);
                     post(level, stop, RailContent.STOP.get(), "Yard");
-                    level.setBlockAndUpdate(charger, RailContent.CHARGER.get().defaultBlockState());
+                    StationItem item = StationContent.CHARGER_ITEM.get();
+                    helper.assertTrue(item.place(level, item.spot(rail.map(), from.add(0, 0, 20), from.add(5, 0, 20))) == null, "charger not placed");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed()
                         && rail.map().marks().stream().anyMatch(m -> m.post() == stop.asLong()), "not set up"))
@@ -1328,7 +1331,7 @@ public class TrainGameTest {
                 .thenSucceed();
     }
 
-    private static void post(ServerLevel level, BlockPos pos, PostBlock block, String name) {
+    static void post(ServerLevel level, BlockPos pos, PostBlock block, String name) {
         ItemStack stack = new ItemStack(block);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         level.setBlock(pos, block.defaultBlockState(), 3);

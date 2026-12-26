@@ -37,11 +37,16 @@ public abstract class StationBlockEntity extends BlockEntity implements StationM
             setChanged();
         }
     };
-    final Power power = new Power();
+    final Power power;
     boolean free;
 
     StationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        this(type, pos, state, CAPACITY);
+    }
+
+    StationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int capacity) {
         super(type, pos, state);
+        power = new Power(capacity);
     }
 
     abstract void tick();
@@ -136,8 +141,8 @@ public abstract class StationBlockEntity extends BlockEntity implements StationM
 
     final class Power extends EnergyStorage {
 
-        private Power() {
-            super(CAPACITY, CAPACITY, 0);
+        private Power(int capacity) {
+            super(capacity, capacity, 0);
         }
 
         @Override

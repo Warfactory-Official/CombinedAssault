@@ -1412,7 +1412,6 @@ com.wf.combinedassault.rail.BuildMessage -> net.minecraft.network.protocol.commo
 com.wf.combinedassault.rail.BuildMessage -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.combinedassault.rail.BuildMessage -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
 com.wf.combinedassault.rail.BuildMessage -> net.neoforged.neoforge.network.handling.IPayloadContext
-com.wf.combinedassault.rail.ChargerBlock -> net.minecraft.world.level.LevelAccessor#scheduleTick
 com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.combinedassault.rail.CraneMessage -> net.minecraft.network.codec.StreamCodec
@@ -1620,6 +1619,13 @@ com.wf.combinedassault.rail.gametest.TrainGameTest -> net.minecraft.world.phys.V
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.neoforged.neoforge.fluids.FluidStack#<init>
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.rail.gametest.TrainGameTest -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.rail.station.ChargerBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.rail.station.Charging -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.rail.station.Charging -> net.minecraft.nbt.CompoundTag#getBoolean
+com.wf.combinedassault.rail.station.Charging -> net.minecraft.nbt.CompoundTag#getFloat
+com.wf.combinedassault.rail.station.Charging -> net.minecraft.nbt.CompoundTag#getInt
+com.wf.combinedassault.rail.station.Charging -> net.minecraft.util.Mth#clamp
+com.wf.combinedassault.rail.station.Charging -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rail.station.CraneBlockEntity -> net.minecraft.nbt.CompoundTag#contains
 com.wf.combinedassault.rail.station.CraneBlockEntity -> net.minecraft.nbt.CompoundTag#getCompound
 com.wf.combinedassault.rail.station.CraneBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder

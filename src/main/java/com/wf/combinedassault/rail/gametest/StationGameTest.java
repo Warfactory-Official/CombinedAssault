@@ -3,8 +3,10 @@ package com.wf.combinedassault.rail.gametest;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.pack.CommonAssetsManager;
+import com.wf.combinedassault.rail.RailContent;
 import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.car.RailCar;
+import com.wf.combinedassault.rail.station.ChargerBlockEntity;
 import com.wf.combinedassault.rail.station.CraneBlockEntity;
 import com.wf.combinedassault.rail.station.FluidBlockEntity;
 import com.wf.combinedassault.rail.station.Lifting;
@@ -13,6 +15,7 @@ import com.wf.combinedassault.rail.station.StationBlock;
 import com.wf.combinedassault.rail.station.StationContent;
 import com.wf.combinedassault.rail.station.StationItem;
 import com.wf.combinedassault.rail.station.UnloaderBlockEntity;
+import com.wf.combinedassault.rail.train.Schedule;
 import com.wf.combinedassault.tow.CraneHook;
 import com.wf.combinedassault.tow.MissileSling;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -480,6 +483,81 @@ public final class StationGameTest {
                     helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12),
                             item -> item.getItem().is(StationContent.UNLOADER_ITEM.get())).size() == 1, "not one unloader dropped");
                     level.removeBlock(chest, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3600)
+    public static void aChargingStationFillsABatteryLocomotive(GameTestHelper helper) {
+        charges(helper, 41, "rail_battery");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3600)
+    public static void aChargingStationFillsAnOverheadLocomotive(GameTestHelper helper) {
+        charges(helper, 42, "rail_electric");
+    }
+
+    /** A train that waits at the station until it is full, then drives on. */
+    private static void charges(GameTestHelper helper, int lane, String id) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, lane);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-4, 0, 0), from.add(-4, 0, 140));
+        chunks.addAll(ForcedChunks.along(from.add(6, 0, 0), from.add(6, 0, 140)));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        ChargerBlockEntity[] station = new ChargerBlockEntity[1];
+        IEnergyStorage[] power = new IEnergyStorage[1];
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 40));
+        BlockPos dock = BlockPos.containing(from.add(-2, 0, 49)), yard = BlockPos.containing(from.add(-2, 0, 130));
+        Supplier<String> state = () -> "z " + (car[0].getZ() - from.z) + " energy " + car[0].rawEnergy() + " arm " + station[0].charging().lowered(1)
+                + " flowing " + station[0].charging().flowing() + " stored " + power[0].getEnergyStored();
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 140);
+                    StationItem item = StationContent.CHARGER_ITEM.get();
+                    helper.assertTrue(item.place(level, item.spot(rail.map(), from.add(0, 0, 40), from.add(5, 0, 40))) == null, "not placed");
+                    station[0] = (ChargerBlockEntity) level.getBlockEntity(middle.offset(5, 1, 2));
+                    power[0] = level.getCapability(Capabilities.EnergyStorage.BLOCK, middle.offset(3, 5, 1), null);
+                    helper.assertTrue(power[0].receiveEnergy(3_000_000, false) == 3_000_000 && !power[0].canExtract(), "takes no power");
+                    TrainGameTest.post(level, dock, RailContent.STOP.get(), "Dock");
+                    TrainGameTest.post(level, yard, RailContent.STOP.get(), "Yard");
+                    // off by three blocks: out of the arm's reach
+                    car[0] = car(helper, id, from.add(0, 0.5, 43));
+                    car[0].setEnergy(car[0].maxEnergy() / 2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecuteAfter(60, () -> helper.assertTrue(station[0].charging().lowered(1) == 0 && power[0].getEnergyStored() == 3_000_000, "reached a car three blocks off"))
+                .thenExecute(() -> {
+                    car[0].discard();
+                    car[0] = car(helper, id, from.add(0, 0.5, 14));
+                    car[0].setEnergy(car[0].maxEnergy() / 2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed() && rail.map().marks().stream().filter(m -> m.post() == dock.asLong() || m.post() == yard.asLong()).count() == 2, "not set up"))
+                .thenExecute(() -> rail.dispatcher().schedule(car[0].getUUID(), new Schedule(List.of(
+                        new Schedule.Stop("Dock", Schedule.Until.FULL, 0), new Schedule.Stop("Yard", Schedule.Until.TIME, 12000)))))
+                .thenWaitUntil(() -> helper.assertTrue(station[0].charging().flowing(), "not charged: " + state.get()))
+                .thenExecute(() -> {
+                    double pads = middle.getY() + 7.08 - station[0].charging().lowered(1);
+                    helper.assertTrue(Math.abs(pads - car[0].chargeContact().y) < 0.01, "pads at " + pads + ", contact at " + car[0].chargeContact().y);
+                    helper.assertTrue(car[0].rawEnergy() < car[0].maxEnergy() && car[0].railSpeed() == 0, "full before the arm was down");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].rawEnergy() > 0.999 * car[0].maxEnergy(), "not full: " + state.get()))
+                .thenExecute(() -> helper.assertTrue(Math.abs(car[0].getZ() - from.z - 40) < 1.5 && power[0].getEnergyStored() < 3_000_000, "left early or free: " + state.get()))
+                .thenWaitUntil(() -> helper.assertTrue(car[0].getZ() - from.z > 90 && station[0].charging().lowered(1) == 0, "did not leave: " + state.get()))
+                .thenExecute(() -> {
+                    level.removeBlock(dock, false);
+                    level.removeBlock(yard, false);
+                    car[0].discard();
+                    level.removeBlock(middle.offset(5, 3, 0), false);
+                    helper.assertTrue(level.getBlockState(middle.offset(5, 1, 2)).isAir() && level.getBlockState(middle.offset(0, 8, 0)).isAir(), "still stands");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
                 .thenExecute(() -> {

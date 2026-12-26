@@ -24,6 +24,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
     private int drones;
     private float wireElevation;
     private double[][] fluidPorts;
+    private double @Nullable [] chargeContact;
     @Nullable
     private SoundSpec horn;
 
@@ -37,6 +38,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         drones = a.drones;
         wireElevation = a.wireElevation == null ? 90 : a.wireElevation;
         fluidPorts = a.fluidPorts;
+        chargeContact = a.chargeContact;
         horn = a.horn == null ? null : SoundSpec.fromJson(a.horn);
         spec = new CarSpec(a.length, mass, a.comHeight, GAUGE, a.brakeForce, a.startTraction, a.enginePower * 1000,
                 a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
@@ -69,6 +71,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         car.wireElevation = wireElevation;
         car.horn = horn;
         car.fluidPorts = Arrays.stream(fluidPorts).map(at -> new Vec3(at[0], at[1], at[2])).toList();
+        car.chargeContact = chargeContact == null ? null : new Vec3(chargeContact[0], chargeContact[1], chargeContact[2]);
         car.boiler = steam ? new Boiler() : null;
     }
 }
