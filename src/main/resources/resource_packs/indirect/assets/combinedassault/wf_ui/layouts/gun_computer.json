@@ -42,14 +42,14 @@
       "else": {"type": "text", "text": "{computer.round}", "color": "$label", "max_width": 82}}
     ]}}},
 
-    {"type": "place", "x": 6, "y": 99, "child": {"type": "text", "text": "{tr:ui.computer.cant(computer.hull_pitch|+.1, computer.hull_roll|+.1)}", "color": "$cant_color"}},
-    {"type": "place", "x": 186, "y": 99, "pivot": "top_right", "child": {"type": "text", "text": "{tr:ui.computer.stops(computer.stop_low|.0, computer.stop_high|.0)}", "color": "$label"}},
+    {"type": "place", "x": 6, "y": 97, "child": {"type": "text", "text": "{tr:ui.computer.cant(computer.hull_pitch|+.1, computer.hull_roll|+.1)}", "color": "$cant_color"}},
+    {"type": "place", "x": 186, "y": 97, "pivot": "top_right", "child": {"type": "text", "text": "{tr:ui.computer.stops(computer.stop_low|.0, computer.stop_high|.0)}", "color": "$label"}},
 
-    {"type": "place", "x": 4, "y": 108, "child": {"type": "sized", "w": 184, "h": 10, "clip": true, "child": {"type": "stack", "children": [
-      {"type": "rect", "w": 184, "h": 10, "color": "$track"},
+    {"type": "place", "x": 4, "y": 106, "child": {"type": "sized", "w": 184, "h": 12, "clip": true, "child": {"type": "stack", "children": [
+      {"type": "rect", "w": 184, "h": 12, "color": "$track"},
       {"type": "tape", "value": "computer.bearing", "ppu": 2, "step": 5, "major_every": 2, "extent": 92, "minor_length": 3,
         "major_length": 5, "labels": true, "label_offset": 5, "wrap": [0, 360], "names": {"0": "N", "90": "E", "180": "S", "270": "W"},
         "color": "$scale", "label_color": "$label", "label_scale": 0.1, "label_pad": 2, "name_color": "$label", "major_color": "$label"},
-      {"type": "place", "x": 92, "child": {"type": "rect", "w": 1, "h": 10, "color": "$white"}}]}}}
+      {"type": "place", "x": 92, "child": {"type": "rect", "w": 1, "h": 12, "color": "$white"}}]}}}
   ]}
 }
