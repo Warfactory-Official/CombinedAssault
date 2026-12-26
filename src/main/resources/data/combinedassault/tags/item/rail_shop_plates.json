@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "#c:plates/steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/iron",
+      "required": false
+    }
+  ]
+}

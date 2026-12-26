@@ -4,6 +4,7 @@ import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.rail.car.Boiler;
 import com.wf.combinedassault.rail.car.Engine;
 import com.wf.combinedassault.rail.car.RailCar;
+import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.consist.Consist;
 import com.wf.combinedassault.rail.consist.Controls;
 import com.wf.combinedassault.rail.geom.TrackPath;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -65,6 +67,8 @@ public final class RailLevel extends SavedData {
     private static final String NAME = "combinedassault_rail";
     /** Track lost with one bed block, either side of it. */
     private static final double GAP = 0.75;
+    /** sin of the largest angle between parallel tracks. */
+    private static final double ASKEW = 0.03;
     /** Rail head above the track's line, as drawn. */
     private static final double RAIL_TOP = 0.36;
     /** A lost bed block within this of the track breaks it. */
@@ -680,14 +684,43 @@ public final class RailLevel extends SavedData {
 
     /** Onto the track within {@code reach} of {@code at}; false when there is none or it has no room. */
     public boolean board(RailCar car, double load, Vec3 at, double heading, double reach) {
+        TrackCursor on = on(at, heading, reach);
+        return on != null && trains.of(car.getUUID()) == null && trains.place(car.getUUID(), car.spec(), load, on) != null;
+    }
+
+    @Nullable
+    private TrackCursor on(Vec3 at, double heading, double reach) {
         RailMap.Hit hit = map.nearest(at.x, at.y, at.z, reach);
-        if (hit == null || trains.of(car.getUUID()) != null) {
-            return false;
+        if (hit == null) {
+            return null;
         }
         TrackSample s = new TrackSample();
         map.path(hit.edge()).sample(hit.chainage(), s);
-        return trains.place(car.getUUID(), car.spec(), load,
-                new TrackCursor(hit.edge(), hit.chainage(), Math.cos(s.heading - heading) >= 0)) != null;
+        return new TrackCursor(hit.edge(), hit.chainage(), Math.cos(s.heading - heading) >= 0);
+    }
+
+    /** From the track at {@code at} to a parallel one near {@code to}; null unless a car like this has room there. */
+    @Nullable
+    public Vec3 across(CarSpec spec, Vec3 at, Vec3 to, double heading, double reach) {
+        TrackCursor from = on(at, heading, reach), on = on(to, heading, reach);
+        if (from == null || on == null) {
+            return null;
+        }
+        TrackSample a = new TrackSample(), b = new TrackSample();
+        map.path(from.edge).sample(from.chainage, a);
+        map.path(on.edge).sample(on.chainage, b);
+        return !trains.room(spec, on) || Math.abs(Math.sin(a.heading - b.heading)) > ASKEW ? null : new Vec3(b.x - a.x, b.y - a.y, b.z - a.z);
+    }
+
+    /** Off the track without a blow; false unless it stands there by itself. */
+    public boolean lift(UUID car) {
+        Train train = trains.of(car);
+        if (train == null || train.cars().size() != 1 || train.consist().speed(0) != 0) {
+            return false;
+        }
+        dispatcher.schedule(car, null);
+        trains.remove(car);
+        return true;
     }
 
     /** Its entity went with its chunk. */

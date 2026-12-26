@@ -83,7 +83,7 @@ public final class Rerail {
     }
 
     public static boolean offered(RailCar car) {
-        return !car.isRailed() && !car.isDestroyed();
+        return !car.isRailed() && !car.isHeld() && !car.isDestroyed();
     }
 
     /** Null = can start. The track itself: client by its own map, server when the work is done. */

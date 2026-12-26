@@ -70,6 +70,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Float> LOCO_BRAKE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DIGGING = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> AWAY = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> HELD = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> PERMITTED = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> BRAKE_PRESSURE = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
@@ -77,6 +78,11 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     /** How far from the track a car may be set down. */
     private static final double SET_DOWN = 2.5;
+    /** Ticks a hoist's word lasts: regions tick apart. */
+    private static final int HOLD = 3;
+
+    private record Hold(Vec3 at, float yaw, long until) {
+    }
 
     /** Car length without deck, each end; shortest vehicle worth a place on it. */
     private static final double BUFFERS = 0.8, SMALLEST = 4;
@@ -144,6 +150,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private long tickedAt;
     private IAnimationInstance<VehicleContext<AbstractVehicle>> animationInstance;
 
+    @Nullable
+    private volatile Hold hold;
+
     public RailCar(EntityType<? extends AbstractVehicle> type, Level level) {
         super(type, level);
     }
@@ -208,6 +217,16 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return entityData.get(RAILED);
     }
 
+    /** Off the track in a hoist, met but not moved. */
+    public boolean isHeld() {
+        return entityData.get(HELD);
+    }
+
+    /** Server, every tick of the hoist; without it the car is loose again. */
+    public void hold(Vec3 at, float yaw) {
+        hold = new Hold(at, yaw, level().getGameTime() + HOLD);
+    }
+
     public float throttle() {
         return entityData.get(THROTTLE);
     }
@@ -259,6 +278,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(RAILED, false);
+        builder.define(HELD, false);
         builder.define(THROTTLE, 0F);
         builder.define(REVERSER, 0);
         builder.define(TRAIN_BRAKE, 1F);
@@ -329,7 +349,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     @Override
     public void capture(BodyState step, boolean async) {
         super.capture(step, async);
-        if (isRailed()) {
+        if (isRailed() || isHeld()) {
             step.inverseMass = 0;
             step.inverseInertia.zero();
             step.acceleration.zero();
@@ -340,7 +360,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     @Override
     public void complete(StepResult step) {
-        if (!isRailed()) {
+        if (!isRailed() && !isHeld()) {
             super.complete(step);
         }
     }
@@ -385,6 +405,17 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             entityData.set(DIGGING, false);
             entityData.set(AWAY, 0);
             entityData.set(PERMITTED, Float.POSITIVE_INFINITY);
+            boolean held = hold != null && level.getGameTime() <= hold.until;
+            entityData.set(HELD, held);
+            if (held) {
+                setDeltaMovement(hold.at.subtract(position()));
+                setPos(hold.at);
+                setYRot(hold.yaw);
+                setXRot(0);
+                setZRot(0);
+                physicsEngine.angularVelocity.set(0);
+                return;
+            }
             wrecked(traffic);
             return;
         }
@@ -393,6 +424,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         riding.slide(place);
         setDeltaMovement(place.vx(), place.vy(), place.vz());
         entityData.set(RAILED, true);
+        entityData.set(HELD, false);
         entityData.set(COLLECTING, traffic.collecting.contains(getUUID()));
         underWire(place.underWire());
         Integer granted = traffic.granted.remove(getUUID());
@@ -418,7 +450,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
                 controlUnit.functionalRight, output, hauled(), fill(), wants()));
     }
 
-    double trackHeading() {
+    public double trackHeading() {
         return Math.toRadians(getYRot() + 90);
     }
 
@@ -541,7 +573,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     }
 
     /** kg; a mB weighs as much as water. */
-    double hauled() {
+    public double hauled() {
         return cargoMass() + tankMb() + cradles.kilograms();
     }
 

@@ -18,6 +18,8 @@ public final class StationFrame {
     static final StationFrame CHARGER = new StationFrame(new BlockPos(5, 1, 2));
     static final StationFrame CRANE = new StationFrame(new BlockPos(10, 1, -7));
 
+    static final StationFrame SHOP = new StationFrame(new BlockPos(-4, 2, 0));
+
     static {
         for (int side = -3; side <= 3; side += 6) {
             LOADER.box(side, 0, -2, side, 0, 2);
@@ -68,6 +70,28 @@ public final class StationFrame {
             }
         }
         CRANE.box(-4, 4, -6, -4, 4, 6);
+        for (int side = -4; side <= 11; side += 15) {
+            SHOP.box(side, 0, -10, side, 0, 10);
+            SHOP.box(side, 6, -10, side, 6, 10);
+            SHOP.box(side, 11, -10, side, 11, 10);
+            for (int post = -10; post <= 10; post += 5) {
+                SHOP.box(side, 1, post, side, 10, post);
+                SHOP.box(side, 10, Math.max(-10, post - 1), side, 10, Math.min(10, post + 1));
+            }
+        }
+        for (int deck = 4; deck <= 10; deck += 6) {
+            SHOP.box(deck, 2, -7, deck, 2, 7);
+            for (int leg = -5; leg <= 5; leg += 5) {
+                SHOP.box(deck, 0, leg, deck, 1, leg);
+            }
+        }
+        for (int end = -10; end <= 10; end += 20) {
+            SHOP.box(-4, 13, end, 11, 13, end);
+            for (int corner : new int[] {-4, -3, 10, 11}) {
+                SHOP.box(corner, 12, end, corner, 12, end);
+            }
+        }
+        SHOP.box(-4, 1, -1, -4, 2, 1);
         FLUID.box(3, 0, -2, 6, 0, 2);
         for (int end = -2; end <= 2; end += 4) {
             FLUID.box(3, 1, end, 3, 6, end);

@@ -1,5 +1,10 @@
 package com.wf.combinedassault.rail.gametest;
 
+import net.neoforged.neoforge.items.IItemHandler;
+import com.wf.combinedassault.ballistics.component.VehicleSystems;
+import net.minecraft.network.chat.Component;
+import com.wf.combinedassault.rail.station.ShopBlockEntity;
+import com.wf.combinedassault.rail.station.Hoisting;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.pack.CommonAssetsManager;
@@ -226,6 +231,119 @@ public final class StationGameTest {
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();
+    }
+
+    /** Nothing without a second track; over to it across a reload, repaired there, back; broken hall => car falls. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 7000)
+    public static void aWorkshopShiftsACarAcross(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 43);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-16, 0, 0), from.add(16, 0, 60));
+        ForcedChunks.set(level, chunks, true);
+        int[] edge = new int[2];
+        RailCar[] car = new RailCar[2];
+        ShopBlockEntity[] shop = new ShopBlockEntity[1];
+        Hoisting.Refusal[] told = new Hoisting.Refusal[1];
+        double[] seen = new double[4];
+        long[] at = new long[1];
+        // Second track a little off its place.
+        Vec3 aside = new Vec3(7.3, 0, 0);
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 30)), core = middle.offset(-4, 2, 0);
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 60);
+                    StationItem.Spot spot = StationContent.SHOP_ITEM.get().spot(rail.map(), from.add(0, 0, 30), from.add(5, 0, 30));
+                    Component refusal = spot.refusal() != null ? spot.refusal() : StationContent.SHOP_ITEM.get().place(level, spot);
+                    helper.assertTrue(refusal == null && spot.lift() == Direction.EAST, "not placed: " + spot + refusal);
+                    shop[0] = (ShopBlockEntity) level.getBlockEntity(core);
+                    IEnergyStorage power = level.getCapability(Capabilities.EnergyStorage.BLOCK, middle.offset(11, 0, 0), null);
+                    helper.assertTrue(power != null && power.receiveEnergy(100_000, false) == 100_000, "takes no power");
+                    car[0] = car(helper, "rail_wagon", from.add(0, 0.5, 31.5));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed() && car[0].railSpeed() == 0, "not on the track"))
+                .thenExecute(() -> {
+                    car[0].getItemHandler().insertItem(0, new ItemStack(Items.RAW_IRON, 64), false);
+                    seen[0] = car[0].getHealth();
+                    shift(shop[0], level, 0, told);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(told[0] == Hoisting.Refusal.NO_TRACK, "told " + told[0]))
+                .thenExecute(() -> {
+                    edge[1] = lay(helper, from.add(aside), 60);
+                    shift(shop[0], level, 0, told);
+                    at[0] = level.getGameTime();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(shop[0].hoisting().step() == Hoisting.Step.CARRY, "at " + shop[0].hoisting().step() + ", told " + told[0]))
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].isHeld() && rail.trains().of(car[0].getUUID()) == null, "not in the hoist");
+                    seen[1] = car[0].getY() - middle.getY();
+                    var saved = shop[0].saveWithFullMetadata(level.registryAccess());
+                    BlockState state = level.getBlockState(core);
+                    level.removeBlockEntity(core);
+                    shop[0] = (ShopBlockEntity) BlockEntity.loadStatic(core, state, saved, level.registryAccess());
+                    level.setBlockEntity(shop[0]);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    double high = car[0].getY() - middle.getY();
+                    helper.assertTrue(car[0].isHeld() && Math.abs(high - seen[1]) < 0.1, "fell over the reload: " + seen[1] + " -> " + high);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not down again, " + shop[0].hoisting().step()))
+                .thenExecute(() -> {
+                    seen[2] = level.getGameTime() - at[0];
+                    CombinedAssault.LOGGER.info("[shop] over in {} ticks, hung {} up, stands {} {} {}", seen[2], seen[1],
+                            car[0].getX() - from.x, car[0].getY() - middle.getY(), car[0].getZ() - from.z);
+                    helper.assertTrue(Math.abs(car[0].getX() - from.x - aside.x) < 0.05 && Math.abs(car[0].getZ() - from.z - 31.5) < 0.1, "stands at " + car[0].position().subtract(from));
+                    helper.assertTrue(car[0].getHealth() == seen[0] && car[0].countItem(Items.RAW_IRON) == 64, "hurt or emptied");
+                    shift(shop[0], level, 1, told);
+                    helper.assertTrue(told[0] == Hoisting.Refusal.BUSY, "two at once: " + told[0]);
+                    fill(shop[0]);
+                    VehicleSystems.cells(car[0]).forEach(cell -> cell.members().forEach(member -> member.setHealth(member.maxHealth() * 0.6F)));
+                    helper.assertTrue(car[0].getHealth() < seen[0], "not damaged");
+                })
+                .thenIdle(150)
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].getHealth() < seen[0] && !shop[0].mending().working(), "repaired out of nothing");
+                    IItemHandler plates = level.getCapability(Capabilities.ItemHandler.BLOCK, middle.offset(4, 2, 3), null);
+                    helper.assertTrue(plates.insertItem(0, new ItemStack(Items.DIRT), false).getCount() == 1, "takes dirt");
+                    helper.assertTrue(plates.insertItem(0, new ItemStack(Items.IRON_INGOT, 64), false).isEmpty(), "takes no iron");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(VehicleSystems.cells(car[0]).stream().allMatch(cell -> cell.ratio() == 1) && !shop[0].mending().working(), "still damaged"))
+                .thenExecute(() -> {
+                    int used = 64 - level.getCapability(Capabilities.ItemHandler.BLOCK, core, null).getStackInSlot(0).getCount();
+                    CombinedAssault.LOGGER.info("[shop] repaired {} systems for {} iron", VehicleSystems.cells(car[0]).size(), used);
+                    helper.assertTrue(used > 0 && used < 32, "used " + used);
+                    fill(shop[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!shop[0].hoisting().busy(), "hoists still down"))
+                .thenExecute(() -> shift(shop[0], level, 1, told))
+                .thenWaitUntil(() -> helper.assertTrue(told[0] == Hoisting.Refusal.NONE && !shop[0].hoisting().busy(), "at " + shop[0].hoisting().step() + ", told " + told[0]))
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].isRailed() && Math.abs(car[0].getX() - from.x) < 0.05, "not back: " + car[0].position().subtract(from));
+                    fill(shop[0]);
+                    shift(shop[0], level, 0, told);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(shop[0].hoisting().step() == Hoisting.Step.CARRY, "at " + shop[0].hoisting().step()))
+                .thenExecute(() -> level.removeBlock(middle.offset(-4, 6, 0), false))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    helper.assertTrue(level.getBlockState(core).isAir() && !car[0].isHeld() && car[0].getY() - middle.getY() < seen[1] - 1,
+                            "still up: " + (car[0].getY() - middle.getY()));
+                    car[0].discard();
+                    helper.assertTrue(rail.remove(edge[0]) && rail.remove(edge[1]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    private static void fill(ShopBlockEntity shop) {
+        shop.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, shop.getBlockPos(), null).receiveEnergy(100_000, false);
+    }
+
+    private static void shift(ShopBlockEntity shop, ServerLevel level, int from, Hoisting.Refusal[] told) {
+        told[0] = null;
+        shop.hoisting().shift(level, shop.middle(), shop.lift(), from, refusal -> told[0] = refusal);
     }
 
     /** Two humvees onto a flat car and back, then a missile into a rack and back. */
