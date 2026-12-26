@@ -132,6 +132,7 @@
     },
     {
       "id": "sighting_system",
+      "doors": ["canopy"],
       "name": "sighting_system",
       "type": "combinedassault:weapon",
       "sub_part_unit_ids": [

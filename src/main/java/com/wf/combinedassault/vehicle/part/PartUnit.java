@@ -84,6 +84,7 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
     private PartUnit<?> turnOut;
     @Nullable
     private SwitchableUnit<?> entryVia;
+    private final List<SwitchableUnit<?>> doors = new ArrayList<>();
 
     public PartUnit(int index, AbstractVehicle vehicle, T data) {
         this.index = index;
@@ -168,6 +169,12 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
             }
             this.entryVia = switchable;
         }
+        for (String door : data.getDoors()) {
+            if (!(partUnitsView.get(door) instanceof SwitchableUnit<?> switchable)) {
+                throw new IllegalArgumentException("part " + id + ": doors " + door + " is not a switchable part");
+            }
+            addDoor(switchable);
+        }
         for (String subPartUnitId : data.getSubPartUnitIds()) {
             PartUnit<?> subPartUnit = partUnitsView.get(subPartUnitId);
             if (subPartUnit != null) {
@@ -198,6 +205,17 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
     @Nullable
     public SwitchableUnit<?> entryVia() {
         return entryVia;
+    }
+
+    void addDoor(SwitchableUnit<?> door) {
+        if (!doors.contains(door)) {
+            doors.add(door);
+        }
+    }
+
+    /** Doors between this seat and the outside; empty => open seat. */
+    public List<SwitchableUnit<?>> doors() {
+        return doors;
     }
 
     /** Seat {@code turn_out} part, or null. */

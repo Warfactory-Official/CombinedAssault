@@ -133,6 +133,7 @@
         },
         {
             "id": "seat2",
+            "doors": ["door_r", "door_l"],
             "name": "seat2",
             "type": "combinedassault:generic",
             "is_seat": true

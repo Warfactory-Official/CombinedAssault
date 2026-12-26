@@ -88,6 +88,7 @@
                 "commander"
             ],
             "id": "rear_left",
+            "doors": ["door_r", "door_l"],
             "is_seat": true,
             "name": "part.combinedassault.kamaz_tanker.rear_left",
             "pose": "sit",

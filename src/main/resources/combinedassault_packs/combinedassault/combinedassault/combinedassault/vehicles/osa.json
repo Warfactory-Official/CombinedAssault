@@ -132,6 +132,7 @@
     "parts": [
         {
             "id": "helm",
+            "doors": ["bridge_door_l", "bridge_door_r"],
             "name": "helm",
             "type": "combinedassault:weapon",
             "is_seat": true,

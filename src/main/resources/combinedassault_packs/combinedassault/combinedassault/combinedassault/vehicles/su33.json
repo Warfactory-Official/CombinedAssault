@@ -57,6 +57,7 @@
         {"id": "flaps", "name": "part.combinedassault.flaps", "type": "combinedassault:flaps", "is_seat": false, "stages": [0.0, 15.0, 30.0], "rot_info": {"x_rot_speed": 1}},
         {
             "id": "sighting_system",
+            "doors": ["canopy"],
             "name": "sighting_system",
             "type": "combinedassault:weapon",
             "sub_part_unit_ids": ["radar"],

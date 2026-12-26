@@ -154,8 +154,9 @@ public final class VehicleNodes {
                 out.add(new ProbeNode("seat:" + seat.seatIndex, at, info -> {
                     info.title(PartNames.name(seat.partUnit));
                     ProbeAction board = ProbeAction.of(AccessActions.BOARD, seat.seatIndex, Component.translatable(KEY + "enter"));
-                    info.action(vehicle.hatchOpen(seat) ? board
-                            : board.unavailable(Component.translatable("seat.combinedassault.hatch_closed")));
+                    info.action(!vehicle.hatchOpen(seat) ? board.unavailable(Component.translatable("seat.combinedassault.hatch_closed"))
+                            : !vehicle.doorOpen(seat) && !vehicle.mayBoard(player, seat) ? board.unavailable(Component.translatable("seat.combinedassault.door_shut"))
+                            : board);
                 }).colour(SEAT));
             }
         }

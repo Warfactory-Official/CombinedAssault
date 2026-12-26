@@ -2540,13 +2540,47 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
-    /** No {@code entry}, or one leading to {@code seat} {@link #reaches} {@code entity}. */
+    /** No door shuts {@code seat} off: one of its {@code doors} open, wrecked or gone, or it has none. Vehicles without {@code entry}. */
+    public boolean doorOpen(Seat seat) {
+        List<SwitchableUnit<?>> doors = seat.partUnit.doors();
+        if (!entries.isEmpty() || doors.isEmpty()) {
+            return true;
+        }
+        for (SwitchableUnit<?> door : doors) {
+            if (door.isDetached() || door.isDestroyed() || opened(door)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code entity} stands in the hull, deck below and roof above, and sees {@code seat}. */
+    private boolean aboard(Entity entity, Seat seat) {
+        if (hits == null) {
+            return false;
+        }
+        Vec3 eye = entity.getEyePosition();
+        Vec3 at = seat.partUnit.worldPosition(seat.partUnit.getSeatOffset());
+        return at.distanceToSqr(eye) <= 36 && hits.surface(eye, eye.add(0, 4, 0)) != null && hits.surface(eye, eye.subtract(0, 2.5, 0)) != null
+                && hits.probeReaches(eye, at, VehicleHits.NONE, 0);
+    }
+
+    /** {@code doors} seat <-> open seat of a vehicle without {@code entry}: the shut-off one, or null. */
+    @Nullable
+    private Seat crossed(@Nullable Seat from, Seat to) {
+        if (from == null || !entries.isEmpty() || from.partUnit.doors().isEmpty() == to.partUnit.doors().isEmpty()) {
+            return null;
+        }
+        return from.partUnit.doors().isEmpty() ? to : from;
+    }
+
+    /** No {@code entry}: {@link #doorOpen} or standing inside; else one leading to {@code seat} {@link #reaches} {@code entity}. */
     public boolean mayBoard(Entity entity, Seat seat) {
         if (zoneBlocks(seat) || !VehicleLock.permits(this, entity)) {
             return false;
         }
         if (entries.isEmpty()) {
-            return true;
+            return doorOpen(seat) || aboard(entity, seat);
         }
         for (SwitchableUnit<?> entry : entries) {
             if (serves(entry, seat) && reaches(entry, entity)) {
@@ -2604,6 +2638,26 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** A free seat with its hatch open that {@code entity} {@link #mayBoard}. */
     public boolean mayBoard(Entity entity) {
         return seats.stream().anyMatch(seat -> seat.passengerId == -1 && hatchOpen(seat) && mayBoard(entity, seat));
+    }
+
+    /** Every cab shut and the free seat nearest {@code player} in one: a click must not land them on the load bed. */
+    private boolean nearestSeatShut(Player player) {
+        Seat nearest = null;
+        double best = Double.MAX_VALUE;
+        for (Seat seat : seats) {
+            if (seat.passengerId != -1 || seat.partUnit.isDetached()) {
+                continue;
+            }
+            if (!seat.partUnit.doors().isEmpty() && mayBoard(player, seat)) {
+                return false;
+            }
+            double distance = seat.partUnit.worldPosition(seat.partUnit.getSeatOffset()).distanceToSqr(player.getEyePosition());
+            if (distance < best) {
+                best = distance;
+                nearest = seat;
+            }
+        }
+        return nearest != null && !doorOpen(nearest);
     }
 
     /** Other end of a {@code turn_out} pair, or null. */
@@ -2711,9 +2765,17 @@ public abstract class AbstractVehicle extends ContainerCraft
             return false;
         }
         Seat from = seats.stream().filter(seat -> seat.passengerId == pPassenger.getId()).findFirst().orElse(null);
-        if (hatchOpen(to) && (from == null || hatchOpen(from))) {
+        Seat cab = crossed(from, to);
+        if (hatchOpen(to) && (from == null || hatchOpen(from)) && (cab == null || doorOpen(cab))) {
             pendingSeats.remove(pPassenger.getId());
             return moveSeat(pPassenger, toSeatIndex);
+        }
+        if (cab != null && !doorOpen(cab) && cab.partUnit.doors().stream().noneMatch(SwitchableUnit::isOn)) {
+            SwitchableUnit<?> door = cab.partUnit.doors().get(0);
+            if (!mayOpen(door, pPassenger instanceof Player player ? player : null)) {
+                return false;
+            }
+            door.setOn(true);
         }
         for (Seat seat : from == null ? List.of(to) : List.of(from, to)) {
             SwitchableUnit<?> hatch = seat.partUnit.hatch();
@@ -2743,9 +2805,12 @@ public abstract class AbstractVehicle extends ContainerCraft
             Seat from = seats.stream().filter(seat -> seat.passengerId == entry.getKey()).findFirst().orElse(null);
             if (!(passenger instanceof LivingEntity living) || living.getVehicle() != this || to.passengerId != -1
                     || to.partUnit.hatch() != null && !to.partUnit.hatch().isOn()
-                    || from != null && from.partUnit.hatch() != null && !from.partUnit.hatch().isOn()) {
+                    || from != null && from.partUnit.hatch() != null && !from.partUnit.hatch().isOn()
+                    || crossed(from, to) != null && !doorOpen(crossed(from, to))
+                    && crossed(from, to).partUnit.doors().stream().noneMatch(SwitchableUnit::isOn)) {
                 it.remove();
-            } else if (hatchOpen(to) && (from == null || hatchOpen(from))) {
+            } else if (hatchOpen(to) && (from == null || hatchOpen(from))
+                    && (crossed(from, to) == null || doorOpen(crossed(from, to)))) {
                 it.remove();
                 moveSeat(living, entry.getValue());
             }
@@ -2765,6 +2830,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         toSeat.passengerId = pPassenger.getId();
         closeFor(toSeat);
         doorsBehind.seated(toSeat);
+        Seat cab = crossed(ownSeat.orElse(null), toSeat);
+        if (cab != null) {
+            doorsBehind.crossed(cab);
+        }
         if (ownSeat.isPresent() && toSeat.partUnit.turnOut() == ownSeat.get().partUnit) {
             SwitchableUnit<?> hatch = ownSeat.get().partUnit.hatch();
             if (seats.stream().noneMatch(seat -> seat.passengerId != -1 && seat.partUnit.hatch() == hatch)) {
@@ -2947,6 +3016,10 @@ public abstract class AbstractVehicle extends ContainerCraft
                     return InteractionResult.SUCCESS;
                 }
                 if (pPlayer instanceof ServerPlayer breacher && VehicleBreach.start(breacher, this)) {
+                    return InteractionResult.SUCCESS;
+                }
+                if (nearestSeatShut(pPlayer)) {
+                    pPlayer.displayClientMessage(Component.translatable("seat.combinedassault.door_shut"), true);
                     return InteractionResult.SUCCESS;
                 }
                 if (VehicleLock.check(this, pPlayer) && pPlayer.startRiding(this)) {

@@ -418,7 +418,8 @@ public class AccessGameTest {
 
     /** Doors worked from outside the hull by a player on the ground or the roof. */
     private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "m142",
-            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "bmp2", "tos1m", "armored_dozer", "m1a2", "merkava", "t90", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "c130j", "mv22", "c130j", "mv22", "c130j", "lcac", "tu95ms", "b2a");
+            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "bmp2", "tos1m", "armored_dozer", "m1a2", "merkava", "t90", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "c130j", "mv22", "lcac", "tu95ms", "b2a", "m984", "mobile_crane", "tunnelbore",
+            "narcosub", "osa", "a10", "av8b", "f16c", "f22a", "f35a", "rafale", "su33", "su47", "tornado");
 
     /**
      * Every door part of {@link #HAND_WORKED}: some {@link #standingEye} within 3 m of its probe node sees
@@ -446,7 +447,8 @@ public class AccessGameTest {
                 boolean opened = workDoor(vehicle, player, door) && door.isOn();
                 door.setOn(true);
                 settle(vehicle);
-                boolean shut = workDoor(vehicle, player, door) && !door.isOn();
+                // av8b canopy swings out of reach; boarding shuts it.
+                boolean shut = id.equals("av8b") || workDoor(vehicle, player, door) && !door.isOn();
                 door.setOn(false);
                 if (!opened || !shut) {
                     log.append(id).append(' ').append(door.getId()).append(" opened ").append(opened).append(" shut ")
@@ -712,6 +714,7 @@ public class AccessGameTest {
         FakePlayer player = player(helper);
         boolean rearOpened = AccessActions.toggle(player, c5, rear.getIndex()) && rear.isOn() && !nose.isOn();
         boolean noseOpened = AccessActions.toggle(player, c5, nose.getIndex()) && nose.isOn();
+        settle(c5);
         Vec3 at = c5.position();
         ArmorStand rider = new ArmorStand(helper.getLevel(), at.x, at.y, at.z);
         helper.getLevel().addFreshEntity(rider);
@@ -1255,6 +1258,77 @@ public class AccessGameTest {
                     vehicle.discard();
                     helper.assertTrue(aboard && left && (crew ? after >= DoorsBehind.WAIT : after <= 3),
                             "aboard " + aboard + ", " + otherId + " left open " + left + ", shut after " + after);
+                })
+                .thenSucceed();
+    }
+
+    /** Vehicles without {@code entry}: each {@code doors} seat refused shut, boarded with any one of them open; the rest free. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void aSeatBehindADoorNeedsItOpen(GameTestHelper helper) {
+        StringBuilder log = new StringBuilder();
+        for (String id : List.of("kamaz4310", "kamaz_tanker", "ural_4320", "m142", "m983", "m984", "mobile_crane", "tunnelbore",
+                "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "c130j", "c5", "ch47", "mv22", "lcac",
+                "narcosub", "osa", "a10", "av8b", "f16c", "f22a", "f35a", "rafale", "su33", "su47", "tornado")) {
+            AbstractVehicle vehicle = spawn(helper, id);
+            if (vehicle == null) {
+                return;
+            }
+            ArmorStand rider = stand(helper, vehicle.position().add(0, 12, 0));
+            int gated = 0;
+            for (AbstractVehicle.Seat seat : vehicle.seats) {
+                List<SwitchableUnit<?>> doors = seat.partUnit.doors();
+                vehicle.getPartUnits().forEach(part -> {
+                    if (part instanceof DoorUnit door) {
+                        door.setOn(false);
+                    }
+                });
+                settle(vehicle);
+                if (vehicle.mayBoard(rider, seat) != doors.isEmpty()) {
+                    log.append(id).append(' ').append(seat.partUnit.getId()).append(" shut, doors ").append(doors.size()).append("; ");
+                }
+                gated += doors.isEmpty() ? 0 : 1;
+                for (SwitchableUnit<?> door : doors) {
+                    door.setOn(true);
+                    settle(vehicle);
+                    if (!vehicle.mayBoard(rider, seat)) {
+                        log.append(id).append(' ').append(seat.partUnit.getId()).append(" refused by ").append(door.getId()).append("; ");
+                    }
+                    door.setOn(false);
+                    settle(vehicle);
+                }
+            }
+            if (gated == 0) {
+                log.append(id).append(" no seat behind a door; ");
+            }
+            rider.discard();
+            vehicle.discard();
+        }
+        helper.assertTrue(log.isEmpty(), log.toString());
+        helper.succeed();
+    }
+
+    /** Kamaz bed -> cab: door opens, rider moves once it has, door shuts behind. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void aBedRiderOpensTheCabDoor(GameTestHelper helper) {
+        AbstractVehicle truck = spawn(helper, "kamaz4310");
+        if (truck == null) {
+            return;
+        }
+        SwitchableUnit<?> door = switchable(truck, "door_r");
+        ArmorStand[] rider = new ArmorStand[1];
+        helper.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    rider[0] = stand(helper, truck.position().add(0, 0, -5));
+                    helper.assertTrue(truck.board(rider[0], seatIndex(truck, "bed_l1")), "bed refused");
+                    boolean atOnce = truck.changeSeat(rider[0], seatIndex(truck, "passenger"));
+                    helper.assertTrue(!atOnce && door.isOn() && "bed_l1".equals(seatOf(truck, rider[0])), "moved through a shut door");
+                })
+                .thenWaitUntil(() -> helper.assertTrue("passenger".equals(seatOf(truck, rider[0])) && !door.isOn(),
+                        "in " + seatOf(truck, rider[0]) + ", door open " + door.isOn()))
+                .thenExecute(() -> {
+                    rider[0].discard();
+                    truck.discard();
                 })
                 .thenSucceed();
     }

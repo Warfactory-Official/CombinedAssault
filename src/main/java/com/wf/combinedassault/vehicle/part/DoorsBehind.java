@@ -27,14 +27,14 @@ public final class DoorsBehind {
 
     /** {@code rider} still stands where it boarded from. */
     public void boarded(LivingEntity rider, AbstractVehicle.Seat seat) {
+        boolean entries = !vehicle.entries().isEmpty();
         SwitchableUnit<?> used = null;
-        double nearest = AbstractVehicle.ENTRY_REACH;
+        double nearest = entries ? AbstractVehicle.ENTRY_REACH : Double.MAX_VALUE;
         for (PartUnit<?> part : vehicle.getPartUnits()) {
             if (!(part instanceof SwitchableUnit<?> door) || !door.isOn() || door.isDetached() || door == seat.partUnit.hatch()) {
                 continue;
             }
-            boolean leads = vehicle.entries().isEmpty()
-                    ? door instanceof DoorUnit own && own.getData().opensOnDismount()
+            boolean leads = !entries ? seat.partUnit.doors().contains(door) && door != vehicle.cargoDoor()
                     : vehicle.entries().contains(door) && vehicle.serves(door, seat) && vehicle.opened(door);
             double distance = door.worldPosition(door.getPivotOffset()).distanceTo(rider.getEyePosition());
             if (leads && distance <= nearest) {
@@ -43,7 +43,7 @@ public final class DoorsBehind {
             }
         }
         if (used != null) {
-            closing.put(used.getId(), vehicle.tickCount + (vehicle.entries().isEmpty() ? 0 : WAIT));
+            closing.put(used.getId(), vehicle.tickCount + WAIT);
         }
         seated(seat);
     }
@@ -51,6 +51,15 @@ public final class DoorsBehind {
     public void seated(AbstractVehicle.Seat seat) {
         for (PartUnit<?> part : vehicle.getPartUnits()) {
             if (part instanceof DoorUnit door && door.isOn() && door.getSeatUnitOfDoor() == seat.partUnit) {
+                closing.put(door.getId(), vehicle.tickCount + (vehicle.entries().isEmpty() ? WAIT : 0));
+            }
+        }
+    }
+
+    /** A rider changed between {@code cab} and an open seat. */
+    public void crossed(AbstractVehicle.Seat cab) {
+        for (SwitchableUnit<?> door : cab.partUnit.doors()) {
+            if (door.isOn() && door != vehicle.cargoDoor()) {
                 closing.put(door.getId(), vehicle.tickCount);
             }
         }
@@ -81,7 +90,8 @@ public final class DoorsBehind {
     }
 
     private boolean awaited(SwitchableUnit<?> door) {
-        if (vehicle.seats.stream().noneMatch(seat -> seat.passengerId == -1 && vehicle.serves(door, seat))) {
+        if (vehicle.seats.stream().noneMatch(seat -> seat.passengerId == -1
+                && (vehicle.entries().isEmpty() ? seat.partUnit.doors().contains(door) : vehicle.serves(door, seat)))) {
             return false;
         }
         for (Player player : vehicle.level().players()) {

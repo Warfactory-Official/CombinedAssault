@@ -103,6 +103,10 @@ public class PartUnitPojo {
     @SerializedName("entry_via")
     public String entryVia = null;
 
+    /** Seat, vehicle without `entry`: switchable part ids, one open => boardable; doors with `door_for_seat_id` here join it. */
+    @SerializedName("doors")
+    public List<String> doors = null;
+
     /** Seat: `mount_zones` id; seat unboardable while that zone holds a mounted vehicle. */
     @SerializedName("blocked_by_zone")
     public String blockedByZone = null;

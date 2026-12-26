@@ -94,6 +94,7 @@
   "parts": [
     {
       "id": "helm",
+      "doors": ["door_l", "door_r"],
       "name": "helm",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -105,18 +106,21 @@
     },
     {
       "id": "engineer",
+      "doors": ["door_l", "door_r"],
       "name": "part.combinedassault.lcac.engineer",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "navigator",
+      "doors": ["door_l", "door_r"],
       "name": "part.combinedassault.lcac.navigator",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "loadmaster",
+      "doors": ["door_l", "door_r"],
       "name": "part.combinedassault.lcac.loadmaster",
       "type": "combinedassault:generic",
       "is_seat": true
@@ -175,12 +179,14 @@
     },
     {
       "id": "troop_0",
+      "doors": ["door_l", "door_r"],
       "name": "part.combinedassault.passenger",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_1",
+      "doors": ["door_l", "door_r"],
       "name": "part.combinedassault.passenger",
       "type": "combinedassault:generic",
       "is_seat": true

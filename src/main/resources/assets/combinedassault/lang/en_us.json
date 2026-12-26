@@ -1125,6 +1125,7 @@
   "part.combinedassault.rear_hatch": "Rear hatch",
   "part.combinedassault.tailgate": "Tailgate",
   "part.combinedassault.top_hatch": "Top hatch",
+  "seat.combinedassault.door_shut": "Open the door first",
   "seat.combinedassault.hatch_closed": "Hatch closed",
   "part.combinedassault.loader_hatch": "Loader's hatch",
   "part.combinedassault.loader_machine_gun": "Loader's machine gun",
