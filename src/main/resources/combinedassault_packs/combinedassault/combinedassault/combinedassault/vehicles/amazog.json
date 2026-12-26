@@ -129,7 +129,7 @@
     ],
     "model": "combinedassault:models/aircraft/amazog/amazog.glb",
     "display": {
-        "icon": "combinedassault:textures/slot/quadcopter.png",
+        "icon": "combinedassault:textures/slot/amazog.png",
         "controller": "combinedassault:amazog_controller",
         "engine": {
             "loops": [

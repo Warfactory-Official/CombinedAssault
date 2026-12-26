@@ -63,7 +63,6 @@ public class SightlineGameTest {
             Map.entry("combinedassault:ural_4320 driver view", new Known(0, 0.242f)),
             Map.entry("combinedassault:flak36 gun view", new Known(0, 0.208f)),
             Map.entry("combinedassault:ah_6 sighting_system view", new Known(0, 0.291f)),
-            Map.entry("combinedassault:amazog sighting_system sight", new Known(45, 0.147f)),
             Map.entry("combinedassault:bob_semple turret view", new Known(0, 0.170f)),
             Map.entry("combinedassault:bob_semple turret sight", new Known(0, 0.189f)),
             Map.entry("combinedassault:t84 commander sight", new Known(41, 0.113f)),

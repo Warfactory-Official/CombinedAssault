@@ -128,7 +128,7 @@
     ],
     "model": "combinedassault:models/aircraft/mavic/mavic.glb",
     "display": {
-        "icon": "combinedassault:textures/slot/quadcopter.png",
+        "icon": "combinedassault:textures/slot/mavic.png",
         "controller": "combinedassault:quadcopter_controller",
         "engine": {
             "loops": [
