@@ -1,14 +1,15 @@
 package com.wf.combinedassault.props.flag.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.props.flag.FlagImage;
 import com.wf.combinedassault.props.flag.FlagItem;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraft.util.PngInfo;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
 /** Every {@code textures/flag/**.png} of every namespace, and WarForge's own flag textures. */
 public final class FlagImages implements ResourceManagerReloadListener {
     private static final FileToIdConverter FILES = new FileToIdConverter("textures/flag", ".png");
-    private static final Flag BLANK = new Flag(FILES.idToFile(FlagItem.WHITE), 1.5f);
+    private static final Flag BLANK = new Flag(FILES.idToFile(FlagItem.WHITE), null);
 
     private static final String COUNTRY = "country/";
 
@@ -30,20 +31,38 @@ public final class FlagImages implements ResourceManagerReloadListener {
     /** Bundled country -> WarForge flag id. */
     private static Map<ResourceLocation, String> countries = Map.of();
 
-    public record Flag(ResourceLocation texture, float aspect) {
+    public static final class Flag {
+        private static final float PLAIN = 1.5f;
+
+        private final ResourceLocation texture;
+        @Nullable
+        private Resource unread;
+        private float aspect = PLAIN;
+
+        private Flag(ResourceLocation texture, @Nullable Resource unread) {
+            this.texture = texture;
+            this.unread = unread;
+        }
+
+        /** Full decode: jar pictures are WebP under a .png name, PngInfo refuses them. */
+        private float aspect() {
+            if (unread != null) {
+                try (InputStream in = unread.open(); NativeImage image = NativeImage.read(in)) {
+                    aspect = image.getWidth() / (float) image.getHeight();
+                } catch (IOException e) {
+                    CombinedAssault.LOGGER.error("Flag picture {} from {}", texture, unread.sourcePackId(), e);
+                }
+                unread = null;
+            }
+            return aspect;
+        }
     }
 
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
         Map<ResourceLocation, Flag> found = new TreeMap<>();
-        FILES.listMatchingResources(manager).forEach((file, resource) -> {
-            try (InputStream in = resource.open()) {
-                PngInfo png = PngInfo.fromStream(in);
-                found.put(FILES.fileToId(file), new Flag(file, png.width() / (float) png.height()));
-            } catch (IOException e) {
-                CombinedAssault.LOGGER.error("Flag picture {} from {}", file, resource.sourcePackId(), e);
-            }
-        });
+        FILES.listMatchingResources(manager)
+                .forEach((file, resource) -> found.put(FILES.fileToId(file), new Flag(file, resource)));
         flags = found;
         countries = found.keySet().stream()
                 .filter(id -> id.getNamespace().equals(CombinedAssault.MOD_ID) && id.getPath().startsWith(COUNTRY))
@@ -62,7 +81,7 @@ public final class FlagImages implements ResourceManagerReloadListener {
 
     public static float aspect(FlagImage image, String factionFlag) {
         int[] size = Warforge.size(warforgeFlag(image, factionFlag));
-        return size != null ? size[0] / (float) size[1] : own(image).aspect;
+        return size != null ? size[0] / (float) size[1] : own(image).aspect();
     }
 
     private static Flag own(FlagImage image) {

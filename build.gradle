@@ -326,7 +326,11 @@ def installClientMods = tasks.register('installClientMods') {
             jars.files.each { jar ->
                 File target = new File(mods, jar.name)
                 if (!target.exists() || !Arrays.equals(target.bytes, jar.bytes)) {
-                    target.bytes = jar.bytes
+                    // In place => a running client reads the new bytes through its open zip (NoClassDefFoundError).
+                    File fresh = new File(mods, jar.name + '.tmp')
+                    fresh.bytes = jar.bytes
+                    java.nio.file.Files.move(fresh.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE)
                 }
             }
         }
