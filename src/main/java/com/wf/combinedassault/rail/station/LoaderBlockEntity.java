@@ -28,9 +28,7 @@ public class LoaderBlockEntity extends StationBlockEntity implements Loading.Mac
     @Override
     void tick() {
         loading.tick(level, middle());
-        if (level.isClientSide) {
-            clientTick.accept(this);
-        } else if ((level.getGameTime() + worldPosition.asLong()) % Loading.INTERVAL == 0) {
+        if (!level.isClientSide && (level.getGameTime() + worldPosition.asLong()) % Loading.INTERVAL == 0) {
             work();
         }
     }

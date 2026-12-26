@@ -155,7 +155,13 @@ public class StationBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return state.getValue(PART) != Part.CORE ? null
-                : (at, pos, block, station) -> ((StationBlockEntity) station).tick();
+                : (at, pos, block, entity) -> {
+                    StationBlockEntity station = (StationBlockEntity) entity;
+                    station.tick();
+                    if (at.isClientSide) {
+                        StationBlockEntity.clientTick.accept(station);
+                    }
+                };
     }
 
     @Override

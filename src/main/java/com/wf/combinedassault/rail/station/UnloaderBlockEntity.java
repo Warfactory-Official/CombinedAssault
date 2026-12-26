@@ -31,7 +31,6 @@ public class UnloaderBlockEntity extends StationBlockEntity implements Unloading
     void tick() {
         if (level.isClientSide) {
             unloading.tickClient();
-            clientTick.accept(this);
             return;
         }
         boolean powered = power.getEnergyStored() >= POWERED * ENERGY_PER_ITEM;
