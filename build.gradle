@@ -177,6 +177,7 @@ dependencies {
     // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
     testImplementation('com.tngtech.archunit:archunit-junit5:1.3.0') { exclude group: 'org.slf4j' }
     testImplementation("com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)") { transitive = false }
+    testImplementation("dev.engine-room.flywheel:flywheel-${loader}-${minecraft_version}:${flywheel_version}") { transitive = false }
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // JS support
     jarJar(implementation('org.ywzj:rhino:1.8.1')) {

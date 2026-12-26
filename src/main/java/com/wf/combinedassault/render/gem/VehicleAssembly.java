@@ -12,6 +12,7 @@ import com.wf.combinedassault.render.entity.vehicle.VehicleFrame;
 import com.wf.combinedassault.render.gem.shard.ShardCloud;
 import com.wf.combinedassault.render.gem.shard.ShardCut;
 import com.wf.combinedassault.render.gem.shard.SkinTouch;
+import com.wf.combinedassault.vehicle.OversizedVehicles;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.TrackedVehicle;
@@ -28,6 +29,7 @@ import com.wf.gemrender.gltf.GltfMaterial;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
+import com.wf.wflib.physics.api.CarrierDecks;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.material.Transparency;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
@@ -59,6 +61,7 @@ import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -183,13 +186,21 @@ public final class VehicleAssembly {
     private static final float SLICE = 0.1f;
     /** m2: smaller hull pieces go in with a neighbour. */
     private static final float CRUMB = 0.3f;
-    /** Half width of the crane's magnet: a part is lifted by what is highest under it, not by an aerial beside it. */
-    private static final float MAGNET = 0.35f;
     /** Lowest skin this far above the bed stands on it. */
     private static final float FLOOR = 0.1f;
     private static final int WELDS = 6;
+    /** Trolley's least distance to the shoulders; bridge's way on behind the pickup. */
+    private static final float CRANE_SIDE = 0.8f;
+    private static final float CRANE_END = 0.45f;
+    /** Magnet's gap to a part with something higher beside the grip. */
+    private static final float HOVER = 0.08f;
+    /** Between grips tried for the crane. */
+    private static final float GRIPS = 0.1f;
     /** Of an arm's reach kept back for the weld's sway. */
     private static final float SPARE = 0.2f;
+    /** Blocks further from the best grip a block out of reach counts for; {@link #STRETCH}: reach above all. */
+    private static final float PULL = 4;
+    private static final float STRETCH = 1000;
     private static final float ENGINE_LEAST = 0.45f;
     private static final int REVERSE = 0xFF8C8C8C;
     /** Node with this share of a legged vehicle's skin, legs aside, is its hull whatever its name. */
@@ -211,6 +222,9 @@ public final class VehicleAssembly {
         float area;
         boolean seat;
         boolean lifted;
+        /** Crane: from where it was to the pickup, from there to over the grip. */
+        CraneWay.Route fetch;
+        CraneWay.Route way;
         int lane;
         float start;
         float end;
@@ -262,6 +276,12 @@ public final class VehicleAssembly {
     private final Map<ResourceLocation, PrimerSheet> primers = new HashMap<>();
     private SkinTouch touch;
     private boolean[] built;
+    /** What the crane has to get past: now, right after its last lift. */
+    private CraneWay way;
+    private CraneWay left;
+    private @Nullable Unit lifted;
+    /** After its last lift. */
+    private CraneWay.Route park;
     private @Nullable VehicleHits hits;
     private List<TrackUnit> tracks;
     /** {plates, primed plates, slices, primed slices}. */
@@ -336,7 +356,14 @@ public final class VehicleAssembly {
         ghost.setDisplayId(vehicle);
         ghost.initData();
         ghost.initDisplayData();
+        unlist(ghost);
         return new VehicleAssembly(ghost, ticks, rig, scheme);
+    }
+
+    /** Large hulls enter these by themselves: level queries for the finished vehicle would find the ghost. */
+    static void unlist(AbstractVehicle ghost) {
+        OversizedVehicles.setRegistered(ghost, false);
+        CarrierDecks.unregister(ghost);
     }
 
     /** Advances loading; true once {@link #draw} and {@link #jobs} work. */
@@ -346,6 +373,7 @@ public final class VehicleAssembly {
         }
         this.background = background;
         if (cutting == null) {
+            ghost.tickCount++;
             if (!(VehicleFrame.prepare(ghost, 1) instanceof GemRenderModelInstance gem)) {
                 return false;
             }
@@ -657,6 +685,12 @@ public final class VehicleAssembly {
         units.addAll(named.values());
         units.addAll(interior);
         units.forEach(this::settle);
+        List<Unit> riders = units.stream().filter(this::stranded).toList();
+        units.removeAll(riders);
+        named.values().removeAll(riders);
+        if (riders.contains(bonnet)) {
+            bonnet = null;
+        }
 
         boolean[] low = low(hull);
         boolean[] before = new boolean[n];
@@ -681,8 +715,8 @@ public final class VehicleAssembly {
             };
             if (present) {
                 windows.put(stage, new float[]{total, total += scheme.stages.get(stage)
-                        + (stage == Stage.INTERIOR ? INTERIOR_STEP * (rounds(interior, before, Set.of()).size() - 1)
-                        : stage == Stage.ARMAMENT ? ARMAMENT_STEP * (rounds(armament, whole, Set.of()).size() - 1) : 0)});
+                        + (stage == Stage.INTERIOR ? INTERIOR_STEP * (rounds(interior, before, Set.of(), false).size() - 1)
+                        : stage == Stage.ARMAMENT ? ARMAMENT_STEP * (rounds(armament, whole, Set.of(), false).size() - 1) : 0)});
             }
         }
         for (float[] window : windows.values()) {
@@ -699,13 +733,56 @@ public final class VehicleAssembly {
             engine(hull, low);
         }
         plates(Stage.BODY, hull.stream().filter(i -> !low[i] && !through[i]).toList());
+        List<Unit> panels = units.stream().filter(u -> u.stage == Stage.BODY && stranded(u)).toList();
+        units.removeAll(panels);
+        Stream.concat(panels.stream(), riders.stream()).forEach(unit -> ride(unit, panels));
         bearers.forEach(unit -> unit.stage = Stage.BODY);
         schedule(stands(hull.stream().filter(i -> low[i]).toList()));
     }
 
+    /** Too high for the crane, and no arm gets to any of it. */
+    private boolean stranded(Unit unit) {
+        if (!unit.lifted || unit.grip.y <= rig.pickups[CRANE].y || regrip(unit, u -> !fouls(u)) || stretch(unit)) {
+            return false;
+        }
+        hang(unit);
+        return true;
+    }
+
+    /** Gives the part to an arm by whatever skin it gets to; false = none does. */
+    private boolean stretch(Unit unit) {
+        boolean hull = unit.stage == Stage.CHASSIS || unit.stage == Stage.BODY;
+        if (hull) {
+            tally(unit);
+        }
+        unit.lifted = arm(unit, new Vector3f(unit.normal), hull, STRETCH) > 0;
+        return !unit.lifted;
+    }
+
+    /** Goes in on the hull part it touches most. */
+    private void ride(Unit unit, List<Unit> riders) {
+        Map<Unit, Integer> beside = new LinkedHashMap<>();
+        for (int i : unit.shards) {
+            for (int k : touch.near[i]) {
+                if (unitOf[k] != null && unitOf[k].stage == Stage.BODY && !riders.contains(unitOf[k])) {
+                    beside.merge(unitOf[k], 1, Integer::sum);
+                }
+            }
+        }
+        if (beside.isEmpty()) {
+            units.add(unit);
+            unit.stage = Stage.BODY;
+            return;
+        }
+        Unit into = beside.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+        into.shards.addAll(unit.shards);
+        unit.shards.forEach(i -> unitOf[i] = into);
+        settle(into, into.lane);
+    }
+
     /** Upper hull next to nothing but armament: the pieces of that standing on the chassis. */
     private List<Unit> bearers(List<Integer> hull, boolean[] low) {
-        Set<Unit> beside = new HashSet<>();
+        Set<Unit> beside = new LinkedHashSet<>();
         for (int i : hull) {
             for (int k : low[i] ? new int[0] : touch.near[i]) {
                 if (low[k] || unitOf[k] != null && unitOf[k].stage != Stage.ARMAMENT) {
@@ -998,7 +1075,7 @@ public final class VehicleAssembly {
     }
 
     private Set<Unit> beside(Unit unit, int[][] touching) {
-        Set<Unit> out = new HashSet<>();
+        Set<Unit> out = new LinkedHashSet<>();
         for (int i : unit.shards) {
             for (int k : touching[i]) {
                 if (unitOf[k] != null && unitOf[k] != unit && unitOf[k].stage == unit.stage) {
@@ -1095,27 +1172,32 @@ public final class VehicleAssembly {
             hang(unit);
         }
         if (!unit.lifted || unit.grip.y > rig.pickups[CRANE].y) {
-            float least = Float.MAX_VALUE;
-            int best = unit.lane;
-            for (int lane : new int[]{unit.lane, unit.lane ^ 2, unit.lane ^ 1, unit.lane ^ 3}) {
-                unit.normal.set(facing);
-                float beyond = grasp(unit, lane, hull);
-                if (beyond < least - 0.02f) {
-                    least = beyond;
-                    best = lane;
-                }
-                if (beyond <= 0) {
-                    break;
-                }
-            }
-            unit.lane = best;
-            unit.lifted = least > 0 && unit.stage != Stage.RUNNING;
-            unit.normal.set(facing);
-            grasp(unit, best, hull);
+            unit.lifted = arm(unit, facing, hull, PULL) > 0 && unit.stage != Stage.RUNNING;
             if (unit.lifted) {
                 hang(unit);
             }
         }
+    }
+
+    /** Lane and grip of the arm least short of the part. @return blocks it is short, 0 = holds it */
+    private float arm(Unit unit, Vector3f facing, boolean hull, float pull) {
+        float least = Float.MAX_VALUE;
+        int best = unit.lane;
+        for (int lane : new int[]{unit.lane, unit.lane ^ 2, unit.lane ^ 1, unit.lane ^ 3}) {
+            unit.normal.set(facing);
+            float beyond = grasp(unit, lane, hull, pull);
+            if (beyond < least - 0.02f) {
+                least = beyond;
+                best = lane;
+            }
+            if (beyond <= 0) {
+                break;
+            }
+        }
+        unit.lane = best;
+        unit.normal.set(facing);
+        grasp(unit, best, hull, pull);
+        return least;
     }
 
     /** From the crane, by its top. */
@@ -1132,14 +1214,131 @@ public final class VehicleAssembly {
                 }
             }
         }
-        unit.grip.set(over.x, -Float.MAX_VALUE, over.z);
+        unit.grip.set(over.x, top(unit, over), over.z);
+    }
+
+    /** Highest skin the magnet meets over {@code at}: a part is lifted by that, not by an aerial beside it. */
+    private float top(Unit unit, Vector3f at) {
+        float top = -Float.MAX_VALUE;
         for (int i : carried(unit)) {
             for (Vector3f p : touch.points[i]) {
-                if (Math.max(Math.abs(p.x - over.x), Math.abs(p.z - over.z)) < MAGNET) {
-                    unit.grip.y = Math.max(unit.grip.y, p.y);
+                if (Math.max(Math.abs(p.x - at.x), Math.abs(p.z - at.z)) < CraneWay.MAGNET) {
+                    top = Math.max(top, p.y);
                 }
             }
         }
+        return top;
+    }
+
+    /** Where the crane may wait and take parts on: home, then the runway's other end, or next to them where something stands there. */
+    private List<Vector3f> waits(CraneWay way) {
+        Vector3f home = rig.pickups[CRANE], middle = middle();
+        Vector3f far = new Vector3f(home.x, home.y, 2 * middle.z - home.z);
+        return Stream.of(home, far).map(p -> way.straight(p, p) ? p : way.nearest(p)).filter(Objects::nonNull).toList();
+    }
+
+    /** Between the arms. */
+    private Vector3f middle() {
+        Vector3f middle = new Vector3f();
+        Arrays.stream(rig.shoulders).forEach(middle::add);
+        return middle.div(rig.shoulders.length);
+    }
+
+    /** The crane gets the part to its place, from the pickup whence it passes highest over what is there. */
+    private boolean lifts(Unit unit) {
+        float top = way.top(unit.grip);
+        if (Math.max(top, unit.grip.y) > rig.pickups[CRANE].y || top > unit.grip.y + HOVER) {
+            return false;
+        }
+        unit.grip.y = Math.max(unit.grip.y, top);
+        float least = Float.MAX_VALUE;
+        for (Vector3f at : waits(way)) {
+            CraneWay.Route fetch = fetch(at), over = fetch == null ? null : way.way(at, unit.grip);
+            float depth = over == null ? Float.MAX_VALUE
+                    : way.depth(over, unit.shards.stream().map(i -> touch.points[i]).toList(), unit.grip);
+            if (depth < least - HOVER) {
+                least = depth;
+                unit.fetch = fetch;
+                unit.way = over;
+            }
+        }
+        return least < Float.MAX_VALUE;
+    }
+
+    /** From where the last lift, or home, leaves the crane. */
+    private CraneWay.@Nullable Route fetch(Vector3f to) {
+        Vector3f from = lifted == null ? rig.pickups[CRANE] : lifted.grip;
+        if (lifted == null && !way.straight(from, from)) {
+            from = to;
+        }
+        CraneWay.Route out = left.way(from, to);
+        return out == null ? null : out.dipping(way, rig.pickups[CRANE].y - rig.rests[CRANE].y);
+    }
+
+    /** Has the crane take the part where nothing is in its way, else gives it to an arm. */
+    private void fit(Unit unit) {
+        if (!fouls(unit) && lifts(unit)) {
+            return;
+        }
+        if (!unit.shards.isEmpty()) {
+            if (regrip(unit, u -> !fouls(u) && lifts(u)) || lifts(unit) || regrip(unit, this::lifts) || stretch(unit)) {
+                return;
+            }
+            hang(unit);
+        }
+        // FIXME: out of reach for all machinery: straight through what is there.
+        unit.fetch = CraneWay.Route.straight(lifted == null ? rig.pickups[CRANE] : lifted.grip, rig.pickups[CRANE], rig.pickups[CRANE].y);
+        unit.way = CraneWay.Route.straight(rig.pickups[CRANE], unit.grip, rig.pickups[CRANE].y);
+    }
+
+    /** Another grip for the crane, nearest to the middle; none => as it was. */
+    private boolean regrip(Unit unit, Predicate<Unit> fits) {
+        Vector3f was = new Vector3f(unit.grip);
+        Map<Long, Vector3f> columns = new HashMap<>();
+        for (int i : carried(unit)) {
+            for (Vector3f p : touch.points[i]) {
+                columns.putIfAbsent((long) Math.floor(p.x / GRIPS) << 32 ^ (int) Math.floor(p.z / GRIPS), p);
+            }
+        }
+        for (Vector3f p : columns.values().stream().sorted(Comparator.comparingDouble(p ->
+                Math.hypot(p.x - unit.centre.x, p.z - unit.centre.z))).toList()) {
+            unit.grip.set(p.x, top(unit, p), p.z);
+            if (unit.grip.y <= rig.pickups[CRANE].y && fits.test(unit)) {
+                return true;
+            }
+        }
+        unit.grip.set(was);
+        return false;
+    }
+
+    /** The part itself is in the crane's way while it hangs there. */
+    private boolean fouls(Unit unit) {
+        for (int i : unit.shards) {
+            if (loose[i] ? CraneWay.over(touch.points[i], unit.grip) : CraneWay.fouls(touch.points[i], unit.grip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private CraneWay with(CraneWay way, Unit unit) {
+        CraneWay out = way.copy();
+        unit.shards.forEach(i -> out.build(touch.points[i]));
+        return out;
+    }
+
+    /** The crane gets away from the part it has put in place. */
+    private boolean leaves(Unit unit, CraneWay way) {
+        return way.top(unit.grip) <= unit.grip.y + HOVER && waits(way).stream().anyMatch(p -> way.way(unit.grip, p) != null);
+    }
+
+    /** {@code round} is in place; the crane goes on from there. */
+    private void pass(List<Unit> round) {
+        round.forEach(unit -> unit.shards.forEach(i -> way.build(touch.points[i])));
+        round.stream().filter(VehicleAssembly::crane).forEach(unit -> {
+            lifted = unit;
+            left = way.copy();
+        });
     }
 
     private List<Integer> carried(Unit unit) {
@@ -1147,7 +1346,7 @@ public final class VehicleAssembly {
     }
 
     /** @return blocks the arm of {@code lane} is short of the grip, 0 = holds it */
-    private float grasp(Unit unit, int lane, boolean hull) {
+    private float grasp(Unit unit, int lane, boolean hull, float pull) {
         Vector3f middle = new Vector3f(lo).add(hi).mul(0.5f);
         Vector3f out = new Vector3f(unit.centre).sub(middle);
         out.div(Math.max(0.1f, hi.x - lo.x), Math.max(0.1f, hi.y - lo.y), Math.max(0.1f, hi.z - lo.z));
@@ -1177,7 +1376,7 @@ public final class VehicleAssembly {
         float least = Float.MAX_VALUE;
         for (int i : carried(unit)) {
             for (Vector3f p : touch.points[i]) {
-                float cost = p.distance(aim) + 4 * Math.max(0, beyond(lane, p, unit.normal));
+                float cost = p.distance(aim) + pull * Math.max(0, beyond(lane, p, unit.normal));
                 if (cost < least) {
                     least = cost;
                     unit.grip.set(p);
@@ -1231,23 +1430,50 @@ public final class VehicleAssembly {
 
     /**
      * What goes on together, one part a lane: only what touches something in {@code there} or an earlier round, or stands
-     * on the floor or a stand ({@code held}). Nothing does => the one nearest to what is there.
+     * on the floor or a stand ({@code held}), and does not shut the crane in. Nothing does => the one nearest to what is there.
+     *
+     * @param planned false = only how many
      */
-    private List<List<Unit>> rounds(List<Unit> of, boolean[] there, Set<Unit> held) {
+    private List<List<Unit>> rounds(List<Unit> of, boolean[] there, Set<Unit> held, boolean planned) {
         boolean[] on = there.clone();
         List<Unit> left = new ArrayList<>(of);
         List<List<Unit>> rounds = new ArrayList<>();
         while (!left.isEmpty()) {
-            boolean lifting = left.stream().anyMatch(VehicleAssembly::crane);
+            if (planned) {
+                left.stream().filter(u -> crane(u) && (held.contains(u) || holds(u, on))).forEach(this::fit);
+            }
+            boolean fitting = left.stream().anyMatch(u -> !u.seat);
             List<Unit> round = new ArrayList<>();
-            for (int lane = 0; lane < LANES; lane++) {
+            List<Unit> next = left.stream().filter(u -> !(u.seat && fitting) && (held.contains(u) || holds(u, on))).toList();
+            Unit load = next.stream().filter(VehicleAssembly::crane).min(Comparator.comparingDouble(u -> -u.area)).orElse(null);
+            CraneWay after = planned && load != null ? with(way, load) : null;
+            if (after != null && !leaves(load, after)) {
+                after = null;
+            }
+            for (int lane = 0; lane < ARMS; lane++) {
                 int at = lane;
-                left.stream().filter(u -> (crane(u) ? CRANE : u.lane) == at && !(u.seat && lifting) && (held.contains(u) || holds(u, on)))
-                        .min(Comparator.comparingDouble(u -> at == CRANE ? -u.area : u.centre.y)).ifPresent(round::add);
+                for (Unit unit : next.stream().filter(u -> !crane(u) && u.lane == at).sorted(Comparator.comparingDouble(u -> u.centre.y)).toList()) {
+                    CraneWay then = after == null ? null : with(after, unit);
+                    if (then == null || leaves(load, then)) {
+                        after = then;
+                        round.add(unit);
+                        break;
+                    }
+                }
+            }
+            if (load != null) {
+                round.add(load);
             }
             if (round.isEmpty()) {
                 List<Integer> to = java.util.stream.IntStream.range(0, on.length).filter(i -> on[i]).boxed().toList();
-                round.add(left.stream().min(Comparator.comparingDouble(u -> skinGap(u, to))).orElseThrow());
+                Unit nearest = left.stream().min(Comparator.comparingDouble(u -> skinGap(u, to))).orElseThrow();
+                if (planned && crane(nearest)) {
+                    fit(nearest);
+                }
+                round.add(nearest);
+            }
+            if (planned) {
+                pass(round);
             }
             left.removeAll(round);
             round.forEach(u -> u.shards.forEach(i -> on[i] = true));
@@ -1352,6 +1578,10 @@ public final class VehicleAssembly {
             block.grip.set(engine).add(0, rig.engines[tracks.isEmpty() ? 0 : 1].y * engineScale * 0.5f, 0);
             block.seam.add(new Vector3f(engine));
         }
+        Vector3f home = rig.pickups[CRANE], middle = middle();
+        float side = Math.abs(rig.shoulders[0].x - middle.x) - CRANE_SIDE, end = Math.abs(home.z - middle.z) + CRANE_END;
+        way = new CraneWay(home.y, new Vector3f(middle).sub(side, 0, end), new Vector3f(middle).add(side, 0, end));
+        left = way;
         for (Stage stage : windows.keySet()) {
             float[] window = windows.get(stage);
             if (stage == Stage.PAINT || stage == Stage.TRACKS) {
@@ -1359,8 +1589,12 @@ public final class VehicleAssembly {
                 lanes.subList(0, ARMS).forEach(lane -> lane.add(new Event(band, true, window[0], window[1])));
                 continue;
             }
+            if (stage == Stage.ENGINE) {
+                fit(block);
+                pass(List.of(block));
+            }
             List<List<Unit>> rounds = stage == Stage.ENGINE ? List.of(List.of(block))
-                    : rounds(units.stream().filter(u -> u.stage == stage).toList(), built, stage == Stage.CHASSIS ? held : Set.of());
+                    : rounds(units.stream().filter(u -> u.stage == stage).toList(), built, stage == Stage.CHASSIS ? held : Set.of(), true);
             float step = (window[1] - window[0]) / Math.max(1, rounds.size());
             for (int r = 0; r < rounds.size(); r++) {
                 float start = window[0] + step * r;
@@ -1385,6 +1619,8 @@ public final class VehicleAssembly {
                 }
             }
         }
+        park = waits(way).stream().map(this::fetch).filter(Objects::nonNull).findFirst()
+                .orElseGet(() -> CraneWay.Route.straight(lifted == null ? home : lifted.grip, home, home.y));
     }
 
     private static boolean crane(Unit unit) {
@@ -1430,12 +1666,14 @@ public final class VehicleAssembly {
         if (c >= 1) {
             return out.zero();
         }
-        Vector3f from = rig.pickups[crane(unit) ? CRANE : unit.lane];
-        out.set(from).sub(unit.grip);
         if (crane(unit)) {
-            out.mul(1 - ease(c / 0.5f), 1 - ease((c - 0.5f) / 0.5f), 1 - ease(c / 0.5f));
+            float up = (rig.pickups[CRANE].y - unit.grip.y) * (1 - ease((c - 0.5f) / 0.5f));
+            unit.way.at(ease(c / 0.5f), out).sub(unit.grip);
+            out.y = up;
             return out;
         }
+        Vector3f from = rig.pickups[unit.lane];
+        out.set(from).sub(unit.grip);
         float e = ease(c), way = 1 - e, bend = 3 * e * way * way;
         // Comes in along the normal: cubic with both inner points off the face.
         out.mul(way * way * way).fma(bend, new Vector3f(from).sub(unit.grip).mul(0.6f).add(0, 1.1f, 0));
@@ -1485,6 +1723,11 @@ public final class VehicleAssembly {
             }
             before = event;
         }
+        if (lane == CRANE && (before == null || progress >= before.end)) {
+            normal.set(0, 1, 0);
+            waiting(before, progress, 0, at);
+            return Work.MOVE;
+        }
         if (before != null && progress < before.end) {
             return active(lane, before, (progress - before.start) / (before.end - before.start), progress, at, normal);
         }
@@ -1497,6 +1740,16 @@ public final class VehicleAssembly {
             normal.set(facing.lerp(normal, s));
         }
         return Work.MOVE;
+    }
+
+    /** The crane between lifts, on its way to the pickup of the next or parked; {@code on}: share it has done of the rest of that way. */
+    private void waiting(@Nullable Event before, float progress, float on, Vector3f at) {
+        List<Event> events = lanes.get(CRANE);
+        int next = before == null ? 0 : events.indexOf(before) + 1;
+        CraneWay.Route route = next < events.size() ? events.get(next).unit.fetch : park;
+        float gone = before != null ? ease((progress - before.end) / RETURN) : next < events.size() ? 0 : 1;
+        route.at(gone + (1 - gone) * on, at);
+        at.y -= route.dip() * (before == null ? 1 : gone) * (1 - on);
     }
 
     private void rest(int lane, Vector3f at, Vector3f normal) {
@@ -1531,8 +1784,8 @@ public final class VehicleAssembly {
         if (lane == CRANE) {
             normal.set(0, 1, 0);
             if (t < FETCH) {
-                entry(lane, event, at, normal);
-                at.lerp(w.set(rig.pickups[CRANE]), ease(t / FETCH));
+                int index = lanes.get(lane).indexOf(event);
+                waiting(index == 0 ? null : lanes.get(lane).get(index - 1), event.start, ease(t / FETCH), at);
                 return Work.MOVE;
             }
             at.set(unit.grip).add(offset(unit, t, v));
