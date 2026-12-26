@@ -112,7 +112,7 @@ public final class VehicleCapture {
             s.spin.y = engine.decayYawSpin(s.spin.y, v.onGround());
             // Wreck: locked gear drags; upright belly frictionless in the step (> 45 deg: Coulomb there). Gear-only
             // drag: high-centred wreck slid on.
-            if (v.isDestroyed() && (wheelsWereDown || v.onGround() && s.hullRotation.transform(new Vector3f(0, 1, 0)).y
+            if (v.isDestroyed() && !v.towedOnWheels() && (wheelsWereDown || v.onGround() && s.hullRotation.transform(new Vector3f(0, 1, 0)).y
                     > BodyState.BELLY_SPIN_UP)) {
                 PhysicsEngine.skid(s.velocity, BodyState.FRICTION);
             } else if (wheelsWereDown) {
@@ -122,6 +122,9 @@ public final class VehicleCapture {
             PhysicsEngine.skid(s.velocity, BodyState.FRICTION);
         } else if ((v.towedOnWheels() || s.gear) && v.onGround()) {
             engine.rollingResistance(s.velocity);
+        }
+        if (v.onGround() && Winch.turning(v)) {
+            PhysicsEngine.skid(s.velocity, Winch.ANCHOR);
         }
         if (!s.sprung && engine.yawRotOnly && v.onGround()) {
             s.spin.y = engine.decayYawSpin(s.spin.y, true);
@@ -232,7 +235,7 @@ public final class VehicleCapture {
         TowMode mode = link.mode();
         Vec3 hitchAt = TowLinks.hitchPoint(tractor, hitch);
         boolean sling = mode == TowMode.SLING;
-        Vec3 attach = sling ? TowLinks.worldPoint(v, TowLinks.slingLegOffset(v, 0)) : TowLinks.attachPoint(v, mode);
+        Vec3 attach = sling ? TowLinks.worldPoint(v, TowLinks.slingLegOffset(v, 0)) : TowLinks.attachPoint(v, hitch, mode);
         s.couplingLength = mode == TowMode.HITCH ? -1
                 : (float) (sling ? TowLinks.slingLegLength(v, link.cable(), 0) : link.cable());
         if (hitchAt.distanceTo(attach) - Math.max(s.couplingLength, 0) > TowSolver.BREAK_MARGIN) {
@@ -264,7 +267,8 @@ public final class VehicleCapture {
             return;
         }
         TowableInfo towable = v.towing.towable;
-        Vec3 axle = TowLinks.worldPoint(v, new Vec3(towable.axle.x, 0, towable.axle.z));
+        Vec3 wheels = hitch.recovery ? TowLinks.recoveryAxle(v) : towable.axle;
+        Vec3 axle = TowLinks.worldPoint(v, new Vec3(wheels.x, 0, wheels.z));
         p[6] = axle.x;
         p[7] = axle.y;
         p[8] = axle.z;
@@ -272,10 +276,10 @@ public final class VehicleCapture {
         Vector3f own = s.entityRotation.transform(new Vector3f(0, 0, 1));
         Vector3f lead = tractor.rotYXZ().transform(new Vector3f(0, 0, 1));
         // Coupling behind the axle => towed tail-first.
-        double flip = towable.offset.z < towable.axle.z ? Math.PI : 0;
+        double flip = !hitch.recovery && towable.offset.z < towable.axle.z ? Math.PI : 0;
         float yaw = (float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(own.x, own.z) + flip - Math.atan2(lead.x, lead.z)));
         s.couplingYaw = (float) Math.toRadians(yaw);
-        s.couplingYawLimit = (float) Math.toRadians(mode == TowMode.HITCH ? TowSolver.JACKKNIFE_LIMIT : TowSolver.CABLE_YAW_LIMIT);
+        s.couplingYawLimit = (float) Math.toRadians(mode == TowMode.HITCH ? hitch.yawLimit : TowSolver.CABLE_YAW_LIMIT);
         if (mode == TowMode.HITCH) {
             Quaternionf leadRotation = tractor.rotYXZ();
             leadRotation.transform(s.couplingRollAxis.set(0, 0, 1));

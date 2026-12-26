@@ -200,6 +200,11 @@
   "physics_info": {
     "mass": 10400
   },
+  "towing": {
+    "towable": {
+      "lift_eye": [0, 0.81, 3.17]
+    }
+  },
   "storage": {
     "slots": 18,
     "max_payload": 800

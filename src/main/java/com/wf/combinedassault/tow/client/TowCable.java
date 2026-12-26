@@ -1,6 +1,7 @@
 package com.wf.combinedassault.tow.client;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.crane.client.HungLoad;
 import com.wf.combinedassault.tow.HitchInfo;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.tow.TowMode;
@@ -34,9 +35,13 @@ public final class TowCable {
     private TowCable() {
     }
 
-    /** Pairs [tractor end, towed end], one per rope (sling: {@link TowLinks#SLING_LEGS}); null if not on a cable link. */
+    /** Pairs [tractor end, towed end], one per rope (sling: {@link TowLinks#SLING_LEGS}), or of what hangs on its crane; null if neither. */
     @Nullable
     public static Vec3[] ends(AbstractVehicle towed, float partialTick) {
+        Vec3[] slings = HungLoad.slings(towed, partialTick);
+        if (slings != null) {
+            return slings;
+        }
         int packed = towed.getTowHitch();
         int tractorId = towed.getTowTractorId();
         TowMode mode = packed < 0 ? null : TowMode.values()[packed % TowMode.COUNT];

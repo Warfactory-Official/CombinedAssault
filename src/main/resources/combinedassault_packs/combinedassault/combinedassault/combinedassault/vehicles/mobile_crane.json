@@ -1,0 +1,529 @@
+{
+    "armor": {
+        "plates": {
+            "window": {
+                "curved": true,
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 4,
+                        "mat": "glass"
+                    }
+                ]
+            },
+            "windshield": {
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 6,
+                        "mat": "laminated"
+                    }
+                ]
+            }
+        }
+    },
+    "attributes": {
+        "backward_force": 166000,
+        "brake_force": 405000,
+        "engine_power": 700,
+        "forward_force": 332000,
+        "max_speed_backward": 0.2,
+        "max_speed_forward": 1.11,
+        "max_turn": 2.5,
+        "steer_fade_speed": 0.48,
+        "transmission": {
+            "shift": "manual",
+            "gears": [4.0, 2.83, 2.0, 1.41, 1.0],
+            "idle_rpm": 600,
+            "max_rpm": 2600,
+            "lever": [
+                [9, -8],
+                [0, 0],
+                [-9, -8],
+                [9, 0],
+                [-9, 0],
+                [9, 8],
+                [-9, 8]
+            ]
+        },
+        "turn_step": 0.25,
+        "wheelspin": {
+            "drive_grip": 0.7,
+            "kinetic_ratio": 0.7,
+            "handbrake_hold": 0.9
+        }
+    },
+    "energy_info": {
+        "energy_capacity": 400,
+        "energy_consumption_per_tick": 0.003472222222222222
+    },
+    "screens": {
+        "dash": {
+            "layout": "combinedassault:m983_dash",
+            "kind": "dash"
+        },
+        "outriggers": {
+            "layout": "combinedassault:crane_outriggers",
+            "kind": "dash"
+        },
+        "load": {
+            "layout": "combinedassault:crane_load",
+            "kind": "dash"
+        },
+        "hook": {
+            "layout": "combinedassault:crane_hook",
+            "kind": "dash"
+        }
+    },
+    "max_health": 620,
+    "model": "combinedassault:models/ground/mobile_crane/mobile_crane.glb",
+    "parts": [
+        {
+            "id": "driver",
+            "name": "part.combinedassault.mobile_crane.driver",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "driver"
+            ],
+            "pose": "drive"
+        },
+        {
+            "id": "operator",
+            "name": "part.combinedassault.mobile_crane.operator",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "gunner"
+            ],
+            "pose": "sit"
+        },
+        {
+            "id": "passenger",
+            "name": "part.combinedassault.mobile_crane.passenger",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "crew_roles": [
+                "commander"
+            ],
+            "pose": "sit"
+        },
+        {
+            "id": "wheel_0_l",
+            "name": "wheel_0_l",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_0_r",
+            "name": "wheel_0_r",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_l",
+            "name": "wheel_1_l",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_r",
+            "name": "wheel_1_r",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_l",
+            "name": "wheel_2_l",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_r",
+            "name": "wheel_2_r",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_3_l",
+            "name": "wheel_3_l",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_3_r",
+            "name": "wheel_3_r",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_4_l",
+            "name": "wheel_4_l",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_4_r",
+            "name": "wheel_4_r",
+            "type": "combinedassault:suspension",
+            "max_health": 90,
+            "is_seat": false,
+            "spring_stiffness": 534600.0,
+            "damping": 45300.0,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "door_l",
+            "name": "part.combinedassault.mobile_crane.door_l",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "driver"
+        },
+        {
+            "id": "door_r",
+            "name": "part.combinedassault.mobile_crane.door_r",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "passenger"
+        },
+        {
+            "id": "op_door",
+            "name": "part.combinedassault.mobile_crane.op_door",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "operator"
+        },
+        {
+            "id": "crane",
+            "name": "part.combinedassault.mobile_crane.crane",
+            "type": "combinedassault:rotatable",
+            "is_seat": false,
+            "rot_info": {
+                "x_rot_min": 0,
+                "x_rot_max": 0,
+                "x_rot_speed": 1,
+                "y_rot_speed": 1,
+                "need_power": false
+            }
+        },
+        {
+            "id": "boom",
+            "name": "part.combinedassault.mobile_crane.boom",
+            "type": "combinedassault:rotatable",
+            "is_seat": false,
+            "rot_info": {
+                "y_rot_min": 0,
+                "y_rot_max": 0,
+                "x_rot_speed": 1,
+                "y_rot_speed": 1,
+                "need_power": false
+            }
+        },
+        {
+            "id": "op_cab",
+            "name": "part.combinedassault.mobile_crane.op_cab",
+            "type": "combinedassault:rotatable",
+            "is_seat": false,
+            "rot_info": {
+                "y_rot_min": 0,
+                "y_rot_max": 0,
+                "x_rot_speed": 1,
+                "y_rot_speed": 1,
+                "need_power": false
+            }
+        },
+        {
+            "id": "outriggers",
+            "name": "part.combinedassault.mobile_crane.outriggers",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        }
+    ],
+    "physics_info": {
+        "mass": 60000
+    },
+    "type": "combinedassault:wheeled_vehicle",
+    "view_info": {
+        "third_person_distance": 18
+    },
+    "crane": {
+        "operator": "operator",
+        "slew": {
+            "part": "crane",
+            "speed": 18,
+            "ease": 0.6
+        },
+        "luff": {
+            "part": "boom",
+            "speed": 7,
+            "ease": 0.6
+        },
+        "telescope": {
+            "nodes": [
+                "tele_1",
+                "tele_2",
+                "tele_3",
+                "tele_4",
+                "tele_5"
+            ],
+            "travel": 8.1,
+            "speed": 2.0
+        },
+        "winch": {
+            "drum": "winch_drum",
+            "radius": 0.3,
+            "speed": 1.5,
+            "rope": [0.545, 60]
+        },
+        "hook": {
+            "tip": "hook_tip",
+            "block": "hook_block",
+            "ropes": "hook_ropes",
+            "sling": 1.6,
+            "stow": true,
+            "missiles": true
+        },
+        "runs": [
+            {
+                "node": "boom_rope",
+                "to": "boom_rope_end"
+            },
+            {
+                "node": "drum_rope",
+                "to": "boom_rope"
+            }
+        ],
+        "rams": [
+            {
+                "barrel": "ram_barrel",
+                "rod": "ram_rod"
+            }
+        ],
+        "level": {
+            "node": "op_cab",
+            "share": 0.25,
+            "max": 20
+        },
+        "outriggers": {
+            "part": "outriggers",
+            "feet": [
+                "foot_outrigger_fl",
+                "foot_outrigger_fr",
+                "foot_outrigger_rl",
+                "foot_outrigger_rr"
+            ],
+            "reach": 0.5,
+            "without": 0.25
+        },
+        "chart": [
+            [3, 82600],
+            [4, 72600],
+            [5, 61600],
+            [6, 53300],
+            [8, 40200],
+            [10, 32000],
+            [12, 25600],
+            [14, 21000],
+            [16, 17500],
+            [20, 12900],
+            [24, 9900],
+            [30, 7000],
+            [36, 4900],
+            [40, 4000],
+            [50, 2000]
+        ],
+        "clearance": [
+            {
+                "slew": [1, 20],
+                "luff": 5
+            }
+        ],
+        "keep_out": [
+            [-1.4, 0.9, -5.7, 1.4, 2.8, 5.8]
+        ],
+        "travel": {
+            "load": 0.25,
+            "speed": 0.07
+        }
+    },
+    "display": {
+        "icon": "combinedassault:textures/slot/mobile_crane.png",
+        "controller": "combinedassault:mobile_crane_controller",
+        "engine": {
+            "start": {
+                "event": "combinedassault:lav150_engine_start",
+                "range": 96
+            },
+            "loops": [
+                {
+                    "sound": {
+                        "event": "combinedassault:heavy_truck_idle",
+                        "range": 96
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [0.05, 0],
+                        [0.3, 1],
+                        [0.6, 1],
+                        [0.75, 0]
+                    ],
+                    "pitch": [
+                        [0.3, 0.85],
+                        [0.6, 1]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:heavy_truck_run",
+                        "range": 160
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [0.6, 0],
+                        [0.7, 1]
+                    ],
+                    "pitch": [
+                        [0.6, 0.8],
+                        [1, 1.1]
+                    ]
+                }
+            ]
+        },
+        "cabin_muffle": 0.55,
+        "tab_index": 211,
+        "variants": {
+            "mobile_crane_black": {
+                "paint": "combinedassault:black"
+            },
+            "mobile_crane_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "mobile_crane_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "mobile_crane_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "mobile_crane_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "mobile_crane_woodland": {
+                "paint": "combinedassault:woodland"
+            },
+            "mobile_crane_yellow": {
+                "paint": "combinedassault:crane_yellow"
+            }
+        }
+    },
+    "interactions": {
+        "door_l": {
+            "node": [
+                "handle_door_l",
+                "handle_door_l_in"
+            ],
+            "name": "part.combinedassault.mobile_crane.door_l",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_l"
+                }
+            ]
+        },
+        "door_r": {
+            "node": [
+                "handle_door_r",
+                "handle_door_r_in"
+            ],
+            "name": "part.combinedassault.mobile_crane.door_r",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_r"
+                }
+            ]
+        },
+        "op_door": {
+            "node": [
+                "handle_op_door",
+                "handle_op_door_in"
+            ],
+            "name": "part.combinedassault.mobile_crane.op_door",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "op_door"
+                }
+            ]
+        },
+        "outriggers": {
+            "node": [
+                "handle_outriggers_l",
+                "handle_outriggers_r",
+                "handle_outriggers_in"
+            ],
+            "name": "part.combinedassault.mobile_crane.outriggers",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "outriggers"
+                }
+            ]
+        }
+    }
+}

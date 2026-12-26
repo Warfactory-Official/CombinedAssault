@@ -252,6 +252,11 @@
     "physics_info": {
         "mass": 1025
     },
+    "towing": {
+        "towable": {
+            "lift_eye": [0, 0.52, 3.31]
+        }
+    },
     "type": "combinedassault:wheeled_vehicle",
     "view_info": {
         "third_person_distance": 6.5

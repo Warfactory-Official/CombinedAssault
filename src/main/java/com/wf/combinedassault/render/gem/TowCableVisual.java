@@ -1,7 +1,6 @@
 package com.wf.combinedassault.render.gem;
 
 import com.wf.combinedassault.tow.TowLinks;
-import com.wf.combinedassault.tow.TowMode;
 import com.wf.combinedassault.tow.client.TowCable;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.gemrender.rope.GemRenderRopeTypes;
@@ -58,7 +57,7 @@ final class TowCableVisual {
             }
         }
         for (int i = 0; i < count; i++) {
-            draw(ropes[i], towed, origin, ends[i * 2], ends[i * 2 + 1], length(towed, i, count));
+            draw(ropes[i], towed, origin, ends[i * 2], ends[i * 2 + 1], length(towed, ends, i));
         }
     }
 
@@ -76,18 +75,11 @@ final class TowCableVisual {
         rope.setChanged();
     }
 
-    static double length(AbstractVehicle towed, int i, int count) {
-        return count > 1 ? TowLinks.slingLegLength(towed, paidOut(towed), i) : paidOut(towed);
-    }
-
-    private static double paidOut(AbstractVehicle towed) {
-        int packed = towed.getTowHitch();
-        if (packed < 0
-                || !(towed.level().getEntity(towed.getTowTractorId()) instanceof AbstractVehicle tractor)) {
-            return 0;
+    static double length(AbstractVehicle towed, Vec3[] ends, int i) {
+        if (towed.crane() != null && towed.crane().mass() > 0) {
+            return ends[i * 2].distanceTo(ends[i * 2 + 1]);
         }
-        int index = packed / TowMode.COUNT;
-        return index < tractor.towing.hitches.size() ? tractor.towing.hitches.get(index).cableLength : 0;
+        return ends.length > 2 ? TowLinks.slingLegLength(towed, towed.getTowCable(), i) : towed.getTowCable();
     }
 
     private int lightAt(AbstractVehicle towed, Vec3 at) {

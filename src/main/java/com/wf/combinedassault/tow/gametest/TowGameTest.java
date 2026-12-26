@@ -1,10 +1,12 @@
 package com.wf.combinedassault.tow.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.tow.*;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,11 +22,14 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import com.wf.wflib.platform.nbt.Nbt;
 
@@ -42,6 +47,8 @@ public class TowGameTest {
     private static final int LANE_PITCH = 100;
     /** Arena origins in a batch spread >100 in x => lanes overlap in plan; a level per lane keeps them apart. */
     private static final int LANE_RISE = 16;
+    /** Build height. */
+    private static final int LANE_LEVELS = 23;
     private static final int HALF_WIDTH = 40;
     private static final int BACK = 30, AHEAD = 70;
     /** Soft joint: open by load / stiffness, not by error. */
@@ -546,6 +553,246 @@ public class TowGameTest {
         helper.succeed();
     }
 
+    // ---------------------------------------------------------------- recovery truck
+
+    private static final ResourceLocation RECOVERY = CombinedAssault.modLocation("m984");
+    private static final ResourceLocation TRUCK = CombinedAssault.modLocation("kamaz4310");
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 500)
+    public static void anUnderliftCarriesATruckRoundATurn(GameTestHelper helper) {
+        haul(helper, 18, TRUCK, false);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 500)
+    public static void anUnderliftCarriesAHumveeRoundATurn(GameTestHelper helper) {
+        haul(helper, 19, CombinedAssault.modLocation("humvee"), false);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 500)
+    public static void anUnderliftCarriesAWreckRoundATurn(GameTestHelper helper) {
+        haul(helper, 20, TRUCK, true);
+    }
+
+    private static void haul(GameTestHelper helper, int index, ResourceLocation load, boolean wreck) {
+        Lane lane = lane(helper, index);
+        Train train = lift(helper, lane, load, wreck);
+        double[] worst = new double[1], bend = new double[1], nose = {Double.MAX_VALUE};
+        Vec3[] start = new Vec3[1];
+        drive(helper, lane, train.tractor, 140, 220, tractor -> {
+            if (start[0] == null) {
+                start[0] = train.trailer.position();
+            }
+            tractor.controlUnit.forward = true;
+            tractor.controlUnit.right = true;
+            worst[0] = Math.max(worst[0], liftGap(train));
+            bend[0] = Math.max(bend[0], Math.abs(articulation(train)));
+            nose[0] = Math.min(nose[0], train.trailer.rotYXZ().transform(new Vector3f(0, 0, 1)).y);
+        }, () -> {
+            double moved = train.trailer.position().distanceTo(start[0]);
+            boolean towed = TowLinks.isTowed(train.trailer);
+            String report = String.format(Locale.ROOT, "towed %s, worst gap %.3f, peak articulation %.1f, lowest nose sine %.3f, moved %.1f",
+                    towed, worst[0], bend[0], nose[0], moved);
+            CombinedAssault.LOGGER.info("underlift {} wreck {}: {}", load, wreck, report);
+            release(lane, train.tractor, train.trailer);
+            if (!towed || worst[0] > 0.3 || bend[0] < 5 || bend[0] > train.hitch.yawLimit + 3 || nose[0] < 0.08 || moved < 10) {
+                helper.fail(report);
+            }
+        });
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aWinchPullsAWreckAndHoldsStill(GameTestHelper helper) {
+        Lane lane = lane(helper, 21);
+        Train train = rope(helper, lane, TRUCK, 14);
+        train.trailer.setDestroyed();
+        FakePlayer player = new FakePlayer(lane.level, new GameProfile(UUID.randomUUID(), "winch"));
+        Vec3[] from = new Vec3[2];
+        double[] cable = new double[1];
+        helper.startSequence().thenIdle(60).thenExecute(() -> {
+            from[0] = train.tractor.position();
+            from[1] = train.trailer.position();
+            cable[0] = train.trailer.towLink().cable();
+            int index = train.tractor.towing.hitches.indexOf(train.hitch);
+            Vec3 drum = TowLinks.hitchPoint(train.tractor, train.hitch);
+            player.setPos(drum.x, drum.y - player.getEyeHeight(), drum.z - 1);
+            helper.assertTrue(TowRope.perform(player, train.tractor, TowRope.arg(TowRope.REEL_IN, index)), "reel in refused");
+        }).thenIdle(160).thenExecute(() -> {
+            double pulled = train.trailer.position().distanceTo(from[1]), slipped = train.tractor.position().distanceTo(from[0]);
+            TowLink link = train.trailer.towLink();
+            String report = String.format(Locale.ROOT, "pulled %.2f, truck slipped %.2f, rope %.2f -> %.2f", pulled, slipped, cable[0],
+                    link == null ? Double.NaN : link.cable());
+            CombinedAssault.LOGGER.info("winch: {}", report);
+            release(lane, train.tractor, train.trailer);
+            helper.assertTrue(link != null && pulled > 4 && slipped < 0.5, report);
+        }).thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 500)
+    public static void aWinchStopsOnAJammedLoadAndKeepsTheRope(GameTestHelper helper) {
+        Lane lane = lane(helper, 22);
+        Train train = rope(helper, lane, TRUCK, 14);
+        int wall = (int) Math.ceil(TowLinks.couplingPoint(train.trailer).z - lane.at.getZ()) + 1;
+        jam(lane, wall, Blocks.STONE.defaultBlockState());
+        helper.startSequence().thenIdle(60)
+                .thenExecute(() -> Winch.command(train.trailer.towLink(), train.hitch, train.trailer, Winch.IN))
+                .thenIdle(240).thenExecute(() -> {
+                    TowLink link = train.trailer.towLink();
+                    String report = link == null ? "rope parted" : "reel " + link.reel() + ", strain " + link.strain() + ", rope " + link.cable()
+                            + ", truck at " + train.tractor.position().subtract(Vec3.atLowerCornerOf(lane.at))
+                            + ", load at " + train.trailer.position().subtract(Vec3.atLowerCornerOf(lane.at)) + ", wall " + wall
+                            + " standing " + !lane.level.getBlockState(lane.at.offset(0, 2, wall)).isAir();
+                    CombinedAssault.LOGGER.info("jammed winch: {}", report);
+                    jam(lane, wall, Blocks.AIR.defaultBlockState());
+                    release(lane, train.tractor, train.trailer);
+                    helper.assertTrue(link != null && link.reel() == Winch.HOLD && link.cable() > 3.5, report);
+                }).thenSucceed();
+    }
+
+    /** Wall and roof: a wall alone is climbed. */
+    private static void jam(Lane lane, int wall, BlockState state) {
+        for (int x = -4; x <= 4; x++) {
+            for (int y = 1; y <= 5; y++) {
+                lane.level.setBlockAndUpdate(lane.at.offset(x, y, wall), state);
+            }
+            for (int z = 1; z <= 9; z++) {
+                lane.level.setBlockAndUpdate(lane.at.offset(x, 5, wall - z), state);
+            }
+        }
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void aWinchAndAnUnderliftRefuseATank(GameTestHelper helper) {
+        Lane lane = lane(helper, 23);
+        Train train = rope(helper, lane, CombinedAssault.modLocation("t90"), 14);
+        TowLink link = train.trailer.towLink();
+        Winch.command(link, train.hitch, train.trailer, Winch.IN);
+        int in = link.reel();
+        Winch.command(link, train.hitch, train.trailer, Winch.OUT);
+        int out = link.reel();
+        TowLinks.uncouple(train.trailer);
+        TowLinks.Refusal lift = TowLinks.check(train.tractor, train.trailer, train.tractor.towing.hitch("underlift"), TowMode.HITCH, false);
+        release(lane, train.tractor, train.trailer);
+        helper.assertTrue(in == Winch.HOLD && out == Winch.OUT && lift == TowLinks.Refusal.TOO_HEAVY, "in " + in + ", out " + out + ", lift " + lift);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 300)
+    public static void aLiftedTruckAndAReeledRopeSurviveAReload(GameTestHelper helper) {
+        Lane lane = lane(helper, 24);
+        Train lifted = lift(helper, lane, TRUCK, false);
+        Train[] ropes = new Train[1];
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            helper.assertTrue(reload(lifted.trailer) instanceof TowLink back && back.tractor() == lifted.tractor && back.mode() == TowMode.HITCH
+                    && back.hitchId().equals("underlift"), "the underlift coupling was lost");
+            lifted.trailer.discard();
+            lifted.tractor.discard();
+            ropes[0] = rope(helper, lane, TRUCK, 14);
+            Winch.command(ropes[0].trailer.towLink(), ropes[0].hitch, ropes[0].trailer, Winch.OUT);
+        }).thenIdle(40).thenExecute(() -> {
+            Train roped = ropes[0];
+            double cable = roped.trailer.towLink().cable();
+            double gap = TowLinks.hitchPoint(roped.tractor, roped.hitch).distanceTo(TowLinks.couplingPoint(roped.trailer));
+            TowLink back = reload(roped.trailer);
+            release(lane, roped.tractor, roped.trailer);
+            helper.assertTrue(cable > gap + 0.5 && back != null && back.cable() == cable && back.reel() == Winch.HOLD,
+                    "rope " + cable + " over a gap of " + gap + " came back as " + (back == null ? "nothing" : back.cable() + ", reel " + back.reel()));
+        }).thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aParkedRecoveryTruckRepairsItsNeighbour(GameTestHelper helper) {
+        Lane lane = lane(helper, 25);
+        AbstractVehicle truck = spawn(helper, lane, RECOVERY, 0);
+        AbstractVehicle near = spawn(helper, lane, CombinedAssault.modLocation("humvee"), 0, 5);
+        AbstractVehicle far = spawn(helper, lane, CombinedAssault.modLocation("humvee"), 0, 16);
+        float fuel = truck.getEnergy();
+        helper.startSequence().thenIdle(60).thenExecute(() -> {
+            near.setHealth(near.getMaxHealth() * 0.1f);
+            far.setHealth(far.getMaxHealth() * 0.1f);
+        }).thenIdle(720).thenExecute(() -> {
+            String report = "near " + near.getHealth() / near.getMaxHealth() + ", far " + far.getHealth() / far.getMaxHealth()
+                    + ", fuel used " + (fuel - truck.getEnergy());
+            CombinedAssault.LOGGER.info("service: {}", report);
+            boolean good = near.getHealth() > near.getMaxHealth() * 0.11f && far.getHealth() < far.getMaxHealth() * 0.11f && fuel == truck.getEnergy();
+            release(lane, truck, near, far);
+            helper.assertTrue(good, report);
+        }).thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 1000)
+    public static void aMovingRecoveryTruckRepairsNothing(GameTestHelper helper) {
+        Lane lane = lane(helper, 26);
+        AbstractVehicle truck = spawn(helper, lane, RECOVERY, 0);
+        AbstractVehicle near = spawn(helper, lane, CombinedAssault.modLocation("humvee"), 0, 5);
+        int[] tick = new int[1];
+        double[] furthest = new double[1];
+        Vec3 from = truck.position();
+        drive(helper, lane, truck, 60, 760, t -> {
+            if (tick[0] == 0) {
+                near.setHealth(near.getMaxHealth() * 0.1f);
+            }
+            t.setDeltaMovement(0, t.getDeltaMovement().y, tick[0]++ / 20 % 2 == 0 ? 0.06 : -0.06);
+            furthest[0] = Math.max(furthest[0], t.position().distanceTo(from));
+        }, () -> {
+            String report = "neighbour " + near.getHealth() / near.getMaxHealth() + ", furthest " + furthest[0];
+            boolean good = near.getHealth() < near.getMaxHealth() * 0.11f && furthest[0] > 0.3 && furthest[0] < 8;
+            CombinedAssault.LOGGER.info("moving service: {}", report);
+            release(lane, truck, near);
+            helper.assertTrue(good, report);
+        });
+    }
+
+    /** Lowered, coupled, then raised over the clip's own time. */
+    private static Train lift(GameTestHelper helper, Lane lane, ResourceLocation load, boolean wreck) {
+        AbstractVehicle tractor = spawn(helper, lane, RECOVERY, 0);
+        HitchInfo hitch = tractor.towing.hitch("underlift");
+        SwitchableUnit<?> arm = (SwitchableUnit<?>) tractor.getPartUnit("underlift").orElseThrow();
+        AbstractVehicle towed = spawn(helper, lane, load, -16);
+        if (wreck) {
+            towed.setDestroyed();
+        }
+        helper.assertTrue(TowLinks.check(tractor, towed, hitch, TowMode.HITCH, true) == TowLinks.Refusal.OUT_OF_REACH, "lifted from 16 blocks");
+        Vec3 eye = TowLinks.attachPoint(towed, hitch, TowMode.HITCH);
+        towed.setPos(towed.getX(), towed.getY(), towed.getZ() + TowLinks.hitchPoint(tractor, hitch).z - eye.z);
+        towed.updateOBBs();
+        TowCoupler.toggle(tractor);
+        helper.assertTrue(!TowLinks.isTowed(towed), "coupled with the underlift up");
+        arm.setOn(true);
+        tractor.settleClips();
+        Vec3 joint = TowLinks.hitchPoint(tractor, hitch);
+        TowLinks.Refusal refusal = TowLinks.check(tractor, towed, hitch, TowMode.HITCH, true);
+        helper.assertTrue(TowCoupler.toggle(tractor) != null && towed.towLink() instanceof TowLink link && link.hitchId().equals(hitch.id), "underlift: " + refusal
+                + ", joint " + joint.y + ", eye " + eye.y);
+        arm.setOn(false);
+        return new Train(tractor, towed, hitch);
+    }
+
+    private static double liftGap(Train train) {
+        return TowLinks.hitchPoint(train.tractor, train.hitch).distanceTo(TowLinks.attachPoint(train.trailer, train.hitch, TowMode.HITCH));
+    }
+
+    private static Train rope(GameTestHelper helper, Lane lane, ResourceLocation load, double blocks) {
+        AbstractVehicle tractor = spawn(helper, lane, RECOVERY, 0);
+        HitchInfo hitch = tractor.towing.hitch("pintle");
+        AbstractVehicle towed = spawn(helper, lane, load, -20);
+        towed.setPos(towed.getX(), towed.getY(), towed.getZ() + TowLinks.hitchPoint(tractor, hitch).z - blocks - TowLinks.couplingPoint(towed).z);
+        towed.updateOBBs();
+        helper.assertTrue(TowLinks.couple(tractor, towed, hitch, TowMode.CABLE), "the rope was refused");
+        return new Train(tractor, towed, hitch);
+    }
+
+    @Nullable
+    private static TowLink reload(AbstractVehicle towed) {
+        CompoundTag saved = new CompoundTag();
+        towed.addAdditionalSaveData(saved);
+        TowLinks.uncouple(towed);
+        towed.readAdditionalSaveData(saved);
+        for (int tick = 0; tick < 40 && !TowLinks.isTowed(towed); tick++) {
+            TowLinks.tickPending(towed);
+        }
+        return towed.towLink();
+    }
+
     // ---------------------------------------------------------------- harness
 
     private record Lane(BlockPos at, ServerLevel level) {}
@@ -560,7 +807,7 @@ public class TowGameTest {
 
     private static Lane lane(GameTestHelper helper, int index) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + index * LANE_PITCH, index * LANE_RISE, 0);
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + index * LANE_PITCH, index % LANE_LEVELS * LANE_RISE, 0);
         force(level, at, true);
         floor(level, at, Blocks.STONE.defaultBlockState());
         return new Lane(at, level);

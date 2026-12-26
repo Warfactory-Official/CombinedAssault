@@ -1,0 +1,777 @@
+{
+    "armor": {
+        "plates": {
+            "windshield": {
+                "curved": true,
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 12,
+                        "mat": "laminated"
+                    }
+                ]
+            },
+            "window": {
+                "curved": true,
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 12,
+                        "mat": "laminated"
+                    }
+                ]
+            }
+        }
+    },
+    "type": "combinedassault:wheeled_vehicle",
+    "attributes": {
+        "brake_force": 155250,
+        "forward_force": 126500,
+        "backward_force": 69000,
+        "engine_power": 446,
+        "max_speed_forward": 0.55,
+        "max_speed_backward": 0.18,
+        "turn_step": 0.2,
+        "transmission": {
+            "gears": [
+                3.69,
+                2.02,
+                1.38,
+                1.0
+            ],
+            "idle_rpm": 650,
+            "max_rpm": 2200
+        },
+        "max_turn": 2,
+        "wheelspin": {
+            "drive_grip": 0.7,
+            "kinetic_ratio": 0.7
+        }
+    },
+    "max_health": 450,
+    "view_info": {
+        "third_person_distance": 15,
+        "passenger_view_rot": {
+            "rot_by_vehicle_in_third_person": false,
+            "rot_by_vehicle_in_operator": true
+        }
+    },
+    "energy_info": {
+        "energy_capacity": 1000,
+        "energy_consumption_per_tick": 0.01
+    },
+    "physics_info": {
+        "mass": 23000
+    },
+    "storage": {
+        "slots": 45,
+        "max_payload": 2000
+    },
+    "towing": {
+        "hitches": [
+            {
+                "id": "underlift",
+                "name": "hitch.combinedassault.underlift",
+                "modes": [
+                    "hitch"
+                ],
+                "max_mass": 25000,
+                "yaw_limit": 40,
+                "recovery": true,
+                "lifted_by": "underlift",
+                "path": [
+                    [
+                        0,
+                        1.78,
+                        -5.47
+                    ],
+                    [
+                        0,
+                        1.669,
+                        -5.528
+                    ],
+                    [
+                        0,
+                        1.56,
+                        -5.76
+                    ],
+                    [
+                        0,
+                        1.396,
+                        -5.954
+                    ],
+                    [
+                        0,
+                        1.215,
+                        -5.969
+                    ],
+                    [
+                        0,
+                        1.043,
+                        -5.915
+                    ],
+                    [
+                        0,
+                        0.894,
+                        -5.811
+                    ],
+                    [
+                        0,
+                        0.762,
+                        -5.696
+                    ],
+                    [
+                        0,
+                        0.648,
+                        -5.568
+                    ]
+                ]
+            },
+            {
+                "id": "pintle",
+                "name": "hitch.combinedassault.recovery_winch",
+                "modes": [
+                    "cable"
+                ],
+                "cable_length": 16,
+                "winch": {
+                    "speed": 0.8,
+                    "max_mass": 30000
+                }
+            },
+            {
+                "id": "lunette",
+                "name": "hitch.combinedassault.lunette",
+                "modes": [
+                    "hitch"
+                ],
+                "accepts": [
+                    "#artillery"
+                ],
+                "max_mass": 8000
+            }
+        ],
+        "towable": {
+            "lift_eye": [0, 0.74, 4.57],
+            "enabled": true,
+            "tags": [
+                "truck"
+            ],
+            "modes": [
+                "cable"
+            ]
+        }
+    },
+    "screens": {
+        "dash": {
+            "layout": "combinedassault:m983_dash",
+            "kind": "dash"
+        },
+        "switches": {
+            "layout": "combinedassault:m983_switches",
+            "kind": "dash"
+        },
+        "gear": {
+            "layout": "combinedassault:m983_gear",
+            "kind": "dash"
+        },
+        "radio": {
+            "layout": "combinedassault:m983_radio",
+            "kind": "dash"
+        }
+    },
+    "parts": [
+        {
+            "id": "seat0",
+            "name": "seat0",
+            "type": "combinedassault:generic",
+            "is_seat": true
+        },
+        {
+            "id": "seat1",
+            "name": "seat1",
+            "type": "combinedassault:generic",
+            "is_seat": true
+        },
+        {
+            "id": "seat2",
+            "name": "seat2",
+            "type": "combinedassault:generic",
+            "is_seat": true
+        },
+        {
+            "id": "seat3",
+            "name": "part.combinedassault.m984.crane_seat",
+            "type": "combinedassault:generic",
+            "is_seat": true,
+            "pose": "stand",
+            "protect_passenger": false,
+            "crew_roles": [
+                "commander"
+            ]
+        },
+        {
+            "id": "wheel_0_l",
+            "name": "wheel_0_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_0_r",
+            "name": "wheel_0_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_l",
+            "name": "wheel_1_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_r",
+            "name": "wheel_1_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_l",
+            "name": "wheel_2_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_r",
+            "name": "wheel_2_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_3_l",
+            "name": "wheel_3_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_3_r",
+            "name": "wheel_3_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 255875,
+            "damping": 21706,
+            "rest_length": 0.3,
+            "max_compression": 0.24,
+            "max_extension": 0.2
+        },
+        {
+            "id": "door_l",
+            "name": "part.combinedassault.m984.door_l",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "seat0"
+        },
+        {
+            "id": "door_r",
+            "name": "part.combinedassault.m984.door_r",
+            "type": "combinedassault:door",
+            "is_seat": false,
+            "door_for_seat_id": "seat1"
+        },
+        {
+            "id": "underlift",
+            "name": "part.combinedassault.m984.underlift",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "outriggers",
+            "name": "part.combinedassault.m984.outriggers",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "crane_mast",
+            "name": "part.combinedassault.m984.crane_mast",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_top_l",
+            "name": "part.combinedassault.m984.locker_top_l",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_top_r",
+            "name": "part.combinedassault.m984.locker_top_r",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_l_0",
+            "name": "part.combinedassault.m984.locker_l_0",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_l_1",
+            "name": "part.combinedassault.m984.locker_l_1",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_l_2",
+            "name": "part.combinedassault.m984.locker_l_2",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_r_0",
+            "name": "part.combinedassault.m984.locker_r_0",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "locker_r_1",
+            "name": "part.combinedassault.m984.locker_r_1",
+            "type": "combinedassault:switchable",
+            "is_seat": false
+        },
+        {
+            "id": "crane",
+            "name": "part.combinedassault.m984.crane",
+            "type": "combinedassault:rotatable",
+            "is_seat": false,
+            "detachable": false,
+            "rot_info": {
+                "y_rot_speed": 1,
+                "y_rot_min": -330,
+                "y_rot_max": -85,
+                "x_rot_min": 0,
+                "x_rot_max": 0,
+                "need_power": false
+            }
+        },
+        {
+            "id": "crane_boom",
+            "name": "part.combinedassault.m984.crane_boom",
+            "type": "combinedassault:rotatable",
+            "is_seat": false,
+            "detachable": false,
+            "rot_info": {
+                "x_rot_speed": 1,
+                "x_rot_min": -65,
+                "x_rot_max": 0,
+                "y_rot_min": 0,
+                "y_rot_max": 0,
+                "need_power": false
+            }
+        }
+    ],
+    "interactions": {
+        "door_l": {
+            "node": [
+                "handle_door_l",
+                "handle_door_l_in"
+            ],
+            "name": "part.combinedassault.m984.door_l",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_l"
+                }
+            ]
+        },
+        "door_r": {
+            "node": [
+                "handle_door_r",
+                "handle_door_r_in"
+            ],
+            "name": "part.combinedassault.m984.door_r",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_r"
+                }
+            ]
+        },
+        "underlift": {
+            "node": "handle_underlift",
+            "name": "part.combinedassault.m984.underlift",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "underlift"
+                }
+            ]
+        },
+        "outriggers": {
+            "node": "handle_outriggers",
+            "name": "part.combinedassault.m984.outriggers",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "outriggers"
+                }
+            ]
+        },
+        "crane_mast": {
+            "node": "handle_crane_mast",
+            "name": "part.combinedassault.m984.crane_mast",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "crane_mast"
+                }
+            ]
+        },
+        "locker_top_l": {
+            "node": "handle_locker_top_l",
+            "name": "part.combinedassault.m984.locker_top_l",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_top_l"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "locker_top_r": {
+            "node": "handle_locker_top_r",
+            "name": "part.combinedassault.m984.locker_top_r",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_top_r"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "locker_l_0": {
+            "node": "handle_locker_l_0",
+            "name": "part.combinedassault.m984.locker_l_0",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_l_0"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "locker_l_1": {
+            "node": "handle_locker_l_1",
+            "name": "part.combinedassault.m984.locker_l_1",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_l_1"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "locker_l_2": {
+            "node": "handle_locker_l_2",
+            "name": "part.combinedassault.m984.locker_l_2",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_l_2"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "locker_r_0": {
+            "node": "handle_locker_r_0",
+            "name": "part.combinedassault.m984.locker_r_0",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_r_0"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "locker_r_1": {
+            "node": "handle_locker_r_1",
+            "name": "part.combinedassault.m984.locker_r_1",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "locker_r_1"
+                },
+                {
+                    "type": "combinedassault:storage"
+                }
+            ]
+        },
+        "crane": {
+            "node": "enter_crane",
+            "name": "part.combinedassault.m984.crane_seat",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "seats": [
+                        "seat3"
+                    ]
+                }
+            ]
+        }
+    },
+    "model": "combinedassault:models/ground/m984/m984.glb",
+    "display": {
+        "icon": "combinedassault:textures/slot/m984.png",
+        "controller": "combinedassault:m984_controller",
+        "engine": {
+            "start": {
+                "event": "combinedassault:lav150_engine_start",
+                "range": 96
+            },
+            "loops": [
+                {
+                    "sound": {
+                        "event": "combinedassault:heavy_truck_idle",
+                        "range": 96
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.05,
+                            0
+                        ],
+                        [
+                            0.3,
+                            1
+                        ],
+                        [
+                            0.6,
+                            1
+                        ],
+                        [
+                            0.75,
+                            0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.3,
+                            0.85
+                        ],
+                        [
+                            0.6,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:heavy_truck_run",
+                        "range": 160
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.6,
+                            0
+                        ],
+                        [
+                            0.7,
+                            1
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.6,
+                            0.8
+                        ],
+                        [
+                            1,
+                            1.1
+                        ]
+                    ]
+                }
+            ]
+        },
+        "cabin_muffle": 0.55,
+        "tab_index": 206,
+        "variants": {
+            "m984_black": {
+                "paint": "combinedassault:black"
+            },
+            "m984_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "m984_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "m984_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "m984_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "m984_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
+    },
+    "service": {
+        "reach": 4,
+        "seconds": 30
+    },
+    "crane": {
+        "operator": "seat3",
+        "unfold": "crane_mast",
+        "slew": {
+            "part": "crane",
+            "speed": 20
+        },
+        "luff": {
+            "part": "crane_boom",
+            "speed": 10
+        },
+        "telescope": {
+            "nodes": [
+                "crane_ext1",
+                "crane_ext2"
+            ],
+            "travel": 1.55,
+            "speed": 0.6
+        },
+        "winch": {
+            "drum": "crane_drum",
+            "radius": 0.085,
+            "speed": 0.5,
+            "rope": [
+                0.23,
+                9
+            ]
+        },
+        "hook": {
+            "tip": "crane_tip",
+            "block": "crane_hook",
+            "ropes": "crane_ropes",
+            "sling": 1.0,
+            "stow": true,
+            "missiles": false
+        },
+        "rams": [
+            {
+                "barrel": "crane_lift",
+                "rod": "crane_lift_rod"
+            }
+        ],
+        "outriggers": {
+            "part": "outriggers",
+            "feet": [
+                "foot_l",
+                "foot_r"
+            ],
+            "reach": 0.5,
+            "without": 0
+        },
+        "chart": [
+            [
+                2.0,
+                4500
+            ],
+            [
+                3.7,
+                4500
+            ],
+            [
+                5.0,
+                2900
+            ],
+            [
+                5.6,
+                2700
+            ]
+        ],
+        "clearance": [
+            {
+                "slew": [
+                    2,
+                    240
+                ],
+                "luff": 8
+            }
+        ],
+        "keep_out": [
+            [
+                -1.25,
+                0,
+                -3.08,
+                1.25,
+                2.46,
+                4.6
+            ],
+            [
+                -0.5,
+                0,
+                -4.46,
+                0.5,
+                2.52,
+                -3.85
+            ]
+        ],
+        "travel": {
+            "load": 0.25,
+            "speed": 0.07
+        }
+    }
+}

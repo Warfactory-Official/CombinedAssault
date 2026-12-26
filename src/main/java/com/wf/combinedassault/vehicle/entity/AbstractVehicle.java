@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import com.wf.combinedassault.service.ServiceBay;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
@@ -27,6 +28,9 @@ import com.wf.combinedassault.cargo.CargoHold;
 import com.wf.combinedassault.cargo.CargoMass;
 import com.wf.combinedassault.cargo.CargoParachuteItem;
 import com.wf.combinedassault.cargo.VehicleParachute;
+import com.wf.combinedassault.crane.BoomCrane;
+import com.wf.combinedassault.crane.BoomCraneData;
+import com.wf.combinedassault.crane.BoomCraneState;
 import com.wf.combinedassault.deck.DeckCarry;
 import com.wf.combinedassault.deck.HarnessCarrier;
 import com.wf.combinedassault.deck.VehicleHarness;
@@ -243,6 +247,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     public static final EntityDataAccessor<Integer> TOW_TRACTOR = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Which of the tractor's hitches, and which kind of coupling: {@code index * TowMode.COUNT + mode}, or -1. */
     public static final EntityDataAccessor<Integer> TOW_HITCH = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
+    /** Rope paid out by the tractor, blocks. */
+    public static final EntityDataAccessor<Float> TOW_CABLE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
     /** Entity id of the player holding this vehicle's loose tow rope, -1 = none ({@code TowRope}). */
     public static final EntityDataAccessor<Integer> ROPE_HOLDER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Index into {@code towing.hitches} of the held rope's hitch. */
@@ -309,6 +315,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     private VehicleMounts.Pending pendingMount;
     /** What this vehicle can pull and what can pull it. Empty for everything that declares none. */
     public TowInfo towing = TowInfo.NONE;
+    @Nullable
+    private ServiceBay service;
     public Map<String, ScreenInfo> screens = Map.of();
     /** {@code VehicleScreens.State}; untyped: absent on a dedicated server. */
     @Nullable
@@ -575,6 +583,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         builder.define(DECK_LOCAL_ROTATION, new Quaternionf());
         builder.define(TOW_TRACTOR, -1);
         builder.define(TOW_HITCH, -1);
+        builder.define(TOW_CABLE, 0f);
         builder.define(ROPE_HOLDER, -1);
         builder.define(ROPE_HITCH, -1);
         builder.define(HOSE, new CompoundTag());
@@ -665,6 +674,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         VehicleMounts.save(this, compound);
         TowLinks.save(this, compound);
+        if (crane != null) {
+            compound.put("Crane", crane.save(registryAccess()));
+        }
         ListTag hold = cargoHold != null ? cargoHold.save() : cargoOrphan;
         if (hold != null && !hold.isEmpty()) {
             compound.put(CargoHold.TAG, hold);
@@ -777,6 +789,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         addonArmor.load(Nbt.getCompound(compound, "AddonArmor"));
         VehicleMounts.load(this, compound);
         TowLinks.load(this, compound);
+        if (crane != null && Nbt.contains(compound, "Crane", Tag.TAG_COMPOUND)) {
+            crane.load(Nbt.getCompound(compound, "Crane"), registryAccess());
+        }
         ListTag hold = Nbt.getList(compound, CargoHold.TAG, Tag.TAG_COMPOUND);
         if (cargoHold != null) {
             cargoHold.load(hold);
@@ -798,6 +813,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         buffer.writeNbt(serializeDecorationUnitsData());
         buffer.writeNbt(camoLayer.save());
         buffer.writeNbt(addonArmor.save());
+        buffer.writeBoolean(crane != null);
+        if (crane != null) {
+            BoomCraneState.STREAM_CODEC.encode(buffer, crane.state());
+        }
         buffer.writeInt(seats.size());
         for (Seat seat : seats) {
             buffer.writeInt(seat.passengerId);
@@ -814,6 +833,12 @@ public abstract class AbstractVehicle extends ContainerCraft
         deserializeDecorationUnitsData(buffer.readNbt());
         camoLayer.load(registryAccess(), buffer.readNbt());
         addonArmor.load(buffer.readNbt());
+        if (buffer.readBoolean()) {
+            BoomCraneState state = BoomCraneState.STREAM_CODEC.decode(buffer);
+            if (crane != null) {
+                crane.accept(state);
+            }
+        }
         initDisplayData();
         int[] passengerIdsBySeat = new int[buffer.readInt()];
         for (int index = 0; index < passengerIdsBySeat.length; index += 1) {
@@ -940,11 +965,17 @@ public abstract class AbstractVehicle extends ContainerCraft
             VehicleHarness.unloadAll(this);
             VehicleHarness.unload(this);
             TowLinks.unload(this);
+            if (crane != null) {
+                crane.hook().unload();
+            }
         } else {
             VehicleParenting.releaseAll(this, true);
             VehicleHarness.releaseAll(this, true);
             VehicleHarness.detach(this, true);
             TowLinks.detach(this);
+            if (crane != null && !level().isClientSide()) {
+                crane.drop();
+            }
         }
         partUnits.forEach((PartUnit::onRemoved));
         if (!level().isClientSide()) {
@@ -1006,6 +1037,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.mountZones = vehicleData.getMountZones();
         this.mountable = vehicleData.getMountable();
         this.towing = vehicleData.getTowing();
+        this.service = vehicleData.getService() == null ? null : new ServiceBay(vehicleData.getService());
         this.screens = vehicleData.getScreens();
         if (vehicleData.getCargo().enabled()) {
             CargoHold hold = new CargoHold(this, vehicleData.getCargo());
@@ -1078,6 +1110,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         HitModel hitModel = vehicleData.getHitModel();
         this.hits = hitModel == null ? null
                 : new VehicleHits(this, hitModel, partUnitsAndSeats.groups(), map, clipTracks, clipFrames);
+        BoomCraneData craneData = vehicleData.getCrane();
+        this.crane = craneData == null ? null : new BoomCrane(this, craneData, crane);
         vehicleData.injectInto(this);
         if (vehicleData.remote() == null) {
             this.remoteRole = RemoteRole.MANNED;
@@ -1181,6 +1215,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             VehicleResupply.tick(this);
             FuelHose.tick(this);
             TowRope.tick(this);
+            if (crane != null) {
+                crane.tick((ServerLevel) level());
+            }
             syncCargo();
             VehicleBattery.tick(this);
             float partMass = addonArmor.mass();
@@ -1225,8 +1262,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                 }
             }
             if (isDestroyed()) {
-                destroyedTick += 1;
-                if (shredded() ? ++shreddedTick > SHRED_TICKS : destroyedTick > 20 * 60) {
+                // Towed wreck stays; at least 30 s left once let go.
+                destroyedTick = towLink == null ? destroyedTick + 1 : Math.min(destroyedTick + 1, wreckTicks() - 20 * 30);
+                if (shredded() ? ++shreddedTick > SHRED_TICKS : destroyedTick > wreckTicks()) {
                     this.discard();
                 }
             }
@@ -1279,6 +1317,17 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (!stepped) {
             finishTick(trace, false);
         }
+        if (crane != null && level().isClientSide()) {
+            crane.clientTick();
+        }
+    }
+
+    @Nullable
+    private BoomCrane crane;
+
+    @Nullable
+    public BoomCrane crane() {
+        return crane;
     }
 
     /** A railway sets the pose: no solve, on either side. */
@@ -1778,6 +1827,9 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     protected void tickParts() {
         partUnits.forEach(PartUnit::tick);
+        if (service != null) {
+            service.tick(this);
+        }
     }
 
     protected void tickDecorations() {
@@ -3639,6 +3691,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
+    /** A wreck left alone is removed after this long. */
+    protected int wreckTicks() {
+        return 20 * 60;
+    }
+
     /** Destroyed now, the sea crushes it: no explosion. */
     public boolean implodes() {
         return false;
@@ -4217,6 +4274,12 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** {@code part} may close now (cargo hold, hardpoint door); false => reason shown to {@code player}. Open/off parts: true. */
     public boolean mayClose(SwitchableUnit<?> part, @Nullable Player player) {
+        if (crane != null && crane.locks(part)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("vehicle.combinedassault.crane.outriggers_locked"), true);
+            }
+            return false;
+        }
         if (cargoHold != null && !cargoHold.mayClose(part, player)) {
             return false;
         }
@@ -4389,6 +4452,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (entityData.get(TOW_HITCH) != packed) {
             entityData.set(TOW_HITCH, packed);
         }
+    }
+
+    public float getTowCable() {
+        return entityData.get(TOW_CABLE);
+    }
+
+    public void setTowCable(float blocks) {
+        entityData.set(TOW_CABLE, blocks);
     }
 
     public int harnessCarrierId() {

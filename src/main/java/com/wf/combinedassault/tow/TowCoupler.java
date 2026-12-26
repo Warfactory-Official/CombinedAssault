@@ -27,6 +27,10 @@ public final class TowCoupler {
         }
         Match match = best(tractor);
         if (match == null) {
+            Component blocked = liftBlocked(tractor);
+            if (blocked != null) {
+                return blocked;
+            }
             AbstractVehicle deployed = deployedInReach(tractor);
             return deployed == null ? Component.translatable("tips.tow.nothing_in_reach")
                     : Component.translatable("tips.tow.not_stowed", deployed.getDisplayName());
@@ -65,7 +69,7 @@ public final class TowCoupler {
                     if (mode == TowMode.CABLE || TowLinks.check(tractor, candidate, hitch, mode, true) != TowLinks.Refusal.NONE) {
                         continue;
                     }
-                    double distance = at.distanceTo(TowLinks.attachPoint(candidate, mode));
+                    double distance = at.distanceTo(TowLinks.attachPoint(candidate, hitch, mode));
                     if (best == null || better(mode, distance, best)) {
                         best = new Match(hitch, candidate, mode, distance);
                     }
@@ -73,6 +77,34 @@ public final class TowCoupler {
             }
         }
         return best;
+    }
+
+    /** A vehicle stands at the underlift, but is too heavy or the lift is still up; null => neither. */
+    @Nullable
+    private static Component liftBlocked(AbstractVehicle tractor) {
+        for (HitchInfo hitch : tractor.towing.hitches) {
+            if (!hitch.recovery) {
+                continue;
+            }
+            Vec3 at = TowLinks.hitchPoint(tractor, hitch);
+            for (AbstractVehicle candidate : tractor.level().getEntitiesOfClass(AbstractVehicle.class,
+                    new AABB(at, at).inflate(TowLinks.COUPLE_REACH + 16), vehicle -> vehicle != tractor && vehicle.getMainCubeOBB() != null)) {
+                if (at.subtract(TowLinks.attachPoint(candidate, hitch, TowMode.HITCH)).horizontalDistance() > TowLinks.COUPLE_REACH) {
+                    continue;
+                }
+                switch (TowLinks.check(tractor, candidate, hitch, TowMode.HITCH, true)) {
+                    case TOO_HEAVY -> {
+                        return Winch.heavy(candidate, hitch.maxMass);
+                    }
+                    case OUT_OF_REACH -> {
+                        return Component.translatable("tips.tow.lower_lift", hitchName(tractor, hitch.id));
+                    }
+                    default -> {
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** A vehicle {@link #best} skipped only because its {@code stowed_by} part is on; null => none. */

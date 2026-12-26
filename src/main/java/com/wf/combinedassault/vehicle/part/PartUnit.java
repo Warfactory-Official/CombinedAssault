@@ -130,10 +130,10 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
 
     /** Yaw the ride frame turned last tick relative to the hull, deg (vehicle yaw sense); 0 without one. */
     public float rideYawStep() {
-        if (rideGroup == null || rideGroup.rotationO == null) {
+        if (rideGroup == null) {
             return 0;
         }
-        Quaternionf step = new Quaternionf(rideGroup.rotationO).invert().mul(rideGroup.rotation);
+        Quaternionf step = rideGroup.globalTransform(1).rotation().mul(rideGroup.globalTransform(0).rotation().invert(new Quaternionf()));
         return (float) -Math.toDegrees(step.getEulerAnglesYXZ(new Vector3f()).y);
     }
 

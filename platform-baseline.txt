@@ -170,6 +170,17 @@ src/main/java/com/wf/combinedassault/cargo/gametest/VehicleStorageGameTest.java:
 src/main/java/com/wf/combinedassault/cargo/message/ClientOpenParachute.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/combinedassault/cargo/message/ClientOpenParachute.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/combinedassault/cargo/message/ClientOpenParachute.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/combinedassault/crane/BoomCraneMessage.java:net.minecraft.network.codec.StreamCodec
+src/main/java/com/wf/combinedassault/crane/BoomCraneMessage.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
+src/main/java/com/wf/combinedassault/crane/BoomCraneMessage.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/combinedassault/crane/BoomCraneState.java:net.minecraft.network.codec.StreamCodec
+src/main/java/com/wf/combinedassault/crane/BoomCraneState.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
+src/main/java/com/wf/combinedassault/crane/BoomCraneState.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/combinedassault/crane/CraneSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+src/main/java/com/wf/combinedassault/crane/gametest/BoomCraneGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/crane/gametest/BoomCraneGameTest.java:net.minecraft.network.RegistryFriendlyByteBuf
+src/main/java/com/wf/combinedassault/crane/gametest/BoomCraneGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/crane/gametest/BoomCraneGameTest.java:net.neoforged.neoforge.network.connection.ConnectionType
 src/main/java/com/wf/combinedassault/debug/PhysicsTelemetry.java:net.minecraft.client.gui.GuiGraphics
 src/main/java/com/wf/combinedassault/debug/PhysicsTelemetry.java:net.neoforged.neoforge.event.tick.ServerTickEvent
 src/main/java/com/wf/combinedassault/deck/VehicleMounts.java:net.minecraft.core.component.DataComponents

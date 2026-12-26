@@ -157,6 +157,12 @@ public abstract class GroundVehicle extends AbstractVehicle {
                 || controlUnit.gearRequest == getGear());
     }
 
+    /** Time for a recovery truck to reach it. */
+    @Override
+    protected int wreckTicks() {
+        return 20 * 60 * 5;
+    }
+
     /** Toggled groups + {@link VehicleLight.Kind#BRAKE} (pedal / handbrake) + {@link VehicleLight.Kind#REVERSE}. */
     @Override
     public int lightsOn() {

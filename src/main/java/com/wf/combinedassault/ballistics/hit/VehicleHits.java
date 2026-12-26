@@ -66,6 +66,8 @@ public final class VehicleHits implements HullMesh {
     private final PartClipTracks clips;
     /** Per model group slot: frame node a clip drives that group by, else -1 ({@link ClipFrames}). */
     private final int[] groupNode;
+    /** Per model group slot: the nearest such frame above it, else -1. */
+    private final int[] carrierNode;
     private final Matrix4f relative = new Matrix4f();
     private Matrix4f[] clipWorld;
     private boolean[] clipMoved;
@@ -92,6 +94,13 @@ public final class VehicleHits implements HullMesh {
         groupNode = new int[groups.length];
         for (int i = 0; i < groups.length; i++) {
             groupNode[i] = clipFrames == null ? -1 : clipFrames.nodeOf(groups[i]);
+        }
+        carrierNode = new int[groups.length];
+        for (int i = 0; i < groups.length; i++) {
+            carrierNode[i] = -1;
+            for (VehicleCubeGroup up = groups[i].parent; clipFrames != null && up != null && carrierNode[i] < 0; up = up.parent) {
+                carrierNode[i] = clipFrames.nodeOf(up);
+            }
         }
         parts = new PartUnit<?>[model.nodes().size()];
         for (int i = 0; i < parts.length; i++) {
@@ -185,8 +194,11 @@ public final class VehicleHits implements HullMesh {
                 relative.getUnnormalizedRotation(toGroup[i]).normalize();
                 continue;
             }
-            clipWorld[i].getTranslation(origin);
-            clipWorld[i].getUnnormalizedRotation(rotation).normalize();
+            int carrier = carrierNode[node.group()];
+            Matrix4f at = carrier < 0 || !clipMoved[carrier] ? clipWorld[i]
+                    : relative.set(clipWorld[carrier]).invert().mul(clipWorld[i]).mulLocal(rig.restWorld(carrier));
+            at.getTranslation(origin);
+            at.getUnnormalizedRotation(rotation).normalize();
             model.toGroup(node.group(), origin, rotation, toGroup[i], offset[i]);
         }
     }

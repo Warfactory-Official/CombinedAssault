@@ -6,6 +6,7 @@ import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.ballistics.addon.client.AddonArmorRenderer;
 import com.wf.combinedassault.camo.client.VehicleCamoRenderer;
 import com.wf.combinedassault.cargo.client.CargoRenderer;
+import com.wf.combinedassault.crane.client.HungLoad;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.client.ClientAssetsManager;
@@ -111,6 +112,9 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
         try {
             super.render(vehicle, pEntityYaw, pPartialTick, pPoseStack, bufferSource, pPackedLight);
             DirectRopes.draw(vehicle, pPoseStack.last().pose(), pPartialTick);
+            if (vehicle.crane() != null) {
+                HungLoad.render(vehicle, pPoseStack, bufferSource, pPartialTick);
+            }
             VehicleShards.watch(vehicle, modelInstance);
             if (VehicleShards.hides(vehicle)) {
                 return;

@@ -5,6 +5,7 @@ import com.wf.combinedassault.airdefense.AirDefenseSystem;
 import com.wf.combinedassault.ballistics.BallisticsSystem;
 import com.wf.combinedassault.camo.CamoSystem;
 import com.wf.combinedassault.cargo.CargoSystem;
+import com.wf.combinedassault.crane.CraneSystem;
 import com.wf.combinedassault.deck.DeckSystem;
 import com.wf.combinedassault.dynamics.DynamicsSystem;
 import com.wf.combinedassault.energy.EnergySystem;
@@ -55,6 +56,7 @@ public class CombinedAssault {
             new RadarSystem(),
             new AirDefenseSystem(),
             new TowSystem(),
+            new CraneSystem(),
             new RailSystem(),
             new WalkerSystem(),
             new NavalSystem(),

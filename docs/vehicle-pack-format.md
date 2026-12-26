@@ -1632,6 +1632,11 @@ that says nothing here cannot tow and cannot be towed.
 | `accepts` | string[] | `[]` | vehicle ids, or `#tag` against the towed vehicle's own tags. Empty accepts anything towable |
 | `max_mass` | float | `0` | heaviest train this point will take, kg. Zero is no limit |
 | `cable_length` | float | `8` | sling: blocks paid out. Cable: cap; paid out = distance at couple time, min 3. Cable coupling also stops the towed heading 100 deg off the tractor's |
+| `yaw_limit` | float | `78` | `hitch`: deg the towed heading may differ |
+| `recovery` | bool | `false` | underlift: takes the front of any ground vehicle except walkers, wrecks too; `accepts`, the towed side's `modes` and `stowed_by` not asked. Joint > 0.5 above or below the eye => refused |
+| `lifted_by` | string | none | switchable part whose clip carries the joint along `path` |
+| `path` | Vec3[] | `[]` | joint at evenly spaced clip fractions, first = part off |
+| `winch` | object | none | cable: `speed` blocks/s (`0.8`), `max_mass` kg it reels in (`30000`; driving off with the load is not limited by it) |
 
 Ground vehicles without a cable hitch get `tow_rope`: `cable`, 8 blocks, rear of the hull, no `max_mass`.
 
@@ -1645,6 +1650,7 @@ Ground vehicles without a cable hitch get `tow_rope`: `cable`, 8 blocks, rear of
 | `modes` | enum[] | `["cable"]` | which couplings this vehicle accepts |
 | `stowed_by` | string | none | switchable part id that must be off to couple; on => `NOT_STOWED`, tip `tips.tow.not_stowed`; deploying while towed refused |
 | `offset` | Vec3 | `[0,0,0]` | the kingpin, lunette or towing eye, in this vehicle's own frame |
+| `lift_eye` | Vec3 | none | where a `recovery` hitch lifts; none => 0.35 ahead of the main hull box's front lower edge |
 | `axle` | Vec3 | `[0,0,0]` | the wheels it pivots about while towed; only the ground-plane position is used |
 
 **`axle` is the field that matters.** A towed vehicle is not steered: it rolls, and its tyres do not
@@ -1683,6 +1689,9 @@ Shipped hooks (`max_mass` = real external-load limit, 8-block sling): `mh60l` 40
 Trains chain: anything towed can itself tow, and a whole train is solved together. A train cannot be
 closed into a loop.
 
+Vehicle key `service`: `{"reach": 4, "seconds": 30}` => worst system of every vehicle parked within `reach` blocks up one
+band per `seconds`, free, while the owner stands still. Moving off restarts the count.
+
 ### 14.4 Controls, commands and trials
 
 `P` couples or uncouples from the driver's seat: if anything is on the back it comes off, otherwise
@@ -1707,6 +1716,11 @@ bumper so it can be recovered on someone else's cable. `combinedassault:mim104` 
 trailer: a semi-trailer with its kingpin over its origin, its tandem axle 7.22 blocks behind that. Four `stow_when_towed`
 legs, the rear pair soft (they only carry the pads); `scripts/mim104.js` folds the outriggers over them.
 Unmanned launcher: [§18](#18-air-defence).
+
+`combinedassault:m984`: recovery truck.
+- Underlift: lower -> back up to the front bumper -> `P` -> raise. Lifted vehicle rolls on its rear suspension units. 25 t.
+- Winch (`pintle`): probe node "Reel in" / "Pay out" / "Stop winch" with a load on the rope; truck braked while the drum turns, load not advancing for 3 s => stops.
+- Wrecks: ground vehicles last 5 min, others 60 s. On a coupling: no expiry, >= 30 s left once let go.
 
 `combinedassault:m777`: towed 155 mm howitzer, `#artillery` on the M983 `lunette` hitch (`hitch`, 8000 kg), tow eye = barrel yoke.
 - Elevation `-71.7`..`0`. Traverse unlimited (real gun +-23 deg): cradle clips the wheels below ~20 deg elevation.

@@ -222,7 +222,7 @@ public class LocalVehiclePlayer {
                     }
                 }
                 if (cockpitLook()) {
-                    Quaternionf vehicleRot = partUnit instanceof WeaponUnit ? vehicle.rotYXZ() : partUnit.rideRotation(1.0F);
+                    Quaternionf vehicleRot = lookFrame(partUnit, 1.0F);
                     if (aircraftCockpit()) {
                         // Head fixed in the airframe; free look released => recentres on the nose.
                         if (!input.freeCamera && (cockpitPilot() || !(partUnit instanceof WeaponUnit))) {
@@ -679,7 +679,7 @@ public class LocalVehiclePlayer {
         if (cockpitLook()) {
             playerLocalYRot = Mth.wrapDegrees(playerLocalYRot + fY);
             playerLocalXRot = Mth.wrapDegrees(playerLocalXRot + fX);
-            rot = vehicle.rotYXZ();
+            rot = lookFrame(vehicle.getOwnOperatorUnit(player), 1.0F);
             rot.rotateY((float) Math.toRadians(-playerLocalYRot));
             rot.rotateX((float) Math.toRadians(playerLocalXRot));
         } else {
@@ -778,12 +778,16 @@ public class LocalVehiclePlayer {
             return vehicle.rotYXZ(partialTick).rotateX((float) Math.toRadians(-fpv.cameraTilt()));
         }
         if (aircraftCockpit() && !periscope() && seat.partUnit != null) {
-            PartUnit<?> unit = seat.partUnit;
-            return (unit instanceof WeaponUnit ? vehicle.rotYXZ(partialTick) : unit.rideRotation(partialTick))
+            return lookFrame(seat.partUnit, partialTick)
                     .rotateY((float) Math.toRadians(-playerLocalYRot - headEaseY * (1 - partialTick)))
                     .rotateX((float) Math.toRadians(playerLocalXRot + headEaseX * (1 - partialTick)));
         }
         return cameraRotationO().slerp(cameraRotation(), partialTick);
+    }
+
+    /** What playerLocalXRot / playerLocalYRot are relative to. */
+    private Quaternionf lookFrame(@Nullable PartUnit<?> seat, float partialTick) {
+        return seat == null || seat instanceof WeaponUnit ? vehicle.rotYXZ(partialTick) : seat.rideRotation(partialTick);
     }
 
     public Quaternionf cameraRotationO() {

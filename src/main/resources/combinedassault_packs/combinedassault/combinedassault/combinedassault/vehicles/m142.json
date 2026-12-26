@@ -57,6 +57,7 @@
             }
         ],
         "towable": {
+            "lift_eye": [0, 0.68, 3.78],
             "enabled": true,
             "tags": [
                 "truck"

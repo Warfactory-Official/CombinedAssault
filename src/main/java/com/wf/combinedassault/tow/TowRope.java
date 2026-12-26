@@ -34,6 +34,11 @@ public final class TowRope {
     /** Tractor side: its cable-towed vehicle's rope into the hand. */
     public static final int RECALL = 4;
 
+    /** Winch hitch ({@link HitchInfo#winch}) with a load on. */
+    public static final int REEL_IN = 5;
+    public static final int PAY_OUT = 6;
+    public static final int HOLD = 7;
+
     private TowRope() {
     }
 
@@ -84,6 +89,21 @@ public final class TowRope {
         return link != null && link.mode() == TowMode.CABLE ? link : null;
     }
 
+    /** {@link #cableLink} != null from synced state. */
+    public static boolean roped(AbstractVehicle towed) {
+        int packed = towed.getTowHitch();
+        return packed >= 0 && packed % TowMode.COUNT == TowMode.CABLE.ordinal();
+    }
+
+    /** Vehicle on the rope of hitch {@code index}, from synced state. */
+    @Nullable
+    public static AbstractVehicle load(AbstractVehicle tractor, int index) {
+        double length = tractor.towing.hitches.get(index).cableLength + TowSolver.BREAK_MARGIN;
+        return tractor.level().getEntitiesOfClass(AbstractVehicle.class, tractor.getBoundingBox().inflate(length),
+                v -> v.getTowTractorId() == tractor.getId() && v.getTowHitch() == index * TowMode.COUNT + TowMode.CABLE.ordinal())
+                .stream().findFirst().orElse(null);
+    }
+
     /** Why {@code held}'s rope will not take {@code towed}; null = it will. Pure, client + server. */
     @Nullable
     public static Component refusal(AbstractVehicle tractor, HitchInfo hitch, AbstractVehicle towed) {
@@ -99,7 +119,7 @@ public final class TowRope {
             case NOT_STOWED -> Component.translatable("tips.tow.not_stowed", towed.getDisplayName());
             case ALREADY_TOWED -> Component.translatable("tips.tow.rope.taken");
             case WOULD_LOOP -> Component.translatable("tips.tow.rope.loop");
-            case TOO_HEAVY -> Component.translatable("tips.tow.rope.heavy");
+            case TOO_HEAVY -> Winch.heavy(towed, hitch.maxMass);
             default -> Component.translatable("tips.tow.refused", towed.getDisplayName());
         };
     }
@@ -110,7 +130,7 @@ public final class TowRope {
     public static boolean perform(ServerPlayer player, AbstractVehicle vehicle, int arg) {
         int op = arg & 0xF;
         int index = arg >>> 4;
-        if (vehicle.isDestroyed()) {
+        if (vehicle.isDestroyed() && op != ATTACH && op != DETACH) {
             return false;
         }
         return switch (op) {
@@ -124,8 +144,26 @@ public final class TowRope {
                     && near(player, TowLinks.hitchPoint(vehicle, vehicle.towing.hitches.get(index)))
                     && TowLinks.occupant(vehicle, vehicle.towing.hitches.get(index).id) instanceof AbstractVehicle towed
                     && detach(towed, player);
+            case REEL_IN -> winch(player, vehicle, index, Winch.IN);
+            case PAY_OUT -> winch(player, vehicle, index, Winch.OUT);
+            case HOLD -> winch(player, vehicle, index, Winch.HOLD);
             default -> false;
         };
+    }
+
+    private static boolean winch(ServerPlayer player, AbstractVehicle tractor, int index, int direction) {
+        if (index >= tractor.towing.hitches.size()) {
+            return false;
+        }
+        HitchInfo hitch = tractor.towing.hitches.get(index);
+        AbstractVehicle load = hitch.winch == null || !near(player, TowLinks.hitchPoint(tractor, hitch)) ? null
+                : TowLinks.occupant(tractor, hitch.id);
+        TowLink link = load == null ? null : cableLink(load);
+        if (link == null) {
+            return false;
+        }
+        tell(player, Winch.command(link, hitch, load, direction));
+        return link.reel() == direction;
     }
 
     private static boolean near(Player player, Vec3 node) {

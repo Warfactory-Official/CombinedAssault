@@ -188,6 +188,12 @@
     "physics_info": {
         "mass": 2800
     },
+    "towing": {
+        "towable": {
+            "lift_eye": [0, 0.56, 3.79],
+            "offset": [0, 0.56, 3.44]
+        }
+    },
     "view_info": {
         "third_person_distance": 8
     },

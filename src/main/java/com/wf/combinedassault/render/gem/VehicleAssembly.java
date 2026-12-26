@@ -200,7 +200,7 @@ public final class VehicleAssembly {
     private static final int SWEEPS = 7;
 
     private static final class Unit {
-        final Stage stage;
+        Stage stage;
         final List<Integer> shards = new ArrayList<>();
         final Vector3f centre = new Vector3f();
         final Vector3f normal = new Vector3f();
@@ -664,6 +664,7 @@ public final class VehicleAssembly {
             before[i] = low[i] || unitOf[i] != null && unitOf[i].stage == Stage.RUNNING;
         }
         boolean[] whole = new boolean[n];
+        List<Unit> bearers = bearers(hull, low);
         List<Unit> armament = named.values().stream().filter(u -> u.stage == Stage.ARMAMENT).toList();
         for (int i = 0; i < n; i++) {
             whole[i] = unitOf[i] == null || unitOf[i].stage != Stage.ARMAMENT;
@@ -698,7 +699,24 @@ public final class VehicleAssembly {
             engine(hull, low);
         }
         plates(Stage.BODY, hull.stream().filter(i -> !low[i] && !through[i]).toList());
+        bearers.forEach(unit -> unit.stage = Stage.BODY);
         schedule(stands(hull.stream().filter(i -> low[i]).toList()));
+    }
+
+    /** Upper hull next to nothing but armament: the pieces of that standing on the chassis. */
+    private List<Unit> bearers(List<Integer> hull, boolean[] low) {
+        Set<Unit> beside = new HashSet<>();
+        for (int i : hull) {
+            for (int k : low[i] ? new int[0] : touch.near[i]) {
+                if (low[k] || unitOf[k] != null && unitOf[k].stage != Stage.ARMAMENT) {
+                    return List.of();
+                }
+                if (unitOf[k] != null) {
+                    beside.add(unitOf[k]);
+                }
+            }
+        }
+        return beside.stream().filter(unit -> holds(unit, low)).toList();
     }
 
     private float roof(List<Integer> hull) {
@@ -1072,8 +1090,11 @@ public final class VehicleAssembly {
             box[0].add(box[1], unit.centre).mul(0.5f);
         }
         unit.lane = wish < 0 ? laneOf(unit.centre) : wish;
-        if (!unit.lifted) {
-            Vector3f facing = new Vector3f(unit.normal);
+        Vector3f facing = new Vector3f(unit.normal);
+        if (unit.lifted) {
+            hang(unit);
+        }
+        if (!unit.lifted || unit.grip.y > rig.pickups[CRANE].y) {
             float least = Float.MAX_VALUE;
             int best = unit.lane;
             for (int lane : new int[]{unit.lane, unit.lane ^ 2, unit.lane ^ 1, unit.lane ^ 3}) {
@@ -1091,26 +1112,31 @@ public final class VehicleAssembly {
             unit.lifted = least > 0 && unit.stage != Stage.RUNNING;
             unit.normal.set(facing);
             grasp(unit, best, hull);
+            if (unit.lifted) {
+                hang(unit);
+            }
         }
-        if (unit.lifted) {
-            unit.normal.set(0, 1, 0);
-            Vector3f over = new Vector3f(unit.centre);
-            float least = Float.MAX_VALUE;
-            for (int i : carried(unit)) {
-                for (Vector3f p : touch.points[i]) {
-                    float d = (float) Math.hypot(p.x - unit.centre.x, p.z - unit.centre.z);
-                    if (d < least) {
-                        least = d;
-                        over.set(p);
-                    }
+    }
+
+    /** From the crane, by its top. */
+    private void hang(Unit unit) {
+        unit.normal.set(0, 1, 0);
+        Vector3f over = new Vector3f(unit.centre);
+        float least = Float.MAX_VALUE;
+        for (int i : carried(unit)) {
+            for (Vector3f p : touch.points[i]) {
+                float d = (float) Math.hypot(p.x - unit.centre.x, p.z - unit.centre.z);
+                if (d < least) {
+                    least = d;
+                    over.set(p);
                 }
             }
-            unit.grip.set(over.x, -Float.MAX_VALUE, over.z);
-            for (int i : carried(unit)) {
-                for (Vector3f p : touch.points[i]) {
-                    if (Math.max(Math.abs(p.x - over.x), Math.abs(p.z - over.z)) < MAGNET) {
-                        unit.grip.y = Math.max(unit.grip.y, p.y);
-                    }
+        }
+        unit.grip.set(over.x, -Float.MAX_VALUE, over.z);
+        for (int i : carried(unit)) {
+            for (Vector3f p : touch.points[i]) {
+                if (Math.max(Math.abs(p.x - over.x), Math.abs(p.z - over.z)) < MAGNET) {
+                    unit.grip.y = Math.max(unit.grip.y, p.y);
                 }
             }
         }
