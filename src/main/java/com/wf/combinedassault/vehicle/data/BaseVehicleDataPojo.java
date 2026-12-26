@@ -105,6 +105,10 @@ public class BaseVehicleDataPojo {
     @SerializedName("can_wade")
     public boolean canWade = false;
 
+    /** Watertight room, vehicle frame, m: x0, z0, x1, z1. No water surface drawn in it for an eye inside. */
+    @SerializedName("dry_cabin")
+    public float[] dryCabin;
+
     @SerializedName("with_warning_receiver")
     public boolean withWarningReceiver = false;
 

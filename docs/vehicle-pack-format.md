@@ -100,6 +100,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
 | `can_wade` | bool | `false` | |
+| `dry_cabin` | float[4] | none | watertight room x0, z0, x1, z1 (vehicle frame, m): no water surface drawn in it for an eye inside |
 | `with_warning_receiver` | bool | `false` | carries an RWR |
 | `protect_passenger` | bool | `true` | |
 | `entry` | string[] | `[]` | switchable part ids = only ways aboard: seat boardable iff an entry leading to it is on + clip run out and rider eye <= 3 m from its frame. Entry = some seat's `hatch` => leads to those seats + their `turn_out` partners + seats naming it `entry_via`; else every seat. Non-empty => seat probe nodes dropped; entry door node: Enter row per free seat it leads to. Unknown / non-switchable id => load error |

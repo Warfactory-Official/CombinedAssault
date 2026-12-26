@@ -226,7 +226,7 @@ public final class WakeFx {
     }
 
     /** Water surface height in the column through (x, z): up from a wet point, else down {@code span}; NaN = none. */
-    static double surface(ClientLevel level, double x, double y, double z, double span) {
+    public static double surface(ClientLevel level, double x, double y, double z, double span) {
         BlockPos.MutableBlockPos at = BlockPos.containing(x, y, z).mutable();
         if (level.getFluidState(at).is(FluidTags.WATER)) {
             for (int i = 0; i < 64 && level.getFluidState(at.move(0, 1, 0)).is(FluidTags.WATER); i++) {

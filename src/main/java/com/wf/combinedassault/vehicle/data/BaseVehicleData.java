@@ -79,6 +79,8 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected RemoteInfo remote;
     protected List<LoadoutInfo> loadouts = List.of();
     protected boolean canWade;
+    @Nullable
+    protected float[] dryCabin;
     protected boolean withWarningReceiver;
     protected boolean protectPassenger;
     protected List<String> entry;
@@ -182,6 +184,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.remote = pojo.remote;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
         this.canWade = pojo.canWade;
+        this.dryCabin = pojo.dryCabin;
         this.withWarningReceiver = pojo.withWarningReceiver;
         this.protectPassenger = pojo.protectPassenger;
         this.entry = pojo.entry;
@@ -666,6 +669,11 @@ public class BaseVehicleData<T extends AbstractVehicle> {
 
     public List<LoadoutInfo> getLoadouts() {
         return loadouts;
+    }
+
+    @Nullable
+    public float[] dryCabin() {
+        return dryCabin;
     }
 
     public boolean canWade() {

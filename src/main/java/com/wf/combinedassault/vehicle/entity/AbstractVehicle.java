@@ -514,6 +514,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Nullable
     private UUID side;
     protected boolean canWade;
+    @Nullable
+    public float[] dryCabin;
     public boolean collision = true;
     public boolean remote = false;
     public PlayerTeam remoteTeam;
@@ -1093,6 +1095,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.breachSeconds = vehicleData.breachSeconds();
         this.loadouts = vehicleData.getLoadouts();
         this.canWade = vehicleData.canWade();
+        this.dryCabin = vehicleData.dryCabin();
         if (vehicleData.withWarningReceiver()) {
             this.warningReceiver = new WarningReceiver(this);
         }
