@@ -112,6 +112,7 @@ src/main/java/com/wf/combinedassault/camo/CamoContent.java:net.neoforged.neoforg
 src/main/java/com/wf/combinedassault/camo/CamoKitItem.java:net.minecraft.core.component.DataComponents
 src/main/java/com/wf/combinedassault/camo/CamoKitItem.java:net.minecraft.world.InteractionResultHolder
 src/main/java/com/wf/combinedassault/camo/CamoKitItem.java:net.minecraft.world.item.component.CustomData
+src/main/java/com/wf/combinedassault/camo/CamoSystem.java:net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 src/main/java/com/wf/combinedassault/camo/CamoSystem.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/camo/CamoSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 src/main/java/com/wf/combinedassault/camo/CamoSystem.java:net.neoforged.neoforge.network.registration.PayloadRegistrar
@@ -123,6 +124,8 @@ src/main/java/com/wf/combinedassault/camo/client/CamoMesh.java:net.minecraft.cli
 src/main/java/com/wf/combinedassault/camo/client/CamoMesh.java:net.minecraft.client.resources.model.BakedModel
 src/main/java/com/wf/combinedassault/camo/client/CamoMesh.java:net.minecraft.util.FastColor
 src/main/java/com/wf/combinedassault/camo/client/CamoMesh.java:net.neoforged.neoforge.client.model.data.ModelData
+src/main/java/com/wf/combinedassault/camo/gametest/SprayGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/camo/gametest/SprayGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/camo/message/ClientCamoAction.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/combinedassault/camo/message/ClientCamoAction.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/combinedassault/camo/message/ClientCamoAction.java:net.neoforged.neoforge.network.handling.IPayloadContext
@@ -137,6 +140,7 @@ src/main/java/com/wf/combinedassault/cargo/CargoContent.java:net.minecraft.world
 src/main/java/com/wf/combinedassault/cargo/CargoContent.java:net.neoforged.neoforge.common.extensions.IMenuTypeExtension
 src/main/java/com/wf/combinedassault/cargo/CargoContent.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/combinedassault/cargo/CargoSystem.java:net.neoforged.neoforge.client.event.RegisterMenuScreensEvent
+src/main/java/com/wf/combinedassault/cargo/CargoSystem.java:net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 src/main/java/com/wf/combinedassault/cargo/CargoSystem.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/cargo/CargoSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 src/main/java/com/wf/combinedassault/cargo/CargoSystem.java:net.neoforged.neoforge.network.registration.PayloadRegistrar
@@ -241,6 +245,7 @@ src/main/java/com/wf/combinedassault/energy/EnergyFluids.java:net.neoforged.neof
 src/main/java/com/wf/combinedassault/energy/EnergyFluids.java:net.neoforged.neoforge.registries.NeoForgeRegistries
 src/main/java/com/wf/combinedassault/energy/EnergySystem.java:net.neoforged.neoforge.capabilities.Capabilities
 src/main/java/com/wf/combinedassault/energy/EnergySystem.java:net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent
+src/main/java/com/wf/combinedassault/energy/EnergySystem.java:net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 src/main/java/com/wf/combinedassault/energy/FuelTankItem.java:net.neoforged.neoforge.fluids.SimpleFluidContent
 src/main/java/com/wf/combinedassault/energy/GregTechCompat.java:net.neoforged.neoforge.capabilities.BlockCapability
 src/main/java/com/wf/combinedassault/energy/GregTechCompat.java:net.neoforged.neoforge.capabilities.ItemCapability
@@ -571,6 +576,8 @@ src/main/java/com/wf/combinedassault/render/gem/CargoFillMesh.java:net.minecraft
 src/main/java/com/wf/combinedassault/render/gem/DirectCargo.java:net.minecraft.client.resources.model.BakedModel
 src/main/java/com/wf/combinedassault/render/gem/DirectMesh.java:net.minecraft.util.FastColor
 src/main/java/com/wf/combinedassault/render/gem/DirectRopes.java:net.minecraft.client.renderer.LightTexture
+src/main/java/com/wf/combinedassault/render/gem/GlbItemClient.java:net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
+src/main/java/com/wf/combinedassault/render/gem/PaintColours.java:net.minecraft.util.FastColor
 src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraft.client.renderer.LightTexture
 src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraft.core.component.DataComponents
 src/main/java/com/wf/combinedassault/render/gem/PlacementGhost.java:net.minecraft.world.item.component.CustomData
@@ -652,6 +659,7 @@ src/main/java/com/wf/combinedassault/vehicle/VehicleConfig.java:net.neoforged.ne
 src/main/java/com/wf/combinedassault/vehicle/VehicleContent.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/combinedassault/vehicle/VehicleEvents.java:net.neoforged.neoforge.event.tick.EntityTickEvent
 src/main/java/com/wf/combinedassault/vehicle/VehicleEvents.java:net.neoforged.neoforge.event.tick.ServerTickEvent
+src/main/java/com/wf/combinedassault/vehicle/VehicleSystem.java:net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
 src/main/java/com/wf/combinedassault/vehicle/VehicleSystem.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/vehicle/VehicleSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 src/main/java/com/wf/combinedassault/vehicle/VehicleSystem.java:net.neoforged.neoforge.network.registration.PayloadRegistrar
@@ -823,6 +831,12 @@ src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:ne
 src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/combinedassault/vehicle/wheel/ServerOpenActionWheel.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/combinedassault/vehicle/work/ServerToolWork.java:net.minecraft.network.codec.ByteBufCodecs
+src/main/java/com/wf/combinedassault/vehicle/work/ServerToolWork.java:net.minecraft.network.codec.StreamCodec
+src/main/java/com/wf/combinedassault/vehicle/work/ServerToolWork.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
+src/main/java/com/wf/combinedassault/vehicle/work/ServerToolWork.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/combinedassault/vehicle/work/ToolWork.java:net.neoforged.neoforge.event.tick.ServerTickEvent
+src/main/java/com/wf/combinedassault/vehicle/work/client/ToolWorkers.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/combinedassault/vehicleai/TargetClasses.java:net.minecraft.world.entity.animal.AbstractGolem
 src/main/java/com/wf/combinedassault/vehicleai/TargetClasses.java:net.minecraft.world.entity.animal.WaterAnimal
 src/main/java/com/wf/combinedassault/vehicleai/TargetClasses.java:net.minecraft.world.entity.boss.EnderDragonPart
