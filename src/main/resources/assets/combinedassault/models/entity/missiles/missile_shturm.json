@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "emissive_ambient": false,
+  "model": "combinedassault:raw_models/missiles/missile_shturm.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "missile_texture": "combinedassault:models/missiles/missile_shturm",
+    "particle": "combinedassault:models/missiles/missile_shturm"
+  },
+  "flight_model": "combinedassault:raw_models/missiles/missile_shturm_flight.obj"
+}

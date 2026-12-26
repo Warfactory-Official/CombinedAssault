@@ -96,30 +96,30 @@ public final class Ordnance {
         ThreatKind tandem = ThreatKind.TANDEM_HEAT;
         // SACLOS: rides the launcher's beam.
         for (String id : new String[]{"agm_114", "agm_65", "akd_10", "kh_31", "shturm", "vikhr"}) {
-            missile(id, MissileModels.rl("atgm"), tandem, 178, 1000, 5, 0, 49, 11760, 600, 0.245, 18, 3,
+            missile(id, tandem, 178, 1000, 5, 0, 49, 11760, 600, 0.245, 18, 3,
                     SeekerMode.BEAM_RIDING);
         }
-        missile("tow", MissileModels.rl("atgm"), tandem, 152, 1000, 4, 0, 21.5, 3440, 600, 0.1075, 18, 2,
+        missile("tow", tandem, 152, 1000, 4, 0, 21.5, 3440, 600, 0.1075, 18, 2,
                 SeekerMode.OPTICAL);
-        missile("fb_10", MissileModels.rl("guided_rocket"), ThreatKind.HE, 120, 99, 8, 2, 30, 4800, 600, 0.15, 18, 6,
+        missile("fb_10", ThreatKind.HE, 120, 99, 8, 2, 30, 4800, 600, 0.15, 18, 6,
                 SeekerMode.SEMI_ACTIVE_RADAR);
         for (String id : new String[]{"aim_9", "aim_132", "magic"}) {
-            missile(id, MissileModels.rl("guided_rocket"), ThreatKind.HE, 127, 100, 8, 4, 85, 53400, 40, 0.445, 30, 1,
+            missile(id, ThreatKind.HE, 127, 100, 8, 4, 85, 53400, 40, 0.445, 30, 1,
                     SeekerMode.INFRARED);
         }
         for (String id : new String[]{"r_73", "pl_8"}) {
-            missile(id, MissileModels.rl("guided_rocket"), ThreatKind.HE, 170, 100, 8, 4, 115, 46000, 60, 0.575, 30,
+            missile(id, ThreatKind.HE, 170, 100, 8, 4, 115, 46000, 60, 0.575, 30,
                     1, SeekerMode.INFRARED);
         }
         for (String id : new String[]{"aim_120", "mica"}) {
-            missile(id, MissileModels.rl("guided_rocket"), ThreatKind.HE, 178, 100, 8, 4, 112, 44800, 300, 0.56, 30,
+            missile(id, ThreatKind.HE, 178, 100, 8, 4, 112, 44800, 300, 0.56, 30,
                     0.5, SeekerMode.ACTIVE_RADAR);
         }
         for (String id : new String[]{"r_77", "pl_12"}) {
-            missile(id, MissileModels.rl("guided_rocket"), ThreatKind.HE, 200, 100, 8, 4, 180, 72000, 300, 0.9, 30, 1,
+            missile(id, ThreatKind.HE, 200, 100, 8, 4, 180, 72000, 300, 0.9, 30, 1,
                     SeekerMode.ACTIVE_RADAR);
         }
-        MissilePresets.register(VehicleOrdnance.base(rl("df_41"), MissileModels.rl("atlas"), ThreatKind.HE,
+        MissilePresets.register(VehicleOrdnance.base(rl("df_41"), airframe("df_41"), ThreatKind.HE,
                         2250, 1000, 64, 0, 80000, 6400000, 12000, 400, 8, 5, false)
                 .highAltitude(512.0)
                 .build());
@@ -128,10 +128,16 @@ public final class Ordnance {
         }
     }
 
-    private static void missile(String id, ResourceLocation model, ThreatKind threat, float calibre, float damage,
+    private static ResourceLocation airframe(String id) {
+        ResourceLocation model = rl(id);
+        MissileModels.register(model, rl("entity/missiles/missile_" + id), 1.0f);
+        return model;
+    }
+
+    private static void missile(String id, ThreatKind threat, float calibre, float damage,
                                 float blast, float proximity, double mass, double thrust, int burnTicks, double cdA,
                                 double maxG, double refSpeed, SeekerMode seeker) {
-        MissilePresets.register(VehicleOrdnance.missile(rl(id), model, threat, calibre, damage, blast,
+        MissilePresets.register(VehicleOrdnance.missile(rl(id), airframe(id), threat, calibre, damage, blast,
                 proximity, mass, thrust, burnTicks, cdA, maxG, refSpeed, seeker, 30));
     }
 

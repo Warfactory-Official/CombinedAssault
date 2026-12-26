@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "emissive_ambient": false,
+  "model": "combinedassault:raw_models/missiles/missile_tow.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "missile_texture": "combinedassault:models/missiles/missile_tow",
+    "particle": "combinedassault:models/missiles/missile_tow"
+  },
+  "flight_model": "combinedassault:raw_models/missiles/missile_tow_flight.obj"
+}

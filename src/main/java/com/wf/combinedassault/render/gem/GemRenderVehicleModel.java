@@ -8,6 +8,7 @@ import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -96,6 +97,15 @@ final class GemRenderVehicleModel implements VehicleModel {
         return boneIndex < current.length ? current[boneIndex] : -1;
     }
 
+    private volatile Vec3[] storeSizes = new Vec3[0];
+
+    @Override
+    public Vec3 storeSize(int bone) {
+        int slot = slot(bone);
+        Vec3[] sizes = storeSizes;
+        return slot < 0 || slot >= sizes.length || sizes[slot] == null ? Vec3.ZERO : sizes[slot];
+    }
+
     private synchronized int[] remap() {
         GemRenderGltfModel model = handle.get();
         List<String> snapshot;
@@ -110,6 +120,19 @@ final class GemRenderVehicleModel implements VehicleModel {
             return built;
         }
         NodeTable table = model.layout().nodeTable();
+        // The stock meshes remain in the skin bounds even while their display is hidden.
+        if (mapped != model) {
+            var bounds = model.bounds();
+            int maxSlot = -1;
+            for (int i = 0; i < bounds.size(); i++) maxSlot = Math.max(maxSlot, bounds.slot(i));
+            Vec3[] sizes = new Vec3[maxSlot + 1];
+            float[] box = new float[6];
+            for (int i = 0; i < bounds.size(); i++) {
+                bounds.box(i, box);
+                sizes[bounds.slot(i)] = new Vec3(box[3] - box[0], box[4] - box[1], box[5] - box[2]);
+            }
+            storeSizes = sizes;
+        }
         int missing = 0;
         for (int i = 0; i < snapshot.size(); i++) {
             int slot = table.slotOfName(snapshot.get(i));

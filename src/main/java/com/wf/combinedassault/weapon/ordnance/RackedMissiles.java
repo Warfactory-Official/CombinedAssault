@@ -39,6 +39,20 @@ public final class RackedMissiles {
         return !round.isEmpty() && baked(round) != null;
     }
 
+    /** Fit the carried mesh to the original glTF store, falling back to the default load on empty bones. */
+    public static float fittedLength(ItemStack round, ItemStack standard, Vec3 store) {
+        ResourceLocation id = baked(round);
+        ResourceLocation reference = baked(standard);
+        if (id == null || reference == null) {
+            return Float.POSITIVE_INFINITY;
+        }
+        Vec3 envelope = store.x > 0 && store.y > 0 && store.z > 0
+                ? new Vec3(store.x, store.z, store.y) : MissileModels.dimensions(reference);
+        Vec3 size = MissileModels.dimensions(id);
+        double scale = Math.min(envelope.x / size.x, Math.min(envelope.y / size.y, envelope.z / size.z));
+        return (float) (MissileModels.length(id) * scale);
+    }
+
     /** Airframe centred on the pose origin, nose +Z; longer than {@code length} => scaled down to it. */
     public static boolean renderCentered(ItemStack round, float length, PoseStack poseStack, MultiBufferSource bufferSource,
                                   int packedLight) {
