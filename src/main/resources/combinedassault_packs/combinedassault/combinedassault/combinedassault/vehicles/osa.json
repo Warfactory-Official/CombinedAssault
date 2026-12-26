@@ -247,7 +247,12 @@
             "max_scan_distance": 512,
             "anti_ground": true,
             "recon_role": "BOTH"
-        }
+        },
+        {"id": "deck_door_l", "name": "part.combinedassault.ship.deck_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "deck_door_r", "name": "part.combinedassault.ship.deck_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "bridge_door_l", "name": "part.combinedassault.ship.bridge_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "bridge_door_r", "name": "part.combinedassault.ship.bridge_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "stern_door", "name": "part.combinedassault.ship.stern_door", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false}
     ],
     "model": "combinedassault:models/ships/osa/osa.glb",
     "display": {

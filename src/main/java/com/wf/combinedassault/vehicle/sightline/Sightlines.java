@@ -239,6 +239,7 @@ public final class Sightlines {
 
         Vector3f eye = rest(cam, switches, spawn, hatch);
         Worst worst = new Worst(cam.role);
+        Set<Long> shut = new HashSet<>();
         for (int flip = -1; flip < switches.size(); flip++) {
             if (flip >= 0 && (switches.get(flip).getId().equals(hatch)
                     || switches.get(flip) instanceof DoorUnit door && door.closedWith().contains(cam.seat))) {
@@ -255,7 +256,11 @@ public final class Sightlines {
                     }
                     Vec3 at = cam.eye.get();
                     Quaternionf look = cam.look.get();
-                    if (station != null && intoHull(station, look)) {
+                    long aim = (long) Float.floatToIntBits(yaw) << 32 | Float.floatToIntBits(pitch) & 0xFFFFFFFFL;
+                    if (station != null && (shut.contains(aim) || intoHull(station, look))) {
+                        if (flip < 0) {     // into the hull through an open door later on
+                            shut.add(aim);
+                        }
                         worst.selfAim++;
                         continue;
                     }
