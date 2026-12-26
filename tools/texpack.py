@@ -21,6 +21,7 @@ MIN_BYTES = 4096
 LOSSY = 1024
 EXACT = ('_paint.png', '_orm.png')  # values, not colours
 SKIP = {'pack.png', 'combinedassault_logo.png'}  # launchers read the logo without GemRender
+FLAGS = 'textures/flag'  # FlagImages reads the PNG header itself
 WORKERS = 8  # a 4096 px sheet costs ~0.5 GB
 ROWS = 256
 
@@ -69,7 +70,8 @@ def main(src, out):
             sys.exit('Pillow lacks libimagequant')
         print('texpack: Pillow lacks libimagequant, lossless only')
     shutil.rmtree(out, ignore_errors=True)
-    paths = sorted(os.path.join(r, n) for r, _, ns in os.walk(src) for n in ns if n.endswith('.png') and n not in SKIP)
+    paths = sorted(os.path.join(r, n) for r, _, ns in os.walk(src) for n in ns
+                   if n.endswith('.png') and n not in SKIP and FLAGS not in r.replace(os.sep, '/'))
     with ThreadPoolExecutor(min(WORKERS, os.cpu_count())) as pool:
         results = list(pool.map(lambda p: convert(p, palette), paths))
     before = after = converted = 0
