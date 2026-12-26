@@ -238,7 +238,17 @@
         {"id": "hangar_door_0", "name": "hangar_door_0", "type": "combinedassault:generic", "is_seat": false},
         {"id": "hangar_door_1", "name": "hangar_door_1", "type": "combinedassault:generic", "is_seat": false},
         {"id": "hangar_door_2", "name": "hangar_door_2", "type": "combinedassault:generic", "is_seat": false},
-        {"id": "hangar_door_3", "name": "hangar_door_3", "type": "combinedassault:generic", "is_seat": false}
+        {"id": "hangar_door_3", "name": "hangar_door_3", "type": "combinedassault:generic", "is_seat": false},
+        {"id": "fwd_door_l", "name": "part.combinedassault.ship.fwd_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "fwd_door_r", "name": "part.combinedassault.ship.fwd_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "hangar_side_door_l", "name": "part.combinedassault.ship.hangar_side_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "hangar_side_door_r", "name": "part.combinedassault.ship.hangar_side_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "roof_door_l", "name": "part.combinedassault.ship.roof_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "roof_door_r", "name": "part.combinedassault.ship.roof_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "roof_aft_door", "name": "part.combinedassault.ship.roof_aft_door", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "mast_door_l", "name": "part.combinedassault.ship.mast_door_l", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "mast_door_r", "name": "part.combinedassault.ship.mast_door_r", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "mast_fore_door", "name": "part.combinedassault.ship.mast_fore_door", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false}
     ],
     "model": "combinedassault:models/ships/meko_a200/meko_a200.glb",
     "display": {
