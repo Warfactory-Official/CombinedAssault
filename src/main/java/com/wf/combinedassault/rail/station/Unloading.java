@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -125,7 +126,7 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
         int before = step;
         advance();
         if (before < SHUT && step >= SHUT) {
-            taken = car == null ? 0 : take(car.getItemHandler(), most);
+            taken = car == null ? 0 : take(car.getItemHandler(), bin, most);
             moved = taken;
             RailSounds.at((ServerLevel) level, middle.add(0, 3, 0), RailSounds.GRAB_BITE);
         } else if (step > OPEN && step < SHUT && car == null) {
@@ -182,7 +183,7 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
             }
         }
         if (speed > 0) {
-            boolean open = running && (step > 0 && step < DOWN || step >= DROP && step < TRIP - 20);
+            boolean open = running && (step > 0 && step < DOWN || step >= DROP && step < TRIP - 20 && load.isEmpty());
             jaws = Mth.clamp(jaws + (open ? speed : -speed), 0, JAW_STEPS);
         }
     }
@@ -197,14 +198,18 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
         return false;
     }
 
-    private int take(IItemHandler from, int most) {
+    /** No more than the bin has room for: the grab opens only over room for its whole load. */
+    private int take(IItemHandler from, IItemHandler bin, int most) {
+        IItemHandler room = copy(bin);
         int taken = 0;
         List<ItemStack> kinds = new ArrayList<>();
         for (int slot = 0; slot < from.getSlots() && taken < most; slot++) {
-            ItemStack stack = from.extractItem(slot, most - taken, false);
-            if (stack.isEmpty()) {
+            ItemStack offered = from.extractItem(slot, most - taken, true);
+            int fits = offered.getCount() - ItemHandlerHelper.insertItemStacked(room, offered, false).getCount();
+            if (fits == 0) {
                 continue;
             }
+            ItemStack stack = from.extractItem(slot, fits, false);
             taken += stack.getCount();
             load.add(stack);
             if (kinds.size() < KINDS && kinds.stream().noneMatch(kind -> ItemStack.isSameItemSameComponents(kind, stack))) {
@@ -214,6 +219,24 @@ public final class Unloading implements INBTSerializable<CompoundTag> {
         samples = kinds;
         changed = true;
         return taken;
+    }
+
+    private static IItemHandler copy(IItemHandler bin) {
+        ItemStackHandler copy = new ItemStackHandler(bin.getSlots()) {
+            @Override
+            public int getSlotLimit(int slot) {
+                return bin.getSlotLimit(slot);
+            }
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return bin.isItemValid(slot, stack);
+            }
+        };
+        for (int slot = 0; slot < bin.getSlots(); slot++) {
+            copy.setStackInSlot(slot, bin.getStackInSlot(slot).copy());
+        }
+        return copy;
     }
 
     private void drop(IItemHandler bin) {
