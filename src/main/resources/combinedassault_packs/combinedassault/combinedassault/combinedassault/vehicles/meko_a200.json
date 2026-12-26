@@ -233,7 +233,12 @@
             "max_scan_distance": 768,
             "anti_ground": true,
             "recon_role": "BOTH"
-        }
+        },
+        {"id": "hangar_door", "name": "part.combinedassault.ship.hangar_door", "type": "combinedassault:door", "is_seat": false, "opens_on_dismount": false},
+        {"id": "hangar_door_0", "name": "hangar_door_0", "type": "combinedassault:generic", "is_seat": false},
+        {"id": "hangar_door_1", "name": "hangar_door_1", "type": "combinedassault:generic", "is_seat": false},
+        {"id": "hangar_door_2", "name": "hangar_door_2", "type": "combinedassault:generic", "is_seat": false},
+        {"id": "hangar_door_3", "name": "hangar_door_3", "type": "combinedassault:generic", "is_seat": false}
     ],
     "model": "combinedassault:models/ships/meko_a200/meko_a200.glb",
     "display": {
