@@ -473,6 +473,11 @@ public class SuspensionUnit<T extends SuspensionUnitData> extends PartUnit<T> {
         return new Vec3(rotation.transform(new Vector3f(0, -1, 0))).normalize();
     }
 
+    /** Vehicle frame, level ground under it at rest. */
+    public double restGround() {
+        return pivotOffset.y + supportOffsets[0].y - mountHeight();
+    }
+
     /** Strut origin above the part's bottom at rest. */
     protected double mountHeight() {
         return 0;

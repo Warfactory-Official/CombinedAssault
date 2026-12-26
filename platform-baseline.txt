@@ -639,6 +639,9 @@ src/main/java/com/wf/combinedassault/vehicle/entity/AbstractVehicle.java:net.neo
 src/main/java/com/wf/combinedassault/vehicle/entity/ContainerCraft.java:net.minecraft.world.level.GameRules
 src/main/java/com/wf/combinedassault/vehicle/entity/VehiclePart.java:net.minecraft.network.RegistryFriendlyByteBuf
 src/main/java/com/wf/combinedassault/vehicle/event/VehicleEvent.java:net.neoforged.bus.api.ICancellableEvent
+src/main/java/com/wf/combinedassault/vehicle/gametest/VehicleCatalogueGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/vehicle/gametest/VehicleCatalogueGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
+src/main/java/com/wf/combinedassault/vehicle/gametest/VehicleCatalogueGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/vehicle/gametest/VehicleRenameGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/vehicle/gametest/VehicleRenameGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/vehicle/gametest/WreckGameTest.java:net.minecraft.gametest.framework.GameTest

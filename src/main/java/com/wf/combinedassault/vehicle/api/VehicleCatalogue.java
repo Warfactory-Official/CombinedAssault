@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.walker.WalkerVehicle;
 import com.wf.wflib.core.api.OrderedRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -46,7 +47,7 @@ public final class VehicleCatalogue {
         return data(id).map(d -> d.footprint(at, yRot, height));
     }
 
-    /** Spawned display id = vehicle id; false = unknown vehicle or not added. */
+    /** Spawned display id = vehicle id; legs stand on {@code at}; false = unknown vehicle or not added. */
     public static boolean summon(Level level, Vec3 at, float yRot, ResourceLocation id) {
         Optional<BaseVehicleData> data = data(id);
         if (data.isEmpty()) {
@@ -54,6 +55,11 @@ public final class VehicleCatalogue {
         }
         AbstractVehicle vehicle = data.get().construct(level, at, 0, yRot);
         vehicle.setDisplayId(id);
+        if (vehicle instanceof WalkerVehicle) {
+            vehicle.initData();
+            double lift = vehicle.getSuspensionUnits().stream().mapToDouble(leg -> -leg.restGround()).max().orElse(0);
+            vehicle.setPos(at.add(0, lift, 0));
+        }
         return level.addFreshEntity(vehicle);
     }
 
