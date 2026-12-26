@@ -7,6 +7,7 @@ import com.wf.combinedassault.ballistics.hit.NodeRole;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -16,7 +17,7 @@ public final class ViewHide {
 
     /** Every vertex of a hidden subtree within this of one seat eye, m. */
     public static final float LIMIT = 1.5f;
-    private static final Set<NodeRole> EYES = Set.of(NodeRole.SEAT, NodeRole.VIEW, NodeRole.SIGHT);
+    private static final Set<NodeRole> EYES = EnumSet.of(NodeRole.SEAT, NodeRole.VIEW, NodeRole.SIGHT);
 
     private ViewHide() {
     }
