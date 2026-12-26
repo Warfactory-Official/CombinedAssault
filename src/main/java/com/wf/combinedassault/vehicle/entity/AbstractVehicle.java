@@ -617,6 +617,11 @@ public abstract class AbstractVehicle extends ContainerCraft
             this.lerpXRot = targetXRot;
             this.lerpYRot = targetYRot;
             this.lerpZRot = targetZRot;
+            if (firstTick) {
+                this.xRotO = this.xRot = targetXRot;
+                this.yRotO = this.yRot = targetYRot;
+                this.zRotO = this.zRot = targetZRot;
+            }
         }
     }
 

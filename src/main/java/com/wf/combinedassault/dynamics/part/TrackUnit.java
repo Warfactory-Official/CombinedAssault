@@ -9,6 +9,8 @@ import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.render.gem.GemModels;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.GroundVehicle;
+import com.wf.gemrender.asset.GemRenderModels;
+import com.wf.gemrender.gltf.GemRenderGltfModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -16,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -31,6 +34,7 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
     private static final double CURVE_SAMPLES_PER_METER = 16.0;
     private final List<TrackPath> tracks;
     private long lastRenderNanos;
+    private float linkWidth;
     /** Per road wheel, {@link #probeTravel}; keyed by game tick + partial tick (vehicle render, model drive). */
     private double[] wheelTravel = new double[0];
     private long travelTick = Long.MIN_VALUE;
@@ -113,7 +117,7 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
         render(poseStack, packedLight, partialTick, 1);
     }
 
-    /** @param laid share of each loop's links drawn */
+    /** @param laid share of each loop's links drawn, from the rear end forward along the ground and back over the top */
     @OnlyIn(Dist.CLIENT)
     public void render(PoseStack poseStack, int packedLight, float partialTick, float laid) {
         if (isDetached() || tracks.isEmpty()) {
@@ -151,6 +155,51 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
         } finally {
             poseStack.popPose();
         }
+    }
+
+    /**
+     * Outer edge of the leading link of a loop {@link #render rendered} part {@code laid}, model space.
+     *
+     * @param left the loop on +x
+     * @return false: no loop on that side
+     */
+    @OnlyIn(Dist.CLIENT)
+    public boolean layingEnd(boolean left, float laid, float partialTick, Vector3f out) {
+        for (TrackPath track : tracks) {
+            if (track.isValid() && track.lateralOffset() > 0 == left) {
+                track.positionAt(track.rear() + track.forward() * laid * track.length, out);
+                if (data.getRoadWheels().isEmpty()) {
+                    out.add(getVisualOffset(partialTick).toVector3f());
+                }
+                out.x += (left ? 0.5f : -0.5f) * linkWidth();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private float linkWidth() {
+        if (linkWidth > 0) {
+            return linkWidth;
+        }
+        TrackConfig config = ClientAssetsManager.INSTANCE.getVehicleDisplay(vehicle.getDisplayId())
+                .map(display -> display instanceof VehicleDisplay<?, ?> v ? v.getTrackConfig() : null).orElse(null);
+        GemRenderGltfModel link = config == null ? null : GemRenderModels.get(config.model);
+        if (link == null) {
+            return 0;
+        }
+        float[] box = new float[6];
+        Matrix4f[] palette = link.restPalette();
+        for (int i = 0; i < link.bounds().size(); i++) {
+            link.bounds().box(i, box);
+            Matrix4f rest = palette[link.bounds().slot(i)];
+            for (int corner = 0; corner < 8; corner++) {
+                linkWidth = Math.max(linkWidth, 2 * Math.abs(rest.transformPosition(new Vector3f(box[(corner & 1) * 3],
+                        box[1 + (corner >> 1 & 1) * 3], box[2 + (corner >> 2) * 3])).x));
+            }
+        }
+        return linkWidth;
     }
 
     public OptionalDouble getFirstLeftTrackLateralOffset() {
@@ -208,8 +257,10 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
         Vector3f position = new Vector3f();
         Vector3f tangent = new Vector3f();
         Vector3f inward = new Vector3f();
+        long first = laid < 1 ? Math.round((track.rear() - track.phase()) / track.spacing()) : 0;
+        int step = laid < 1 ? track.forward() : 1;
         for (int index = 0; index < Math.round(track.linkCount() * laid); index++) {
-            track.sample(track.phase() + index * track.spacing(), position, tangent, inward);
+            track.sample(track.phase() + (first + (long) step * index) * track.spacing(), position, tangent, inward);
             poseStack.pushPose();
             poseStack.translate(position.x, position.y, position.z);
             poseStack.mulPose(trackRotation(tangent, inward));
@@ -468,6 +519,23 @@ public class TrackUnit extends SuspensionUnit<TrackUnitData> {
         private static double positiveModulo(double value, double modulus) {
             double result = value % modulus;
             return result < 0 ? result + modulus : result;
+        }
+
+        /** Arc length of the lowest point at the rear (-z) end. */
+        private double rear() {
+            int at = 0;
+            for (int i = 1; i < count; i++) {
+                if (points[i * 3 + 1] + points[i * 3 + 2] < points[at * 3 + 1] + points[at * 3 + 2]) {
+                    at = i;
+                }
+            }
+            return distance[at];
+        }
+
+        /** Way round the loop that starts forward (+z) from {@link #rear}. */
+        private int forward() {
+            Vector3f ahead = positionAt(rear() + length * 0.1, new Vector3f());
+            return ahead.z > positionAt(rear() - length * 0.1, new Vector3f()).z ? 1 : -1;
         }
 
         private int linkCount() {
