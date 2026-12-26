@@ -8,6 +8,7 @@ import com.wf.combinedassault.energy.EnergyFluids;
 import com.wf.combinedassault.energy.FillPort;
 import com.wf.combinedassault.energy.FuelHose;
 import com.wf.combinedassault.energy.FuelTankItem;
+import net.minecraft.world.InteractionHand;
 import com.wf.combinedassault.energy.pojo.CargoTankInfo;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.energy.pojo.FuelEntry;
@@ -190,6 +191,59 @@ public class FillPortGameTest {
             source.discard();
             sink.discard();
             player.discard();
+        }
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void aSurvivalCanPoursAndDrawsOverTimeCreativeAtOnce(GameTestHelper helper) {
+        AbstractVehicle truck = TestLanes.spawn(helper, TRUCK, helper.absoluteVec(new Vec3(2.5, 2, 1.5)));
+        EnergyInfo info = new EnergyInfo();
+        info.tankCapacity = 3000;
+        truck.setEnergyInfo(info);
+        truck.setEnergy(0);
+        FakePlayer player = player(helper, truck);
+        ItemStack can = can(EnergyFluids.FUEL_SOURCE.get(), 5000);
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+        FuelTankItem item = (FuelTankItem) can.getItem();
+        try {
+            click(item, player, truck);
+            helper.assertTrue(player.isUsingItem() && truck.fuelTank().storedMb() == 0, "survival click must only start the pour");
+            hold(item, player, 20);
+            helper.assertTrue(truck.fuelTank().storedMb() == 0, "fuel before the spout is on");
+            hold(item, player, 22);
+            helper.assertTrue(truck.fuelTank().storedMb() == 150, "two ticks of flow: " + truck.fuelTank().storedMb());
+            hold(item, player, 70);
+            helper.assertTrue(player.isUsingItem() && truck.fuelTank().storedMb() == 3000
+                    && FuelTankItem.contents(can).getAmount() == 2000, "flow must stop at the tank's capacity, the hold must not");
+            player.stopUsingItem();
+
+            player.setShiftKeyDown(true);
+            click(item, player, truck);
+            hold(item, player, 22);
+            helper.assertTrue(truck.fuelTank().storedMb() == 2850 && FuelTankItem.contents(can).getAmount() == 2150, "draw out");
+            player.stopUsingItem();
+
+            player.setShiftKeyDown(false);
+            player.getAbilities().instabuild = true;
+            click(item, player, truck);
+            helper.assertTrue(!player.isUsingItem() && truck.fuelTank().storedMb() == 3000, "creative pour must be instant");
+            helper.succeed();
+        } finally {
+            truck.discard();
+            player.discard();
+        }
+    }
+
+    private static void click(FuelTankItem item, FakePlayer player, AbstractVehicle vehicle) {
+        item.interactEntity(player.getMainHandItem(), player, vehicle, InteractionHand.MAIN_HAND);
+    }
+
+    /** Use ticks 0 .. {@code ticks} - 1; fake players do not tick. */
+    private static void hold(FuelTankItem item, FakePlayer player, int ticks) {
+        ItemStack stack = player.getMainHandItem();
+        int full = item.getUseDuration(stack, player);
+        for (int i = ticks == 22 ? 20 : 0; i < ticks && player.isUsingItem(); i++) {
+            item.onUseTick(player.level(), player, stack, full - i);
         }
     }
 }

@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -45,6 +46,8 @@ public final class FlagUnit extends DecorationUnit {
     private static final double BREEZE = 0.05;
 
     public boolean painted;
+    /** Cloth without a pole, hung by its top edge: node frame +Y up, +Z out of the picture. */
+    public boolean hanging;
     public FlagChoice choice = FlagItem.PLAIN;
     /** Node frame; cloth: +Y pole; paint: +Z out of the hull, +Y picture up. */
     public final Quaternionf facing = new Quaternionf();
@@ -55,6 +58,7 @@ public final class FlagUnit extends DecorationUnit {
     public String factionFlag = "";
 
     public final ClothMotion cloth = new ClothMotion();
+    public final BannerMotion banner = new BannerMotion();
     @Nullable
     private Vec3 lastPosition;
 
@@ -78,6 +82,7 @@ public final class FlagUnit extends DecorationUnit {
         CompoundTag tag = super.serializeNBT(provider);
         CompoundTag flag = new CompoundTag();
         flag.putBoolean("Painted", painted);
+        flag.putBoolean("Hanging", hanging);
         flag.putString("Image", choice.image().toString());
         flag.putString("Size", choice.size().getSerializedName());
         flag.putFloat("X", facing.x);
@@ -96,6 +101,7 @@ public final class FlagUnit extends DecorationUnit {
         super.deserializeNBT(provider, tag);
         CompoundTag flag = Nbt.getCompound(tag, TAG);
         painted = Nbt.getBoolean(flag, "Painted");
+        hanging = Nbt.getBoolean(flag, "Hanging");
         FlagImage image = FlagImage.parse(Nbt.getString(flag, "Image"));
         choice = new FlagChoice(image == null ? new FlagImage.Resource(FlagItem.WHITE) : image,
                 FlagSize.byName(Nbt.getString(flag, "Size")));
@@ -132,9 +138,11 @@ public final class FlagUnit extends DecorationUnit {
         pose.invert();
         Vector3f start = pose.transformPosition(new Vector3f());
         Vector3f end = pose.transformPosition(to.subtract(from).toVector3f());
-        float top = ClothMotion.POLE * choice.size().height;
+        float height = choice.size().height;
+        float top = ClothMotion.POLE * height;
         AABB box = painted
                 ? new AABB(-roomWidth / 2, -roomHeight / 2, -PAINT_GRIP, roomWidth / 2, roomHeight / 2, PAINT_GRIP)
+                : hanging ? new AABB(-height / 2, -height, -POLE_GRIP, height / 2, 0, POLE_GRIP)
                 : new AABB(-POLE_GRIP, 0, -POLE_GRIP, POLE_GRIP, top, POLE_GRIP);
         Vec3 a = new Vec3(start);
         Vec3 b = new Vec3(end);
@@ -200,6 +208,16 @@ public final class FlagUnit extends DecorationUnit {
         double turn = vehicle.level().getGameTime() * 0.0005;
         Vector3f wind = new Vector3f((float) (BREEZE * Math.cos(turn) - travel.x), (float) -travel.y,
                 (float) (BREEZE * Math.sin(turn) - travel.z));
+        if (hanging) {
+            Vec3 edge = at.add(new Vec3(pose.getTranslation(new Vector3f())));
+            float height = choice.size().height;
+            var ground = vehicle.level().clip(new ClipContext(edge, edge.subtract(0, height, 0), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, vehicle));
+            pose.invert();
+            banner.tick(pose.transformDirection(new Vector3f(0, -1, 0)), pose.transformDirection(wind),
+                    (float) (edge.y - ground.getLocation().y) / height);
+            return;
+        }
         cloth.tick(pose.invert().transformDirection(wind), vehicle.isDestroyed());
     }
 

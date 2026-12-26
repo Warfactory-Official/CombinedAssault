@@ -76,7 +76,30 @@ public final class FlagRenderer {
                     VariantUv.NONE, picture, DrawLook.BODY);
             return;
         }
+        if (flag.hanging) {
+            banner(flag, light, partialTick);
+            return;
+        }
         cloth(POSE, flag.choice, flag.factionFlag, flag.cloth, light, partialTick, DirectPass.LEVEL);
+    }
+
+    private static void banner(FlagUnit flag, int light, float partialTick) {
+        GemRenderGltfModel model = GemRenderModels.get(MODEL);
+        if (model == null) {
+            return;
+        }
+        float height = flag.choice.size().height;
+        poleScale(0, 0);
+        flag.banner.write(partialTick, height * FlagImages.aspect(flag.choice.image(), flag.factionFlag), height, STATE,
+                FIRST_COLUMN, NodeTable.TRS_STRIDE);
+        DirectRenderer.submitState(model, STATE, POSE, light, OverlayTexture.NO_OVERLAY, -1, DirectPass.LEVEL,
+                VariantUv.NONE, TextureSlots.all(FlagImages.texture(flag.choice.image(), flag.factionFlag)), DrawLook.BODY);
+    }
+
+    private static void poleScale(float thickness, float length) {
+        STATE[NodeTable.SCALE] = thickness;
+        STATE[NodeTable.SCALE + 1] = length;
+        STATE[NodeTable.SCALE + 2] = thickness;
     }
 
     /** @param pose foot of the pole, +Y up it */
@@ -87,9 +110,7 @@ public final class FlagRenderer {
             return;
         }
         float height = choice.size().height;
-        STATE[NodeTable.SCALE] = height;
-        STATE[NodeTable.SCALE + 1] = ClothMotion.POLE * height;
-        STATE[NodeTable.SCALE + 2] = height;
+        poleScale(height, ClothMotion.POLE * height);
         cloth.write(partialTick, height * FlagImages.aspect(choice.image(), factionFlag), height, STATE, FIRST_COLUMN, NodeTable.TRS_STRIDE);
         DirectRenderer.submitState(model, STATE, pose, light, OverlayTexture.NO_OVERLAY, -1, pass,
                 VariantUv.NONE, TextureSlots.all(FlagImages.texture(choice.image(), factionFlag)), DrawLook.BODY);

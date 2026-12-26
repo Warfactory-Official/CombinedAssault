@@ -47,6 +47,17 @@ public class VehicleSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> SELECT_WEAPON = registerSoundEvent("select_weapon", CombinedAssault.modLocation("select_weapon"));
     public static final DeferredHolder<SoundEvent, SoundEvent> PARACHUTE_OPEN = registerSoundEvent("parachute_open", CombinedAssault.modLocation("parachute_open"));
     public static final DeferredHolder<SoundEvent, SoundEvent> PARACHUTE_DOWN = registerSoundEvent("parachute_down", CombinedAssault.modLocation("parachute_down"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPRAY_CAN_SHAKE = registerSoundEvent("spray_can_shake", CombinedAssault.modLocation("spray_can_shake"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPRAY_CAN_HISS = registerSoundEvent("spray_can_hiss", CombinedAssault.modLocation("spray_can_hiss"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> STRAP_PRESS = registerSoundEvent("strap_press", CombinedAssault.modLocation("strap_press"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> STRAP_RATCHET = registerSoundEvent("strap_ratchet", CombinedAssault.modLocation("strap_ratchet"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> STRAP_RELEASE = registerSoundEvent("strap_release", CombinedAssault.modLocation("strap_release"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUEL_CAN_OPEN = registerSoundEvent("fuel_can_open", CombinedAssault.modLocation("fuel_can_open"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUEL_CAN_SPOUT = registerSoundEvent("fuel_can_spout", CombinedAssault.modLocation("fuel_can_spout"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUEL_CAN_POUR = registerSoundEvent("fuel_can_pour", CombinedAssault.modLocation("fuel_can_pour"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUEL_CAN_DRAW = registerSoundEvent("fuel_can_draw", CombinedAssault.modLocation("fuel_can_draw"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUEL_CAN_CLOSE = registerSoundEvent("fuel_can_close", CombinedAssault.modLocation("fuel_can_close"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUEL_HOSE_FLOW = registerSoundEvent("fuel_hose_flow", CombinedAssault.modLocation("fuel_hose_flow"));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> LAV150_ENGINE_START = registerSoundEvent("lav150_engine_start", CombinedAssault.modLocation("lav150_engine_start"));
     public static final DeferredHolder<SoundEvent, SoundEvent> LAV150_ENGINE_IDLE = registerSoundEvent("lav150_engine_idle", CombinedAssault.modLocation("lav150_engine_idle"));

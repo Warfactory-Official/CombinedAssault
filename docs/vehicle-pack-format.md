@@ -1188,7 +1188,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 
 `combinedassault/<ns>/decorations/<path>.json`: `{"model": glTF id, "icon": png}`. Placed on a vehicle by the decoration item: hit-mesh trace => frame + offset; drawn in that frame.
 
-Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`. `combinedassault:country/<name>` (252): WarForge flag `custom:<name>` shown instead where the client has it.
+Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`. `combinedassault:country/<name>` (252): WarForge flag `custom:<name>` shown instead where the client has it. Cloth on a multirotor drone: hung under the belly, picture forward, one per drone.
 
 ### 6.9 GemRender specifics
 
@@ -1479,7 +1479,7 @@ an entity.
 - Destroyed: cargo released. Flammable (wflib spray payload or `#combinedassault:fuel`) => blast x(1 + fill share), x1.5 below 15 %, burning fuel round the wreck; any other => ordinary blast, fluid sprayed out.
 - Nodes: `combinedassault:hose` on the tanker, `combinedassault:refuel` on the receiver, `combinedassault:fill_port` on the tanker intake ([Interactions](#interactions)).
 - Fill port: storage = any carried stack whose `FluidHandler.ITEM` holds fluid (selected slot, off hand, inventory, wflib carry); poured whole into cargo tank, refused: fluid not in `fluids`, would mix, full. Creative players do not drain the source. Hose in: held hose from another tanker, cargo -> cargo 25 mB/t (`FuelHose` state `Intake`); same breaks as above.
-- Fuel can (`combinedassault:fuel_tank`): 20000 mB, any fluid, one type, component `combinedassault:fluid`; right-click vehicle = fuel cap path, sneak = draw out.
+- Fuel can (`combinedassault:fuel_tank`): 20000 mB, any fluid, one type, component `combinedassault:fluid`; right-click vehicle = fuel cap path, sneak = draw out; survival: held, 1 s, then full tank per 2 s; creative: at once. Model + hand clips: `tools/fuel_can.py`.
 - Hose: one per tanker; one held per player; one plugged per receiver. Plug refused: electric, cargo empty, fluid not burnt (receiver `fuels`), would mix, node gap > length.
 - Flow: plugged, 25 mB/t, tanker cargo -> receiver fuel tank. Full or dry => idle, still plugged.
 - Breaks (state cleared, nothing else): held hand-to-tanker-node > length; plugged node-to-node > length; holder dead / gone; receiver gone. Not saved.
@@ -1882,7 +1882,7 @@ Transfer cargo: hull-node row `Transfer cargo with <vehicle>` per other vehicle 
 - A vehicle is in <= 1 open transfer menu; second opener refused (action bar). Claim stale once owner's `containerMenu` != it.
 - Closes: either vehicle removed, gap > range + 2, player out of probed vehicle's reach, lock denies.
 
-Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sneak-use to take back; not aircraft or UAVs. Opens falling > 0.6 b/t, or 10 ticks after leaving a hold. Quadratic drag to 0.35 b/t (7 m/s), opening shock <= 0.5 b/t per tick, rights the hull; spent on ground/water. Canopies: one per 8 t, up to 6.
+Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sneak-use to take back (survival 3.3 s, creative at once); not aircraft or UAVs. Model + hand clips: `tools/cargo_parachute.py`. Opens falling > 0.6 b/t, or 10 ticks after leaving a hold. Quadratic drag to 0.35 b/t (7 m/s), opening shock <= 0.5 b/t per tick, rights the hull; spent on ground/water. Canopies: one per 8 t, up to 6.
 
 ## 18. Air defence
 

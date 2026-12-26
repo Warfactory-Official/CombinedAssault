@@ -58,12 +58,13 @@ final class VehiclePaints extends JsonDataManager<VehiclePaints.Pojo> {
     public void apply(Map<ResourceLocation, Pojo> pojos, ResourceManager resources, ProfilerFiller profiler) {
         super.apply(pojos, resources, profiler);
         PaintArray.clear();
+        PaintColours.clear();
         Map<ResourceLocation, Paint> built = new HashMap<>();
         pojos.forEach((id, pojo) -> {
             if (pojo.texture != null) {
                 built.put(id, PaintArray.texture(pojo.texture, pojo.tile > 0 ? pojo.tile : DEFAULT_TILE));
             } else if (pojo.color != null) {
-                built.put(id, PaintArray.solid(Integer.parseInt(pojo.color.substring(pojo.color.startsWith("#") ? 1 : 0), 16)));
+                built.put(id, PaintArray.solid(pojo.rgb()));
             } else {
                 CombinedAssault.LOGGER.warn("Paint {} names neither texture nor color", id);
             }
@@ -83,5 +84,9 @@ final class VehiclePaints extends JsonDataManager<VehiclePaints.Pojo> {
         /** {@code #RRGGBB}, when no texture. */
         @SerializedName("color")
         String color;
+
+        int rgb() {
+            return Integer.parseInt(color.substring(color.startsWith("#") ? 1 : 0), 16);
+        }
     }
 }

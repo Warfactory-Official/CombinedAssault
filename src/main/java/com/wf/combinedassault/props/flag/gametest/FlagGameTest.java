@@ -148,6 +148,29 @@ public class FlagGameTest {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aClothFlagHangsUnderADrone(GameTestHelper helper) {
+        AbstractVehicle drone = spawn(helper, "mavic");
+        helper.runAfterDelay(5, () -> {
+            FakePlayer player = player(helper, drone);
+            Vec3 middle = drone.hits().centre(node -> true);
+            ItemStack stack = stack(false, HAZARD);
+            FlagPlacement.Refusal refusal = FlagPlacement.place(player, stack, drone, middle.add(0, 2, 0), middle.subtract(0, 1, 0), 1.5f);
+            FlagUnit flag = refusal == null ? (FlagUnit) drone.getDecorationUnits().values().iterator().next() : null;
+            Vec3 edge = flag == null ? Vec3.ZERO : foot(flag);
+            Vec3 front = flag == null ? Vec3.ZERO : axis(flag, new Vector3f(0, 0, 1));
+            Vec3 nose = new Vec3(drone.rotYXZ().transform(new Vector3f(0, 0, 1)));
+            FlagPlacement.Refusal second = FlagPlacement.place(player, stack(false, HAZARD), drone, middle.add(0, 2, 0), middle.subtract(0, 1, 0), 1.5f);
+            FlagUnit picked = FlagPlacement.pick(drone, middle.add(0, 2, 0), middle.subtract(0, 1, 0));
+            drone.discard();
+            helper.assertTrue(flag != null && flag.hanging && edge.y < middle.y && front.dot(nose) > 0.99,
+                    "refused " + refusal + ", edge " + edge + ", middle " + middle + ", faces " + front);
+            helper.assertTrue(second == FlagPlacement.Refusal.FULL, "second banner: " + second);
+            helper.assertTrue(picked == flag, "banner cannot be taken off from above");
+            helper.succeed();
+        });
+    }
+
     /** View along the surface normal. */
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void aRoofIsPaintedFromStraightAbove(GameTestHelper helper) {

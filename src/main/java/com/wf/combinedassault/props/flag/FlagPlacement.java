@@ -1,5 +1,6 @@
 package com.wf.combinedassault.props.flag;
 
+import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.ballistics.hit.SurfaceMaterial;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
@@ -28,7 +29,7 @@ import org.joml.Vector3f;
 
 import java.util.UUID;
 
-/** Where a flag goes, and taking it off again. */
+/** Where a flag goes, and taking it off again. Cloth on a multirotor, wherever aimed: one banner under the belly. */
 public final class FlagPlacement {
     public static final double REACH = 5.0;
     public static final int MAX_FLAGS = 32;
@@ -47,6 +48,7 @@ public final class FlagPlacement {
     private static final int CELLS = 8;
     private static final int SMALLEST = 2;
     private static final float SKIN = 0.008f;
+    private static final double BELOW = 2;
 
     public enum Refusal {
         MISSED, SURFACE, UNEVEN, FULL, LOCKED
@@ -89,10 +91,21 @@ public final class FlagPlacement {
         if (vehicle.getDecorationUnits().values().stream().filter(FlagUnit.class::isInstance).count() >= MAX_FLAGS) {
             return Refusal.FULL;
         }
+        boolean painted = ((FlagItem) stack.getItem()).painted;
         VehicleHits hits = vehicle.hits();
         VehicleHits.Hit hit = hits == null ? null : hits.surface(from, to);
         if (hit == null) {
             return Refusal.MISSED;
+        }
+        boolean hanging = !painted && vehicle instanceof RotaryWingVehicle rotor && rotor.multirotor != null;
+        if (hanging) {
+            if (vehicle.getDecorationUnits().values().stream().anyMatch(u -> u instanceof FlagUnit f && f.hanging)) {
+                return Refusal.FULL;
+            }
+            hit = belly(vehicle, hits);
+            if (hit == null) {
+                return Refusal.SURFACE;
+            }
         }
         PartUnit<?> part = hits.part(hit.node());
         if (hit.material() == SurfaceMaterial.RUBBER || hits.model().nodes().get(hit.node()).mesh().disc() != null
@@ -100,7 +113,8 @@ public final class FlagPlacement {
             return Refusal.SURFACE;
         }
         FlagUnit flag = new FlagUnit(UUID.randomUUID().toString(), vehicle);
-        flag.painted = ((FlagItem) stack.getItem()).painted;
+        flag.painted = painted;
+        flag.hanging = hanging;
         flag.choice = stack.get(PropsContent.FLAG_CHOICE.get());
         Vector3f normal = new Vector3f(hit.normal()).normalize();
         Quaternionf frame = vehicle.rotYXZ();
@@ -116,6 +130,9 @@ public final class FlagPlacement {
                 return Refusal.UNEVEN;
             }
             point = centre.add(new Vec3(normal).scale(SKIN));
+        } else if (hanging) {
+            facing = basis(up, frame.transform(new Vector3f(0, 0, 1)));
+            point = point.subtract(new Vec3(up).scale(SKIN));
         } else {
             float rise = normal.dot(up);
             if (rise < -ROOF) {
@@ -138,6 +155,14 @@ public final class FlagPlacement {
         vehicle.level().playSound(null, point.x, point.y, point.z, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1, 1);
         stack.consume(1, player);
         return null;
+    }
+
+    /** Lowest hull point under the middle, seen from below. */
+    @Nullable
+    private static VehicleHits.Hit belly(AbstractVehicle vehicle, VehicleHits hits) {
+        Vec3 up = new Vec3(vehicle.rotYXZ().transform(new Vector3f(0, 1, 0)));
+        Vec3 middle = hits.centre(node -> true);
+        return hits.surface(middle.subtract(up.scale(BELOW)), middle.add(up.scale(BELOW)));
     }
 
     /** Rotation with +Z = {@code z} (unit), +Y nearest {@code y}. */
@@ -230,7 +255,8 @@ public final class FlagPlacement {
         FlagUnit best = null;
         for (var unit : vehicle.getDecorationUnits().values()) {
             if (unit instanceof FlagUnit flag) {
-                double at = flag.clip(from, to);
+                // Landed: the cloth is out of sight below the hull.
+                double at = flag.hanging && hull != null ? hull.fraction() : flag.clip(from, to);
                 if (at < nearest) {
                     nearest = at;
                     best = flag;

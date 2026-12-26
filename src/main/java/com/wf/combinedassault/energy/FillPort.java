@@ -1,6 +1,7 @@
 package com.wf.combinedassault.energy;
 
 import com.wf.combinedassault.vehicle.wheel.ActionWheel;
+import com.wf.combinedassault.vehicle.audio.VehicleSoundEvents;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.carry.api.Carry;
 import com.wf.wflib.probe.api.ProbeInfo;
@@ -111,18 +112,21 @@ public final class FillPort {
             return false;
         }
         int before = tank.getFluidInTank(0).getAmount();
+        // null => FluidUtil's bucket sound stays silent
+        boolean can = storage.stack.getItem() instanceof FuelTankItem;
+        Player sounding = can ? null : player;
         boolean ok;
         if (player.getAbilities().instabuild) {
-            ok = FluidUtil.tryEmptyContainer(storage.stack.copy(), tank, Integer.MAX_VALUE, player, true).isSuccess();
+            ok = FluidUtil.tryEmptyContainer(storage.stack.copy(), tank, Integer.MAX_VALUE, sounding, true).isSuccess();
         } else if (slot == CARRIED) {
-            FluidActionResult result = FluidUtil.tryEmptyContainer(storage.stack, tank, Integer.MAX_VALUE, player, true);
+            FluidActionResult result = FluidUtil.tryEmptyContainer(storage.stack, tank, Integer.MAX_VALUE, sounding, true);
             ok = result.isSuccess();
             if (ok) {
                 Carry.set(player, result.getResult());
             }
         } else {
             FluidActionResult result = FluidUtil.tryEmptyContainerAndStow(storage.stack, tank,
-                    new InvWrapper(player.getInventory()), Integer.MAX_VALUE, player, true);
+                    new InvWrapper(player.getInventory()), Integer.MAX_VALUE, sounding, true);
             ok = result.isSuccess();
             if (ok) {
                 player.getInventory().setItem(slot, result.getResult());
@@ -130,6 +134,9 @@ public final class FillPort {
         }
         if (!ok) {
             return false;
+        }
+        if (can) {
+            FuelPour.sound(player, VehicleSoundEvents.FUEL_CAN_POUR.get());
         }
         FluidStack now = tank.getFluidInTank(0);
         player.displayClientMessage(Component.translatable("message.combinedassault.fill.done",

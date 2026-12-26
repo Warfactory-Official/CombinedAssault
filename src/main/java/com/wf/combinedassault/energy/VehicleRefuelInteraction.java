@@ -12,6 +12,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Refuelling and charging by hand.
@@ -73,7 +74,11 @@ public final class VehicleRefuelInteraction {
     private static boolean fuel(AbstractVehicle vehicle, Player player, InteractionHand hand, ItemStack stack) {
         VehicleFuelTank tank = vehicle.fuelTank();
         IItemHandler inventory = new InvWrapper(player.getInventory());
+        boolean freeCan = player.getAbilities().instabuild && stack.getItem() instanceof FuelTankItem;
         if (player.isShiftKeyDown()) {
+            if (freeCan) {
+                return FuelPour.atOnce(vehicle, player, stack, true);
+            }
             FluidActionResult result = FluidUtil.tryFillContainerAndStow(
                     stack, tank, inventory, Integer.MAX_VALUE, player, true);
             if (result.isSuccess()) {
@@ -86,26 +91,37 @@ public final class VehicleRefuelInteraction {
         if (held.isEmpty()) {
             return false;
         }
-        if (!vehicle.fuelSpec().accepts(held.getFluid())) {
-            player.displayClientMessage(Component.translatable("message.combinedassault.fuel.rejected",
-                    held.getHoverName(), String.join(", ", vehicle.fuelSpec().describe())), true);
+        Component refusal = refusal(vehicle, held);
+        if (refusal != null) {
+            player.displayClientMessage(refusal, true);
             return true;
         }
-        if (tank.wouldMix(held.getFluid())) {
-            player.displayClientMessage(Component.translatable("message.combinedassault.fuel.mixed",
-                    tank.getFluidInTank(0).getHoverName(), held.getHoverName()), true);
-            return true;
+        if (freeCan) {
+            return FuelPour.atOnce(vehicle, player, stack, false);
         }
-        ItemStack before = stack.copy();
         FluidActionResult result = FluidUtil.tryEmptyContainerAndStow(
                 stack, tank, inventory, Integer.MAX_VALUE, player, true);
         if (result.isSuccess()) {
-            player.setItemInHand(hand, player.getAbilities().instabuild && stack.getItem() instanceof FuelTankItem
-                    ? before : result.getResult());
+            player.setItemInHand(hand, result.getResult());
             return true;
         }
         player.displayClientMessage(Component.translatable("message.combinedassault.fuel.full"), true);
         return true;
+    }
+
+    /** Why {@code fluid} cannot go into the fuel tank now; null = it can. */
+    @Nullable
+    static Component refusal(AbstractVehicle vehicle, FluidStack fluid) {
+        VehicleFuelTank tank = vehicle.fuelTank();
+        if (!vehicle.fuelSpec().accepts(fluid.getFluid())) {
+            return Component.translatable("message.combinedassault.fuel.rejected",
+                    fluid.getHoverName(), String.join(", ", vehicle.fuelSpec().describe()));
+        }
+        if (tank.wouldMix(fluid.getFluid())) {
+            return Component.translatable("message.combinedassault.fuel.mixed",
+                    tank.getFluidInTank(0).getHoverName(), fluid.getHoverName());
+        }
+        return tank.storedMb() >= tank.getTankCapacity(0) ? Component.translatable("message.combinedassault.fuel.full") : null;
     }
 
 }
