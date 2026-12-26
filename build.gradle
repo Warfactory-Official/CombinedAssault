@@ -100,6 +100,7 @@ neoForge {
         // screenshot.
         gameTestServer {
             type = "gameTestServer"
+            jvmArgument('-Xmx3g')
             gameDirectory = rootProject.file('run/gametest')
             // -Pbench[=substring] => ClimbBench/PhysicsBench only, cases filtered
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('bench') ? 'combinedassaultbench' : mod_id
