@@ -173,7 +173,7 @@ public class CounterplayGameTest {
     }
 
     /** A blast rings the ground: a geophone near it hears a far target x NOISE_FACTOR; one far away is unaffected. */
-    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, batch = "seismic", timeoutTicks = 100)
     public static void aBlastDeafensNearbyGeophones(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 blast = helper.absoluteVec(new Vec3(2.5, 1, 2.5));

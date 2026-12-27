@@ -202,6 +202,8 @@ com.wf.combinedassault.ballistics.addon.gametest.AddonArmorGameTest -> net.neofo
 com.wf.combinedassault.ballistics.addon.gametest.AddonArmorGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.ballistics.addon.gametest.AddonArmorGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.ballistics.client.EngineFireFx -> net.minecraft.client.multiplayer.ClientLevel#addParticle
+com.wf.combinedassault.ballistics.client.EngineFireFx -> net.minecraft.client.sounds.SoundManager#play
+com.wf.combinedassault.ballistics.client.EngineFireFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.ballistics.client.EngineFireFx -> net.neoforged.fml.common.EventBusSubscriber
 com.wf.combinedassault.ballistics.client.VehicleExplosionFx -> net.minecraft.world.level.Level#addParticle
 com.wf.combinedassault.ballistics.client.VehicleExplosionFx -> net.minecraft.world.phys.Vec3#<init>
@@ -235,6 +237,20 @@ com.wf.combinedassault.ballistics.component.gametest.VehicleSystemsGameTest -> n
 com.wf.combinedassault.ballistics.component.gametest.VehicleSystemsGameTest -> net.neoforged.neoforge.gametest.GameTestHolder
 com.wf.combinedassault.ballistics.component.gametest.VehicleSystemsGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.ballistics.component.gametest.VehicleSystemsGameTest -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.ballistics.fire.FireContacts -> net.minecraft.world.entity.LivingEntity#getSlotForHand
+com.wf.combinedassault.ballistics.fire.FireContacts -> net.minecraft.world.entity.player.Player#displayClientMessage
+com.wf.combinedassault.ballistics.fire.FireContacts -> net.minecraft.world.item.ItemStack#hurtAndBreak
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.nbt.CompoundTag#getCompound
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.nbt.CompoundTag#getFloat
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.nbt.CompoundTag#getInt
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.server.level.ServerLevel#getEntity
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.world.entity.Entity#getRandom
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.minecraft.world.entity.player.Player#displayClientMessage
+com.wf.combinedassault.ballistics.fire.VehicleFire -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.ballistics.fire.gametest.VehicleFireGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.ballistics.fire.gametest.VehicleFireGameTest -> net.neoforged.neoforge.gametest.GameTestHolder
+com.wf.combinedassault.ballistics.fire.gametest.VehicleFireGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.ballistics.gametest.ArmorEraGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.ballistics.gametest.ArmorEraGameTest -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.ballistics.gametest.ArmorEraGameTest -> net.minecraft.world.entity.Entity#load
@@ -2405,6 +2421,7 @@ com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.ent
 com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.entity.LivingEntity#getDimensions
 com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.entity.player.Player#displayClientMessage
 com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.entity.player.Player#isSpectator
+com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.item.ItemStack#parse
 com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.item.ItemStack#save
 com.wf.combinedassault.vehicle.entity.AbstractVehicle -> net.minecraft.world.level.Level#getProfiler

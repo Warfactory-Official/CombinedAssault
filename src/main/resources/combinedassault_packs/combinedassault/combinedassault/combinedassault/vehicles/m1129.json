@@ -14,6 +14,7 @@
             "kinetic_ratio": 0.7
         }
     },
+    "fire_suppression": 1,
     "max_health": 700,
     "armor": {
         "front": 30,

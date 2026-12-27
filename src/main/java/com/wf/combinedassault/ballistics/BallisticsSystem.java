@@ -5,6 +5,7 @@ import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.ballistics.addon.AddonActions;
 import com.wf.combinedassault.ballistics.addon.AddonStrikes;
 import com.wf.combinedassault.ballistics.component.ArmorRepair;
+import com.wf.combinedassault.ballistics.fire.FireContacts;
 import com.wf.combinedassault.ballistics.component.SystemRepair;
 import com.wf.combinedassault.ballistics.component.gametest.RotorSystemsGameTest;
 import com.wf.combinedassault.ballistics.message.*;
@@ -60,6 +61,7 @@ public final class BallisticsSystem implements CombinedAssaultSystem {
         });
         NeoForge.EVENT_BUS.register(BallisticsEvents.class);
         NeoForge.EVENT_BUS.register(ThermalAttacks.class);
+        NeoForge.EVENT_BUS.register(FireContacts.class);
         NeoForge.EVENT_BUS.register(AddonStrikes.class);
     }
 

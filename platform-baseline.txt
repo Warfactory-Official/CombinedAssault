@@ -48,6 +48,9 @@ src/main/java/com/wf/combinedassault/ballistics/component/gametest/RotorSystemsG
 src/main/java/com/wf/combinedassault/ballistics/component/gametest/VehicleSystemsGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/ballistics/component/gametest/VehicleSystemsGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/ballistics/component/gametest/VehicleSystemsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/ballistics/fire/gametest/VehicleFireGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/ballistics/fire/gametest/VehicleFireGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
+src/main/java/com/wf/combinedassault/ballistics/fire/gametest/VehicleFireGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/ballistics/gametest/ArmorEraGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/ballistics/gametest/ArmorEraGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/ballistics/gametest/ArmorEraGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate

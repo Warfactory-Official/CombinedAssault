@@ -42,16 +42,6 @@ enum HitFxKind {
             .glow(1)
             .bouncesOnContact(0.2F, 0.7F)
             .build(), "spark", true),
-    FIRE(256, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
-            .drag(ParticleStyle.dragFromPerTickFactor(0.9F))
-            .gravity(-3)
-            .size(0.5F, 0.6F)
-            .tint(0xFF9040)
-            .alpha(0.9F, 1.4F)
-            .cool(0.3F, 0.7F)
-            .glow(1)
-            .spin(1.5F)
-            .build(), "flash", true),
     SMOKE(768, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(0.9F))
             .gravity(-0.8F)

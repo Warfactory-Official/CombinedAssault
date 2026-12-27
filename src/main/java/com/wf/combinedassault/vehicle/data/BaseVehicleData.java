@@ -75,6 +75,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected boolean pickup;
     protected boolean carry;
     protected Integer breachSeconds;
+    protected int fireSuppression;
     @Nullable
     protected RemoteInfo remote;
     protected List<LoadoutInfo> loadouts = List.of();
@@ -181,6 +182,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.pickup = pojo.pickup;
         this.carry = pojo.carry;
         this.breachSeconds = pojo.breachSeconds;
+        this.fireSuppression = pojo.fireSuppression;
         this.remote = pojo.remote;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
         this.canWade = pojo.canWade;
@@ -647,6 +649,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
 
     public Set<String> getInteractionClaims() {
         return interactionClaims;
+    }
+
+    public int fireSuppression() {
+        return fireSuppression;
     }
 
     /** @return def {@code breach_seconds}, or null => server config. */

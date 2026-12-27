@@ -138,6 +138,19 @@
     ],
     "subtitle": "combinedassault.sounds.vehicle_hit_small"
   },
+  "fire.ignite": {
+    "sounds": [
+      "combinedassault:fire/ignite"
+    ],
+    "subtitle": "combinedassault.sounds.fire_ignite"
+  },
+  "fire.burn": {
+    "sounds": [
+      "combinedassault:fire/burn_1",
+      "combinedassault:fire/burn_2"
+    ],
+    "subtitle": "combinedassault.sounds.fire_burn"
+  },
   "blast.fuel": {
     "sounds": [
       "combinedassault:blast/fuel_1",

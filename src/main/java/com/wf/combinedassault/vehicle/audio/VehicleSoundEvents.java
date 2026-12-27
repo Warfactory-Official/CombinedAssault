@@ -16,6 +16,7 @@ public class VehicleSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_HIT_SMALL = registerSoundEvent("vehicle_hit_small", CombinedAssault.modLocation("vehicle_hit_small"));
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_HIT_MED = registerSoundEvent("vehicle_hit_med", CombinedAssault.modLocation("vehicle_hit_med"));
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_HIT_BIG = registerSoundEvent("vehicle_hit_big", CombinedAssault.modLocation("vehicle_hit_big"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRE_IGNITE = registerSoundEvent("fire.ignite", CombinedAssault.modLocation("fire.ignite"));
     public static final DeferredHolder<SoundEvent, SoundEvent> IR_TRACK_ALARM = registerSoundEvent("ir_track_alarm", CombinedAssault.modLocation("ir_track_alarm"));
     public static final DeferredHolder<SoundEvent, SoundEvent> RADAR_SEARCH_WARN = registerSoundEvent("radar_search_warn", CombinedAssault.modLocation("radar_search_warn"));
     public static final DeferredHolder<SoundEvent, SoundEvent> RADAR_LOCK_WARN = registerSoundEvent("radar_lock_warn", CombinedAssault.modLocation("radar_lock_warn"));

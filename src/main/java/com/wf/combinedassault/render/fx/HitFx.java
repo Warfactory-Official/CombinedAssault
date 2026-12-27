@@ -226,6 +226,10 @@ public final class HitFx {
             if (vehicle.isDestroyed()) {
                 continue;
             }
+            float burn = vehicle.getEntityData().get(AbstractVehicle.BURN);
+            if (burn > 0) {
+                burning(level, vehicle, burn);
+            }
             // Per member, health first: VehicleSystems.cells() allocates + sorts per call.
             HullComponents pools = vehicle.hullComponents();
             for (int i = 0; i < pools.size(); i++) {
@@ -251,15 +255,10 @@ public final class HitFx {
             case ENGINE -> {
                 Vec3 at = site(vehicle, ComponentKind.ENGINE);
                 smoke(level, at, broken ? BLACK_SMOKE : GREY_SMOKE, broken ? 2 : 1);
-                if (broken) {
-                    fire(at, 1);
-                }
             }
             case FUEL -> {
                 if (broken) {
-                    Vec3 at = site(vehicle, ComponentKind.FUEL);
-                    fire(at, 2);
-                    smoke(level, at, BLACK_SMOKE, 1);
+                    smoke(level, site(vehicle, ComponentKind.FUEL), BLACK_SMOKE, 1);
                 }
             }
             case AMMO -> {
@@ -297,6 +296,21 @@ public final class HitFx {
         return new Vec3(box.getCenter().x, box.maxY, box.getCenter().z);
     }
 
+    /** Smoke and burning drops; the flames: {@code EngineFireFx}. */
+    private static void burning(ClientLevel level, AbstractVehicle vehicle, float burn) {
+        Vec3 engine = site(vehicle, ComponentKind.ENGINE);
+        smoke(level, engine, BLACK_SMOKE, 1 + Math.round(2 * burn));
+        if (burn > 0.5F) {
+            smoke(level, site(vehicle, ComponentKind.FUEL), BLACK_SMOKE, 1);
+        }
+        if (!vehicle.isElectric()) {
+            Vec3 under = new Vec3(engine.x, Math.max(vehicle.getY() + 0.5, engine.y - 0.5), engine.z);
+            burst(HitFxKind.EMBER, LevelContactProbe.of(level), under, new Vec3(0, -1, 0), 1 + Math.round(3 * burn),
+                    0.2F, 1.2F, 1.2F, 0.6F, ParticleLook.NONE);
+        }
+        emissions++;
+    }
+
     /** Leaking tank: drops from its site, more of them the deeper below PRISTINE ({@code depth} 0..1). */
     private static void drip(ClientLevel level, AbstractVehicle vehicle, float depth) {
         if (depth <= 0 || vehicle.getEnergy() <= 0) {
@@ -320,20 +334,6 @@ public final class HitFx {
             em.spawn(at.x + RANDOM.nextGaussian() * 0.2, at.y, at.z + RANDOM.nextGaussian() * 0.2,
                     RANDOM.nextGaussian() * 0.3, 1.2 + RANDOM.nextFloat(), RANDOM.nextGaussian() * 0.3,
                     2.5F + 1.5F * RANDOM.nextFloat(), 1.4F + 0.8F * RANDOM.nextFloat(), RANDOM.nextFloat() * TAU, 1, look);
-            emissions++;
-        }
-    }
-
-    private static void fire(Vec3 at, int n) {
-        ParticleEmitter em = HitFxWorld.emitter(HitFxKind.FIRE, at.x, at.y, at.z);
-        if (em == null) {
-            return;
-        }
-        for (int i = 0; i < n; i++) {
-            em.spawn(at.x + RANDOM.nextGaussian() * 0.25, at.y, at.z + RANDOM.nextGaussian() * 0.25,
-                    RANDOM.nextGaussian() * 0.2, 0.8 + RANDOM.nextFloat() * 0.6, RANDOM.nextGaussian() * 0.2,
-                    0.5F + 0.3F * RANDOM.nextFloat(), 1.0F + 0.5F * RANDOM.nextFloat(), RANDOM.nextFloat() * TAU, 1,
-                    ParticleLook.NONE);
             emissions++;
         }
     }

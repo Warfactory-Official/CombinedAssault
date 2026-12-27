@@ -89,6 +89,9 @@ public class BaseVehicleDataPojo {
     public RemoteInfo remote;
 
     /** Seconds to breach this vehicle's lock; null => server config. */
+    @SerializedName("fire_suppression")
+    public int fireSuppression = 0;
+
     @SerializedName("breach_seconds")
     public Integer breachSeconds = null;
 

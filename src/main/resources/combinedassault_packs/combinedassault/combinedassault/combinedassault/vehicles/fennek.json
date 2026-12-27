@@ -27,6 +27,7 @@
       "handbrake_hold": 0.9
     }
   },
+  "fire_suppression": 1,
   "max_health": 420,
   "armor": {
     "front": 14,

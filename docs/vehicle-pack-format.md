@@ -98,6 +98,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
 | `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup` |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
+| `fire_suppression` | int | `0` | automatic extinguisher charges; one puts out a fire 2 s old; crouch + `#combinedassault:fire_extinguishers` item refills |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
 | `can_wade` | bool | `false` | |
 | `dry_cabin` | float[4] | none | watertight room x0, z0, x1, z1 (vehicle frame, m): no water surface drawn in it for an eye inside |
@@ -1096,10 +1097,18 @@ Damaged systems (every 3 ticks, 160 blocks), at a live hit node of that system (
 
 | system | `DAMAGED` | `BROKEN` |
 | --- | --- | --- |
-| `engine` | grey smoke | black smoke + fire |
-| `fuel` | — | fire + black smoke |
+| `engine` | grey smoke | black smoke |
+| `fuel` | — | black smoke |
 | `ammo` | — | cook-off ember bursts |
 | `rotor`, `tail_rotor`, `wing` | grey smoke | black smoke |
+
+#### Fire
+
+- Heat: wflib fire patches, burning spray, thermite in contact. Catches at 80 ticks of plain burning fuel x (unladen kg / 6000)^(2/3); armoured (`armor.side` >= 20) x 4, except within 1.6 m of an `engine` / `fuel` node. Also: running engine or fuelled tank going BROKEN.
+- Burns in order: `engine`, `fuel` 12 s, `wheel` 18 s, `ammo` 40 s, hull throughout. Hull at 0 => destroyed; armoured one stops at 40 %, dies only by `ammo` cook-off (shells >= 75 mm aboard).
+- Out: hull centre of the engine under water, dousing spray (`FireDouseEvent`), rain (slowly), `fire_suppression`, or engine + fuel burnt out. Relights no sooner than 10 s. Thermite: first 8 s ignore water + suppression, not foam (`FireDouseEvent.smothers`).
+- Fuel vehicles drip falling fire patches; these burn whoever they land on.
+- Server config `vehicleFire`.
 
 #### Systems and repair
 

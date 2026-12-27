@@ -24,6 +24,7 @@
         "gunner": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30},
         "commander": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 20}
     },
+    "fire_suppression": 1,
     "max_health": 900,
     "armor": {
         "front": 60,

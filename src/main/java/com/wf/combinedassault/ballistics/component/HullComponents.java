@@ -228,6 +228,11 @@ public final class HullComponents {
         return true;
     }
 
+    /** Fire reached the shells: the next damage taken sets them off. */
+    public void cookOff() {
+        ammoStruck = true;
+    }
+
     /** Clears it. */
     public boolean takeAmmoStruck() {
         boolean struck = ammoStruck;

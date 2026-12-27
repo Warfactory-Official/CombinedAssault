@@ -1,5 +1,8 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import com.wf.combinedassault.ballistics.fire.VehicleFire;
+import com.wf.combinedassault.ballistics.fire.FireContacts;
+import com.wf.combinedassault.ballistics.BallisticsContent;
 import com.wf.combinedassault.service.ServiceBay;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
@@ -258,6 +261,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Entity id of the tanker plugged into this vehicle, -1 = none. */
     /** {@link VehicleCargoTank#save} of the cargo tank, for the probe panels. */
     public static final EntityDataAccessor<CompoundTag> CARGO = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.COMPOUND_TAG);
+    /** {@link VehicleFire#burn}, 0..1; 0 = not burning. */
+    public static final EntityDataAccessor<Float> BURN = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Integer> HOSE_IN = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Byte> LOCK_MODE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BYTE);
     public static final EntityDataAccessor<Optional<UUID>> LOCK_OWNER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -285,6 +290,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     public DefenseStats defenseStats;
     public HullProfile armorProfile;
     private final HullWear hullWear = new HullWear();
+    private final VehicleFire fire = new VehicleFire(this);
+    /** Def {@code fire_suppression}: automatic extinguisher charges. */
+    public int fireSuppression;
     private final PlateWear plateWear = new PlateWear();
     public Vec3 centerOffset;
     public float curbWeight;
@@ -591,6 +599,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         builder.define(ROPE_HITCH, -1);
         builder.define(HOSE, new CompoundTag());
         builder.define(HOSE_IN, -1);
+        builder.define(BURN, 0f);
         builder.define(CARGO, new CompoundTag());
         builder.define(LOCK_MODE, (byte) 0);
         builder.define(LOCK_OWNER, Optional.empty());
@@ -667,6 +676,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             compound.merge(hullComponentSave);
         }
         hullWear.save(compound);
+        fire.save(compound);
         plateWear.save(compound);
         CompoundTag camoTag = camoLayer.save();
         if (!camoTag.isEmpty()) {
@@ -722,6 +732,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         hullComponentSave = HullComponents.stored(compound);
         hullComponents = null;
         hullWear.load(compound);
+        fire.load(compound);
         plateWear.load(compound);
         if (Nbt.contains(compound, "Engine")) {
             // Raw: toggleEngine's system gate would build the pools before their pieces exist.
@@ -1094,6 +1105,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.seats.addAll(rebuilt.seats());
         this.pickup = vehicleData.canPickUp();
         this.breachSeconds = vehicleData.breachSeconds();
+        this.fireSuppression = vehicleData.fireSuppression();
         this.loadouts = vehicleData.getLoadouts();
         this.canWade = vehicleData.canWade();
         this.dryCabin = vehicleData.dryCabin();
@@ -1203,6 +1215,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         long upkeepAt = TrialProfile.start();
         if (!level().isClientSide() && !this.isRemoved()) {
             clearVacantIrSights();
+            fire.tick((ServerLevel) level());
             if (hullComponents != null && hullComponents.dirty()) {
                 entityData.set(SYSTEMS, hullComponents.toSync());
             }
@@ -2977,6 +2990,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                 || MissileHolderUnit.podHolder(this, pPlayer.getItemInHand(pHand)) != null)) {
             return InteractionResult.SUCCESS;
         }
+        if (!isDestroyed() && pPlayer.getItemInHand(pHand).is(BallisticsContent.FIRE_EXTINGUISHERS)) {
+            return FireContacts.extinguisher(this, pPlayer, pHand);
+        }
         if (remoteRole.operated()) {
             return remoteRole.interact(pPlayer, pHand);
         }
@@ -4170,6 +4186,10 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     public VehicleBody body() {
         return body;
+    }
+
+    public VehicleFire fire() {
+        return fire;
     }
 
     @Override
