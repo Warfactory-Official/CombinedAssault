@@ -1,5 +1,6 @@
 package com.wf.combinedassault.naval;
 
+import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.naval.data.ShipVehicleData;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
@@ -49,7 +50,15 @@ public record ShipBerth(ResourceLocation ship, Vec3 origin, float yaw, AABB hull
         if (data.isEmpty() || !(data.get() instanceof ShipVehicleData own)) {
             return null;
         }
-        return at(ship, own.footprint(Vec3.ZERO, 0, 0), own.getCenterOffset(), own.params.waterline, own.params.draft, quay, yaw, surface);
+        return at(ship, flat(own), own.getCenterOffset(), own.params.waterline, own.params.draft, quay, yaw, surface);
+    }
+
+    /** {@link BaseVehicleData#footprint} leaves the main hull out: NaN when that is the only box. */
+    private static AABB flat(ShipVehicleData ship) {
+        VehicleCubeOBB main = ship.getVehicleStructObbs().mainCubeOBB();
+        Vec3 half = Vec3.ZERO.add(main.getWidth() / 2, 0, main.getDepth() / 2), middle = main.offset().multiply(1, 0, 1);
+        AABB hull = new AABB(middle.subtract(half), middle.add(half));
+        return ship.getStructureLength() > 0 ? hull.minmax(ship.footprint(Vec3.ZERO, 0, 0)) : hull;
     }
 
     /** @param flat at yaw 0; {@code centre}: entities turn about it, footprints about the origin */

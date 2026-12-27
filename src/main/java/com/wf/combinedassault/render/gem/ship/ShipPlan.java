@@ -465,7 +465,7 @@ public final class ShipPlan {
                     int h = Math.clamp((int) ((my - hullLow) / (top - hullLow) * bins), 0, bins - 1);
                     int w = Math.clamp((int) (Math.abs(mx) / half * bins), 0, bins - 1);
                     if (Math.abs(mx) >= wide[f][h] * 0.93f - depth || my <= under[f][w] + depth) {
-                        rib(ribs, s, z, depth);
+                        rib(ribs, s, z, room(cuts[f], s, depth));
                     }
                 }
                 int next = Math.min(f + 1, planes - 1);
@@ -492,7 +492,7 @@ public final class ShipPlan {
         }
     }
 
-    /** Per frame: the hull's section, x y x y. */
+    /** Per frame: the hull's section, x y x y, how far the skin faces up. */
     @SuppressWarnings("unchecked")
     private List<float[]>[] sections(List<Part> parts, int planes, float pitch, float top) {
         List<float[]>[] out = new List[planes];
@@ -509,7 +509,8 @@ public final class ShipPlan {
                 int last = Math.min(planes - 1, (int) Math.floor((z1 - lo.z) / pitch - 0.5f));
                 for (int f = first; f <= last; f++) {
                     float z = lo.z + (f + 0.5f) * pitch;
-                    float[] s = new float[4];
+                    float[] s = new float[5];
+                    s[4] = v[t + 4];
                     int n = 0;
                     for (int k = 0; k < 3 && n < 4; k++) {
                         int p = t + k * STRIDE, q = t + (k + 1) % 3 * STRIDE;
@@ -535,12 +536,29 @@ public final class ShipPlan {
         return out;
     }
 
+    /** Web's depth on a bottom: none of it may show through the deck above. */
+    private static float room(List<float[]> cuts, float[] s, float depth) {
+        if (s[4] > -0.7f) {
+            return depth;
+        }
+        float x = (s[0] + s[2]) * 0.5f, y = (s[1] + s[3]) * 0.5f, least = depth;
+        for (float[] deck : cuts) {
+            if (deck[4] > 0.7f && Math.min(deck[0], deck[2]) <= x && Math.max(deck[0], deck[2]) >= x) {
+                float over = Mth.lerp((x - deck[0]) / (deck[2] - deck[0]), deck[1], deck[3]) - y;
+                least = over > 0 && over < least ? over * 0.8f : least;
+            }
+        }
+        return least;
+    }
+
     /** Web and flange inside of the skin. */
     private void rib(Piece out, float[] s, float z, float depth) {
         Vector3f along = new Vector3f(s[2] - s[0], s[3] - s[1], 0).normalize();
         Vector3f in = new Vector3f(-along.y, along.x, 0);
         float mx = (s[0] + s[2]) * 0.5f, my = (s[1] + s[3]) * 0.5f;
-        if (in.x * -mx + in.y * ((hullLow + hullHigh) * 0.5f - my) < 0) {
+        // A deck over an open bottom carries its frames underneath.
+        float up = s[4] > 0.7f ? -1 : (hullLow + hullHigh) * 0.5f - my;
+        if (in.x * -mx + in.y * up < 0) {
             in.negate();
         }
         Vector3f a = new Vector3f(s[0], s[1], z), b = new Vector3f(s[2], s[3], z);
