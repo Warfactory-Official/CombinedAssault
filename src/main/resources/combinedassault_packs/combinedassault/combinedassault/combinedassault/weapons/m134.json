@@ -6,7 +6,7 @@
     "reload": {
         "time": 120,
         "ammo": "wflib:cartridge_7_62x51",
-        "magazines": "wflib:ammo_can_7_62x51",
+        "magazines": "#combinedassault:magazines/7_62x51",
         "loose": true
     },
     "sounds": {

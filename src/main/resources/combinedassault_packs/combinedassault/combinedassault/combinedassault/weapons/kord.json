@@ -6,7 +6,7 @@
     "reload": {
         "time": 100,
         "ammo": "wflib:cartridge_12_7x108",
-        "magazines": "wflib:ammo_can_12_7x108",
+        "magazines": "#combinedassault:magazines/12_7x108",
         "loose": true
     },
     "barrel": {
