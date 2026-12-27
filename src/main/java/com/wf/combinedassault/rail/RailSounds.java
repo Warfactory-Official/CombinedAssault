@@ -4,6 +4,7 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.WfAudio;
+import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,6 +25,8 @@ public final class RailSounds {
     public static final SoundSpec UNCOUPLE = spec("rail_uncouple", 0.6F, 0.1F, 48);
     public static final SoundSpec DERAIL = spec("rail_derail", 1, 0.15F, 256);
     public static final SoundSpec CHUFF = spec("rail_chuff", 1, 0.08F, 160);
+    public static final SoundSpec DOOR_OPEN = door("block.iron_door.open");
+    public static final SoundSpec DOOR_CLOSE = door("block.iron_door.close");
     public static final SoundSpec DRILL = spec("rail_drill", 1, 0, 160);
     public static final SoundSpec BUFFER = spec("rail_buffer", 1, 0.1F, 128);
     public static final SoundSpec LAY = spec("rail_lay", 0.8F, 0.1F, 64);
@@ -52,6 +55,10 @@ public final class RailSounds {
 
     private static SoundSpec spec(String event, float volume, float pitchRandom, float range) {
         return new SoundSpec(CombinedAssault.modLocation(event), volume, 1 - pitchRandom / 2, pitchRandom, range, 0);
+    }
+
+    private static SoundSpec door(String event) {
+        return new SoundSpec(Ids.withDefaultNamespace(event), 1, 0.8F, 0, 24, 0);
     }
 
     /** Server: for everyone in range. */

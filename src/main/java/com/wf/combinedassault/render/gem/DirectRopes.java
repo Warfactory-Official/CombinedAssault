@@ -32,6 +32,7 @@ public final class DirectRopes {
     private static final float PIECE = 0.5F;
     /** Closes the joints of a bent rope. */
     private static final float OVERLAP = 1.02F;
+    public static final float THROB_RATE = 9, THROB_WAVES = 3;
 
     private static GemRenderGltfModel piece;
     private static final Matrix4f POSE = new Matrix4f();
@@ -39,6 +40,7 @@ public final class DirectRopes {
     private static final Vector3f B = new Vector3f();
     private static final Vector3f SIDE = new Vector3f();
     private static final Vector3f UP = new Vector3f();
+    private static final Vector3f ACROSS = new Vector3f();
 
     private DirectRopes() {
     }
@@ -74,9 +76,14 @@ public final class DirectRopes {
                 LevelRenderer.getLightColor(vehicle.level(), BlockPos.containing(to)));
     }
 
-    /** {@code pose}: world axes at {@code origin}; packed light at each end. */
-    public static void rope(Matrix4f pose, Vec3 origin, Vec3 from, Vec3 to, float sag, float radius, ResourceLocation texture,
-                            int near, int far) {
+    private static void rope(Matrix4f pose, Vec3 origin, Vec3 from, Vec3 to, float sag, float radius, ResourceLocation texture,
+                             int near, int far) {
+        rope(pose, origin, from, to, sag, 0, 0, radius, texture, near, far);
+    }
+
+    /** {@code pose}: world axes at {@code origin}; {@code throb}: swing, blocks, at {@code time}, s; packed light at each end. */
+    public static void rope(Matrix4f pose, Vec3 origin, Vec3 from, Vec3 to, float sag, float throb, float time, float radius,
+                            ResourceLocation texture, int near, int far) {
         if (piece == null) {
             piece = bake();
         }
@@ -85,6 +92,10 @@ public final class DirectRopes {
         RopeCurve.point(A, a.x, a.y, a.z, b.x, b.y, b.z, sag, 0);
         for (int i = 1; i <= pieces; i++) {
             RopeCurve.point(B, a.x, a.y, a.z, b.x, b.y, b.z, sag, (float) i / pieces);
+            if (throb > 0) {
+                float t = (float) i / pieces, phase = THROB_RATE * time + THROB_WAVES * Mth.TWO_PI * t, swing = throb * Mth.sin(Mth.PI * t);
+                B.add(ACROSS.set(b).sub(a).cross(0, 1, 0).normalize(swing * Mth.sin(phase))).add(0, swing * Mth.cos(phase * 0.7F), 0);
+            }
             Vector3f along = B.sub(A, new Vector3f());
             float length = along.length();
             if (length > 1e-4F) {

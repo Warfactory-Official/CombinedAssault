@@ -37,6 +37,7 @@ final class CarAudio {
     private boolean railed;
     private boolean braked;
     private boolean blown;
+    private boolean open;
     private boolean front;
     private boolean rear;
     private float yaw;
@@ -71,6 +72,7 @@ final class CarAudio {
         long atFront = Mth.lfloor((car.rolled(1) + bogie) / RAIL);
         long atRear = Mth.lfloor((car.rolled(1) - bogie) / RAIL);
         boolean nowBraked = brake > ON;
+        boolean nowOpen = car.doorsOpen();
         boolean nowFront = car.coupled(true);
         boolean nowRear = car.coupled(false);
         if (heard) {
@@ -83,6 +85,9 @@ final class CarAudio {
             }
             if (onTrack && nowBraked != braked) {
                 once(nowBraked ? RailSounds.BRAKE_APPLY : RailSounds.BRAKE_RELEASE, 0, 1);
+            }
+            if (nowOpen != open && car.hasDoors()) {
+                once(nowOpen ? RailSounds.DOOR_OPEN : RailSounds.DOOR_CLOSE, 0, 1);
             }
             if (onTrack && railed) {
                 couplers(nowFront, front, end);
@@ -100,6 +105,7 @@ final class CarAudio {
         frontJoint = atFront;
         rearJoint = atRear;
         braked = nowBraked;
+        open = nowOpen;
         front = nowFront;
         rear = nowRear;
         railed = onTrack;

@@ -1,6 +1,7 @@
 package com.wf.combinedassault.rail.station.client;
 
 import com.wf.combinedassault.rail.station.StationMachine;
+import com.wf.combinedassault.render.gem.DirectRopes;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.particle.GemRenderParticleTypes;
@@ -158,7 +159,7 @@ public final class StationVisual<T extends BlockEntity & StationMachine> extends
             rope.between((float) (from.x - origin.getX()), (float) (from.y - origin.getY()), (float) (from.z - origin.getZ()),
                             (float) (to.x - origin.getX()), (float) (to.y - origin.getY()), (float) (to.z - origin.getZ()))
                     .sag(sag)
-                    .sway(throb, 9, 0, 3)
+                    .sway(throb, DirectRopes.THROB_RATE, 0, DirectRopes.THROB_WAVES)
                     .radius(radius)
                     .tiling((float) (from.distanceTo(to) / TILING))
                     .litUniformly(light)

@@ -25,6 +25,10 @@
   "parts": [
     {
       "id": "driver",
+      "doors": [
+        "door_fl",
+        "door_fr"
+      ],
       "name": "part.combinedassault.driver",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -35,6 +39,10 @@
     },
     {
       "id": "assistant",
+      "doors": [
+        "door_fl",
+        "door_fr"
+      ],
       "name": "part.combinedassault.rail_drill.assistant",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -42,6 +50,20 @@
         "commander"
       ],
       "pose": "sit"
+    },
+    {
+      "id": "door_fl",
+      "name": "part.combinedassault.rail.door_fl",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "driver"
+    },
+    {
+      "id": "door_fr",
+      "name": "part.combinedassault.rail.door_fr",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "assistant"
     }
   ],
   "interactions": {
@@ -67,6 +89,32 @@
       "actions": [
         {
           "type": "combinedassault:track_build"
+        }
+      ]
+    },
+    "door_fl": {
+      "node": [
+        "handle_door_fl",
+        "handle_door_fl_in"
+      ],
+      "name": "part.combinedassault.rail.door_fl",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fl"
+        }
+      ]
+    },
+    "door_fr": {
+      "node": [
+        "handle_door_fr",
+        "handle_door_fr_in"
+      ],
+      "name": "part.combinedassault.rail.door_fr",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fr"
         }
       ]
     }

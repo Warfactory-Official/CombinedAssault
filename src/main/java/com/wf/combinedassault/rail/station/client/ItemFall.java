@@ -30,14 +30,14 @@ public final class ItemFall {
     record Stream(Model model, ParticleEmitter emitter) {
     }
 
-    private static final float GRAVITY = 16, SIZE = 0.8F, SPIN = 7;
+    private static final float GRAVITY = 16, SIZE = 0.8F, SPIN = 7, RESTITUTION = 0.18F, FRICTION = 0.5F;
     private static final int STYLE = ParticleBuffer.getInstance().registerStyle(ParticleStyle.builder()
             .gravity(GRAVITY)
             .size(SIZE, 0)
             .alpha(1, 1)
             .fadeOut(0.95F)
             .spin(SPIN)
-            .bouncesOnContact(0.18F, 0.5F)
+            .bouncesOnContact(RESTITUTION, FRICTION)
             .build());
     /** Of the chute, over the middle of the track. */
     private static final double MOUTH = 6.2, HALF = 0.5;
@@ -51,7 +51,7 @@ public final class ItemFall {
     private static final double PILE = 0.35;
     private static final int CAPACITY = 256;
 
-    /** Where Flywheel is off, and the particles with it. Straight down onto the cargo, no bounce. */
+    /** Where Flywheel is off, and the particles with it. Bounces once. */
     private record Drop(Model model, Vec3 from, double driftX, double driftZ, double floor, double born, float life, float size,
                         float turn, int argb, int light) {
 
@@ -63,11 +63,13 @@ public final class ItemFall {
 
         void draw(Matrix4f pose, BlockPos origin, double time) {
             double age = Math.max(0, time - born) / 20;
-            double fallen = Math.min(age, (Math.sqrt(FALL * FALL + 2 * GRAVITY * Math.max(0, from.y - floor)) - FALL) / GRAVITY);
-            DirectMesh.submit(model, pose.translate((float) (from.x + driftX * fallen - origin.getX()),
-                            (float) (from.y - (FALL + GRAVITY / 2 * fallen) * fallen - origin.getY()),
-                            (float) (from.z + driftZ * fallen - origin.getZ()), new Matrix4f())
-                    .rotateY(turn).rotateX((float) (turn + SPIN * fallen)).scale(SIZE * size), light, argb);
+            double hit = (Math.sqrt(FALL * FALL + 2 * GRAVITY * Math.max(0, from.y - floor)) - FALL) / GRAVITY;
+            double fallen = Math.min(age, hit), up = RESTITUTION * (FALL + GRAVITY * hit), after = Math.clamp(age - hit, 0, 2 * up / GRAVITY);
+            double moved = fallen + FRICTION * after;
+            DirectMesh.submit(model, pose.translate((float) (from.x + driftX * moved - origin.getX()),
+                            (float) (from.y - (FALL + GRAVITY / 2 * fallen) * fallen + (up - GRAVITY / 2 * after) * after - origin.getY()),
+                            (float) (from.z + driftZ * moved - origin.getZ()), new Matrix4f())
+                    .rotateY(turn).rotateX((float) (turn + SPIN * moved)).scale(SIZE * size), light, argb);
         }
     }
 

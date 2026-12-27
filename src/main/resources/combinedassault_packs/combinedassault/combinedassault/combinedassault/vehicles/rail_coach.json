@@ -199,12 +199,27 @@
           "end": "rear"
         }
       ]
+    },
+    "doors": {
+      "node": [
+        "handle_doors_fl",
+        "handle_doors_fr",
+        "handle_doors_f_in",
+        "handle_doors_rl",
+        "handle_doors_rr",
+        "handle_doors_r_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:rail_doors"
+        }
+      ]
     }
   },
   "model": "combinedassault:models/ground/rail_coach/rail_coach.glb",
   "display": {
     "icon": "combinedassault:textures/slot/rail_coach.png",
-    "controller": "combinedassault:rail_wheels_controller",
+    "controller": "combinedassault:rail_coach_controller",
     "tab_index": 954
   },
   "screens": {

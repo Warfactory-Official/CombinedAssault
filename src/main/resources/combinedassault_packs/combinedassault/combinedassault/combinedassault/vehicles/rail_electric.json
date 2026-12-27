@@ -29,6 +29,10 @@
   "parts": [
     {
       "id": "driver",
+      "doors": [
+        "door_fl",
+        "door_fr"
+      ],
       "name": "part.combinedassault.driver",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -39,6 +43,10 @@
     },
     {
       "id": "assistant",
+      "doors": [
+        "door_fl",
+        "door_fr"
+      ],
       "name": "part.combinedassault.rail_electric.assistant",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -49,6 +57,10 @@
     },
     {
       "id": "rear_left",
+      "doors": [
+        "door_rl",
+        "door_rr"
+      ],
       "name": "part.combinedassault.rail_electric.rear_left",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -59,6 +71,10 @@
     },
     {
       "id": "rear_right",
+      "doors": [
+        "door_rl",
+        "door_rr"
+      ],
       "name": "part.combinedassault.rail_electric.rear_right",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -66,6 +82,34 @@
         "commander"
       ],
       "pose": "sit"
+    },
+    {
+      "id": "door_fl",
+      "name": "part.combinedassault.rail.door_fl",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "driver"
+    },
+    {
+      "id": "door_fr",
+      "name": "part.combinedassault.rail.door_fr",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "assistant"
+    },
+    {
+      "id": "door_rl",
+      "name": "part.combinedassault.rail.door_rl",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "rear_left"
+    },
+    {
+      "id": "door_rr",
+      "name": "part.combinedassault.rail.door_rr",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "rear_right"
     }
   ],
   "interactions": {
@@ -92,6 +136,58 @@
       "actions": [
         {
           "type": "combinedassault:train_schedule"
+        }
+      ]
+    },
+    "door_fl": {
+      "node": [
+        "handle_door_fl",
+        "handle_door_fl_in"
+      ],
+      "name": "part.combinedassault.rail.door_fl",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fl"
+        }
+      ]
+    },
+    "door_fr": {
+      "node": [
+        "handle_door_fr",
+        "handle_door_fr_in"
+      ],
+      "name": "part.combinedassault.rail.door_fr",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fr"
+        }
+      ]
+    },
+    "door_rl": {
+      "node": [
+        "handle_door_rl",
+        "handle_door_rl_in"
+      ],
+      "name": "part.combinedassault.rail.door_rl",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_rl"
+        }
+      ]
+    },
+    "door_rr": {
+      "node": [
+        "handle_door_rr",
+        "handle_door_rr_in"
+      ],
+      "name": "part.combinedassault.rail.door_rr",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_rr"
         }
       ]
     }

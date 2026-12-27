@@ -27,6 +27,7 @@ import com.wf.combinedassault.rail.station.StationContent;
 import com.wf.combinedassault.rail.station.StationItem;
 import com.wf.combinedassault.rail.train.Schedule;
 import com.wf.combinedassault.rail.train.Train;
+import com.wf.combinedassault.vehicle.part.DoorUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
@@ -1151,6 +1152,64 @@ public class TrainGameTest {
                 .thenExecute(() -> {
                     helper.assertTrue(rail.remove(edge[0]), "track still held");
                 })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void theDoorsOfATrainOpen(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = lane(helper, 47);
+        List<ChunkPos> track = ForcedChunks.along(from.add(-3, 0, 0), from.add(3, 0, 140));
+        ForcedChunks.set(level, track, true);
+        int[] edge = new int[1];
+        RailCar[] cars = new RailCar[2];
+        Villager[] driver = new Villager[1];
+        BlockPos stop = BlockPos.containing(from.add(-2, 0, 125));
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, track))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, from, 140);
+                    cars[0] = car(helper, "rail_locomotive", from.add(0, 0.5, 38.3));
+                    cars[1] = car(helper, "rail_coach", from.add(0, 0.5, 20));
+                    post(level, stop, RailContent.STOP.get(), "Platform");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(cars[0].isRailed() && cars[1].isRailed(), "not on the track"))
+                .thenExecute(() -> rail.trains().of(cars[1].getUUID()).consist().stopShifted(0.45))
+                .thenWaitUntil(() -> helper.assertTrue(cars[0].coupled(false) && cars[1].coupled(true)
+                        && rail.map().marks().stream().anyMatch(m -> m.post() == stop.asLong()), "not set up"))
+                .thenExecute(() -> {
+                    driver[0] = EntityType.VILLAGER.create(level);
+                    driver[0].setNoAi(true);
+                    driver[0].moveTo(cars[0].position().add(3, 0, 6));
+                    level.addFreshEntity(driver[0]);
+                    helper.assertTrue(!cars[0].mayBoard(driver[0], cars[0].seats.get(0)), "boards through a shut door");
+                    for (String door : List.of("door_fl", "door_rr")) {
+                        ((DoorUnit) cars[0].getPartUnit(door).orElseThrow()).setOn(true);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(cars[0].mayBoard(driver[0], cars[0].seats.get(0))
+                        && cars[0].mayBoard(driver[0], cars[0].seats.get(2)), "the open doors let nobody in"))
+                .thenExecute(() -> {
+                    driver[0].discard();
+                    helper.assertTrue(!cars[1].doorsOpen(), "the coach stands open");
+                    cars[0].setEnergy(1000);
+                    rail.dispatcher().schedule(cars[0].getUUID(), new Schedule(List.of(new Schedule.Stop("Platform", Schedule.Until.TIME, 12000))));
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(cars[1].railSpeed() == 0 || !cars[1].doorsOpen(), "drives with its doors open");
+                    helper.assertTrue(rail.dispatcher().state(cars[0].getUUID()) == Dispatcher.State.WAITING, "not at the stop");
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    helper.assertTrue(cars[1].doorsOpen(), "doors shut at the stop");
+                    level.removeBlock(stop, false);
+                    cars[0].discard();
+                    cars[1].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(cars[0].getUUID()) == null && rail.trains().of(cars[1].getUUID()) == null
+                        && rail.remove(edge[0]), "still on the track"))
+                .thenExecute(() -> ForcedChunks.set(level, track, false))
                 .thenSucceed();
     }
 

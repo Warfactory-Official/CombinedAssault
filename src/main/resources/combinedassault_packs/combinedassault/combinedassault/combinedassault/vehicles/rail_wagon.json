@@ -22,7 +22,32 @@
   "storage": {
     "slots": 54
   },
-  "parts": [],
+  "parts": [
+    {
+      "id": "door_fl",
+      "name": "part.combinedassault.rail.door_fl",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "door_fr",
+      "name": "part.combinedassault.rail.door_fr",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "door_rl",
+      "name": "part.combinedassault.rail.door_rl",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "door_rr",
+      "name": "part.combinedassault.rail.door_rr",
+      "type": "combinedassault:door",
+      "is_seat": false
+    }
+  ],
   "interactions": {
     "coupler_front": {
       "node": "coupler_front",
@@ -39,6 +64,58 @@
         {
           "type": "combinedassault:uncouple",
           "end": "rear"
+        }
+      ]
+    },
+    "door_fl": {
+      "node": [
+        "handle_door_fl",
+        "handle_door_fl_in"
+      ],
+      "name": "part.combinedassault.rail.door_fl",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fl"
+        }
+      ]
+    },
+    "door_fr": {
+      "node": [
+        "handle_door_fr",
+        "handle_door_fr_in"
+      ],
+      "name": "part.combinedassault.rail.door_fr",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fr"
+        }
+      ]
+    },
+    "door_rl": {
+      "node": [
+        "handle_door_rl",
+        "handle_door_rl_in"
+      ],
+      "name": "part.combinedassault.rail.door_rl",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_rl"
+        }
+      ]
+    },
+    "door_rr": {
+      "node": [
+        "handle_door_rr",
+        "handle_door_rr_in"
+      ],
+      "name": "part.combinedassault.rail.door_rr",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_rr"
         }
       ]
     }

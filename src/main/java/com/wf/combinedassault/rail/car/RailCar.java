@@ -508,6 +508,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return entityData.get(DOORS);
     }
 
+    boolean hasDoors() {
+        return interactions().stream().anyMatch(i -> i.actions().stream().anyMatch(DoorAction.class::isInstance));
+    }
+
     void openDoors(boolean open) {
         entityData.set(DOORS, open);
     }

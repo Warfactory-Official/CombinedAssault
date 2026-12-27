@@ -99,7 +99,7 @@ public class StationRenderer<T extends BlockEntity & StationMachine> implements 
 
         @Override
         public void rope(ResourceLocation texture, int rings, int sides, Vec3 from, Vec3 to, float sag, float throb, float radius, int light) {
-            DirectRopes.rope(pose, Vec3.atLowerCornerOf(origin), from, to, sag, radius, texture, light, light);
+            DirectRopes.rope(pose, Vec3.atLowerCornerOf(origin), from, to, sag, throb, (float) (time / 20 % 1000), radius, texture, light, light);
         }
 
         @Override
