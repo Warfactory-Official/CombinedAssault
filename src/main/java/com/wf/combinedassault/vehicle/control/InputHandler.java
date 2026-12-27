@@ -343,15 +343,11 @@ public class InputHandler {
                         controlUnit.stickX = input().freeCamera ? 0 : instance.cockpit.stickX;
                         controlUnit.stickY = input().freeCamera ? 0 : instance.cockpit.stickY;
                     } else {
-                        // Keyed pitch / yaw: command follows the airframe, held where the keys release it.
-                        if (controlUnit.forward || controlUnit.backward) {
-                            instance.cockpit.heliPitch = vehicle.getXRot();
+                        if (vehicle instanceof RotaryWingVehicle heli) {
+                            instance.cockpit.takeHeli(controlUnit, heli.yRotSpeedMax, heli.xRotSpeedMax, input().freeCamera);
                         }
-                        if (controlUnit.leftYaw || controlUnit.rightYaw) {
-                            instance.cockpit.heliHeading = vehicle.getYRot();
-                        }
-                        controlUnit.xRot = instance.cockpit.heliPitch;
-                        controlUnit.yRot = instance.cockpit.heliHeading;
+                        controlUnit.xRot = vehicle.getXRot();
+                        controlUnit.yRot = vehicle.getYRot();
                     }
                     // Scope / third person take over steering from the course flown here.
                     controlXRotO = vehicle.getXRot();

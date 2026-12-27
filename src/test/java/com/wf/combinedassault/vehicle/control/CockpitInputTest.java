@@ -49,22 +49,40 @@ class CockpitInputTest {
     }
 
     @Test
-    void takingTheCockpitSeedsFromTheHullAndStickRecentres() {
+    void takingTheCockpitDropsOldTravelAndStickRecentres() {
         CockpitInput c = new CockpitInput();
-        c.tickPilot(true, 12, 90);
-        assertEquals(12, c.heliPitch);
-        assertEquals(90, c.heliHeading);
+        c.heliMouse(100, 100);
+        c.tickPilot(true);
+        ControlUnit to = new ControlUnit();
+        c.takeHeli(to, 4, 4, false);
+        assertEquals(0, to.stickX);
         c.stickMouse(100, 0);
         float x = c.stickX;
-        c.tickPilot(true, 0, 0);
+        c.tickPilot(true);
         assertEquals(x * 0.8F, c.stickX, 1e-6);
-        assertEquals(12, c.heliPitch);
     }
 
     @Test
-    void heliHeadingLeadsHullByAtMostSixtyDegrees() {
+    void heliTravelIsSpentInOneTickUpToTheTopRate() {
         CockpitInput c = new CockpitInput();
-        c.heliMouse(600, 0, 10);
-        assertEquals(70, c.heliHeading, 1e-3);
+        ControlUnit to = new ControlUnit();
+        c.heliMouse(1 / 0.15, 0);
+        c.heliMouse(1 / 0.15, 600);
+        c.takeHeli(to, 4, 4, false);
+        assertEquals(0.5F, to.stickX, 1e-5);
+        assertEquals(1, to.stickY);
+        c.takeHeli(to, 4, 4, false);
+        assertEquals(0, to.stickX);
+        assertEquals(0, to.stickY);
+    }
+
+    @Test
+    void freeLookHoldsTheHelicopter() {
+        CockpitInput c = new CockpitInput();
+        ControlUnit to = new ControlUnit();
+        c.heliMouse(50, 50);
+        c.takeHeli(to, 4, 4, true);
+        assertEquals(0, to.stickX);
+        assertEquals(0, to.stickY);
     }
 }

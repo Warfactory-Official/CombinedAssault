@@ -25,7 +25,7 @@ public class ControlUnit {
     public boolean yRotKeep;
     /**
      * Cockpit pilot. Fixed wing: {@link #stickX}/{@link #stickY} replace the {@link #xRot}/{@link #yRot} aim; -1..1,
-     * x = roll (+ right), y = pitch (+ nose down). Helicopter: {@link #xRot}/{@link #yRot} followed at cockpit response.
+     * x = roll (+ right), y = pitch (+ nose down). Helicopter: turn rates of the top rate, x = yaw (+ right), y = pitch.
      */
     public boolean stick;
     public float stickX;

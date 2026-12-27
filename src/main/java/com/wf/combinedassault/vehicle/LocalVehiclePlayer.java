@@ -568,13 +568,13 @@ public class LocalVehiclePlayer {
                 ? Mth.clamp(Mth.lerp(partialTick, wheeled.turnAngleO, wheeled.turnAngle) / wheeled.maxTurn, -1, 1) : 0;
     }
 
-    /** {@link #aircraftCockpit} as the pilot: mouse = stick (fixed wing) or attitude command (helicopter) outside free look. */
+    /** {@link #aircraftCockpit} as the pilot: mouse = stick (fixed wing) or turn rate (helicopter) outside free look. */
     public boolean cockpitPilot() {
         return aircraftCockpit() && vehicle.operatorChannel.get() == getPlayer();
     }
 
     public void tickCockpitPilot() {
-        cockpit.tickPilot(cockpitPilot(), vehicle.getXRot(), vehicle.getYRot());
+        cockpit.tickPilot(cockpitPilot());
     }
 
     public boolean handlePlayerTurn(double pYRot, double pXRot) {
@@ -598,7 +598,7 @@ public class LocalVehiclePlayer {
             if (vehicle instanceof FixedWingVehicle) {
                 cockpit.stickMouse(pYRot, pXRot);
             } else {
-                cockpit.heliMouse(pYRot, pXRot, vehicle.getYRot());
+                cockpit.heliMouse(pYRot, pXRot);
             }
             return true;
         }

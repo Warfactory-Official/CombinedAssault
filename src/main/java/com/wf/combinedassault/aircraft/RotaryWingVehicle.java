@@ -66,12 +66,20 @@ public class RotaryWingVehicle extends AbstractVehicle
     /** Deg/tick^2 every rotation rate loses per tick. */
     public static final float ROT_FRICTION = 0.1f;
     /**
-     * {@link com.wf.combinedassault.vehicle.control.ControlUnit#stick}: the view rides the hull, so hull lag = mouse lag.
-     * Gain on the accelerations toward the commanded attitude; third person, keys and autopilots keep the plain ones.
+     * Hover flown from the cockpit ({@link com.wf.combinedassault.vehicle.control.ControlUnit#stick}): gain on the
+     * accelerations toward the held attitude.
      */
     private static final float COCKPIT_RESPONSE = 4;
     /** Airborne floor of the cockpit authority, x rotor output: cruise trims the collective, and with it {@code scale}, away. */
     private static final double COCKPIT_AUTHORITY = 0.6;
+    /** Cockpit yaw rate left at speed; {@link #yawSpeedFactor()} elsewhere. */
+    private static final float COCKPIT_YAW_AT_SPEED = 0.55f;
+    /** Sideslip (deg) at speed where the cockpit pedals are spent; fades in, no stop. */
+    private static final float COCKPIT_SIDESLIP = 30;
+    /** Ticks of the commanded turn the cockpit bank leads by. */
+    private static final float COCKPIT_TURN_LEAD = 50;
+    /** Cockpit turn bank (deg): steepest that {@link AircraftAerodynamics#maxTiltCompensation} still lifts level. */
+    private static final float COCKPIT_TURN_BANK = 50;
     public float mainRotorForce = 1.4f * PhysicsHelper.GRAVITY * physicsEngine.mass;
     public float ceiling = 256;
     public float ceilingHard;
@@ -91,6 +99,7 @@ public class RotaryWingVehicle extends AbstractVehicle
     public float yRotSpeed;
     public float zRotSpeed;
     public Vec3 airSpeed = new Vec3(0, 0, 0);
+    private final CockpitCyclic cyclic = new CockpitCyclic();
     /** Flight response. Per-vehicle so its control-authority ramp has somewhere to live. */
     protected final AircraftAerodynamics aerodynamics = new AircraftAerodynamics();
 
@@ -289,10 +298,17 @@ public class RotaryWingVehicle extends AbstractVehicle
             }
             if (controlUnit.forward || controlUnit.backward) {
                 setPitchInput(controlUnit.forward ? -1 : 1);
+            } else if (cockpitRates()) {
+                setPitchInput(Mth.clamp(-cyclic.pitch / Math.max(xRotSpeedMax, 0.1f), -1, 1));
             } else {
                 setPitchInput(Mth.clamp((getXRot() - controlUnit.xRot) / 30, -1f, 1f));
             }
         }
+    }
+
+    /** Mouse = turn rate; hover holds attitudes instead. */
+    private boolean cockpitRates() {
+        return controlUnit.stick && !hoverMode;
     }
 
     protected void tickFastRoping() {
@@ -399,7 +415,10 @@ public class RotaryWingVehicle extends AbstractVehicle
         float xAimAcceleration = (float) (this.xRotSpeedAcceleration * aim);
         float yAimAcceleration = (float) (this.yRotSpeedAcceleration * aim);
         float zAimAcceleration = (float) (this.zRotSpeedAcceleration * aim);
-        boolean yawAimControl = !(controlUnit.leftYaw || controlUnit.rightYaw) && !controlUnit.yRotKeep && scale > 0;
+        boolean rates = cockpitRates();
+        boolean pitchKeyed = controlUnit.forward || controlUnit.backward, yawKeyed = controlUnit.leftYaw || controlUnit.rightYaw;
+        float authority = (float) Mth.clamp(onGround() ? scale : getPower() / 100 * strain() * rotors.lift(), 0, 1);
+        boolean yawAimControl = !rates && !yawKeyed && !controlUnit.yRotKeep && scale > 0;
         applyYawStability();
         float yDiff = yawAimControl ? Mth.wrapDegrees(controlUnit.yRot - this.getYRot()) : 0;
         float yRotSpeedMax = this.yRotSpeedMax * yawSpeedFactor() * rotors.antiTorque();
@@ -429,6 +448,11 @@ public class RotaryWingVehicle extends AbstractVehicle
                     }
                 }
             }
+        } else if (rates && !yawKeyed) {
+            float most = this.yRotSpeedMax * rotors.antiTorque()
+                    * Mth.lerp(linearSpeedFactor(horizontalForwardSpeed(), 0.25f, 1f), 1, COCKPIT_YAW_AT_SPEED);
+            yRotSpeed = cyclic.yaw(yRotSpeed, controlUnit.stickX, most, (float) (this.yRotSpeedAcceleration / load()), authority);
+            setYRot(getYRot() + yRotSpeed * sideslipRoom(yRotSpeed));
         } else {
             if (controlUnit.rightYaw) {
                 yRotSpeed = Math.min(yRotSpeedMax, yRotSpeed + yRotSpeedAcceleration);
@@ -442,7 +466,11 @@ public class RotaryWingVehicle extends AbstractVehicle
             }
         }
 
-        if (!(controlUnit.forward || controlUnit.backward) && !controlUnit.xRotKeep) {
+        if (rates && !pitchKeyed) {
+            xRotSpeed = cyclic.pitch(xRotSpeed, controlUnit.stickY, Mth.wrapDegrees(getXRot()), xRotSpeedMax,
+                    (float) (this.xRotSpeedAcceleration / load()), authority);
+            setXRot(getXRot() + xRotSpeed);
+        } else if (!pitchKeyed && !controlUnit.xRotKeep) {
             float xDiff = Mth.wrapDegrees(controlUnit.xRot - this.getXRot());
             float shrink = Math.min(1, Math.abs(xDiff) / xAimAcceleration);
             if (xDiff > 0) {
@@ -471,6 +499,8 @@ public class RotaryWingVehicle extends AbstractVehicle
         }
 
         float targetZRot = hoverMode ? hoverRoll
+                : rates && !yawKeyed ? yawAssistRoll(trackDiff(getYRot() + cyclic.yaw * COCKPIT_TURN_LEAD,
+                cyclic.yaw * COCKPIT_TURN_LEAD), COCKPIT_TURN_BANK)
                 : !yawAimControl ? 0
                 : yawAssistRoll(trackDiff(controlUnit.yRot, yDiff), aerodynamics.maxTurnBank);
         if (!(controlUnit.left || controlUnit.right) && targetZRot == 0) {
@@ -480,12 +510,15 @@ public class RotaryWingVehicle extends AbstractVehicle
         } else if (!(controlUnit.left || controlUnit.right)) {
             float zDiff = Mth.wrapDegrees(targetZRot - this.getZRot());
             float shrink = Math.min(1, Math.abs(zDiff) / zAimAcceleration);
-            if (zDiff > 0) {
+            if (rates) {
+                zRotSpeed = cyclic.roll(zRotSpeed, zDiff, zRotSpeedMax, authority);
+                setZRot(getZRot() + zRotSpeed);
+            } else if (zDiff > 0) {
                 zRotSpeed = Math.min(zRotSpeedMax, zRotSpeed + zAimAcceleration * shrink);
             } else if (zDiff < 0) {
                 zRotSpeed = Math.max(-zRotSpeedMax, zRotSpeed - zAimAcceleration * shrink);
             }
-            if (zRotSpeed != 0) {
+            if (zRotSpeed != 0 && !rates) {
                 if (Math.abs(zDiff) > 3) {
                     this.setZRot(this.getZRot() + (cockpit ? Mth.clamp(zRotSpeed, -Math.abs(zDiff), Math.abs(zDiff)) : zRotSpeed));
                 } else {
@@ -504,9 +537,17 @@ public class RotaryWingVehicle extends AbstractVehicle
                 this.setZRot(this.getZRot() + zRotSpeed);
             }
         }
-        yRotSpeed = Math.signum(yRotSpeed) * (Math.max(0, Math.abs(yRotSpeed) - ROT_FRICTION));
-        xRotSpeed = Math.signum(xRotSpeed) * (Math.max(0, Math.abs(xRotSpeed) - ROT_FRICTION));
-        zRotSpeed = Math.signum(zRotSpeed) * (Math.max(0, Math.abs(zRotSpeed) - ROT_FRICTION));
+        if (!rates || yawKeyed) {
+            yRotSpeed = Math.signum(yRotSpeed) * (Math.max(0, Math.abs(yRotSpeed) - ROT_FRICTION));
+            cyclic.yaw = yRotSpeed;
+        }
+        if (!rates || pitchKeyed) {
+            xRotSpeed = Math.signum(xRotSpeed) * (Math.max(0, Math.abs(xRotSpeed) - ROT_FRICTION));
+            cyclic.pitch = xRotSpeed;
+        }
+        if (!rates || controlUnit.left || controlUnit.right) {
+            zRotSpeed = Math.signum(zRotSpeed) * (Math.max(0, Math.abs(zRotSpeed) - ROT_FRICTION));
+        }
 
         if (onGround()) {
             // yawRotOnly => contacts never pitch / roll the hull: CH-47 dropped 50 deg nose-down rested on its nose
@@ -755,6 +796,16 @@ public class RotaryWingVehicle extends AbstractVehicle
         return appliedStep;
     }
 
+    /** 1..0: share of a yaw step left as it swings the nose off the track. */
+    private float sideslipRoom(float yRotStep) {
+        float speedFactor = linearSpeedFactor(horizontalForwardSpeed(), 0.5f, 1f);
+        if (speedFactor == 0) {
+            return 1;
+        }
+        float slip = Mth.wrapDegrees(getYRot() - VectorUtil.vecToRot(new Vec3(airSpeed.x, 0, airSpeed.z)).y);
+        return slip * yRotStep <= 0 ? 1 : Mth.clamp(1 - Math.abs(slip) / Mth.lerp(speedFactor, 180, COCKPIT_SIDESLIP), 0, 1);
+    }
+
     private float yawSideslipLimit() {
         float speedFactor = linearSpeedFactor(horizontalForwardSpeed(), 0.5f, 1f);
         if (speedFactor == 0) {
@@ -905,6 +956,8 @@ public class RotaryWingVehicle extends AbstractVehicle
         buf.writeFloat(xRotSpeed);
         buf.writeFloat(yRotSpeed);
         buf.writeFloat(zRotSpeed);
+        buf.writeFloat(cyclic.pitch);
+        buf.writeFloat(cyclic.yaw);
         buf.writeBoolean(hoverMode);
         buf.writeBoolean(hoverAnchor != null);
         if (hoverAnchor != null) {
@@ -927,6 +980,8 @@ public class RotaryWingVehicle extends AbstractVehicle
         xRotSpeed = buf.readFloat();
         yRotSpeed = buf.readFloat();
         zRotSpeed = buf.readFloat();
+        cyclic.pitch = buf.readFloat();
+        cyclic.yaw = buf.readFloat();
         hoverMode = buf.readBoolean();
         hoverAnchor = buf.readBoolean() ? new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()) : null;
         hoverRoll = buf.readFloat();
