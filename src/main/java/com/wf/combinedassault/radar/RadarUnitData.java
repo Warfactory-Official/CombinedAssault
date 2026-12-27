@@ -11,7 +11,7 @@ public class RadarUnitData extends RotatableUnitData {
     protected float maxScanDistance;
     protected boolean antiGround;
     protected boolean uiHide;
-    protected ReconRole reconRole = ReconRole.NODE;
+    protected ReconRole reconRole = ReconRole.BOTH;
     protected Vec3 radarOffset;
 
     public RadarUnitData(String id) {
@@ -25,7 +25,7 @@ public class RadarUnitData extends RotatableUnitData {
         this.maxScanDistance = pojo.maxScanDistance;
         this.antiGround = pojo.antiGround;
         this.uiHide = pojo.uiHide;
-        this.reconRole = pojo.reconRole == null ? ReconRole.NODE : pojo.reconRole;
+        this.reconRole = pojo.reconRole == null ? ReconRole.BOTH : pojo.reconRole;
         this.radarOffset = pojo.radarOffset;
     }
 

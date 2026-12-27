@@ -16,15 +16,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class RadarConfig {
 
-    public record Snapshot(boolean recon, double radarRange, double receiverRange, int broadcastInterval) {
+    public record Snapshot(boolean recon, double radarRange, int broadcastInterval, double relayRangeScale, int relayParkedTicks,
+                           double camoRangeLeft, double periscopeDepth) {
     }
 
     static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue RECON;
     private static final ModConfigSpec.DoubleValue RADAR_RANGE;
-    private static final ModConfigSpec.DoubleValue RECEIVER_RANGE;
     private static final ModConfigSpec.IntValue BROADCAST_INTERVAL;
-    private static volatile Snapshot snapshot = new Snapshot(true, 512.0, 1024.0, 5);
+    private static final ModConfigSpec.DoubleValue RELAY_RANGE_SCALE;
+    private static final ModConfigSpec.IntValue RELAY_PARKED_TICKS;
+    private static final ModConfigSpec.DoubleValue CAMO_RANGE_LEFT;
+    private static final ModConfigSpec.DoubleValue PERISCOPE_DEPTH;
+    private static volatile Snapshot snapshot = new Snapshot(true, 512.0, 5, 1, 40, 0.5, 4);
     private static volatile List<String> broadcastWhitelist = List.of();
     private static final Map<EntityType<?>, Boolean> BROADCASTS = new ConcurrentHashMap<>();
 
@@ -36,11 +40,16 @@ public final class RadarConfig {
         RADAR_RANGE = builder.comment("Ceiling on the base range a vehicle radar contributes to the sensor net, in blocks.",
                         "The net detects a reference target at this range and scales by the fourth root of signature, so a raw max_scan_distance of a few thousand would make one fighter outrange every fixed installation in the game.")
                 .defineInRange("radarRange", 512.0, 16.0, 4096.0);
-        RECEIVER_RANGE = builder.comment("How far an unaffiliated vehicle looks for a recon hub to adopt as its network, in blocks.",
-                        "Only used when the vehicle cannot say whose it is. A vehicle on a team or in a faction is on that network wherever it goes, because a relay carrying a picture beyond its owner's ground presence is what relays are for.")
-                .defineInRange("receiverRange", 1024.0, 0.0, 8192.0);
         BROADCAST_INTERVAL = builder.comment("Interval in ticks between server broadcasts of beyond-visual-range entities to players in the same world")
                 .defineInRange("broadcastInterval", 5, 1, 72000);
+        RELAY_RANGE_SCALE = builder.comment("Multiplies network_node.link_range of every relay vehicle")
+                .defineInRange("relayRangeScale", 1.0, 0.01, 100.0);
+        RELAY_PARKED_TICKS = builder.comment("Ticks a relay vehicle must stand still before it relays")
+                .defineInRange("relayParkedTicks", 40, 0, 72000);
+        CAMO_RANGE_LEFT = builder.comment("Share of a radar's range at which it still sees a fully camouflaged vehicle")
+                .defineInRange("camoRangeLeft", 0.5, 0.05, 1.0);
+        PERISCOPE_DEPTH = builder.comment("Blocks below the waterline at which radar loses a submarine")
+                .defineInRange("periscopeDepth", 4.0, 0.0, 512.0);
         SPEC = builder.build();
     }
 
@@ -61,7 +70,8 @@ public final class RadarConfig {
 
     static void onLoad(ModConfigEvent event) {
         if (event.getConfig().getSpec() == SPEC) {
-            snapshot = new Snapshot(RECON.get(), RADAR_RANGE.get(), RECEIVER_RANGE.get(), BROADCAST_INTERVAL.get());
+            snapshot = new Snapshot(RECON.get(), RADAR_RANGE.get(), BROADCAST_INTERVAL.get(),
+                    RELAY_RANGE_SCALE.get(), RELAY_PARKED_TICKS.get(), CAMO_RANGE_LEFT.get(), PERISCOPE_DEPTH.get());
         }
     }
 

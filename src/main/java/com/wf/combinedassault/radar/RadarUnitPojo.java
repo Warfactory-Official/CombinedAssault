@@ -26,6 +26,6 @@ public class RadarUnitPojo extends RotatableUnitPojo {
     public Vec3 radarOffset = null;
 
     @SerializedName("recon_role")
-    public ReconRole reconRole = ReconRole.NODE;
+    public ReconRole reconRole = ReconRole.BOTH;
 
 }

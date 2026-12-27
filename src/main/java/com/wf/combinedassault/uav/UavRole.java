@@ -98,7 +98,7 @@ public final class UavRole implements RemoteRole {
         if (operated() && driver != null && vehicle.seats.size() > info.cameraSeat) {
             UavCamera camera = new UavCamera(vehicle, this);
             link = Math.min(link, Datalink.quality((ServerLevel) vehicle.level(), camera.spec(),
-                    Datalink.operatorAt(driver), vehicle, camera.eye()));
+                    Datalink.operatorAt(driver), vehicle, camera.eye(), ReconOwners.owningEntity(driver)));
         }
         float before = vehicle.link();
         if (Math.abs(link - before) >= LINK_QUANTUM || link == 1f && before != 1f) {

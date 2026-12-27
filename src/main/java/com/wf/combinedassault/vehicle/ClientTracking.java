@@ -31,9 +31,16 @@ public final class ClientTracking {
     /** Own guided rounds in flight (HUD "homing"), last tick seen. */
     public final ConcurrentHashMap<MissileEntity, Integer> missiles = new ConcurrentHashMap<>();
 
+    /** Server's {@code ServerBroadcastEntities} reach of a contact; 1 when it sent none. */
+    public float reach(Entity entity) {
+        ServerEntity known = serverEntities.get(entity.getId());
+        return known == null ? 1 : known.reach;
+    }
+
     public static class ServerEntity {
         public Entity entity;
         public Integer updateTick;
+        public float reach = 1;
     }
 
     /** @param viewPitchOffset camera pitch the view adds on top of the aim, degrees */

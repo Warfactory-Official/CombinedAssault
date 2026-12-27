@@ -12,7 +12,6 @@ import com.wf.wflib.missile.api.InterceptTarget;
 import com.wf.wflib.missile.api.MissileItem;
 import com.wf.wflib.missile.api.MissilePreset;
 import com.wf.wflib.missile.api.SimMissileManager;
-import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -121,8 +120,7 @@ public final class AirDefense implements InterceptBattery.Mount {
 
     @Override
     public long netId() {
-        UUID team = this.team();
-        return ReconNet.netId(team != null ? team : this.unit.getVehicle().getUUID());
+        return this.unit.getVehicle().network().netId();
     }
 
     @Override

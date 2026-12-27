@@ -446,6 +446,8 @@ src/main/java/com/wf/combinedassault/radar/RadarScopeFeed.java:net.neoforged.neo
 src/main/java/com/wf/combinedassault/radar/RadarSystem.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/combinedassault/radar/RadarSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 src/main/java/com/wf/combinedassault/radar/RadarSystem.java:net.neoforged.neoforge.network.registration.PayloadRegistrar
+src/main/java/com/wf/combinedassault/radar/gametest/VehicleNetworkGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/radar/gametest/VehicleNetworkGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/radar/message/ClientRadarAction.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/combinedassault/radar/message/ClientRadarAction.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/combinedassault/radar/message/ClientRadarAction.java:net.neoforged.neoforge.network.handling.IPayloadContext

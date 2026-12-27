@@ -95,6 +95,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `center_offset` | Vec3 | `[0,0,0]` | the point the hull rotates about, and the origin of the deck frame; glTF `pivot` socket |
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
+| `network_node` | object | absent | role: relays its side's wflib network while parked, engine running, antenna dry: `link_range` (512, blocks; x config `relayRangeScale`; link = shorter end), `mast` (8, blocks above origin). Absent => joins networks, extends none |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
 | `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup`. Carried pose = last frame of hull clip `stow`, long axis along Z (none => at rest) |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
@@ -801,7 +802,7 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | | `anti_ground` | bool | `false` |
 | | `ui_hide` | bool | `false` |
 | | `radar_offset` | Vec3 | none | sensor position, vehicle frame (like `periscope_offset`); none => part frame node, else hull origin. Antenna in water => radar silent + not radiating; `radar_type` containing `sonar` => transducer must be in water (ships: origin below surface) |
-| | `recon_role` | enum | `NODE` (upper case). `NODE` sweeps and shares, `RECEIVER` listens only and stays dark, `BOTH` does both |
+| | `recon_role` | enum | `BOTH` (upper case). `EMITTER` sweeps and shares, `RECEIVER` listens only and stays dark, `BOTH` does both. No network in reach => own contacts only |
 
 ---
 

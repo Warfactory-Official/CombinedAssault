@@ -1,5 +1,7 @@
 package com.wf.combinedassault.weapon.seeker;
 
+import com.wf.wflib.recon.api.Band;
+import net.minecraft.util.Mth;
 import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.vehicle.ClientTracking;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -29,7 +31,7 @@ public class Radar {
             return null;
         }
         List<SeekerDecoy> obstructions = entities.stream()
-                .filter(entity -> entity instanceof SeekerDecoy && entity.distanceTo(target) < 16)
+                .filter(entity -> foolsRadar(entity) && entity.distanceTo(target) < 16)
                 .map(SeekerDecoy.class::cast)
                 .toList();
         int rcsWeight = rcsWeight(fromEntity, target);
@@ -87,7 +89,7 @@ public class Radar {
                     || !entity.isAlive()
                     || entity instanceof PartEntity<?>
                     || entity.getBoundingBox().getSize() < 1 && !(entity instanceof RocketEntity)
-                    || entity.distanceToSqr(radarOwner) > maxScanDistanceSqr * rcs * rcs) {
+                    || entity.distanceToSqr(radarOwner) > maxScanDistanceSqr * Mth.square(rcs * reach(entity))) {
                 continue;
             }
             if (!check.apply(entity.getBoundingBox().getCenter())) {
@@ -102,8 +104,8 @@ public class Radar {
                 }
             }
             detectedEntities.add(entity);
-            if (entity instanceof SeekerDecoy decoy) {
-                decoys.add(decoy);
+            if (foolsRadar(entity)) {
+                decoys.add((SeekerDecoy) entity);
             }
         }
         detectedEntities.removeIf(target -> {
@@ -144,7 +146,7 @@ public class Radar {
                     || !entity.isAlive()
                     || entity.isSpectator()
                     || entity.getBoundingBox().getSize() < 1 && !(entity instanceof RocketEntity)
-                    || entity.position().distanceToSqr(worldedRadarPosition) > maxScanDistanceSqr * rcs * rcs) {
+                    || entity.position().distanceToSqr(worldedRadarPosition) > maxScanDistanceSqr * Mth.square(rcs * reach(entity))) {
                 continue;
             }
             Vec3 vLock = entity.getBoundingBox().getCenter().subtract(weaponUnit.worldPivotPosition());
@@ -170,6 +172,14 @@ public class Radar {
                 .map(serverEntity -> serverEntity.entity)
                 .toList());
         return entities;
+    }
+
+    private static float reach(Entity entity) {
+        return entity.level().isClientSide() ? ClientTracking.get().reach(entity) : 1;
+    }
+
+    private static boolean foolsRadar(Entity entity) {
+        return entity instanceof SeekerDecoy decoy && decoy.decoyStrength(Band.RADAR) > 0;
     }
 
     public static int rcsWeight(Entity radarEntity, Entity target) {

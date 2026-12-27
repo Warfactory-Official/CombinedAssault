@@ -1,5 +1,10 @@
 package com.wf.combinedassault.radar;
 
+import java.util.Set;
+import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
+import com.wf.combinedassault.radar.gametest.VehicleNetworkGameTest;
+import com.wf.combinedassault.vehicle.VehicleNetwork;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.pack.BuiltinPartUnits;
 import com.wf.combinedassault.radar.message.ClientRadarAction;
@@ -33,6 +38,8 @@ public final class RadarSystem implements CombinedAssaultSystem {
         NeoForge.EVENT_BUS.register(RadarAudience.class);
         NeoForge.EVENT_BUS.register(RadarScopeFeed.class);
         ReconBridge.register();
+        GameTestSetup.testsNeeding(modBus, Set.of("uav"), VehicleNetworkGameTest.class);
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> VehicleNetwork.clear());
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
             PayloadRegistrar registrar = event.registrar("radar-1");
             registrar.playToServer(ClientRadarAction.TYPE, ClientRadarAction.STREAM_CODEC, ClientRadarAction::handle);

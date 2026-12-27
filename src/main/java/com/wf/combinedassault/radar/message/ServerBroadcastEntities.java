@@ -32,7 +32,8 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ServerBroadcastEntities> TYPE = new CustomPacketPayload.Type<>(Ids.of(CombinedAssault.MOD_ID, "broadcast_entities"));
     public List<BroadcastEntity> entities;
 
-    public record BroadcastEntity(int entityId, ResourceLocation entityType, Vec3 entityPosition, Vec3 entityVelocity, CompoundTag data) {}
+    /** @param reach share of a radar's range the target is seen at, countermeasures counted */
+    public record BroadcastEntity(int entityId, ResourceLocation entityType, Vec3 entityPosition, Vec3 entityVelocity, float reach, CompoundTag data) {}
 
     public ServerBroadcastEntities() {}
 
@@ -48,6 +49,7 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
             buf.writeDouble(message.entities.get(index).entityVelocity.x);
             buf.writeDouble(message.entities.get(index).entityVelocity.y);
             buf.writeDouble(message.entities.get(index).entityVelocity.z);
+            buf.writeDouble(message.entities.get(index).reach);
             buf.writeNbt(message.entities.get(index).data);
         }
     }
@@ -61,6 +63,7 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
                     buf.readResourceLocation(),
                     new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()),
                     new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()),
+                    (float) buf.readDouble(),
                     buf.readNbt());
             message.entities.add(broadcastEntity);
         }
@@ -116,6 +119,9 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
                     remoteTickEntity.readData(broadcastEntity.data);
                 }
                 serverEntity.updateTick = LocalVehiclePlayer.instance().getPlayer().tickCount;
+            }
+            if (serverEntity != null) {
+                serverEntity.reach = broadcastEntity.reach;
             }
         }
     }

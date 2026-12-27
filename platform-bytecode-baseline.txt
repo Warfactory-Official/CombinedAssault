@@ -1423,6 +1423,10 @@ com.wf.combinedassault.radar.VehicleOwners -> net.minecraft.world.entity.Entity#
 com.wf.combinedassault.radar.VehicleSignature -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.radar.VehicleSignature -> net.minecraft.world.level.material.FluidState#is
 com.wf.combinedassault.radar.WarningReceiver -> net.minecraft.client.sounds.SoundManager#play
+com.wf.combinedassault.radar.RadarUnit -> net.minecraft.world.entity.player.Player#displayClientMessage
+com.wf.combinedassault.radar.gametest.VehicleNetworkGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.radar.gametest.VehicleNetworkGameTest -> net.minecraft.world.entity.Entity#startRiding
+com.wf.combinedassault.radar.gametest.VehicleNetworkGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.radar.client.RadarExpanded -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.radar.client.RadarWidgets -> net.minecraft.world.entity.Entity#getTeam
 com.wf.combinedassault.radar.message.ClientRadarAction -> net.minecraft.network.FriendlyByteBuf#writeInt

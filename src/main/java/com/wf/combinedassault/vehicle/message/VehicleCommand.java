@@ -28,6 +28,9 @@ public sealed interface VehicleCommand {
 
     record ChangeSeat(int seat) implements VehicleCommand {}
 
+    /** Radars of the sender's station; its vehicle's for a driver without any. */
+    record Radar() implements VehicleCommand {}
+
     /** Needs the DRIVER crew role. */
     default boolean driverOnly() {
         return switch (this) {
@@ -42,6 +45,7 @@ public sealed interface VehicleCommand {
             case TogglePart t -> false;
             case Lock l -> false;
             case ChangeSeat c -> false;
+            case Radar r -> false;
         };
     }
 
@@ -58,6 +62,7 @@ public sealed interface VehicleCommand {
             case Lock l -> buf.writeByte(8).writeInt(l.entityId());
             case ChangeSeat c -> buf.writeByte(9).writeInt(c.seat());
             case Autopilot a -> buf.writeByte(10);
+            case Radar r -> buf.writeByte(11);
         }
     }
 
@@ -74,6 +79,7 @@ public sealed interface VehicleCommand {
             case 8 -> new Lock(buf.readInt());
             case 9 -> new ChangeSeat(buf.readInt());
             case 10 -> new Autopilot();
+            case 11 -> new Radar();
             default -> throw new IllegalArgumentException("vehicle command tag");
         };
     }

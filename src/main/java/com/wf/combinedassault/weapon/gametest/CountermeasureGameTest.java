@@ -759,14 +759,14 @@ public class CountermeasureGameTest {
         helper.runAfterDelay(1, () -> {
             jammer.getItem().inventoryTick(jammer, level, carrier, 0, false);
             Vec3 sensor = origin.add(200, 0, 0);
-            float inside = radarSeen(level, vehicleAt(origin.add(PortableJammerItem.RADIUS - 2.0, 0, 0)), sensor);
-            float outside = radarSeen(level, vehicleAt(origin.add(PortableJammerItem.RADIUS + 2.0, 0, 0)), sensor);
+            float inside = radarSeen(level, vehicleAt(origin.add(ReconConfig.get().jammerRadius() - 2.0, 0, 0)), sensor);
+            float outside = radarSeen(level, vehicleAt(origin.add(ReconConfig.get().jammerRadius() + 2.0, 0, 0)), sensor);
             float thermal = Interference.factorAt(level, Band.THERMAL, origin);
             float radar = Interference.factorAt(level, Band.RADAR, origin);
             carrier.discard();
-            helper.assertTrue(Math.abs(inside - PortableJammerItem.FACTOR) < 1.0e-7, "inside radius x" + inside);
+            helper.assertTrue(Math.abs(inside - ReconConfig.get().jammerFactor()) < 1.0e-7, "inside radius x" + inside);
             helper.assertTrue(outside == 1.0f, "outside radius x" + outside);
-            helper.assertTrue(thermal == 1.0f && radar == PortableJammerItem.FACTOR, "factors thermal " + thermal
+            helper.assertTrue(thermal == 1.0f && radar == ReconConfig.get().jammerFactor(), "factors thermal " + thermal
                     + ", radar " + radar);
             helper.succeed();
         });

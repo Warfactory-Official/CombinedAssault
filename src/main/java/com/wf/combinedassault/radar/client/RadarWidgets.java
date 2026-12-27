@@ -397,12 +397,7 @@ public final class RadarWidgets {
                 private void scopes(Canvas c, AbstractVehicle vehicle, float x, float y, float partialTick) {
                     List<PartUnit<?>> parts = vehicle.getPartUnits();
                     for (int p = 0; p < parts.size(); p++) {
-                        if (!(parts.get(p) instanceof WeaponUnit weapon)) {
-                            continue;
-                        }
-                        List<RadarUnit> radars = weapon.getRadarUnits();
-                        for (int i = 0; i < radars.size(); i++) {
-                            RadarUnit radar = radars.get(i);
+                        if (parts.get(p) instanceof RadarUnit radar) {
                             if (!radar.isOn()) {
                                 continue;
                             }

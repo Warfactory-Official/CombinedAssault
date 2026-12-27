@@ -54,7 +54,7 @@
         "energy_consumption_per_tick": 6.6667e-05
     },
     "pickup": true,
-    "remote": {"autonomy": {
+    "remote": {"link_range": 2500, "autonomy": {
         "tasks": [
             "moveto",
             "loiter",

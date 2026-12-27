@@ -96,7 +96,8 @@ public final class RadarBroadcast {
             }
             contacts.add(new Contact(target, rcs, target.getDeltaMovement().length(),
                     new ServerBroadcastEntities.BroadcastEntity(target.getId(), EntityType.getKey(target.getType()),
-                            target.position(), target.getDeltaMovement(), data)));
+                            target.position(), target.getDeltaMovement(),
+                            VehicleSignature.radarReach(level, target), data)));
         }
         return contacts;
     }

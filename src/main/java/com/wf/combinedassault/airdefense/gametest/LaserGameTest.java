@@ -8,7 +8,7 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.missile.api.InterceptBattery;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.Interference;
-import com.wf.wflib.recon.api.PortableJammerItem;
+import com.wf.wflib.recon.api.ReconConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -89,7 +89,7 @@ public class LaserGameTest {
             hold(target[0], v.get());
             ServerLevel level = helper.getLevel();
             Interference.put(level, target[0].getUUID(), new Interference.Area(Band.RADAR, Interference.Scope.TARGET,
-                    target[0].position(), PortableJammerItem.RADIUS, PortableJammerItem.FACTOR,
+                    target[0].position(), ReconConfig.get().jammerRadius(), ReconConfig.get().jammerFactor(),
                     level.getGameTime() + 2, 0.0f));
             AirDefense station = turret(helper, v.get()).airDefense();
             // Sibling lanes' unjammed Mavics sit inside laser range => FIRED alone proves nothing.

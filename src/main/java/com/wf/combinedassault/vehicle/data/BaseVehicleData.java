@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle.data;
 
+import com.wf.combinedassault.vehicle.pojo.NetworkNodeInfo;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.addon.AddonMount;
 import com.wf.combinedassault.ballistics.addon.AddonMountInfo;
@@ -78,6 +79,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected int fireSuppression;
     @Nullable
     protected RemoteInfo remote;
+    protected NetworkNodeInfo networkNode;
     protected List<LoadoutInfo> loadouts = List.of();
     protected boolean canWade;
     @Nullable
@@ -184,6 +186,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.breachSeconds = pojo.breachSeconds;
         this.fireSuppression = pojo.fireSuppression;
         this.remote = pojo.remote;
+        this.networkNode = pojo.networkNode;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
         this.canWade = pojo.canWade;
         this.dryCabin = pojo.dryCabin;
@@ -666,6 +669,11 @@ public class BaseVehicleData<T extends AbstractVehicle> {
 
     public boolean carries() {
         return carry;
+    }
+
+    @Nullable
+    public NetworkNodeInfo networkNode() {
+        return networkNode;
     }
 
     @Nullable

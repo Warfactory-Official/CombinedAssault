@@ -12,7 +12,6 @@ import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.cargo.ParachutePackItem;
 import com.wf.combinedassault.cargo.message.ClientOpenParachute;
 import com.wf.combinedassault.pack.VehicleWeaponTypes;
-import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.radar.client.RadarExpanded;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
@@ -148,11 +147,7 @@ public class InputHandler {
                 } else if (vehicle instanceof RotaryWingVehicle && matchesKey(TOGGLE_HOVER_MODE, key, scanCode)) {
                     send(vehicle, new VehicleCommand.Hover());
                 } else if (matchesKey(TOGGLE_RADAR, key, scanCode)) {
-                    if (weaponUnit != null) {
-                        for (RadarUnit radarUnit : weaponUnit.getRadarUnits()) {
-                            radarUnit.toggle(null);
-                        }
-                    }
+                    send(vehicle, new VehicleCommand.Radar());
                 } else if (matchesKey(SECONDARY_WEAPON_SWITCH, key, scanCode)) {
                     if (weaponUnit != null) {
                         PacketDistributor.sendToServer(new ClientVehicleSwitchWeapon(vehicle.getId(), ClientVehicleSwitchWeapon.WeaponSwitchType.SECONDARY, true));

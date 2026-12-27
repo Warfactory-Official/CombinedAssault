@@ -1,5 +1,10 @@
 package com.wf.combinedassault.radar;
 
+import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.recon.api.EntityTargetSource;
+import com.wf.wflib.recon.api.Interference;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import com.wf.combinedassault.camo.CamoLayer;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.naval.ShipVehicle;
@@ -14,12 +19,10 @@ import net.minecraft.world.phys.AABB;
  * Signature = f(hull size, datapack {@code radar_cross_section}, engine state, camo layer); no new
  * persisted field. One-way coupling: reads {@link CamoLayer#footprint()}; camo package knows nothing about recon.
  */
-final class VehicleSignature {
+public final class VehicleSignature {
 
     /** Reference frontal area (signature=1.0), sq. blocks; matches WFLib SignatureRegistry scale. */
     private static final float REFERENCE_AREA = 4.0f;
-    /** Full-coverage camo attenuation. Net range ~ signature^(1/4); 16 = full coverage halves detection range. */
-    private static final float CAMO_FULL_ATTENUATION = 16.0f;
     /** Engine speed at full thermal/acoustic terms; matches the vehicle's own engine-speed clamp. */
     private static final float MAX_ENGINE_SPEED = 60.0f;
     /** Cold-hull thermal/sq.block; small by design: engine, not shape, drives IR signature. */
@@ -39,8 +42,6 @@ final class VehicleSignature {
     private static final float GROUND_SEISMIC = 0.02f;
     /** Radiating-radar EM signature; EMCON gates emission, not this constant. */
     private static final float RADAR_EM = 2.0f;
-    /** Sail top above waterline mark, blocks; sub deeper than this is radar-invisible. */
-    private static final float MAST_DEPTH = 4.0f;
     /** Matches ShipHydrodynamics.SUBMERGED_DEPTH. */
     private static final float SUBMERGED_DEPTH = 1.0f;
     /** Submerged machinery noise fraction (rafted, no exhaust). */
@@ -108,11 +109,27 @@ final class VehicleSignature {
     }
 
     /**
-     * @return radar-opaque: submarine under its mast. Waterline mark deeper than {@link #MAST_DEPTH} =>
+     * @return radar-opaque: submarine under its mast. Waterline mark deeper than {@link RadarConfig} {@code periscopeDepth} =>
      * nothing above the surface. Sonar ignores this flag.
      */
     static boolean hiddenFromRadar(AbstractVehicle vehicle) {
-        return vehicle instanceof ShipVehicle ship && ship.isSubmarine() && ship.depth() > MAST_DEPTH;
+        return vehicle instanceof ShipVehicle ship && ship.isSubmarine() && ship.depth() > RadarConfig.get().periscopeDepth();
+    }
+
+    /**
+     * @return share of a cockpit radar's range at which it sees {@code target}: jamming, camouflage, water, missile
+     * stealth. Datapack cross-section excluded (applied by {@code Radar}).
+     */
+    public static float radarReach(ServerLevel level, Entity target) {
+        double seen;
+        if (target instanceof AbstractVehicle vehicle) {
+            seen = hiddenFromRadar(vehicle) ? 0 : camoAttenuation(vehicle, hullSurface(vehicle));
+        } else if (EntityTargetSource.submerged(target)) {
+            seen = 0;
+        } else {
+            seen = target instanceof MissileEntity missile ? Math.clamp(missile.signature().getRcs(), 0.0, 1.0) : 1;
+        }
+        return (float) (Math.sqrt(Math.sqrt(seen)) * Interference.radarReach(level, target.position()));
     }
 
     /**
@@ -150,7 +167,8 @@ final class VehicleSignature {
         if (coverage <= 0.0f) {
             return 1.0f;
         }
-        return 1.0f / (1.0f + coverage * (CAMO_FULL_ATTENUATION - 1.0f));
+        float full = (float) Math.pow(RadarConfig.get().camoRangeLeft(), -4);
+        return 1.0f / (1.0f + coverage * (full - 1.0f));
     }
 
     /**

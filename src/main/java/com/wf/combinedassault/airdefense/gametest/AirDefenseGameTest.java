@@ -273,6 +273,9 @@ public class AirDefenseGameTest {
             WeaponUnit launcher = launcher(helper, vehicle);
             ServerLevel level = helper.getLevel();
             vehicle.setSide(side);
+            BlockPos node = vehicle.blockPosition().offset(0, 6, 0);
+            ReconNet.registerNode(level, node, ReconNet.netId(side), 64, 0, true, "test");
+            ReconNet.holdNode(level, node, ReconNet.netId(side));
             BlockPos radar = vehicle.blockPosition().offset(0, 4, 0);
             radarPos[0] = radar;
             level.setBlockAndUpdate(radar, ReconContent.earlyWarningRadar().defaultBlockState());
@@ -370,6 +373,9 @@ public class AirDefenseGameTest {
             WeaponUnit launcher = launcher(helper, vehicle);
             ServerLevel level = helper.getLevel();
             vehicle.setSide(side);
+            BlockPos node = vehicle.blockPosition().offset(0, 6, 0);
+            ReconNet.registerNode(level, node, ReconNet.netId(side), 64, 0, true, "test");
+            ReconNet.holdNode(level, node, ReconNet.netId(side));
             BlockPos radar = vehicle.blockPosition().offset(0, 4, 0);
             radarPos[0] = radar;
             level.setBlockAndUpdate(radar, ReconContent.earlyWarningRadar().defaultBlockState());

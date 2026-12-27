@@ -229,7 +229,7 @@
             "scan_sector_angle": 360,
             "max_scan_distance": 256,
             "anti_ground": true,
-            "recon_role": "NODE"
+            "recon_role": "EMITTER"
         },
         {
             "id": "sonar",

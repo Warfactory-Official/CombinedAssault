@@ -6,11 +6,11 @@ package com.wf.combinedassault.vehicle.pojo;
  * <p>Two independent axes, not a boolean: emitting detects at range^4, gets detected at range^2 (radiating =
  * always the louder party); receiving costs/announces nothing.
  *
- * <p>Only consulted with a sensor-network integration present; absent integration => every role acts as {@link #NODE}.
+ * <p>Only consulted with a sensor-network integration present; absent integration => every role acts as {@link #EMITTER}.
  */
 public enum ReconRole {
 
-    NODE,
+    EMITTER,
     /** Radiates nothing; reads whole network incl. orbital relay. Pairs with camouflage rather than fighting it. */
     RECEIVER,
     BOTH;
@@ -20,7 +20,7 @@ public enum ReconRole {
     }
 
     public boolean receives() {
-        return this != NODE;
+        return this != EMITTER;
     }
 
 }

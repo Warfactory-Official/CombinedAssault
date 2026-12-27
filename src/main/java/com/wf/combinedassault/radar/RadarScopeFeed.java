@@ -3,7 +3,6 @@ package com.wf.combinedassault.radar;
 import com.wf.combinedassault.radar.message.ServerRadarScope;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ScopeFrame;
 import com.wf.wflib.recon.api.SeismicFix;
@@ -61,14 +60,10 @@ public final class RadarScopeFeed {
         if (!(vehicle.level() instanceof ServerLevel level) || !vehicle.hasPower()) {
             return;
         }
-        RadarUnit receiver = receiver(vehicle);
-        if (receiver == null) {
+        if (!receives(vehicle)) {
             return;
         }
-        long netId = ReconBridge.netFor(level, vehicle, receiver);
-        if (netId == ReconNet.UNAFFILIATED) {
-            return;
-        }
+        long netId = vehicle.network().netId();
         List<SeismicFix> events = new ArrayList<>(ReconNet.events(level, netId));
         Collections.reverse(events);
         ScopeFrame frame = ScopeFrame.of(netId, vehicle.getX(), vehicle.getY(), vehicle.getZ(), range,
@@ -76,18 +71,14 @@ public final class RadarScopeFeed {
         PacketDistributor.sendToPlayer(player, new ServerRadarScope(frame));
     }
 
-    private static RadarUnit receiver(AbstractVehicle vehicle) {
+    private static boolean receives(AbstractVehicle vehicle) {
         List<PartUnit<?>> parts = vehicle.getPartUnits();
         for (int i = 0; i < parts.size(); i++) {
-            if (parts.get(i) instanceof WeaponUnit weapon) {
-                for (RadarUnit radar : weapon.getRadarUnits()) {
-                    if (radar.isOn() && radar.getReconRole().receives()) {
-                        return radar;
-                    }
-                }
+            if (parts.get(i) instanceof RadarUnit radar && radar.getReconRole().receives()) {
+                return true;
             }
         }
-        return null;
+        return false;
     }
 
     @SubscribeEvent

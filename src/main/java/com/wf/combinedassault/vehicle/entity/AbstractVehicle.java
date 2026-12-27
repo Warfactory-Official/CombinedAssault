@@ -1,5 +1,7 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import com.wf.combinedassault.radar.RadarUnit;
+import com.wf.combinedassault.vehicle.VehicleNetwork;
 import com.wf.combinedassault.ballistics.fire.VehicleFire;
 import com.wf.combinedassault.ballistics.fire.FireContacts;
 import com.wf.combinedassault.ballistics.BallisticsContent;
@@ -510,6 +512,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Set each tick the autopilot wrote {@link #controlUnit}: no-driver reset skipped. */
     public boolean autopilotControl;
     private RemoteRole remoteRole = RemoteRole.MANNED;
+    private final VehicleNetwork network = new VehicleNetwork(this);
     private List<LoadoutInfo> loadouts = List.of();
     /** Saved role state read before initData built the role. */
     @Nullable
@@ -972,8 +975,11 @@ public abstract class AbstractVehicle extends ContainerCraft
             cargoHold.releaseAll();
         }
         // reason null = tracking ends, chunk's save follows: removal reason not yet set when an unloading chunk stops tracking.
-        if (!level().isClientSide()
-                && (reason == null || reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER)) {
+        boolean unloaded = reason == null || reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER;
+        if (level() instanceof ServerLevel server) {
+            network.removed(server, unloaded);
+        }
+        if (!level().isClientSide() && unloaded) {
             // Own links were saved with this entity; the far ends wait for it to load again.
             VehicleParenting.unloadAll(this);
             VehicleHarness.unloadAll(this);
@@ -1129,6 +1135,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         BoomCraneData craneData = vehicleData.getCrane();
         this.crane = craneData == null ? null : new BoomCrane(this, craneData, crane);
         vehicleData.injectInto(this);
+        network.configure(vehicleData.networkNode());
         if (vehicleData.remote() == null) {
             this.remoteRole = RemoteRole.MANNED;
         } else if (this.remoteRole == RemoteRole.MANNED) {
@@ -1229,6 +1236,7 @@ public abstract class AbstractVehicle extends ContainerCraft
                 toggleEngine(false);
             }
             remoteRole.tick();
+            network.tick((ServerLevel) level());
             VehicleResupply.tick(this);
             FuelHose.tick(this);
             TowRope.tick(this);
@@ -2387,6 +2395,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         return entityData.get(LINK);
     }
 
+    public VehicleNetwork network() {
+        return network;
+    }
+
     public RemoteRole remote() {
         return remoteRole;
     }
@@ -2946,6 +2958,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             case VehicleCommand.Leave l -> player.stopRiding();
             case VehicleCommand.Engine e -> toggleEngine(null);
             case VehicleCommand.ChangeSeat c -> changeSeat(player, c.seat());
+            case VehicleCommand.Radar r -> RadarUnit.toggle(this, player);
             case VehicleCommand.TogglePart t -> {
                 if (t.partIndex() >= 0 && t.partIndex() < getPartUnits().size()
                         && getPartUnits().get(t.partIndex()) instanceof SwitchableUnit<?> unit

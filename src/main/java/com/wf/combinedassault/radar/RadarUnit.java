@@ -3,17 +3,26 @@ package com.wf.combinedassault.radar;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.radar.message.ClientRadarAction;
 import com.wf.combinedassault.vehicle.LocalVehiclePlayer;
+import com.wf.combinedassault.pack.sync.SyncDataSerializers;
+import com.wf.combinedassault.vehicle.crew.CrewRole;
+import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
 import com.wf.combinedassault.vehicle.pojo.ReconRole;
 import com.wf.combinedassault.vehicle.pojo.WarnType;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.seeker.Radar;
 import com.wf.wflib.missile.api.SimGhostSyncPacket;
 import com.wf.wflib.missile.api.client.SimGhostEntities;
 import com.wf.wflib.sim.api.SimTargets;
+import com.wf.wflib.platform.nbt.Nbt;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -59,6 +68,7 @@ public class RadarUnit extends RotatableUnit<RadarUnitData> {
         this.scanSectorAngle = data.getScanSectorAngle();
         this.maxScanDistance = data.getMaxScanDistance();
         this.on = true;
+        this.getSyncData().define(SyncDataSerializers.BOOLEAN, this::setOn, this::isOn, true);
         if (data.getRadarOffset() != null) {
             this.radarOffset = data.getRadarOffset();
         }
@@ -216,15 +226,39 @@ public class RadarUnit extends RotatableUnit<RadarUnitData> {
         }
     }
 
-    public void toggle(Boolean on) {
-        if (on == null) {
-            this.on = !this.on;
-        } else {
-            this.on = on;
-        }
-        if (!this.on) {
+    public void setOn(boolean on) {
+        this.on = on;
+        if (!on && lockedEntity != null) {
             setLockedEntity(null);
         }
+    }
+
+    /** Every radar {@code player} works, all to one state. */
+    public static void toggle(AbstractVehicle vehicle, Player player) {
+        List<RadarUnit> radars = vehicle.getOwnOperatorUnit(player) instanceof WeaponUnit weapon
+                ? weapon.getRadarUnits() : List.of();
+        if (radars.isEmpty() && CrewRules.has(vehicle, player, CrewRole.DRIVER)) {
+            radars = vehicle.getPartUnits().stream().filter(RadarUnit.class::isInstance).map(RadarUnit.class::cast).toList();
+        }
+        if (radars.isEmpty()) {
+            return;
+        }
+        boolean on = radars.stream().noneMatch(RadarUnit::isOn);
+        radars.forEach(radar -> radar.setOn(on));
+        player.displayClientMessage(Component.translatable(on ? "tips.radar.on" : "tips.radar.off"), true);
+    }
+
+    @Override
+    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+        CompoundTag tag = super.serializeNBT(provider);
+        tag.putBoolean("silent", !on);
+        return tag;
+    }
+
+    @Override
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
+        super.deserializeNBT(provider, nbt);
+        this.on = !Nbt.getBoolean(nbt, "silent");
     }
 
     /** Ghost ids never reach {@link #detect}; {@link SimTargets#resolve} scopes them to the player. */

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Vehicle side of WFLib sensor net: vehicles as targets, vehicle radars as sensor/receiver/both.
@@ -78,7 +79,7 @@ public final class ReconBridge {
 
         ReconRole role = unit.getReconRole();
         long gameTime = level.getGameTime();
-        long netId = netFor(level, vehicle, unit);
+        long netId = vehicle.network().netId();
 
         // Sonar: listening-only still registers as sensor (unlike radar, where RECEIVER registers nothing).
         boolean sonar = isSonar(unit);
@@ -129,20 +130,6 @@ public final class ReconBridge {
             unit.recon = null;
             ReconNet.unregisterSensor(level, held.pos, held.netId);
         }
-    }
-
-    /**
-     * Affiliation first (vehicle's own net wherever it is); else the nearest hub's net. Deliberate:
-     * gating on proximity would break orbital relays (no ground presence by design). Range still bites via
-     * empty pictures / loss of ground-station contact, not here.
-     */
-    static long netFor(ServerLevel level, AbstractVehicle vehicle, RadarUnit unit) {
-        long owner = ReconOwners.netOf(vehicle);
-        if (owner != ReconNet.UNAFFILIATED) {
-            return owner;
-        }
-        return HubIndex.netFor(level, BlockPos.containing(unit.worldRadarPosition()),
-                RadarConfig.get().receiverRange(), ReconNet.UNAFFILIATED);
     }
 
     /**
@@ -216,14 +203,17 @@ public final class ReconBridge {
     /** @param sonar emits=pinging, receive-only=listening (not idle), vs radar role semantics. */
     private static SensorSpec spec(RadarUnit unit, long netId, boolean sonar, ReconRole role) {
         double range = Math.min(unit.getMaxScanDistance(), RadarConfig.get().radarRange());
+        UUID side = ReconOwners.owningEntity(unit.getVehicle());
+        long iff = side == null ? netId : ReconNet.netId(side);
         if (sonar) {
-            SensorSpec listening = SensorSpec.sonarArray(netId, range).withSweep(SWEEP_TICKS);
+            SensorSpec listening = SensorSpec.sonarArray(netId, range).withSweep(SWEEP_TICKS).withIff(iff);
             return role.emits() ? listening.withRadiating(true) : listening;
         }
         // Targeting (tracking), not search: beam/ranging quoted for lock-handoff. Swept at vehicle rate,
         // not the preset's, for net phase-alignment.
         return SensorSpec.trackingRadar(netId, range)
                 .withSweep(SWEEP_TICKS)
+                .withIff(iff)
                 // Position already includes mast height.
                 .withMast(0.0);
     }
@@ -238,7 +228,7 @@ public final class ReconBridge {
      * Sonar transducer in air hears nothing; radar antenna in water radiates nothing (surfaced-only mast).
      * {@code sensing} requires {@code inWater == sonar}.
      */
-    static boolean inWater(Level level, Vec3 at) {
+    public static boolean inWater(Level level, Vec3 at) {
         return level.getFluidState(BlockPos.containing(at)).is(FluidTags.WATER);
     }
 

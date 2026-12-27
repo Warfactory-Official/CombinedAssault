@@ -1,10 +1,10 @@
 package com.wf.combinedassault.radar.client;
 
+import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.radar.message.ClientRadarScope;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
-import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.recon.api.ScopeFrame;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -53,7 +53,7 @@ public final class RadarExpanded {
         }
         List<PartUnit<?>> parts = vehicle.getPartUnits();
         for (int i = 0; i < parts.size(); i++) {
-            if (parts.get(i) instanceof WeaponUnit weapon && !weapon.getRadarUnits().isEmpty()) {
+            if (parts.get(i) instanceof RadarUnit) {
                 return true;
             }
         }
@@ -88,11 +88,8 @@ public final class RadarExpanded {
         double range = 0;
         List<PartUnit<?>> parts = vehicle.getPartUnits();
         for (int i = 0; i < parts.size(); i++) {
-            if (parts.get(i) instanceof WeaponUnit weapon) {
-                var radars = weapon.getRadarUnits();
-                for (int r = 0; r < radars.size(); r++) {
-                    range = Math.max(range, radars.get(r).getMaxScanDistance());
-                }
+            if (parts.get(i) instanceof RadarUnit radar) {
+                range = Math.max(range, radar.getMaxScanDistance());
             }
         }
         return range;

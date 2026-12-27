@@ -53,7 +53,7 @@
         "battery_slot": true
     },
     "pickup": true,
-    "remote": {"autonomy": {
+    "remote": {"link_range": 1500, "autonomy": {
         "tasks": [
             "moveto",
             "loiter",

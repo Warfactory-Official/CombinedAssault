@@ -39,7 +39,7 @@
         "impact_multiplier": 3
     },
     "with_warning_receiver": true,
-    "remote": {"autonomy": {
+    "remote": {"link_range": 4000, "autonomy": {
         "tasks": ["moveto", "loiter", "exfil"],
         "min_speed": 1.2,
         "cruise_speed": 1.5,

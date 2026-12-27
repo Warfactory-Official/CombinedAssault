@@ -1,4 +1,8 @@
 {
+    "network_node": {
+        "link_range": 1500,
+        "mast": 12
+    },
     "armor": {
         "plates": {
             "window": {

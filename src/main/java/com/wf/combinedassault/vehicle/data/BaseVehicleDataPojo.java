@@ -14,6 +14,7 @@ import com.wf.combinedassault.pack.part.PartUnitEntry;
 import com.wf.combinedassault.service.ServiceInfo;
 import com.wf.combinedassault.tow.TowInfo;
 import com.wf.combinedassault.vehicle.pojo.MountableInfo;
+import com.wf.combinedassault.vehicle.pojo.NetworkNodeInfo;
 import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
@@ -87,6 +88,10 @@ public class BaseVehicleDataPojo {
     /** Absent => manned. */
     @SerializedName("remote")
     public RemoteInfo remote;
+
+    /** Absent => joins networks, extends none. */
+    @SerializedName("network_node")
+    public NetworkNodeInfo networkNode;
 
     /** Seconds to breach this vehicle's lock; null => server config. */
     @SerializedName("fire_suppression")
