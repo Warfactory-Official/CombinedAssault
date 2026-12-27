@@ -228,6 +228,7 @@ public final class TrackRenderer {
     /** @param view what {@code RenderSystem}'s model view lacks: the sun's in a shaderpack's shadow pass */
     public static void draw(Vec3 camera, Frustum frustum, Matrix4fc view) {
         Straps.draw(camera, frustum, view);
+        BufferWreck.draw(camera, frustum, view);
         RailMap map = ClientRails.map();
         if (map == null) {
             return;
@@ -269,8 +270,7 @@ public final class TrackRenderer {
                 }
                 for (TrackMesh mesh : new TrackMesh[] {edge.meshes[i], edge.wires[i], edge.powerRails[i]}) {
                     if (mesh != null) {
-                        submit(mesh, camera, view, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)),
-                                -1, DrawLook.BODY);
+                        submit(mesh, camera, view, light(mesh.x, mesh.y, mesh.z), -1, DrawLook.BODY);
                     }
                 }
             }
@@ -287,7 +287,7 @@ public final class TrackRenderer {
             AABB box = new AABB(mesh.x, mesh.y, mesh.z, mesh.x, mesh.y, mesh.z).inflate(2.6);
             box = pillar ? box.inflate(3, 2, 3).expandTowards(0, -mark.limit(), 0) : box;
             if (box.distanceToSqr(camera) <= range * range && frustum.isVisible(box)) {
-                submit(mesh, camera, view, LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
+                submit(mesh, camera, view, light(mesh.x, mesh.y, mesh.z), -1, DrawLook.BODY);
             }
         }
     }
@@ -307,7 +307,7 @@ public final class TrackRenderer {
         for (TrackMesh mesh : STOPS.values()) {
             AABB box = new AABB(mesh.x, mesh.y, mesh.z, mesh.x, mesh.y, mesh.z).inflate(2.6);
             if (box.distanceToSqr(camera) <= range * range && frustum.isVisible(box)) {
-                submit(mesh, camera, view, LevelRenderer.getLightColor(Minecraft.getInstance().level, BlockPos.containing(mesh.x, mesh.y + 0.5, mesh.z)), -1, DrawLook.BODY);
+                submit(mesh, camera, view, light(mesh.x, mesh.y, mesh.z), -1, DrawLook.BODY);
             }
         }
     }
@@ -333,15 +333,21 @@ public final class TrackRenderer {
                 each.blades = SwitchMesh.blades(map, each.node);
                 each.arrow = SwitchMesh.arrow(map, each.node);
             }
-            submit(each.blades, camera, view, LevelRenderer.getLightColor(Minecraft.getInstance().level,
-                    BlockPos.containing(each.blades.x, each.blades.y + 0.5, each.blades.z)), -1, DrawLook.BODY);
+            submit(each.blades, camera, view, light(each.blades.x, each.blades.y, each.blades.z), -1, DrawLook.BODY);
             submit(each.arrow, camera, view, LightTexture.FULL_BRIGHT, -1, DrawLook.BODY);
         }
     }
 
+    static int light(double x, double y, double z) {
+        return LevelRenderer.getLightColor(Minecraft.getInstance().level, BlockPos.containing(x, y + 0.5, z));
+    }
+
     static void submit(TrackMesh mesh, Vec3 camera, Matrix4fc view, int light, int argb, DrawLook look) {
-        POSE.set(view).translate((float) (mesh.x - camera.x), (float) (mesh.y - camera.y), (float) (mesh.z - camera.z));
-        DirectRenderer.submit(mesh.model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, argb, DirectPass.LEVEL,
+        submit(mesh, POSE.set(view).translate((float) (mesh.x - camera.x), (float) (mesh.y - camera.y), (float) (mesh.z - camera.z)), light, argb, look);
+    }
+
+    static void submit(TrackMesh mesh, Matrix4f pose, int light, int argb, DrawLook look) {
+        DirectRenderer.submit(mesh.model, null, 0, pose, light, OverlayTexture.NO_OVERLAY, argb, DirectPass.LEVEL,
                 VariantUv.NONE, TrackMesh.SLOTS, look);
     }
 }

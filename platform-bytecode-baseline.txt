@@ -1654,6 +1654,8 @@ com.wf.combinedassault.rail.client.BedModel -> net.minecraft.core.Direction#getN
 com.wf.combinedassault.rail.client.BedModel -> net.minecraft.world.level.BlockAndTintGetter
 com.wf.combinedassault.rail.client.BedModel -> net.neoforged.neoforge.client.model.data.ModelData
 com.wf.combinedassault.rail.client.BedModel -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.combinedassault.rail.client.BufferWreck -> net.minecraft.world.level.Level#getGameTime
+com.wf.combinedassault.rail.client.BufferWreck -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rail.client.BuildScreen -> net.minecraft.client.gui.screens.Screen#init
 com.wf.combinedassault.rail.client.BuildScreen -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.rail.client.ScheduleScreen -> net.minecraft.client.gui.screens.Screen#hasShiftDown
