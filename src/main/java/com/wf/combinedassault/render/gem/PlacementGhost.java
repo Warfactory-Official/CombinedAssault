@@ -20,10 +20,13 @@ import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.gemrender.gltf.GltfAnimation;
+import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.iris.ShaderPacks;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.wflib.carry.api.Carry;
+import com.wf.wflib.carry.api.client.CarryLook;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.client.Minecraft;
@@ -51,6 +54,8 @@ import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import static com.wf.combinedassault.vehicle.entity.ICustomVehicle.TAG_VEHICLE_ID;
 
@@ -67,7 +72,9 @@ public final class PlacementGhost {
     private static final int INVALID = 0xFF4040;
     private static final float ALPHA = 0.62F;
     private static final float PULSE = 0.12F;
+    private static final String STOW = "stow";
 
+    private static final Map<CustomData, Ghost> STOWED = new WeakHashMap<>();
     private static final Matrix4f POSE = new Matrix4f();
     private static final Matrix4f PART_POSE = new Matrix4f();
     private static final Quaternionf ROTATION = new Quaternionf();
@@ -95,7 +102,8 @@ public final class PlacementGhost {
         }
     }
 
-    private static final class Ghost {
+    /** Placed vehicle's models at rest, or {@code stowed} (hull clip {@link #STOW} run out). */
+    static final class Ghost {
         final BaseVehicleData<?> data;
         final ResourceLocation vehicleId;
         final ResourceLocation displayId;
@@ -103,8 +111,13 @@ public final class PlacementGhost {
         GemRenderGltfModel hull;
         Matrix4f[] rest;
         Paint paint = Paint.NONE;
+        /** Of {@link #hull}; {@link CarriedHardware}. */
+        @Nullable
+        CarryLook.Load load;
+        private final boolean stowed;
 
-        Ghost(BaseVehicleData<?> data, ResourceLocation vehicleId, ResourceLocation displayId) {
+        Ghost(BaseVehicleData<?> data, ResourceLocation vehicleId, ResourceLocation displayId, boolean stowed) {
+            this.stowed = stowed;
             this.data = data;
             this.vehicleId = vehicleId;
             this.displayId = displayId;
@@ -125,13 +138,47 @@ public final class PlacementGhost {
             GemRenderGltfModel gltf = model instanceof GemRenderVehicleModel gem ? gem.gltf() : null;
             if (gltf != hull) {
                 hull = gltf;
-                rest = gltf == null ? null : RestPalettes.of(gltf);
+                load = null;
+                rest = gltf == null ? null : stowed ? stowed(gltf) : RestPalettes.of(gltf);
                 paint = gltf == null ? Paint.NONE : VehiclePaints.forDisplay(displayId, gltf);
                 for (Mount mount : mounts) {
                     mount.bound = null;
                 }
             }
             return gltf;
+        }
+
+        private static Matrix4f[] stowed(GemRenderGltfModel gltf) {
+            GltfAnimation clip = gltf.animation(STOW);
+            if (clip == null) {
+                return RestPalettes.of(gltf);
+            }
+            Matrix4f[] out = gltf.newPalette();
+            GltfPose.evaluate(gltf.layout(), clip, clip.duration(), out);
+            return out;
+        }
+
+        /** {@link #hull} non-null. */
+        void draw(Matrix4f pose, int light, int argb, DirectPass pass, DrawLook look, Paint coat) {
+            DirectRenderer.submitPalette(hull, rest, null, pose, light, OverlayTexture.NO_OVERLAY, argb, pass, VariantUv.NONE,
+                    TextureSlots.NONE, look, coat, hull.paintReference(), rest);
+            for (Mount mount : mounts) {
+                GemRenderGltfModel model = mount.handle.get();
+                if (model == null) {
+                    continue;
+                }
+                if (mount.bound != model) {
+                    mount.bound = model;
+                    mount.slot = hull.layout().nodeTable().slotOfName(mount.node);
+                    mount.rest = RestPalettes.of(model);
+                }
+                if (mount.slot < 0 || mount.slot >= rest.length) {
+                    continue;
+                }
+                DirectRenderer.submitPalette(model, mount.rest, null, PART_POSE.set(pose).mul(rest[mount.slot]), light,
+                        OverlayTexture.NO_OVERLAY, argb, pass, VariantUv.NONE, TextureSlots.NONE, look,
+                        model.paintable() ? coat : Paint.NONE, model.paintReference(), mount.rest);
+            }
         }
     }
 
@@ -193,26 +240,7 @@ public final class PlacementGhost {
         float pulse = (float) Math.sin((minecraft.level.getGameTime() + partialTick) * 0.25F);
         int argb = Math.round((ALPHA + PULSE * pulse) * 255F) << 24 | (valid ? VALID : INVALID);
         Paint paint = ShaderPacks.inUse() ? Paint.NONE : current.paint;
-        DirectRenderer.submitPalette(hull, current.rest, null, POSE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, argb,
-                DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, LOOK, paint, hull.paintReference(), current.rest);
-        for (Mount mount : current.mounts) {
-            GemRenderGltfModel model = mount.handle.get();
-            if (model == null) {
-                continue;
-            }
-            if (mount.bound != model) {
-                mount.bound = model;
-                mount.slot = hull.layout().nodeTable().slotOfName(mount.node);
-                mount.rest = RestPalettes.of(model);
-            }
-            if (mount.slot < 0 || mount.slot >= current.rest.length) {
-                continue;
-            }
-            Paint own = model.paintable() ? paint : Paint.NONE;
-            DirectRenderer.submitPalette(model, mount.rest, null, PART_POSE.set(POSE).mul(current.rest[mount.slot]),
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, argb, DirectPass.LEVEL, VariantUv.NONE,
-                    TextureSlots.NONE, LOOK, own, model.paintReference(), mount.rest);
-        }
+        current.draw(POSE, LightTexture.FULL_BRIGHT, argb, DirectPass.LEVEL, LOOK, paint);
     }
 
     @Nullable
@@ -220,13 +248,19 @@ public final class PlacementGhost {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != key) {
             key = data;
-            ghost = data == null ? null : build(data.copyTag());
+            ghost = data == null ? null : build(data.copyTag(), false);
         }
         return ghost;
     }
 
     @Nullable
-    private static Ghost build(CompoundTag tag) {
+    static Ghost stowed(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? null : STOWED.computeIfAbsent(data, d -> build(d.copyTag(), true));
+    }
+
+    @Nullable
+    private static Ghost build(CompoundTag tag, boolean stowed) {
         if (!Nbt.contains(tag, TAG_VEHICLE_ID)) {
             return null;
         }
@@ -245,6 +279,6 @@ public final class PlacementGhost {
                 display = saved;
             }
         }
-        return new Ghost(data, id, display);
+        return new Ghost(data, id, display, stowed);
     }
 }
