@@ -96,7 +96,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
-| `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup` |
+| `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup`. Carried pose = last frame of hull clip `stow`, long axis along Z (none => at rest) |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
 | `fire_suppression` | int | `0` | automatic extinguisher charges; one puts out a fire 2 s old; crouch + `#combinedassault:fire_extinguishers` item refills |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
@@ -1199,7 +1199,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 
 `combinedassault/<ns>/decorations/<path>.json`: `{"model": glTF id, "icon": png}`. Placed on a vehicle by the decoration item: hit-mesh trace => frame + offset; drawn in that frame.
 
-Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`. `combinedassault:country/<name>` (252): WarForge flag `custom:<name>` shown instead where the client has it. Cloth on a multirotor drone: hung under the belly, picture forward, one per drone.
+Flags: WFLib items (its `docs/flags.md`). Cloth on a multirotor drone: hung under the belly, picture forward, one per drone.
 
 ### 6.9 GemRender specifics
 

@@ -22,12 +22,12 @@ public final class FlagEvents {
                 || !(event.getTarget() instanceof AbstractVehicle vehicle)) {
             return;
         }
-        FlagUnit flag = FlagPlacement.pick(player, vehicle);
+        FlagUnit flag = VehicleFlags.pick(player, vehicle);
         if (flag == null) {
             return;
         }
         if (player instanceof ServerPlayer serverPlayer) {
-            FlagPlacement.remove(serverPlayer, flag);
+            VehicleFlags.remove(serverPlayer, flag);
         }
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);

@@ -1,11 +1,18 @@
 package com.wf.combinedassault.props.flag;
 
+import com.wf.wflib.flag.api.FlagCarrier;
+import com.wf.wflib.flag.api.FlagChoice;
+import com.wf.wflib.flag.api.FlagContent;
+import com.wf.wflib.flag.api.FlagImage;
+import com.wf.wflib.flag.api.FlagRefusal;
+import com.wf.wflib.flag.api.FlatSpot;
+import com.wf.wflib.compat.api.WarforgeCompat;
+import net.minecraft.world.entity.Entity;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
 import com.wf.combinedassault.ballistics.hit.SurfaceMaterial;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.dynamics.part.TrackUnit;
-import com.wf.combinedassault.props.PropsContent;
 import com.wf.combinedassault.props.flag.message.ServerFlagSync;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.lock.VehicleLock;
@@ -30,7 +37,7 @@ import org.joml.Vector3f;
 import java.util.UUID;
 
 /** Where a flag goes, and taking it off again. Cloth on a multirotor, wherever aimed: one banner under the belly. */
-public final class FlagPlacement {
+public final class VehicleFlags implements FlagCarrier {
     public static final double REACH = 5.0;
     public static final int MAX_FLAGS = 32;
     /** normal.up at or above: pole stands straight up; below its negative: no pole. */
@@ -38,84 +45,77 @@ public final class FlagPlacement {
     /** Pole lean off a wall: up, out. */
     private static final float WALL_UP = 0.8f;
     private static final float WALL_OUT = 0.6f;
-    /** Painted flag, blocks: rise it covers, drop it bridges; higher fittings poke through. */
-    private static final float FLAT = 0.03f;
-    private static final float GROOVE = 0.05f;
-    private static final float STUD_HEIGHT = 0.2f;
-    /** Share of the area fittings may take. */
-    private static final float STUDS = 0.15f;
-    /** Probe spacing: chosen size / CELLS; {@link #SMALLEST} in cells. */
-    private static final int CELLS = 8;
-    private static final int SMALLEST = 2;
+    /** |normal.up| above: no wall to hang a banner on. */
+    private static final float WALL = 0.7f;
+    private static final float BRACKET = 0.06f;
     private static final float SKIN = 0.008f;
     private static final double BELOW = 2;
 
-    public enum Refusal {
-        MISSED, SURFACE, UNEVEN, FULL, LOCKED
+    public VehicleFlags() {
     }
 
-    public record Aim(AbstractVehicle vehicle, Vec3 from, Vec3 to) {
-    }
-
-    private FlagPlacement() {
-    }
-
-    /** Vehicle surface under the crosshair, not behind a block. */
+    @Override
     @Nullable
-    public static Aim aim(Player player) {
-        Vec3 from = player.getEyePosition();
-        Vec3 to = from.add(player.getLookAngle().scale(REACH));
-        HitResult block = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, player));
-        Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
-        AbstractVehicle best = null;
-        double nearest = Double.MAX_VALUE;
-        for (AbstractVehicle vehicle : player.level().getEntitiesOfClass(AbstractVehicle.class,
-                new AABB(from, end).inflate(2))) {
-            VehicleHits.Hit hit = vehicle.hits() == null ? null : vehicle.hits().surface(from, end);
-            if (hit != null && hit.fraction() < nearest) {
-                nearest = hit.fraction();
-                best = vehicle;
+    public Hit aim(Player player, Vec3 from, Vec3 to) {
+        Hit best = null;
+        for (AbstractVehicle vehicle : player.level().getEntitiesOfClass(AbstractVehicle.class, new AABB(from, to).inflate(2))) {
+            VehicleHits.Hit hit = vehicle.hits() == null ? null : vehicle.hits().surface(from, to);
+            if (hit != null && (best == null || hit.fraction() < best.fraction())) {
+                best = new Hit(vehicle, hit.fraction());
             }
         }
-        return best == null ? null : new Aim(best, from, to);
+        return best;
+    }
+
+    @Override
+    public boolean carries(Entity entity) {
+        return entity instanceof AbstractVehicle;
+    }
+
+    @Override
+    @Nullable
+    public FlagRefusal place(ServerPlayer player, ItemStack stack, Entity entity, Vec3 from, Vec3 to, float aspect) {
+        return entity instanceof AbstractVehicle vehicle && vehicle.inReach(player)
+                ? place(player, stack, vehicle, from, to, aspect) : FlagRefusal.SILENT;
     }
 
     /** @return null: placed, one item used */
     @Nullable
-    public static Refusal place(ServerPlayer player, ItemStack stack, AbstractVehicle vehicle, Vec3 from, Vec3 to,
-                                float aspect) {
+    public static FlagRefusal place(ServerPlayer player, ItemStack stack, AbstractVehicle vehicle, Vec3 from, Vec3 to,
+                                    float aspect) {
         if (!VehicleLock.check(vehicle, player)) {
-            return Refusal.LOCKED;
+            return FlagRefusal.SILENT;
         }
         if (vehicle.getDecorationUnits().values().stream().filter(FlagUnit.class::isInstance).count() >= MAX_FLAGS) {
-            return Refusal.FULL;
+            return FlagRefusal.FULL;
         }
-        boolean painted = ((FlagItem) stack.getItem()).painted;
+        boolean painted = stack.is(FlagContent.PAINTED_FLAG.get());
         VehicleHits hits = vehicle.hits();
         VehicleHits.Hit hit = hits == null ? null : hits.surface(from, to);
         if (hit == null) {
-            return Refusal.MISSED;
+            return FlagRefusal.MISSED;
         }
-        boolean hanging = !painted && vehicle instanceof RotaryWingVehicle rotor && rotor.multirotor != null;
-        if (hanging) {
+        FlagChoice choice = stack.get(FlagContent.FLAG_CHOICE.get());
+        boolean belly = !painted && multirotor(vehicle);
+        if (belly) {
             if (vehicle.getDecorationUnits().values().stream().anyMatch(u -> u instanceof FlagUnit f && f.hanging)) {
-                return Refusal.FULL;
+                return FlagRefusal.FULL;
             }
             hit = belly(vehicle, hits);
             if (hit == null) {
-                return Refusal.SURFACE;
+                return FlagRefusal.SURFACE;
             }
         }
         PartUnit<?> part = hits.part(hit.node());
         if (hit.material() == SurfaceMaterial.RUBBER || hits.model().nodes().get(hit.node()).mesh().disc() != null
                 || part instanceof SuspensionUnit || part instanceof TrackUnit) {
-            return Refusal.SURFACE;
+            return FlagRefusal.SURFACE;
         }
         FlagUnit flag = new FlagUnit(UUID.randomUUID().toString(), vehicle);
         flag.painted = painted;
-        flag.hanging = hanging;
-        flag.choice = stack.get(PropsContent.FLAG_CHOICE.get());
+        flag.hanging = belly || !painted && choice.banner();
+        flag.aspect = aspect;
+        flag.choice = choice;
         Vector3f normal = new Vector3f(hit.normal()).normalize();
         Quaternionf frame = vehicle.rotYXZ();
         Vector3f up = frame.transform(new Vector3f(0, 1, 0));
@@ -124,31 +124,43 @@ public final class FlagPlacement {
         if (flag.painted) {
             Vector3f top = Math.abs(normal.dot(up)) > 0.8f
                     ? Vec3.directionFromRotation(0, player.getYRot()).toVector3f() : new Vector3f(up);
-            facing = basis(top, normal);
-            Vec3 centre = fit(flag, hits, hit, normal, facing, Mth.clamp(aspect, 0.5f, 2));
-            if (centre == null) {
-                return Refusal.UNEVEN;
+            facing = FlatSpot.basis(top, normal);
+            PartUnit<?> aimed = part;
+            FlatSpot spot = FlatSpot.find((a, b) -> {
+                VehicleHits.Hit probe = hits.surface(a, b);
+                return probe == null || hits.part(probe.node()) != aimed ? null : probe.point();
+            }, point, facing, choice.size().height, Mth.clamp(aspect, 0.5f, 2));
+            if (spot == null) {
+                return FlagRefusal.UNEVEN;
             }
-            point = centre.add(new Vec3(normal).scale(SKIN));
-        } else if (hanging) {
-            facing = basis(up, frame.transform(new Vector3f(0, 0, 1)));
+            flag.roomWidth = spot.width();
+            flag.roomHeight = spot.height();
+            point = spot.centre().add(new Vec3(normal).scale(SKIN));
+        } else if (!belly && choice.banner()) {
+            if (Math.abs(normal.dot(up)) > WALL) {
+                return FlagRefusal.SURFACE;
+            }
+            facing = FlatSpot.basis(up, new Vector3f(normal).sub(new Vector3f(up).mul(normal.dot(up))).normalize());
+            point = point.add(new Vec3(normal).scale(BRACKET));
+        } else if (belly) {
+            facing = FlatSpot.basis(up, frame.transform(new Vector3f(0, 0, 1)));
             point = point.subtract(new Vec3(up).scale(SKIN));
         } else {
             float rise = normal.dot(up);
             if (rise < -ROOF) {
-                return Refusal.SURFACE;
+                return FlagRefusal.SURFACE;
             }
             Vector3f pole = rise >= ROOF ? up : up.mul(WALL_UP).add(new Vector3f(normal).mul(WALL_OUT)).normalize();
             // Cloth (+X) to the rear.
             Vector3f side = frame.transform(new Vector3f(1, 0, 0));
-            facing = basis(pole, side.sub(new Vector3f(pole).mul(side.dot(pole))).normalize());
+            facing = FlatSpot.basis(pole, side.sub(new Vector3f(pole).mul(side.dot(pole))).normalize());
         }
         Matrix4f node = hits.pose(hit.node(), point, new Matrix4f());
         flag.facing.set(node.getUnnormalizedRotation(new Quaternionf()).conjugate().mul(facing)).normalize();
         flag.baseBoneName = hits.model().nodes().get(hit.node()).mesh().name();
         flag.offsetFromBone = new Vec3(node.invert().transformPosition(new Vector3f()));
         if (flag.choice.image() instanceof FlagImage.Faction faction) {
-            flag.factionFlag = FactionFlags.of(faction.id());
+            flag.factionFlag = WarforgeCompat.factionFlag(faction.id());
         }
         vehicle.getDecorationUnits().put(flag.getId(), flag);
         PacketDistributor.sendToPlayersTrackingEntity(vehicle, ServerFlagSync.of(flag));
@@ -157,85 +169,16 @@ public final class FlagPlacement {
         return null;
     }
 
+    private static boolean multirotor(AbstractVehicle vehicle) {
+        return vehicle instanceof RotaryWingVehicle rotor && rotor.multirotor != null;
+    }
+
     /** Lowest hull point under the middle, seen from below. */
     @Nullable
     private static VehicleHits.Hit belly(AbstractVehicle vehicle, VehicleHits hits) {
         Vec3 up = new Vec3(vehicle.rotYXZ().transform(new Vector3f(0, 1, 0)));
         Vec3 middle = hits.centre(node -> true);
         return hits.surface(middle.subtract(up.scale(BELOW)), middle.add(up.scale(BELOW)));
-    }
-
-    /** Rotation with +Z = {@code z} (unit), +Y nearest {@code y}. */
-    private static Quaternionf basis(Vector3f y, Vector3f z) {
-        Vector3f x = new Vector3f(y).cross(z).normalize();
-        return new Quaternionf().setFromNormalized(new Matrix3f(x, new Vector3f(z).cross(x), z));
-    }
-
-    /**
-     * Largest flat room up to the chosen size that contains the aimed point, moved off edges before it shrinks.
-     *
-     * @return its centre on the surface's highest covered rise, or null
-     */
-    @Nullable
-    private static Vec3 fit(FlagUnit flag, VehicleHits hits, VehicleHits.Hit aimed, Vector3f normal,
-                            Quaternionf facing, float aspect) {
-        Vec3 out = new Vec3(normal);
-        float height = flag.choice.size().height;
-        Vec3 right = new Vec3(facing.transform(new Vector3f(1, 0, 0))).scale(height * aspect / CELLS);
-        Vec3 top = new Vec3(facing.transform(new Vector3f(0, 1, 0))).scale(height / CELLS);
-        int side = 2 * CELLS + 1;
-        // Rise per grid point; +inf: a fitting pokes through; NaN: edge, gap or another part.
-        double[] rise = new double[side * side];
-        for (int i = 0; i < side; i++) {
-            for (int j = 0; j < side; j++) {
-                Vec3 at = aimed.point().add(right.scale(i - CELLS)).add(top.scale(j - CELLS));
-                VehicleHits.Hit hit = hits.surface(at.add(out.scale(STUD_HEIGHT)), at.subtract(out.scale(GROOVE)));
-                double r = hit == null ? Double.NaN : hit.point().subtract(at).dot(out);
-                rise[i * side + j] = r > FLAT ? Double.POSITIVE_INFINITY
-                        : hit != null && hits.part(hit.node()) != hits.part(aimed.node()) ? Double.NaN : r;
-            }
-        }
-        for (int cells = CELLS; cells >= SMALLEST; cells--) {
-            Vec3 best = null;
-            int nearest = Integer.MAX_VALUE;
-            for (int i = CELLS - cells; i <= CELLS; i++) {
-                for (int j = CELLS - cells; j <= CELLS; j++) {
-                    int di = 2 * i + cells - 2 * CELLS;
-                    int dj = 2 * j + cells - 2 * CELLS;
-                    int off = di * di + dj * dj;
-                    double bump = off < nearest ? bump(rise, side, i, j, cells) : Double.NaN;
-                    if (!Double.isNaN(bump)) {
-                        nearest = off;
-                        best = aimed.point().add(right.scale(di / 2.0)).add(top.scale(dj / 2.0)).add(out.scale(bump));
-                    }
-                }
-            }
-            if (best != null) {
-                flag.roomHeight = height * cells / CELLS;
-                flag.roomWidth = flag.roomHeight * aspect;
-                return best;
-            }
-        }
-        return null;
-    }
-
-    private static double bump(double[] rise, int side, int i0, int j0, int cells) {
-        double highest = 0;
-        int studs = 0;
-        for (int i = i0; i <= i0 + cells; i++) {
-            for (int j = j0; j <= j0 + cells; j++) {
-                double r = rise[i * side + j];
-                if (Double.isNaN(r)) {
-                    return Double.NaN;
-                }
-                if (Double.isInfinite(r)) {
-                    studs++;
-                } else {
-                    highest = Math.max(highest, r);
-                }
-            }
-        }
-        return studs > STUDS * (cells + 1) * (cells + 1) ? Double.NaN : highest;
     }
 
     /** Flag under the crosshair in front of the hull, or null. */
@@ -256,7 +199,7 @@ public final class FlagPlacement {
         for (var unit : vehicle.getDecorationUnits().values()) {
             if (unit instanceof FlagUnit flag) {
                 // Landed: the cloth is out of sight below the hull.
-                double at = flag.hanging && hull != null ? hull.fraction() : flag.clip(from, to);
+                double at = flag.hanging && hull != null && multirotor(vehicle) ? hull.fraction() : flag.clip(from, to);
                 if (at < nearest) {
                     nearest = at;
                     best = flag;
