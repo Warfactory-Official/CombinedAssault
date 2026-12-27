@@ -145,7 +145,7 @@ public final class TowCommand {
             source.sendFailure(Component.literal("coupling failed"));
             return 0;
         }
-        double gap = TowLinks.hitchPoint(tractor, used).distanceTo(TowLinks.attachPoint(towed, coupled));
+        double gap = TowLinks.hitchPoint(tractor, used).distanceTo(TowLinks.attachPoint(towed, used, coupled));
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "coupled on %s by %s, %.2f blocks to close", used.id, coupled.lowerName(), gap))
                 .withStyle(ChatFormatting.GRAY), true);

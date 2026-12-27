@@ -1,9 +1,11 @@
 package com.wf.combinedassault.energy;
 
+import com.wf.combinedassault.vehicle.audio.VehicleSoundEvents;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +26,8 @@ public final class FuelHose {
     /** Scan radius for a held hose's tanker: {@link #MAX_LENGTH} + hull half-extent. */
     public static final double SEARCH = 64;
     public static final int RATE_MB_PER_TICK = 25;
+    /** {@code fuel_hose_flow_*} less their cross-fade. */
+    private static final int FLOW_SOUND_TICKS = 20;
 
     /**
      * @param from   tanker anchor, vehicle frame about hull pivot; @param to receiver anchor (plugged only)
@@ -212,10 +216,17 @@ public final class FuelHose {
             if (receiver.cargoTank() == null) {
                 retract(tanker);
             } else {
-                FluidUtil.tryFluidTransfer(receiver.cargoTank(), tanker.cargoTank(), RATE_MB_PER_TICK, true);
+                flowing(tanker, receiver, state, !FluidUtil.tryFluidTransfer(receiver.cargoTank(), tanker.cargoTank(), RATE_MB_PER_TICK, true).isEmpty());
             }
         } else {
-            VehicleResupply.pullFuel(receiver, tanker.cargoTank(), RATE_MB_PER_TICK);
+            flowing(tanker, receiver, state, VehicleResupply.pullFuel(receiver, tanker.cargoTank(), RATE_MB_PER_TICK) > 0);
+        }
+    }
+
+    private static void flowing(AbstractVehicle tanker, AbstractVehicle receiver, State state, boolean moved) {
+        if (moved && tanker.tickCount % FLOW_SOUND_TICKS == 0) {
+            Vec3 at = point(receiver, state.to, 1);
+            receiver.level().playSound(null, at.x, at.y, at.z, VehicleSoundEvents.FUEL_HOSE_FLOW.get(), SoundSource.NEUTRAL, 0.7f, 1);
         }
     }
 

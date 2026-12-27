@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "ma_crew:mag/40x53_48_can",
+      "required": false
+    },
+    {
+      "id": "wflib:ammo_can_40x53",
+      "required": false
+    }
+  ]
+}

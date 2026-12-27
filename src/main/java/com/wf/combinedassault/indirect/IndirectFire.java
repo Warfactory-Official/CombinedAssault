@@ -14,8 +14,8 @@ public final class IndirectFire {
     /** Degrees. */
     public static final double LAID_TOLERANCE = 0.05;
 
-    /** Far enough the aim point is effectively a direction; pivot it's measured from makes it exact. */
-    private static final double AIM_DISTANCE = 1024.0;
+    /** Traverse axis != trunnion: 1.7 blocks apart at 1024 = 0.1 deg, all of the bearing at 89.9 deg. */
+    private static final double AIM_DISTANCE = 1.0E6;
 
     private IndirectFire() {
     }

@@ -18,6 +18,9 @@ public class DoorUnit extends SwitchableUnit<DoorUnitData> {
 
     public void combineAndInit(@UnmodifiableView Map<String, PartUnit<?>> partUnitsView, AbstractVehicle vehicle) {
         this.seatUnitOfDoor = partUnitsView.get(data.getDoorForSeatId());
+        if (seatUnitOfDoor != null) {
+            seatUnitOfDoor.addDoor(this);
+        }
         this.closedWith = data.closedWith().stream().<PartUnit<?>>map(id -> {
             PartUnit<?> seat = partUnitsView.get(id);
             if (seat == null || !seat.getData().isSeat()) {

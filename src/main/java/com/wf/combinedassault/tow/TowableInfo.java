@@ -33,6 +33,10 @@ public class TowableInfo {
     @SerializedName("offset")
     public Vec3 offset = Vec3.ZERO;
 
+    /** Where a {@code recovery} hitch lifts, own frame; null => ahead of the main hull box's front lower edge. */
+    @SerializedName("lift_eye")
+    public Vec3 liftEye = null;
+
     /** Pivot wheels, own frame; height ignored, pivot is the ground contact patch, not the hub. */
     @SerializedName("axle")
     public Vec3 axle = Vec3.ZERO;
@@ -51,6 +55,7 @@ public class TowableInfo {
         out.tags = tags;
         out.stowedBy = stowedBy;
         out.cable = cable;
+        out.liftEye = liftEye;
         out.modes = new ArrayList<>(modes);
         if (!out.modes.contains(TowMode.CABLE)) {
             out.modes.add(TowMode.CABLE);

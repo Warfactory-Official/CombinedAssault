@@ -1,8 +1,11 @@
 package com.wf.combinedassault.rail.client;
 
 import com.wf.combinedassault.rail.geom.TrackPath;
+import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.RailChange;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.TrackKind;
+import com.wf.combinedassault.rail.net.RailNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 
@@ -27,12 +30,16 @@ public final class ClientRails {
             TrackRenderer.clear();
             BedModel.reload(map);
             for (int edge = 0; edge < map.net().edgeLimit(); edge++) {
-                if (map.net().isLive(edge)) {
+                if (map.net().isLive(edge) && map.kind(edge) == TrackKind.RAILS) {
                     BedModel.redraw(map.path(edge));
                 }
             }
         } else if (map() != null) {
-            TrackPath gone = change.kind() == RailChange.Kind.REMOVE ? map.path(change.edge()) : null;
+            TrackPath gone = change.kind() == RailChange.Kind.REMOVE && map.kind(change.edge()) == TrackKind.RAILS ? map.path(change.edge()) : null;
+            if (change.kind() == RailChange.Kind.UNMARK) {
+                map.marks().stream().filter(mark -> mark.id() == change.edge() && mark.kind() == Mark.Kind.BUFFER).findAny()
+                        .ifPresent(mark -> BufferWreck.gone(level, map.leaving(RailNetwork.end(mark.edge(), mark.rising()))));
+            }
             change.apply(map);
             switch (change.kind()) {
                 case REMOVE, DAMAGE, REPAIR -> TrackRenderer.forget(change.edge());
@@ -43,12 +50,16 @@ public final class ClientRails {
             switch (change.kind()) {
                 case LAY -> {
                     TrackRenderer.relaid();
-                    BedModel.laid(TrackPath.fromBytes(change.data()));
+                    if (change.track() == TrackKind.RAILS) {
+                        BedModel.laid(TrackPath.fromBytes(change.data()));
+                    }
                 }
                 case REMOVE -> {
                     TrackRenderer.relaid();
-                    BedModel.reload(map);
-                    BedModel.redraw(gone);
+                    if (gone != null) {
+                        BedModel.reload(map);
+                        BedModel.redraw(gone);
+                    }
                 }
                 case DAMAGE, REPAIR, SWITCH, SET -> TrackRenderer.forgetSwitches();
                 default -> {

@@ -126,7 +126,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     public WeaponUnitData.CrosshairStyle crosshairStyle;
     private VehicleCubeGroup xTurnGroup;
     /** |aim pitch| beyond this => yaw undefined, held. */
-    private static final float NEAR_VERTICAL = 85.0f;
+    private static final float NEAR_VERTICAL = 85.0f, LAID_VERTICAL = 89.95f;
     public float xBarrelSelfRot;
     public float yBarrelSelfRot;
     public final List<AbstractVehicleWeapon<?>> weapons = new ArrayList<>();
@@ -1009,6 +1009,10 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         return vehicle.relativeRotPos(vehicle.position().add(xTurnGroup.globalTransform().offset()), false);
     }
 
+    private boolean laid() {
+        return (following() ? leader : this).indirectFire.isIndirect();
+    }
+
     /** Lay the mount along a world direction rather than at a world point. */
     public void aimAlong(Vec3 direction, double distance) {
         aimAt(aimPivot().add(direction.normalize().scale(distance)));
@@ -1158,7 +1162,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         Vec3 axis = structureGroup == null ? trunnion : worldGroupPivot(structureGroup);
         Vec3 target = worldVecToLocalVec(worldPosition.subtract(axis));
         Vec2 about = VectorUtil.vecToRot(target);
-        float yaw = Math.abs(about.x) > NEAR_VERTICAL || yRotSpeed == 0 ? yRot + yBarrelSelfRot : about.y;
+        float yaw = Math.abs(about.x) > (laid() ? LAID_VERTICAL : NEAR_VERTICAL) || yRotSpeed == 0 ? yRot + yBarrelSelfRot : about.y;
         float swing = clampYaw(yaw - yBarrelSelfRot, yRotMin - ySelfRot, yRotMax - ySelfRot) - yRot;
         Vector3f arm = worldVecToLocalVec(trunnion.subtract(axis)).toVector3f();
         Axis.YN.rotationDegrees(swing).transform(arm);

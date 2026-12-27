@@ -138,6 +138,19 @@
     ],
     "subtitle": "combinedassault.sounds.vehicle_hit_small"
   },
+  "fire.ignite": {
+    "sounds": [
+      "combinedassault:fire/ignite"
+    ],
+    "subtitle": "combinedassault.sounds.fire_ignite"
+  },
+  "fire.burn": {
+    "sounds": [
+      "combinedassault:fire/burn_1",
+      "combinedassault:fire/burn_2"
+    ],
+    "subtitle": "combinedassault.sounds.fire_burn"
+  },
   "blast.fuel": {
     "sounds": [
       "combinedassault:blast/fuel_1",
@@ -274,6 +287,50 @@
   "parachute_down": {
     "sounds": ["combinedassault:item/parachute_down"],
     "subtitle": "subtitles.combinedassault.parachute_down"
+  },
+  "spray_can_shake": {
+    "sounds": ["combinedassault:item/spray_can_shake_1", "combinedassault:item/spray_can_shake_2", "combinedassault:item/spray_can_shake_3"],
+    "subtitle": "subtitles.combinedassault.spray_can_shake"
+  },
+  "spray_can_hiss": {
+    "sounds": ["combinedassault:item/spray_can_hiss_1", "combinedassault:item/spray_can_hiss_2", "combinedassault:item/spray_can_hiss_3", "combinedassault:item/spray_can_hiss_4", "combinedassault:item/spray_can_hiss_5"],
+    "subtitle": "subtitles.combinedassault.spray_can_hiss"
+  },
+  "strap_press": {
+    "sounds": ["combinedassault:item/strap_press_1", "combinedassault:item/strap_press_2"],
+    "subtitle": "subtitles.combinedassault.strap_press"
+  },
+  "strap_ratchet": {
+    "sounds": ["combinedassault:item/strap_ratchet_1", "combinedassault:item/strap_ratchet_2", "combinedassault:item/strap_ratchet_3"],
+    "subtitle": "subtitles.combinedassault.strap_ratchet"
+  },
+  "strap_release": {
+    "sounds": ["combinedassault:item/strap_release_1", "combinedassault:item/strap_release_2"],
+    "subtitle": "subtitles.combinedassault.strap_release"
+  },
+  "fuel_can_open": {
+    "sounds": ["combinedassault:item/fuel_can_open_1", "combinedassault:item/fuel_can_open_2"],
+    "subtitle": "subtitles.combinedassault.fuel_can_open"
+  },
+  "fuel_can_spout": {
+    "sounds": ["combinedassault:item/fuel_can_spout_1"],
+    "subtitle": "subtitles.combinedassault.fuel_can_spout"
+  },
+  "fuel_can_pour": {
+    "sounds": ["combinedassault:item/fuel_can_pour_1", "combinedassault:item/fuel_can_pour_2", "combinedassault:item/fuel_can_pour_3", "combinedassault:item/fuel_can_pour_4", "combinedassault:item/fuel_can_pour_5"],
+    "subtitle": "subtitles.combinedassault.fuel_can_pour"
+  },
+  "fuel_can_draw": {
+    "sounds": ["combinedassault:item/fuel_can_draw_1", "combinedassault:item/fuel_can_draw_2", "combinedassault:item/fuel_can_draw_3", "combinedassault:item/fuel_can_draw_4", "combinedassault:item/fuel_can_draw_5"],
+    "subtitle": "subtitles.combinedassault.fuel_can_draw"
+  },
+  "fuel_can_close": {
+    "sounds": ["combinedassault:item/fuel_can_close_1", "combinedassault:item/fuel_can_close_2"],
+    "subtitle": "subtitles.combinedassault.fuel_can_close"
+  },
+  "fuel_hose_flow": {
+    "sounds": ["combinedassault:item/fuel_hose_flow_1", "combinedassault:item/fuel_hose_flow_2", "combinedassault:item/fuel_hose_flow_3", "combinedassault:item/fuel_hose_flow_4"],
+    "subtitle": "subtitles.combinedassault.fuel_hose_flow"
   },
   "select_weapon": {
     "sounds": ["combinedassault:misc/select_weapon"],

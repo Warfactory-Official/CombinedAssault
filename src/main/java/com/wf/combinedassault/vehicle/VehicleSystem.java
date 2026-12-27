@@ -28,10 +28,16 @@ import com.wf.combinedassault.vehicle.part.gametest.PickupGameTest;
 import com.wf.combinedassault.vehicle.pose.SeatPoses;
 import com.wf.combinedassault.vehicle.pose.gametest.SeatPoseGameTest;
 import com.wf.combinedassault.vehicle.sightline.CamAudit;
+import com.wf.combinedassault.vehicle.work.ServerToolWork;
+import com.wf.combinedassault.vehicle.work.ToolWork;
+import com.wf.combinedassault.vehicle.work.client.ToolHands;
+import com.wf.combinedassault.vehicle.work.client.ToolWorkers;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -84,6 +90,7 @@ public final class VehicleSystem implements CombinedAssaultSystem {
             registrar.playToServer(VehicleLockMessage.TYPE, VehicleLockMessage.STREAM_CODEC, VehicleLockMessage::handle);
             registrar.playToServer(IrSightMessage.TYPE, IrSightMessage.STREAM_CODEC, IrSightMessage::handle);
             registrar.playToClient(ServerOpenActionWheel.TYPE, ServerOpenActionWheel.STREAM_CODEC, ServerOpenActionWheel::handle);
+            registrar.playToClient(ServerToolWork.TYPE, ServerToolWork.STREAM_CODEC, ServerToolWork::handle);
         });
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("summon"), 0, SummonCommand::get);
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("spawn"), 0, SpawnCommand::get);
@@ -91,6 +98,7 @@ public final class VehicleSystem implements CombinedAssaultSystem {
                 CamAudit::command);
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("crew"), 0, CrewCommand::get);
         NeoForge.EVENT_BUS.register(VehicleEvents.class);
+        NeoForge.EVENT_BUS.register(ToolWork.class);
         AccessActions.register();
         InteractionActions.register();
         SeatPoses.register();
@@ -101,6 +109,10 @@ public final class VehicleSystem implements CombinedAssaultSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         VehicleClient.start(modBus);
+        NeoForge.EVENT_BUS.register(ToolHands.class);
+        NeoForge.EVENT_BUS.register(ToolWorkers.class);
+        modBus.addListener(RegisterClientReloadListenersEvent.class, event ->
+                event.registerReloadListener((ResourceManagerReloadListener) ToolHands::load));
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(ActionWheelScreen::register));
     }
 }

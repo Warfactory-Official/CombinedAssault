@@ -4,12 +4,14 @@ import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.energy.gametest.FuelHoseGameTest;
 import com.wf.combinedassault.energy.gametest.VehicleBatteryGameTest;
 import com.wf.combinedassault.energy.gametest.VehicleEnergyGameTest;
+import com.wf.combinedassault.render.gem.GlbItemClient;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.VehicleTabs;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.interact.FillPortGameTest;
 import com.wf.combinedassault.vehicle.interact.HoseActionGameTest;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
+import com.wf.combinedassault.vehicle.work.client.ToolHands;
 import com.wf.wflib.mist.api.spray.SprayPayload;
 import com.wf.wflib.mist.api.spray.SprayPayloads;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +19,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.energy.ComponentEnergyStorage;
@@ -53,6 +56,16 @@ public final class EnergySystem implements CombinedAssaultSystem {
         modBus.addListener(ModConfigEvent.Reloading.class, EnergyConfig::onLoad);
         modBus.addListener(RegisterCapabilitiesEvent.class, EnergySystem::registerCapabilities);
         GregTechCompat.init();
+    }
+
+    @Override
+    public void registerClient(IEventBus modBus) {
+        // tools/fuel_can.py: OPEN, OPEN + FLOW
+        ToolHands.register("fuel_can", "pour", 1.0f, 1.8f, false, stack -> stack.getItem() instanceof FuelTankItem,
+                player -> player.isUsingItem() && player.getUseItem().getItem() instanceof FuelTankItem,
+                "body", "fuel_can_body", "cap", "fuel_can_cap", "spout", "fuel_can_spout");
+        modBus.addListener(RegisterClientExtensionsEvent.class, event ->
+                event.registerItem(GlbItemClient.of("fuel_can", true, 0.21f, 2.1f), EnergyContent.FUEL_TANK.get()));
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

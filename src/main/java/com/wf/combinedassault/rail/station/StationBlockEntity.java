@@ -36,6 +36,11 @@ public abstract class StationBlockEntity extends BlockEntity implements StationM
         protected void onContentsChanged(int slot) {
             setChanged();
         }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return takes(stack);
+        }
     };
     final Power power;
     boolean free;
@@ -73,6 +78,15 @@ public abstract class StationBlockEntity extends BlockEntity implements StationM
     /** World position of a cell. */
     BlockPos at(int x, int y, int z) {
         return frame().middle(worldPosition, lift()).offset(StationFrame.turned(new BlockPos(x, y, z), lift()));
+    }
+
+    boolean takes(ItemStack stack) {
+        return true;
+    }
+
+    /** Goes into {@link #items} from the hand. */
+    boolean handed(ItemStack stack) {
+        return false;
     }
 
     /** Empty hand. */

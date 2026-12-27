@@ -321,6 +321,21 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().collectorRaised(partialTick);
     }
 
+    /** Degrees, between ticks too. */
+    public float getRoll() {
+        return getEntity().getViewZRot(partialTick);
+    }
+
+    /** Share a rail car's passenger doors are open. */
+    public float getDoorsOpened() {
+        return getEntity().doorsOpened(partialTick);
+    }
+
+    /** Degrees a rail car's bogie, 0 front, 1 rear, is turned under it. */
+    public float getBogieTurned(int bogie) {
+        return getEntity().bogieTurned(bogie, partialTick);
+    }
+
     /** [0,1] through the current reload; 0 when not reloading. */
     public float getWeaponReload(String id, int weaponIndex) {
         AbstractVehicleWeapon<?> weapon = weapon(id, weaponIndex);

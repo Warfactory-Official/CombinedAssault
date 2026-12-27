@@ -105,11 +105,19 @@ public final class Trains {
         }
     }
 
+    public boolean room(CarSpec spec, TrackCursor middle) {
+        return free(new TrainPath(net, middle, 0), spec.length() / 2);
+    }
+
+    private boolean free(TrainPath path, double half) {
+        return path.cover(-half, half) && path.taken(occupancy, -1, -half, half) == -1;
+    }
+
     /** A car alone, its middle at {@code middle}; null when the track there is too short or taken. */
     public Train place(UUID car, CarSpec spec, double load, TrackCursor middle) {
         double half = spec.length() / 2;
         TrainPath path = new TrainPath(net, middle, 0);
-        if (!path.cover(-half, half) || path.taken(occupancy, -1, -half, half) != -1) {
+        if (!free(path, half)) {
             return null;
         }
         Consist consist = new Consist(new CarSpec[] {spec}, half, 0);

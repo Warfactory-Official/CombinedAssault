@@ -1,0 +1,78 @@
+{
+    "name": "m984_controller",
+    "parameters": {},
+    "graph": {
+        "type": "bone_binding",
+        "special_bindings": [
+            {
+                "bones": [
+                    "02_WHEEL_00_L",
+                    "02_WHEEL_00_R",
+                    "02_WHEEL_01_L",
+                    "02_WHEEL_01_R",
+                    "02_WHEEL_02_L",
+                    "02_WHEEL_02_R",
+                    "02_WHEEL_03_L",
+                    "02_WHEEL_03_R"
+                ],
+                "source": "driven_wheel_rotation",
+                "axis": "x",
+                "param": 0.653
+            },
+            {
+                "bones": [
+                    "02_WHEEL_00_L",
+                    "02_WHEEL_00_R"
+                ],
+                "source": "steering_angle",
+                "axis": "y",
+                "multiplier": 1.0,
+                "min": -28.0,
+                "max": 28.0
+            },
+            {
+                "bones": [
+                    "02_WHEEL_01_L",
+                    "02_WHEEL_01_R"
+                ],
+                "source": "steering_angle",
+                "axis": "y",
+                "multiplier": 0.71,
+                "min": -22.0,
+                "max": 22.0
+            },
+            {
+                "bones": [
+                    "STEER_WHEEL"
+                ],
+                "source": "steering_angle",
+                "axis": "z",
+                "multiplier": 9.0
+            },
+            {
+                "bones": [
+                    "PEDAL_GAS"
+                ],
+                "source": "throttle_pedal",
+                "axis": "x",
+                "multiplier": 18.0
+            },
+            {
+                "bones": [
+                    "PEDAL_BRAKE"
+                ],
+                "source": "brake_pedal",
+                "axis": "x",
+                "multiplier": 18.0
+            },
+            {
+                "bones": [
+                    "PARK_LEVER"
+                ],
+                "source": "handbrake",
+                "axis": "x",
+                "multiplier": -10.0
+            }
+        ]
+    }
+}

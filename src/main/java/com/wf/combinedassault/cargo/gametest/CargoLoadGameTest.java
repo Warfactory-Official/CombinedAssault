@@ -174,7 +174,8 @@ public class CargoLoadGameTest {
         RotaryWingVehicle empty = (RotaryWingVehicle) spawn(helper, "ah64d", 1);
         RotaryWingVehicle loaded = (RotaryWingVehicle) spawn(helper, "ah64d", 10);
         fill(loaded, new ItemStack(Items.IRON_BLOCK, 64), 5);
-        helper.runAfterDelay(RECOUNT, () -> {
+        // Its chunk may still be loading.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(loaded.load() > 1.3, "load " + loaded.load())).thenExecute(() -> {
             for (RotaryWingVehicle heli : new RotaryWingVehicle[]{empty, loaded}) {
                 heli.autopilotControl = true;
                 heli.controlUnit.rightYaw = true;
@@ -187,7 +188,7 @@ public class CargoLoadGameTest {
                 float ye = empty.yRotSpeed + RotaryWingVehicle.ROT_FRICTION;
                 float yl = loaded.yRotSpeed + RotaryWingVehicle.ROT_FRICTION;
                 release(empty, loaded);
-                helper.assertTrue(load > 1.3 && ye > 0, "load " + load + ", empty yaw rate " + ye);
+                helper.assertTrue(ye > 0, "empty yaw rate " + ye);
                 close(helper, ye / yl, load, 0.02, "empty / loaded yaw acceleration");
                 helper.succeed();
             });

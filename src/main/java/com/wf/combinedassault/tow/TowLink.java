@@ -2,6 +2,7 @@ package com.wf.combinedassault.tow;
 
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.physics.api.Coupling;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -12,8 +13,16 @@ public final class TowLink implements Coupling {
     private final String hitchId;
     private final TowMode mode;
 
-    /** Snapshot from the hitch at couple time; shortening the hitch later doesn't move the trailer. */
-    private final double cable;
+    /** Paid out, blocks. */
+    private volatile double cable;
+
+    /** {@link Winch#IN} .. {@link Winch#OUT}. */
+    private int reel;
+    /** Consecutive ticks the winch could not take rope in. */
+    private int stalledTicks;
+    private Vec3 loadAt = Vec3.ZERO;
+    @Nullable
+    private Vec3 joint;
 
     /** Consecutive ticks over the strain threshold; feeds the break check. */
     private int strainTicks;
@@ -48,6 +57,37 @@ public final class TowLink implements Coupling {
 
     public double cable() {
         return cable;
+    }
+
+    void cable(double cable) {
+        this.cable = cable;
+    }
+
+    public int reel() {
+        return reel;
+    }
+
+    void reel(int direction) {
+        reel = direction;
+        stalledTicks = 0;
+    }
+
+    int stall(boolean stalled) {
+        return stalledTicks = stalled ? stalledTicks + 1 : 0;
+    }
+
+    /** Since the last call. */
+    Vec3 loadMoved(Vec3 at) {
+        Vec3 moved = at.subtract(loadAt);
+        loadAt = at;
+        return moved;
+    }
+
+    /** Joint, tractor frame, differs from the last call's. */
+    boolean jointMoved(Vec3 at) {
+        boolean moved = !at.equals(joint);
+        joint = at;
+        return moved;
     }
 
     public double strain() {

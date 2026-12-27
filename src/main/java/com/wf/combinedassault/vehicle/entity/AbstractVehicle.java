@@ -1,5 +1,9 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import com.wf.combinedassault.ballistics.fire.VehicleFire;
+import com.wf.combinedassault.ballistics.fire.FireContacts;
+import com.wf.combinedassault.ballistics.BallisticsContent;
+import com.wf.combinedassault.service.ServiceBay;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.aircraft.RotaryWingVehicle;
@@ -27,6 +31,9 @@ import com.wf.combinedassault.cargo.CargoHold;
 import com.wf.combinedassault.cargo.CargoMass;
 import com.wf.combinedassault.cargo.CargoParachuteItem;
 import com.wf.combinedassault.cargo.VehicleParachute;
+import com.wf.combinedassault.crane.BoomCrane;
+import com.wf.combinedassault.crane.BoomCraneData;
+import com.wf.combinedassault.crane.BoomCraneState;
 import com.wf.combinedassault.deck.DeckCarry;
 import com.wf.combinedassault.deck.HarnessCarrier;
 import com.wf.combinedassault.deck.VehicleHarness;
@@ -243,6 +250,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     public static final EntityDataAccessor<Integer> TOW_TRACTOR = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Which of the tractor's hitches, and which kind of coupling: {@code index * TowMode.COUNT + mode}, or -1. */
     public static final EntityDataAccessor<Integer> TOW_HITCH = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
+    /** Rope paid out by the tractor, blocks. */
+    public static final EntityDataAccessor<Float> TOW_CABLE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
     /** Entity id of the player holding this vehicle's loose tow rope, -1 = none ({@code TowRope}). */
     public static final EntityDataAccessor<Integer> ROPE_HOLDER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     /** Index into {@code towing.hitches} of the held rope's hitch. */
@@ -252,6 +261,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Entity id of the tanker plugged into this vehicle, -1 = none. */
     /** {@link VehicleCargoTank#save} of the cargo tank, for the probe panels. */
     public static final EntityDataAccessor<CompoundTag> CARGO = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.COMPOUND_TAG);
+    /** {@link VehicleFire#burn}, 0..1; 0 = not burning. */
+    public static final EntityDataAccessor<Float> BURN = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Integer> HOSE_IN = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Byte> LOCK_MODE = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.BYTE);
     public static final EntityDataAccessor<Optional<UUID>> LOCK_OWNER = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -279,6 +290,9 @@ public abstract class AbstractVehicle extends ContainerCraft
     public DefenseStats defenseStats;
     public HullProfile armorProfile;
     private final HullWear hullWear = new HullWear();
+    private final VehicleFire fire = new VehicleFire(this);
+    /** Def {@code fire_suppression}: automatic extinguisher charges. */
+    public int fireSuppression;
     private final PlateWear plateWear = new PlateWear();
     public Vec3 centerOffset;
     public float curbWeight;
@@ -309,6 +323,8 @@ public abstract class AbstractVehicle extends ContainerCraft
     private VehicleMounts.Pending pendingMount;
     /** What this vehicle can pull and what can pull it. Empty for everything that declares none. */
     public TowInfo towing = TowInfo.NONE;
+    @Nullable
+    private ServiceBay service;
     public Map<String, ScreenInfo> screens = Map.of();
     /** {@code VehicleScreens.State}; untyped: absent on a dedicated server. */
     @Nullable
@@ -502,10 +518,13 @@ public abstract class AbstractVehicle extends ContainerCraft
     protected int requestedSeat = -1;
     /** Server: passenger id -> seat index, moved once every seat {@code hatch} involved is open. */
     private final Map<Integer, Integer> pendingSeats = new HashMap<>();
+    private final DoorsBehind doorsBehind = new DoorsBehind(this);
     /** Claimed side (WarForge faction / team UUID), server only; null = crew's team. */
     @Nullable
     private UUID side;
     protected boolean canWade;
+    @Nullable
+    public float[] dryCabin;
     public boolean collision = true;
     public boolean remote = false;
     public PlayerTeam remoteTeam;
@@ -575,10 +594,12 @@ public abstract class AbstractVehicle extends ContainerCraft
         builder.define(DECK_LOCAL_ROTATION, new Quaternionf());
         builder.define(TOW_TRACTOR, -1);
         builder.define(TOW_HITCH, -1);
+        builder.define(TOW_CABLE, 0f);
         builder.define(ROPE_HOLDER, -1);
         builder.define(ROPE_HITCH, -1);
         builder.define(HOSE, new CompoundTag());
         builder.define(HOSE_IN, -1);
+        builder.define(BURN, 0f);
         builder.define(CARGO, new CompoundTag());
         builder.define(LOCK_MODE, (byte) 0);
         builder.define(LOCK_OWNER, Optional.empty());
@@ -655,6 +676,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             compound.merge(hullComponentSave);
         }
         hullWear.save(compound);
+        fire.save(compound);
         plateWear.save(compound);
         CompoundTag camoTag = camoLayer.save();
         if (!camoTag.isEmpty()) {
@@ -665,6 +687,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
         VehicleMounts.save(this, compound);
         TowLinks.save(this, compound);
+        if (crane != null) {
+            compound.put("Crane", crane.save(registryAccess()));
+        }
         ListTag hold = cargoHold != null ? cargoHold.save() : cargoOrphan;
         if (hold != null && !hold.isEmpty()) {
             compound.put(CargoHold.TAG, hold);
@@ -707,6 +732,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         hullComponentSave = HullComponents.stored(compound);
         hullComponents = null;
         hullWear.load(compound);
+        fire.load(compound);
         plateWear.load(compound);
         if (Nbt.contains(compound, "Engine")) {
             // Raw: toggleEngine's system gate would build the pools before their pieces exist.
@@ -777,6 +803,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         addonArmor.load(Nbt.getCompound(compound, "AddonArmor"));
         VehicleMounts.load(this, compound);
         TowLinks.load(this, compound);
+        if (crane != null && Nbt.contains(compound, "Crane", Tag.TAG_COMPOUND)) {
+            crane.load(Nbt.getCompound(compound, "Crane"), registryAccess());
+        }
         ListTag hold = Nbt.getList(compound, CargoHold.TAG, Tag.TAG_COMPOUND);
         if (cargoHold != null) {
             cargoHold.load(hold);
@@ -798,6 +827,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         buffer.writeNbt(serializeDecorationUnitsData());
         buffer.writeNbt(camoLayer.save());
         buffer.writeNbt(addonArmor.save());
+        buffer.writeBoolean(crane != null);
+        if (crane != null) {
+            BoomCraneState.STREAM_CODEC.encode(buffer, crane.state());
+        }
         buffer.writeInt(seats.size());
         for (Seat seat : seats) {
             buffer.writeInt(seat.passengerId);
@@ -814,6 +847,12 @@ public abstract class AbstractVehicle extends ContainerCraft
         deserializeDecorationUnitsData(buffer.readNbt());
         camoLayer.load(registryAccess(), buffer.readNbt());
         addonArmor.load(buffer.readNbt());
+        if (buffer.readBoolean()) {
+            BoomCraneState state = BoomCraneState.STREAM_CODEC.decode(buffer);
+            if (crane != null) {
+                crane.accept(state);
+            }
+        }
         initDisplayData();
         int[] passengerIdsBySeat = new int[buffer.readInt()];
         for (int index = 0; index < passengerIdsBySeat.length; index += 1) {
@@ -940,11 +979,17 @@ public abstract class AbstractVehicle extends ContainerCraft
             VehicleHarness.unloadAll(this);
             VehicleHarness.unload(this);
             TowLinks.unload(this);
+            if (crane != null) {
+                crane.hook().unload();
+            }
         } else {
             VehicleParenting.releaseAll(this, true);
             VehicleHarness.releaseAll(this, true);
             VehicleHarness.detach(this, true);
             TowLinks.detach(this);
+            if (crane != null && !level().isClientSide()) {
+                crane.drop();
+            }
         }
         partUnits.forEach((PartUnit::onRemoved));
         if (!level().isClientSide()) {
@@ -1006,6 +1051,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.mountZones = vehicleData.getMountZones();
         this.mountable = vehicleData.getMountable();
         this.towing = vehicleData.getTowing();
+        this.service = vehicleData.getService() == null ? null : new ServiceBay(vehicleData.getService());
         this.screens = vehicleData.getScreens();
         if (vehicleData.getCargo().enabled()) {
             CargoHold hold = new CargoHold(this, vehicleData.getCargo());
@@ -1059,8 +1105,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.seats.addAll(rebuilt.seats());
         this.pickup = vehicleData.canPickUp();
         this.breachSeconds = vehicleData.breachSeconds();
+        this.fireSuppression = vehicleData.fireSuppression();
         this.loadouts = vehicleData.getLoadouts();
         this.canWade = vehicleData.canWade();
+        this.dryCabin = vehicleData.dryCabin();
         if (vehicleData.withWarningReceiver()) {
             this.warningReceiver = new WarningReceiver(this);
         }
@@ -1078,6 +1126,8 @@ public abstract class AbstractVehicle extends ContainerCraft
         HitModel hitModel = vehicleData.getHitModel();
         this.hits = hitModel == null ? null
                 : new VehicleHits(this, hitModel, partUnitsAndSeats.groups(), map, clipTracks, clipFrames);
+        BoomCraneData craneData = vehicleData.getCrane();
+        this.crane = craneData == null ? null : new BoomCrane(this, craneData, crane);
         vehicleData.injectInto(this);
         if (vehicleData.remote() == null) {
             this.remoteRole = RemoteRole.MANNED;
@@ -1165,6 +1215,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         long upkeepAt = TrialProfile.start();
         if (!level().isClientSide() && !this.isRemoved()) {
             clearVacantIrSights();
+            fire.tick((ServerLevel) level());
             if (hullComponents != null && hullComponents.dirty()) {
                 entityData.set(SYSTEMS, hullComponents.toSync());
             }
@@ -1181,6 +1232,9 @@ public abstract class AbstractVehicle extends ContainerCraft
             VehicleResupply.tick(this);
             FuelHose.tick(this);
             TowRope.tick(this);
+            if (crane != null) {
+                crane.tick((ServerLevel) level());
+            }
             syncCargo();
             VehicleBattery.tick(this);
             float partMass = addonArmor.mass();
@@ -1225,8 +1279,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                 }
             }
             if (isDestroyed()) {
-                destroyedTick += 1;
-                if (shredded() ? ++shreddedTick > SHRED_TICKS : destroyedTick > 20 * 60) {
+                // Towed wreck stays; at least 30 s left once let go.
+                destroyedTick = towLink == null ? destroyedTick + 1 : Math.min(destroyedTick + 1, wreckTicks() - 20 * 30);
+                if (shredded() ? ++shreddedTick > SHRED_TICKS : destroyedTick > wreckTicks()) {
                     this.discard();
                 }
             }
@@ -1279,6 +1334,17 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (!stepped) {
             finishTick(trace, false);
         }
+        if (crane != null && level().isClientSide()) {
+            crane.clientTick();
+        }
+    }
+
+    @Nullable
+    private BoomCrane crane;
+
+    @Nullable
+    public BoomCrane crane() {
+        return crane;
     }
 
     /** A railway sets the pose: no solve, on either side. */
@@ -1352,6 +1418,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (!pendingSeats.isEmpty()) {
             tickPendingSeats();
         }
+        doorsBehind.tick();
         tickDecorations();
         TrialProfile.stop(TrialProfile.Stage.PARTS, rightAt);
         this.level().getProfiler().push("vehicle_obb");
@@ -1778,6 +1845,9 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     protected void tickParts() {
         partUnits.forEach(PartUnit::tick);
+        if (service != null) {
+            service.tick(this);
+        }
     }
 
     protected void tickDecorations() {
@@ -2483,13 +2553,47 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
-    /** No {@code entry}, or one leading to {@code seat} {@link #reaches} {@code entity}. */
+    /** No door shuts {@code seat} off: one of its {@code doors} open, wrecked or gone, or it has none. Vehicles without {@code entry}. */
+    public boolean doorOpen(Seat seat) {
+        List<SwitchableUnit<?>> doors = seat.partUnit.doors();
+        if (!entries.isEmpty() || doors.isEmpty()) {
+            return true;
+        }
+        for (SwitchableUnit<?> door : doors) {
+            if (door.isDetached() || door.isDestroyed() || opened(door)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code entity} stands in the hull, deck below and roof above, and sees {@code seat}. */
+    private boolean aboard(Entity entity, Seat seat) {
+        if (hits == null) {
+            return false;
+        }
+        Vec3 eye = entity.getEyePosition();
+        Vec3 at = seat.partUnit.worldPosition(seat.partUnit.getSeatOffset());
+        return at.distanceToSqr(eye) <= 36 && hits.surface(eye, eye.add(0, 4, 0)) != null && hits.surface(eye, eye.subtract(0, 2.5, 0)) != null
+                && hits.probeReaches(eye, at, VehicleHits.NONE, 0);
+    }
+
+    /** {@code doors} seat <-> open seat of a vehicle without {@code entry}: the shut-off one, or null. */
+    @Nullable
+    private Seat crossed(@Nullable Seat from, Seat to) {
+        if (from == null || !entries.isEmpty() || from.partUnit.doors().isEmpty() == to.partUnit.doors().isEmpty()) {
+            return null;
+        }
+        return from.partUnit.doors().isEmpty() ? to : from;
+    }
+
+    /** No {@code entry}: {@link #doorOpen} or standing inside; else one leading to {@code seat} {@link #reaches} {@code entity}. */
     public boolean mayBoard(Entity entity, Seat seat) {
         if (zoneBlocks(seat) || !VehicleLock.permits(this, entity)) {
             return false;
         }
         if (entries.isEmpty()) {
-            return true;
+            return doorOpen(seat) || aboard(entity, seat);
         }
         for (SwitchableUnit<?> entry : entries) {
             if (serves(entry, seat) && reaches(entry, entity)) {
@@ -2534,9 +2638,39 @@ public abstract class AbstractVehicle extends ContainerCraft
         return 0;
     }
 
+    /** Share a rail car's passenger doors are open. */
+    public float doorsOpened(float partialTick) {
+        return 0;
+    }
+
+    /** Degrees a rail car's bogie, 0 front, 1 rear, is turned under it. */
+    public float bogieTurned(int bogie, float partialTick) {
+        return 0;
+    }
+
     /** A free seat with its hatch open that {@code entity} {@link #mayBoard}. */
     public boolean mayBoard(Entity entity) {
         return seats.stream().anyMatch(seat -> seat.passengerId == -1 && hatchOpen(seat) && mayBoard(entity, seat));
+    }
+
+    /** Every cab shut and the free seat nearest {@code player} in one: a click must not land them on the load bed. */
+    private boolean nearestSeatShut(Player player) {
+        Seat nearest = null;
+        double best = Double.MAX_VALUE;
+        for (Seat seat : seats) {
+            if (seat.passengerId != -1 || seat.partUnit.isDetached()) {
+                continue;
+            }
+            if (!seat.partUnit.doors().isEmpty() && mayBoard(player, seat)) {
+                return false;
+            }
+            double distance = seat.partUnit.worldPosition(seat.partUnit.getSeatOffset()).distanceToSqr(player.getEyePosition());
+            if (distance < best) {
+                best = distance;
+                nearest = seat;
+            }
+        }
+        return nearest != null && !doorOpen(nearest);
     }
 
     /** Other end of a {@code turn_out} pair, or null. */
@@ -2589,9 +2723,10 @@ public abstract class AbstractVehicle extends ContainerCraft
             targetSeat.partUnit.setOwner(livingEntity);
             targetSeat.passengerId = livingEntity.getId();
             closeFor(targetSeat);
+            doorsBehind.boarded(livingEntity, targetSeat);
             if (CrewRules.drives(this, targetSeat)) {
                 partUnits.forEach(partUnit -> {
-                    // Entries stay as left: the rest of the crew boards through them.
+                    // Entries: DoorsBehind, else the rest of the crew is shut out.
                     if (partUnit instanceof DoorUnit doorUnit && !entries.contains(doorUnit) && mayClose(doorUnit, null)) {
                         doorUnit.setOn(false);
                     }
@@ -2643,9 +2778,17 @@ public abstract class AbstractVehicle extends ContainerCraft
             return false;
         }
         Seat from = seats.stream().filter(seat -> seat.passengerId == pPassenger.getId()).findFirst().orElse(null);
-        if (hatchOpen(to) && (from == null || hatchOpen(from))) {
+        Seat cab = crossed(from, to);
+        if (hatchOpen(to) && (from == null || hatchOpen(from)) && (cab == null || doorOpen(cab))) {
             pendingSeats.remove(pPassenger.getId());
             return moveSeat(pPassenger, toSeatIndex);
+        }
+        if (cab != null && !doorOpen(cab) && cab.partUnit.doors().stream().noneMatch(SwitchableUnit::isOn)) {
+            SwitchableUnit<?> door = cab.partUnit.doors().get(0);
+            if (!mayOpen(door, pPassenger instanceof Player player ? player : null)) {
+                return false;
+            }
+            door.setOn(true);
         }
         for (Seat seat : from == null ? List.of(to) : List.of(from, to)) {
             SwitchableUnit<?> hatch = seat.partUnit.hatch();
@@ -2675,9 +2818,12 @@ public abstract class AbstractVehicle extends ContainerCraft
             Seat from = seats.stream().filter(seat -> seat.passengerId == entry.getKey()).findFirst().orElse(null);
             if (!(passenger instanceof LivingEntity living) || living.getVehicle() != this || to.passengerId != -1
                     || to.partUnit.hatch() != null && !to.partUnit.hatch().isOn()
-                    || from != null && from.partUnit.hatch() != null && !from.partUnit.hatch().isOn()) {
+                    || from != null && from.partUnit.hatch() != null && !from.partUnit.hatch().isOn()
+                    || crossed(from, to) != null && !doorOpen(crossed(from, to))
+                    && crossed(from, to).partUnit.doors().stream().noneMatch(SwitchableUnit::isOn)) {
                 it.remove();
-            } else if (hatchOpen(to) && (from == null || hatchOpen(from))) {
+            } else if (hatchOpen(to) && (from == null || hatchOpen(from))
+                    && (crossed(from, to) == null || doorOpen(crossed(from, to)))) {
                 it.remove();
                 moveSeat(living, entry.getValue());
             }
@@ -2696,6 +2842,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         toSeat.partUnit.setOwner(pPassenger);
         toSeat.passengerId = pPassenger.getId();
         closeFor(toSeat);
+        doorsBehind.seated(toSeat);
+        Seat cab = crossed(ownSeat.orElse(null), toSeat);
+        if (cab != null) {
+            doorsBehind.crossed(cab);
+        }
         if (ownSeat.isPresent() && toSeat.partUnit.turnOut() == ownSeat.get().partUnit) {
             SwitchableUnit<?> hatch = ownSeat.get().partUnit.hatch();
             if (seats.stream().noneMatch(seat -> seat.passengerId != -1 && seat.partUnit.hatch() == hatch)) {
@@ -2839,6 +2990,9 @@ public abstract class AbstractVehicle extends ContainerCraft
                 || MissileHolderUnit.podHolder(this, pPlayer.getItemInHand(pHand)) != null)) {
             return InteractionResult.SUCCESS;
         }
+        if (!isDestroyed() && pPlayer.getItemInHand(pHand).is(BallisticsContent.FIRE_EXTINGUISHERS)) {
+            return FireContacts.extinguisher(this, pPlayer, pHand);
+        }
         if (remoteRole.operated()) {
             return remoteRole.interact(pPlayer, pHand);
         }
@@ -2878,6 +3032,10 @@ public abstract class AbstractVehicle extends ContainerCraft
                     return InteractionResult.SUCCESS;
                 }
                 if (pPlayer instanceof ServerPlayer breacher && VehicleBreach.start(breacher, this)) {
+                    return InteractionResult.SUCCESS;
+                }
+                if (nearestSeatShut(pPlayer)) {
+                    pPlayer.displayClientMessage(Component.translatable("seat.combinedassault.door_shut"), true);
                     return InteractionResult.SUCCESS;
                 }
                 if (VehicleLock.check(this, pPlayer) && pPlayer.startRiding(this)) {
@@ -3639,6 +3797,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
+    /** A wreck left alone is removed after this long. */
+    protected int wreckTicks() {
+        return 20 * 60;
+    }
+
     /** Destroyed now, the sea crushes it: no explosion. */
     public boolean implodes() {
         return false;
@@ -4025,6 +4188,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         return body;
     }
 
+    public VehicleFire fire() {
+        return fire;
+    }
+
     @Override
     public HullWear hullWear() {
         return hullWear;
@@ -4217,6 +4384,12 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** {@code part} may close now (cargo hold, hardpoint door); false => reason shown to {@code player}. Open/off parts: true. */
     public boolean mayClose(SwitchableUnit<?> part, @Nullable Player player) {
+        if (crane != null && crane.locks(part)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("vehicle.combinedassault.crane.outriggers_locked"), true);
+            }
+            return false;
+        }
         if (cargoHold != null && !cargoHold.mayClose(part, player)) {
             return false;
         }
@@ -4389,6 +4562,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (entityData.get(TOW_HITCH) != packed) {
             entityData.set(TOW_HITCH, packed);
         }
+    }
+
+    public float getTowCable() {
+        return entityData.get(TOW_CABLE);
+    }
+
+    public void setTowCable(float blocks) {
+        entityData.set(TOW_CABLE, blocks);
     }
 
     public int harnessCarrierId() {

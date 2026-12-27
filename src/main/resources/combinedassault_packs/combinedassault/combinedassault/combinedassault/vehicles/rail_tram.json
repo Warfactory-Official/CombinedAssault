@@ -1,0 +1,301 @@
+{
+  "type": "combinedassault:rail_car",
+  "attributes": {
+    "track": "monorail",
+    "length": 13.4,
+    "com_height": 2.6,
+    "brake_force": 60000,
+    "start_traction": 45000,
+    "engine_power": 260,
+    "max_speed": 0.9,
+    "collector": "third_rail"
+  },
+  "physics_info": {
+    "mass": 21000,
+    "can_destroy_block": false
+  },
+  "energy_info": {
+    "energy_type": "electric",
+    "energy_capacity": 120,
+    "energy_consumption_per_tick": 0.04,
+    "fe_per_unit": 1000,
+    "charge_rate": 2000
+  },
+  "max_health": 700,
+  "view_info": {
+    "third_person_distance": 15
+  },
+  "parts": [
+    {
+      "id": "place_1",
+      "name": "part.combinedassault.rail_tram.place_1",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_2",
+      "name": "part.combinedassault.rail_tram.place_2",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_3",
+      "name": "part.combinedassault.rail_tram.place_3",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_4",
+      "name": "part.combinedassault.rail_tram.place_4",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_5",
+      "name": "part.combinedassault.rail_tram.place_5",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_6",
+      "name": "part.combinedassault.rail_tram.place_6",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_7",
+      "name": "part.combinedassault.rail_tram.place_7",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_8",
+      "name": "part.combinedassault.rail_tram.place_8",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_9",
+      "name": "part.combinedassault.rail_tram.place_9",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_10",
+      "name": "part.combinedassault.rail_tram.place_10",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_11",
+      "name": "part.combinedassault.rail_tram.place_11",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_12",
+      "name": "part.combinedassault.rail_tram.place_12",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_13",
+      "name": "part.combinedassault.rail_tram.place_13",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_14",
+      "name": "part.combinedassault.rail_tram.place_14",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_15",
+      "name": "part.combinedassault.rail_tram.place_15",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "place_16",
+      "name": "part.combinedassault.rail_tram.place_16",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    }
+  ],
+  "interactions": {
+    "coupler_front": {
+      "node": "coupler_front",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "front"
+        }
+      ]
+    },
+    "coupler_rear": {
+      "node": "coupler_rear",
+      "actions": [
+        {
+          "type": "combinedassault:uncouple",
+          "end": "rear"
+        }
+      ]
+    },
+    "schedule": {
+      "node": "schedule_board",
+      "actions": [
+        {
+          "type": "combinedassault:train_schedule"
+        }
+      ]
+    },
+    "doors": {
+      "node": [
+        "handle_doors_l",
+        "handle_doors_l_in",
+        "handle_doors_r",
+        "handle_doors_r_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:rail_doors"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/rail_tram/rail_tram.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/rail_tram.png",
+    "controller": "combinedassault:rail_tram_controller",
+    "tab_index": 955,
+    "engine": {
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:rail_electric_idle",
+            "range": 48
+          },
+          "input": "power",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              0.5
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:rail_battery_run",
+            "range": 128
+          },
+          "input": "speed",
+          "volume": [
+            [
+              0.004,
+              0
+            ],
+            [
+              0.05,
+              0.6
+            ],
+            [
+              0.4,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              1.45
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "screens": {
+    "info": {
+      "layout": "combinedassault:rail_info",
+      "kind": "dash"
+    }
+  }
+}

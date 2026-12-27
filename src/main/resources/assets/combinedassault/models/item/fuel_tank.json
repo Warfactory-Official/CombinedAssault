@@ -1,16 +1,4 @@
 {
-    "credit": "Made with Blockbench",
-    "parent": "item/generated",
-    "textures": {
-        "layer0": "combinedassault:item/fuel_tank"
-    },
-    "display": {
-        "gui": {
-            "scale": [
-                1,
-                1,
-                1
-            ]
-        }
-    }
+  "parent": "builtin/entity",
+  "gui_light": "side"
 }

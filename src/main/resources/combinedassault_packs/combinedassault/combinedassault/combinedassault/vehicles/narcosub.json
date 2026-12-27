@@ -137,6 +137,7 @@
         },
         {
             "id": "helm",
+            "doors": ["crew_hatch"],
             "name": "helm",
             "type": "combinedassault:generic",
             "is_seat": true,
@@ -149,6 +150,7 @@
         },
         {
             "id": "crew_1",
+            "doors": ["crew_hatch"],
             "name": "crew_1",
             "type": "combinedassault:generic",
             "is_seat": true,

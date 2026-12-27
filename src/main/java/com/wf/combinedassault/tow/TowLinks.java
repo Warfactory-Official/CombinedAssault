@@ -2,6 +2,7 @@ package com.wf.combinedassault.tow;
 
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.entity.GroundVehicle;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -38,7 +39,7 @@ public final class TowLinks {
     public static final double COUPLE_REACH = 3.5;
 
     /** Cable paid out = distance at couple time (no slack to swing on), floored here, capped by the hitch's {@code cable_length}. */
-    private static final double MIN_CABLE = 3.0;
+    static final double MIN_CABLE = 3.0;
 
     /** Retry period, ticks. */
     private static final int RELINK_INTERVAL = 10;
@@ -83,7 +84,7 @@ public final class TowLinks {
     }
 
     public static Vec3 hitchPoint(AbstractVehicle tractor, HitchInfo hitch) {
-        return worldPoint(tractor, hitch.offset);
+        return worldPoint(tractor, hitch.at(tractor, 1));
     }
 
     public static Vec3 couplingPoint(AbstractVehicle towed) {
@@ -122,6 +123,36 @@ public final class TowLinks {
     public static Vec3 attachPoint(AbstractVehicle towed, TowMode mode) {
         return mode == TowMode.SLING ? worldPoint(towed, slingOffset(towed)) : couplingPoint(towed);
     }
+
+    /** Where {@code hitch} takes hold of the towed vehicle. */
+    public static Vec3 attachPoint(AbstractVehicle towed, HitchInfo hitch, TowMode mode) {
+        return hitch.recovery ? worldPoint(towed, recoveryEye(towed)) : attachPoint(towed, mode);
+    }
+
+    public static Vec3 recoveryEye(AbstractVehicle towed) {
+        if (towed.towing.towable.liftEye != null) {
+            return towed.towing.towable.liftEye;
+        }
+        VehicleCubeOBB main = towed.getMainCubeOBB();
+        Vector3f e = main.obb().extents();
+        return main.offset().add(0, -e.y, e.z + LIFT_GAP);
+    }
+
+    /** Wheels left on the ground with the nose lifted. */
+    public static Vec3 recoveryAxle(AbstractVehicle towed) {
+        VehicleCubeOBB main = towed.getMainCubeOBB();
+        double middle = towed.getSuspensionUnits().stream().mapToDouble(u -> u.getPivotOffset().z).average().orElse(0);
+        return new Vec3(0, 0, towed.getSuspensionUnits().stream().mapToDouble(u -> u.getPivotOffset().z).filter(z -> z < middle - 0.1)
+                .average().orElse(main.offset().z - main.obb().extents().z * REAR_WHEELS));
+    }
+
+    private static final double REAR_WHEELS = 0.55;
+
+    /** Bumper corners swing clear of the crossbar up to the shipped underlift's {@code yaw_limit}. */
+    private static final double LIFT_GAP = 0.35;
+
+    /** Joint may stand this far from the bumper in height at coupling; more => underlift not lowered. */
+    private static final double RECOVERY_RISE = 0.5;
 
     // ---------------------------------------------------------------- state
 
@@ -249,16 +280,18 @@ public final class TowLinks {
     public static Refusal check(AbstractVehicle tractor, AbstractVehicle towed, HitchInfo hitch,
                                 TowMode mode, boolean checkReach) {
         TowableInfo towable = towed.towing.towable;
-        if (!towable.supports(mode)) {
+        boolean recovery = hitch.recovery && mode == TowMode.HITCH && towed instanceof GroundVehicle && !towed.balances()
+                && towed.getMainCubeOBB() != null;
+        if (!recovery && !towable.supports(mode)) {
             return towable.enabled ? Refusal.WRONG_MODE : Refusal.NOT_TOWABLE;
         }
-        if (!hitch.supports(mode)) {
+        if (!hitch.supports(mode) || hitch.recovery && !recovery) {
             return Refusal.WRONG_MODE;
         }
-        if (!hitch.accepts(towed.getVehicleId().toString(), towable.tags)) {
+        if (!recovery && !hitch.accepts(towed.getVehicleId().toString(), towable.tags)) {
             return Refusal.NOT_ACCEPTED;
         }
-        if (!stowed(towed)) {
+        if (!recovery && !stowed(towed)) {
             return Refusal.NOT_STOWED;
         }
         if (hitch.maxMass > 0 && towed.physicsEngine.mass + loadBehind(towed) > hitch.maxMass) {
@@ -275,7 +308,9 @@ public final class TowLinks {
         }
         if (checkReach) {
             double reach = mode.rope() ? hitch.cableLength : COUPLE_REACH;
-            if (hitchPoint(tractor, hitch).distanceTo(attachPoint(towed, mode)) > reach) {
+            Vec3 joint = hitchPoint(tractor, hitch);
+            Vec3 eye = attachPoint(towed, hitch, mode);
+            if (joint.distanceTo(eye) > reach || recovery && Math.abs(joint.y - eye.y) > RECOVERY_RISE) {
                 return Refusal.OUT_OF_REACH;
             }
         }
@@ -305,8 +340,13 @@ public final class TowLinks {
         if (check(tractor, towed, hitch, mode, false) != Refusal.NONE) {
             return false;
         }
-        double cable = mode == TowMode.CABLE ? Mth.clamp(hitchPoint(tractor, hitch).distanceTo(attachPoint(towed, mode)),
+        double cable = mode == TowMode.CABLE ? Mth.clamp(hitchPoint(tractor, hitch).distanceTo(attachPoint(towed, hitch, mode)),
                 MIN_CABLE, hitch.cableLength) : mode.rope() ? hitch.cableLength : 0;
+        couple(tractor, towed, hitch, mode, cable);
+        return true;
+    }
+
+    private static void couple(AbstractVehicle tractor, AbstractVehicle towed, HitchInfo hitch, TowMode mode, double cable) {
         TowLink link = new TowLink(tractor, hitch.id, mode, cable);
         towed.setTowLink(link);
         towed.setPendingTow(null);
@@ -314,7 +354,7 @@ public final class TowLinks {
         int index = tractor.towing.hitches.indexOf(hitch);
         towed.setTowTractorId(tractor.getId());
         towed.setTowHitch(index < 0 ? -1 : index * TowMode.COUNT + mode.ordinal());
-        return true;
+        towed.setTowCable((float) cable);
     }
 
     /** No reposition/velocity reset: towed vehicle keeps wherever it is, moving at whatever it had. */
@@ -431,8 +471,9 @@ public final class TowLinks {
             vehicle.setPendingTow(null);
             return;
         }
-        if (!couple(tractor, vehicle, hitch, pending.mode)) {
-            vehicle.setPendingTow(null);
+        vehicle.setPendingTow(null);
+        if (check(tractor, vehicle, hitch, pending.mode, false) == Refusal.NONE) {
+            couple(tractor, vehicle, hitch, pending.mode, pending.cable);
         }
     }
 

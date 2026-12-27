@@ -6,6 +6,7 @@ import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.map.BedShape;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.map.TrackKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
@@ -51,7 +52,7 @@ public final class BedModel extends BakedModelWrapper<BakedModel> {
     static void reload(RailMap map) {
         BedShape all = new BedShape();
         for (int id = 0; id < map.net().edgeLimit(); id++) {
-            if (map.net().isLive(id)) {
+            if (map.net().isLive(id) && map.kind(id) == TrackKind.RAILS) {
                 all.add(map.path(id));
             }
         }

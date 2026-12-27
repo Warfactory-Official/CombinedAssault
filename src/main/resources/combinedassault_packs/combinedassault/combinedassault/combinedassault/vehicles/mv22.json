@@ -150,6 +150,7 @@
     },
     {
       "id": "pilot",
+      "doors": ["crew_door", "cargo_doors"],
       "crew_roles": [
         "driver"
       ],
@@ -183,6 +184,7 @@
     },
     {
       "id": "copilot",
+      "doors": ["crew_door", "cargo_doors"],
       "crew_roles": [
         "commander"
       ],
@@ -261,72 +263,84 @@
     },
     {
       "id": "troop_0",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_1",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_2",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_3",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_4",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_5",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_6",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_7",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_8",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_9",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_10",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_11",
+      "doors": ["crew_door", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true

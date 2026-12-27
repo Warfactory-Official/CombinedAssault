@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "wflib:fire_extinguisher",
+      "required": false
+    }
+  ]
+}

@@ -100,6 +100,7 @@ neoForge {
         // screenshot.
         gameTestServer {
             type = "gameTestServer"
+            jvmArgument('-Xmx3g')
             gameDirectory = rootProject.file('run/gametest')
             // -Pbench[=substring] => ClimbBench/PhysicsBench only, cases filtered
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('bench') ? 'combinedassaultbench' : mod_id
@@ -176,6 +177,7 @@ dependencies {
     // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
     testImplementation('com.tngtech.archunit:archunit-junit5:1.3.0') { exclude group: 'org.slf4j' }
     testImplementation("com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)") { transitive = false }
+    testImplementation("dev.engine-room.flywheel:flywheel-${loader}-${minecraft_version}:${flywheel_version}") { transitive = false }
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // JS support
     jarJar(implementation('org.ywzj:rhino:1.8.1')) {
@@ -325,7 +327,11 @@ def installClientMods = tasks.register('installClientMods') {
             jars.files.each { jar ->
                 File target = new File(mods, jar.name)
                 if (!target.exists() || !Arrays.equals(target.bytes, jar.bytes)) {
-                    target.bytes = jar.bytes
+                    // In place => a running client reads the new bytes through its open zip (NoClassDefFoundError).
+                    File fresh = new File(mods, jar.name + '.tmp')
+                    fresh.bytes = jar.bytes
+                    java.nio.file.Files.move(fresh.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE)
                 }
             }
         }

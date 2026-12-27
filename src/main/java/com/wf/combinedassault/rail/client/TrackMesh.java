@@ -91,7 +91,7 @@ final class TrackMesh {
         return any ? new TrackMesh(mesh.build(), origin) : null;
     }
 
-    private static Frame frame(TrackPath path, double at, TrackSample origin) {
+    static Frame frame(TrackPath path, double at, TrackSample origin) {
         TrackSample s = new TrackSample();
         path.sample(at, s);
         return new Frame(s, origin);
@@ -139,7 +139,7 @@ final class TrackMesh {
         strip(mesh, RUST, new Vector3f(a.right).negate(), a, b, length, side - HEAD, SLEEPER_TOP, side - HEAD, RAIL_TOP);
     }
 
-    private static void strip(StaticMesh.Builder mesh, int argb, Vector3f normal, Frame a, Frame b, float length,
+    static void strip(StaticMesh.Builder mesh, int argb, Vector3f normal, Frame a, Frame b, float length,
                               float side0, float height0, float side1, float height1) {
         quad(mesh, argb, normal, Math.abs(side1 - side0) + Math.abs(height1 - height0), length, a.point(0, side0, height0),
                 a.point(0, side1, height1), b.point(0, side1, height1), b.point(0, side0, height0));

@@ -11,12 +11,14 @@ import com.wf.combinedassault.deck.pojo.MountZoneInfo;
 import com.wf.combinedassault.dynamics.pojo.PhysicsInfo;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.pack.part.PartUnitEntry;
+import com.wf.combinedassault.service.ServiceInfo;
 import com.wf.combinedassault.tow.TowInfo;
 import com.wf.combinedassault.vehicle.pojo.MountableInfo;
 import com.wf.combinedassault.vehicle.pojo.RemoteInfo;
 import com.wf.combinedassault.vehicle.pojo.ViewInfo;
 import com.wf.combinedassault.vehicle.screen.ScreenInfo;
 import com.wf.combinedassault.weapon.pojo.LoadoutInfo;
+import com.wf.combinedassault.crane.BoomCraneData;
 import com.wf.wflib.armor.api.hull.HullProfile;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,6 +49,10 @@ public class BaseVehicleDataPojo {
     @SerializedName("storage")
     public StorageInfo storage = new StorageInfo();
 
+    /** Repairs what stands beside it. */
+    @SerializedName("service")
+    public ServiceInfo service = null;
+
     /** ERA and slat mount points. */
     @SerializedName("addon_armor")
     public List<AddonMountInfo> addonArmor = List.of();
@@ -67,6 +73,10 @@ public class BaseVehicleDataPojo {
     @SerializedName("towing")
     public TowInfo towing = new TowInfo();
 
+    /** Absent => no crane. */
+    @SerializedName("crane")
+    public BoomCraneData crane;
+
     /** Model screen id => binding ({@link ScreenInfo}). */
     @SerializedName("screens")
     public Map<String, ScreenInfo> screens = Map.of();
@@ -79,6 +89,9 @@ public class BaseVehicleDataPojo {
     public RemoteInfo remote;
 
     /** Seconds to breach this vehicle's lock; null => server config. */
+    @SerializedName("fire_suppression")
+    public int fireSuppression = 0;
+
     @SerializedName("breach_seconds")
     public Integer breachSeconds = null;
 
@@ -94,6 +107,10 @@ public class BaseVehicleDataPojo {
 
     @SerializedName("can_wade")
     public boolean canWade = false;
+
+    /** Watertight room, vehicle frame, m: x0, z0, x1, z1. No water surface drawn in it for an eye inside. */
+    @SerializedName("dry_cabin")
+    public float[] dryCabin;
 
     @SerializedName("with_warning_receiver")
     public boolean withWarningReceiver = false;

@@ -6,6 +6,9 @@ import com.wf.combinedassault.rail.map.Pose;
 import com.wf.gemrender.direct.StaticMesh;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Buffer stop past the end of the track; its rams meet a car's buffers (tools/internal/model_rail.py draw_gear). */
 final class BufferMesh {
 
@@ -28,6 +31,65 @@ final class BufferMesh {
     private BufferMesh() {
     }
 
+    /** Of one part; {@code foot}: height sleepers start at. */
+    private interface Shape {
+        void add(StaticMesh.Builder mesh, Frame f, float foot);
+    }
+
+    /** What stays in one piece when a train runs it down. Corners: along the track, up, right. */
+    record Part(String slot, Vector3f low, Vector3f high, Shape shape) {
+
+        Vector3f middle() {
+            return new Vector3f(low).add(high).mul(0.5F);
+        }
+
+        Vector3f half() {
+            return new Vector3f(high).sub(low).mul(0.5F);
+        }
+    }
+
+    static final List<Part> PARTS = parts();
+
+    private static List<Part> parts() {
+        List<Part> parts = new ArrayList<>();
+        for (float at : new float[] {0.3F, 1.05F, 1.8F}) {
+            parts.add(new Part("concrete", new Vector3f(at - 0.13F, 0, -1.2F), new Vector3f(at + 0.13F, 0.2F, 1.2F),
+                    (mesh, f, foot) -> box(mesh, SLEEPER, f, at - 0.13F, at + 0.13F, -1.2F, 1.2F, foot, 0.2F)));
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            float rail = side * RAIL, ram = side * RAM;
+            parts.add(new Part("steel", new Vector3f(0, 0.19F, rail - 0.1F), new Vector3f(2.1F, RAIL_TOP + 0.05F, rail + 0.1F), (mesh, f, foot) -> {
+                box(mesh, RUST, f, 0, 2.1F, rail - 0.036F, rail + 0.036F, 0.19F, RAIL_TOP);
+                box(mesh, DARK, f, 0.62F, 1.08F, rail - 0.1F, rail + 0.1F, 0.19F, RAIL_TOP + 0.05F);
+                box(mesh, DARK, f, 1.62F, 2.0F, rail - 0.1F, rail + 0.1F, 0.19F, RAIL_TOP + 0.05F);
+            }));
+            parts.add(new Part("steel", new Vector3f(0.8F, RAIL_TOP, rail - 0.08F), new Vector3f(1.86F, 1.28F, rail + 0.08F), (mesh, f, foot) -> {
+                box(mesh, FRAME, f, 0.8F, 0.98F, rail - 0.08F, rail + 0.08F, RAIL_TOP, 1.28F);
+                strut(mesh, FRAME, f, rail, 0.94F, 1.2F, 1.8F, RAIL_TOP + 0.04F);
+            }));
+            parts.add(new Part("steel", new Vector3f(0, RAM_HEIGHT - 0.21F, ram - 0.21F), new Vector3f(BEAM_FRONT + 0.02F, RAM_HEIGHT + 0.21F, ram + 0.21F), (mesh, f, foot) -> {
+                ram(mesh, FRAME, f, ram, 0.3F, BEAM_FRONT + 0.02F, 0.13F);
+                ram(mesh, STEEL, f, ram, 0.05F, 0.32F, 0.085F);
+                ram(mesh, DARK, f, ram, 0, 0.06F, 0.21F);
+            }));
+        }
+        parts.add(new Part("steel", new Vector3f(0.82F, 0.56F, -RAIL), new Vector3f(0.96F, 0.7F, RAIL),
+                (mesh, f, foot) -> box(mesh, FRAME, f, 0.82F, 0.96F, -RAIL, RAIL, 0.56F, 0.70F)));
+        parts.add(new Part("steel", new Vector3f(BEAM_FRONT, 0.88F, -1.2F), new Vector3f(0.84F, 1.24F, 1.2F), (mesh, f, foot) -> {
+            int stripes = 8;
+            for (int i = 0; i < stripes; i++) {
+                float from = -1.2F + 2.4F * i / stripes;
+                box(mesh, i % 2 == 0 ? RED : WHITE, f, BEAM_FRONT, 0.84F, from, from + 2.4F / stripes, 0.88F, 1.24F);
+            }
+        }));
+        parts.add(new Part("steel", new Vector3f(0.64F, 1.23F, -0.11F), new Vector3f(0.84F, 1.58F, 0.11F), (mesh, f, foot) -> {
+            box(mesh, DARK, f, 0.70F, 0.80F, -0.04F, 0.04F, 1.23F, 1.36F);
+            box(mesh, DARK, f, 0.66F, 0.84F, -0.11F, 0.11F, 1.35F, 1.58F);
+            box(mesh, LAMP, f, 0.64F, 0.67F, -0.075F, 0.075F, 1.39F, 1.54F);
+        }));
+        return List.copyOf(parts);
+    }
+
     static TrackMesh bake(Pose end) {
         TrackSample s = new TrackSample();
         s.x = end.x();
@@ -37,38 +99,52 @@ final class BufferMesh {
         s.grade = end.grade();
         Frame f = new Frame(s, s);
         StaticMesh.Builder mesh = StaticMesh.builder("buffer_stop");
-        mesh.section("concrete", StaticMesh.Alpha.OPAQUE, false);
-        for (float at : new float[] {0.3F, 1.05F, 1.8F}) {
-            // Down to ground up to a block under the track's line.
-            box(mesh, SLEEPER, f, at - 0.13F, at + 0.13F, -1.2F, 1.2F, -1, 0.2F);
+        for (String slot : List.of("concrete", "steel")) {
+            mesh.section(slot, StaticMesh.Alpha.OPAQUE, false);
+            for (Part part : PARTS) {
+                if (part.slot.equals(slot)) {
+                    // Down to ground up to a block under the track's line.
+                    part.shape.add(mesh, f, -1);
+                }
+            }
         }
-        mesh.section("steel", StaticMesh.Alpha.OPAQUE, false);
-        for (int side = -1; side <= 1; side += 2) {
-            box(mesh, RUST, f, 0, 2.1F, side * RAIL - 0.036F, side * RAIL + 0.036F, 0.19F, RAIL_TOP);
-            box(mesh, DARK, f, 0.62F, 1.08F, side * RAIL - 0.1F, side * RAIL + 0.1F, 0.19F, RAIL_TOP + 0.05F);
-            box(mesh, DARK, f, 1.62F, 2.0F, side * RAIL - 0.1F, side * RAIL + 0.1F, 0.19F, RAIL_TOP + 0.05F);
-            box(mesh, FRAME, f, 0.8F, 0.98F, side * RAIL - 0.08F, side * RAIL + 0.08F, RAIL_TOP, 1.28F);
-            strut(mesh, FRAME, f, side * RAIL, 0.94F, 1.2F, 1.8F, RAIL_TOP + 0.04F);
-            ram(mesh, FRAME, f, side * RAM, 0.3F, BEAM_FRONT + 0.02F, 0.13F);
-            ram(mesh, STEEL, f, side * RAM, 0.05F, 0.32F, 0.085F);
-            ram(mesh, DARK, f, side * RAM, 0, 0.06F, 0.21F);
-        }
-        box(mesh, FRAME, f, 0.82F, 0.96F, -RAIL, RAIL, 0.56F, 0.70F);
-        int stripes = 8;
-        for (int i = 0; i < stripes; i++) {
-            float from = -1.2F + 2.4F * i / stripes;
-            box(mesh, i % 2 == 0 ? RED : WHITE, f, BEAM_FRONT, 0.84F, from, from + 2.4F / stripes, 0.88F, 1.24F);
-        }
-        box(mesh, DARK, f, 0.70F, 0.80F, -0.04F, 0.04F, 1.23F, 1.36F);
-        box(mesh, DARK, f, 0.66F, 0.84F, -0.11F, 0.11F, 1.35F, 1.58F);
-        box(mesh, LAMP, f, 0.64F, 0.67F, -0.075F, 0.075F, 1.39F, 1.54F);
         return new TrackMesh(mesh.build(), s);
+    }
+
+    /** About its middle; along the track = x, right = z. */
+    static TrackMesh loose(Part part) {
+        TrackSample middle = new TrackSample();
+        Vector3f at = part.middle();
+        middle.x = at.x;
+        middle.y = at.y;
+        middle.z = at.z;
+        StaticMesh.Builder mesh = StaticMesh.builder("buffer_stop_part").section(part.slot, StaticMesh.Alpha.OPAQUE, false);
+        part.shape.add(mesh, new Frame(new TrackSample(), middle), 0);
+        return new TrackMesh(mesh.build(), middle);
     }
 
     static void box(StaticMesh.Builder mesh, int argb, Frame f, float back, float front, float left, float right, float low, float high) {
         Vector3f[] p = new Vector3f[8];
         for (int i = 0; i < 8; i++) {
             p[i] = f.point((i & 1) == 0 ? back : front, (i & 2) == 0 ? left : right, (i & 4) == 0 ? low : high);
+        }
+        hexahedron(mesh, argb, p);
+    }
+
+    /** From one chainage to another. */
+    static void bar(StaticMesh.Builder mesh, int argb, Frame a, Frame b, float left, float right, float low, float high) {
+        Vector3f[] p = new Vector3f[8];
+        for (int i = 0; i < 8; i++) {
+            p[i] = ((i & 1) == 0 ? a : b).point(0, (i & 2) == 0 ? left : right, (i & 4) == 0 ? low : high);
+        }
+        hexahedron(mesh, argb, p);
+    }
+
+    /** Triangular web, {@code half} thick each way: upright at {@code root} from {@code foot} to {@code top}, along the top out to {@code tip}. */
+    static void wedge(StaticMesh.Builder mesh, int argb, Frame f, float half, float root, float tip, float top, float foot) {
+        Vector3f[] p = new Vector3f[8];
+        for (int i = 0; i < 8; i++) {
+            p[i] = f.point((i & 1) == 0 ? -half : half, (i & 2) == 0 ? root : tip, (i & 4) != 0 ? top : (i & 2) == 0 ? foot : top - 0.05F);
         }
         hexahedron(mesh, argb, p);
     }

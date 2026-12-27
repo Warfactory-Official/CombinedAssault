@@ -14,7 +14,11 @@ public record RailChange(Kind kind, int edge, double from, double to, byte[] dat
     }
 
     public static RailChange lay(TrackPath path) {
-        return new RailChange(Kind.LAY, -1, 0, 0, path.toBytes());
+        return lay(TrackKind.RAILS, path);
+    }
+
+    public static RailChange lay(TrackKind kind, TrackPath path) {
+        return new RailChange(Kind.LAY, -1, kind.ordinal(), 0, path.toBytes());
     }
 
     public static RailChange remove(int edge) {
@@ -50,6 +54,11 @@ public record RailChange(Kind kind, int edge, double from, double to, byte[] dat
         return new RailChange(Kind.SUPPLY, edge, supply.ordinal(), on ? 1 : 0, NONE);
     }
 
+    /** Of a {@link Kind#LAY}. */
+    public TrackKind track() {
+        return TrackKind.values()[(int) from];
+    }
+
     /** {@code map}, changed; {@link Kind#ALL} => a new one. */
     public RailMap apply(RailMap map) {
         switch (kind) {
@@ -57,7 +66,7 @@ public record RailChange(Kind kind, int edge, double from, double to, byte[] dat
                 return RailMap.fromBytes(data);
             }
             case LAY -> {
-                RailMap.Laid laid = map.lay(TrackPath.fromBytes(data));
+                RailMap.Laid laid = map.lay(track(), TrackPath.fromBytes(data));
                 if (laid.refusal() != null) {
                     throw new IllegalStateException("track refused: " + laid.refusal());
                 }

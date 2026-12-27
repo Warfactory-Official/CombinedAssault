@@ -3,11 +3,13 @@ package com.wf.combinedassault.props.flag.gametest;
 import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
-import com.wf.combinedassault.props.PropsContent;
-import com.wf.combinedassault.props.flag.FlagChoice;
-import com.wf.combinedassault.props.flag.FlagImage;
-import com.wf.combinedassault.props.flag.FlagPlacement;
-import com.wf.combinedassault.props.flag.FlagSize;
+import com.wf.wflib.flag.api.FlagChoice;
+import com.wf.wflib.flag.api.FlagContent;
+import com.wf.wflib.flag.api.FlagRefusal;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.flag.api.FlagImage;
+import com.wf.combinedassault.props.flag.VehicleFlags;
+import com.wf.wflib.flag.api.FlagSize;
 import com.wf.combinedassault.props.flag.FlagUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
@@ -34,7 +36,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class FlagGameTest {
     private static final String TEMPLATE = "empty";
-    private static final FlagImage HAZARD = new FlagImage.Resource(CombinedAssault.modLocation("hazard"));
+    private static final FlagImage HAZARD = new FlagImage.Resource(Ids.of("wflib", "hazard"));
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void aPoleFlagTurnsWithTheTurret(GameTestHelper helper) {
@@ -83,13 +85,13 @@ public class FlagGameTest {
             FlagUnit flag = placeOn(helper, player, tank, tank.getPartUnit("turret").orElseThrow(), false, new Vec3(0, 1, 0));
             helper.assertTrue(player.getMainHandItem().isEmpty(), "item not used up");
             Vec3 pole = foot(flag).add(0, 0.6, 0);
-            FlagUnit picked = FlagPlacement.pick(tank, pole.add(2, 0, 0), pole.subtract(2, 0, 0));
-            boolean removed = picked == flag && FlagPlacement.remove(player, picked);
+            FlagUnit picked = VehicleFlags.pick(tank, pole.add(2, 0, 0), pole.subtract(2, 0, 0));
+            boolean removed = picked == flag && VehicleFlags.remove(player, picked);
             int left = tank.getDecorationUnits().size();
             tank.discard();
             helper.assertTrue(removed && left == 0, "picked " + picked + ", left " + left);
-            helper.assertTrue(player.getInventory().contains(s -> s.is(PropsContent.CLOTH_FLAG.get())
-                    && new FlagChoice(HAZARD, FlagSize.SMALL).equals(s.get(PropsContent.FLAG_CHOICE.get()))), "item not returned");
+            helper.assertTrue(player.getInventory().contains(s -> s.is(FlagContent.CLOTH_FLAG.get())
+                    && new FlagChoice(HAZARD, FlagSize.SMALL, false).equals(s.get(FlagContent.FLAG_CHOICE.get()))), "item not returned");
             helper.succeed();
         });
     }
@@ -124,11 +126,11 @@ public class FlagGameTest {
             FakePlayer stranger = player(helper, tank);
             ItemStack stack = stack(false, HAZARD);
             Vec3 at = foot(flag);
-            FlagPlacement.Refusal refusal = FlagPlacement.place(stranger, stack, tank, at.add(0.3, 2, 0), at.add(0.3, -1, 0), 1.5f);
-            boolean removed = FlagPlacement.remove(stranger, flag);
+            FlagRefusal refusal = VehicleFlags.place(stranger, stack, tank, at.add(0.3, 2, 0), at.add(0.3, -1, 0), 1.5f);
+            boolean removed = VehicleFlags.remove(stranger, flag);
             int flags = tank.getDecorationUnits().size();
             tank.discard();
-            helper.assertTrue(refusal == FlagPlacement.Refusal.LOCKED && stack.getCount() == 1 && !removed && flags == 1,
+            helper.assertTrue(refusal == FlagRefusal.SILENT && stack.getCount() == 1 && !removed && flags == 1,
                     refusal + ", stack " + stack.getCount() + ", removed " + removed + ", flags " + flags);
             helper.succeed();
         });
@@ -148,13 +150,55 @@ public class FlagGameTest {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aClothFlagHangsUnderADrone(GameTestHelper helper) {
+        AbstractVehicle drone = spawn(helper, "mavic");
+        helper.runAfterDelay(5, () -> {
+            FakePlayer player = player(helper, drone);
+            Vec3 middle = drone.hits().centre(node -> true);
+            ItemStack stack = stack(false, HAZARD);
+            FlagRefusal refusal = VehicleFlags.place(player, stack, drone, middle.add(0, 2, 0), middle.subtract(0, 1, 0), 1.5f);
+            FlagUnit flag = refusal == null ? (FlagUnit) drone.getDecorationUnits().values().iterator().next() : null;
+            Vec3 edge = flag == null ? Vec3.ZERO : foot(flag);
+            Vec3 front = flag == null ? Vec3.ZERO : axis(flag, new Vector3f(0, 0, 1));
+            Vec3 nose = new Vec3(drone.rotYXZ().transform(new Vector3f(0, 0, 1)));
+            FlagRefusal second = VehicleFlags.place(player, stack(false, HAZARD), drone, middle.add(0, 2, 0), middle.subtract(0, 1, 0), 1.5f);
+            FlagUnit picked = VehicleFlags.pick(drone, middle.add(0, 2, 0), middle.subtract(0, 1, 0));
+            drone.discard();
+            helper.assertTrue(flag != null && flag.hanging && edge.y < middle.y && front.dot(nose) > 0.99,
+                    "refused " + refusal + ", edge " + edge + ", middle " + middle + ", faces " + front);
+            helper.assertTrue(second == FlagRefusal.FULL, "second banner: " + second);
+            helper.assertTrue(picked == flag, "banner cannot be taken off from above");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aBannerHangsOnAHullSide(GameTestHelper helper) {
+        AbstractVehicle carrier = spawn(helper, "m113");
+        helper.runAfterDelay(5, () -> {
+            Vec3 middle = carrier.hits().centre(node -> true);
+            ItemStack stack = FlagContent.stack(false, new FlagChoice(HAZARD, FlagSize.SMALL, true), "");
+            FlagRefusal refusal = VehicleFlags.place(player(helper, carrier), stack, carrier, middle.add(4, 0.4, 0), middle.add(0, 0.4, 0), 1.5f);
+            FlagUnit flag = refusal == null ? (FlagUnit) carrier.getDecorationUnits().values().iterator().next() : null;
+            Vec3 out = flag == null ? Vec3.ZERO : axis(flag, new Vector3f(0, 0, 1));
+            Vec3 up = flag == null ? Vec3.ZERO : axis(flag, new Vector3f(0, 1, 0));
+            Vec3 cloth = flag == null ? Vec3.ZERO : foot(flag).subtract(0, 0.3, 0);
+            FlagUnit picked = VehicleFlags.pick(carrier, cloth.add(2, 0, 0), cloth.subtract(1, 0, 0));
+            carrier.discard();
+            helper.assertTrue(flag != null && flag.hanging && out.x > 0.99 && up.y > 0.99, "refused " + refusal + ", faces " + out);
+            helper.assertTrue(picked == flag, "banner not picked");
+            helper.succeed();
+        });
+    }
+
     /** View along the surface normal. */
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void aRoofIsPaintedFromStraightAbove(GameTestHelper helper) {
         AbstractVehicle carrier = spawn(helper, "m113");
         helper.runAfterDelay(5, () -> {
             Vec3 roof = carrier.position().add(0.6, 2, 0.9);
-            FlagPlacement.Refusal refusal = FlagPlacement.place(player(helper, carrier), stack(true, HAZARD), carrier,
+            FlagRefusal refusal = VehicleFlags.place(player(helper, carrier), stack(true, HAZARD), carrier,
                     roof.add(0, 2, 0), roof, 1.5f);
             FlagUnit flag = refusal == null ? (FlagUnit) carrier.getDecorationUnits().values().iterator().next() : null;
             Vec3 out = flag == null ? Vec3.ZERO : axis(flag, new Vector3f(0, 0, 1));
@@ -174,7 +218,7 @@ public class FlagGameTest {
             helper.runAfterDelay(5, () -> {
                 int left = tank.getDecorationUnits().size();
                 int dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, tank.getBoundingBox().inflate(3),
-                        e -> e.getItem().is(PropsContent.CLOTH_FLAG.get())).size();
+                        e -> e.getItem().is(FlagContent.CLOTH_FLAG.get())).size();
                 tank.discard();
                 helper.assertTrue(left == 0 && dropped == 1, "left " + left + ", dropped " + dropped);
                 helper.succeed();
@@ -193,8 +237,8 @@ public class FlagGameTest {
     }
 
     private static ItemStack stack(boolean painted, FlagImage image) {
-        ItemStack stack = new ItemStack(painted ? PropsContent.PAINTED_FLAG.get() : PropsContent.CLOTH_FLAG.get());
-        stack.set(PropsContent.FLAG_CHOICE.get(), new FlagChoice(image, FlagSize.SMALL));
+        ItemStack stack = new ItemStack(painted ? FlagContent.PAINTED_FLAG.get() : FlagContent.CLOTH_FLAG.get());
+        stack.set(FlagContent.FLAG_CHOICE.get(), new FlagChoice(image, FlagSize.SMALL, false));
         return stack;
     }
 
@@ -212,7 +256,7 @@ public class FlagGameTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         Vec3 across = new Vec3(side.y, side.x, 0);
         Vec3 along = new Vec3(0, 0, 1);
-        FlagPlacement.Refusal last = null;
+        FlagRefusal last = null;
         for (int i = 0; i < 81; i++) {
             Vec3 at = centre.add(across.scale((i % 9 - 4) * 0.15)).add(along.scale((i / 9 - 4) * 0.15));
             Vec3 from = at.add(side.scale(2));
@@ -221,7 +265,7 @@ public class FlagGameTest {
             if (hit == null || hits.part(hit.node()) != part) {
                 continue;
             }
-            last = FlagPlacement.place(player, stack, vehicle, from, to, 1.5f);
+            last = VehicleFlags.place(player, stack, vehicle, from, to, 1.5f);
             if (last == null) {
                 return (FlagUnit) vehicle.getDecorationUnits().values().iterator().next();
             }

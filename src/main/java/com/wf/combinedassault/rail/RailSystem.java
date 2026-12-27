@@ -10,6 +10,7 @@ import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.rail.car.RailCarData;
 import com.wf.combinedassault.rail.car.RailCarDataPojo;
 import com.wf.combinedassault.rail.car.BuildAction;
+import com.wf.combinedassault.rail.car.DoorAction;
 import com.wf.combinedassault.rail.car.Rerail;
 import com.wf.combinedassault.rail.car.ScheduleAction;
 import com.wf.combinedassault.rail.car.StrapAction;
@@ -24,6 +25,7 @@ import com.wf.combinedassault.rail.gametest.TrackGameTest;
 import com.wf.combinedassault.rail.station.StationContent;
 import com.wf.combinedassault.rail.station.client.StationClient;
 import com.wf.combinedassault.rail.gametest.CargoFillGameTest;
+import com.wf.combinedassault.rail.gametest.MonorailGameTest;
 import com.wf.combinedassault.rail.gametest.StationGameTest;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.render.animation.context.AnimationContextFactory;
@@ -71,6 +73,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         modBus.addListener(RegisterCapabilitiesEvent.class, event -> event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
                 RailContent.POWER_ENTITY.get(), (block, side) -> block.buffer));
         VehicleTabs.addMisc(RailContent.TRACK_ITEM);
+        VehicleTabs.addMisc(RailContent.MONORAIL_ITEM);
         VehicleTabs.addMisc(RailContent.OVERHEAD_WIRE);
         VehicleTabs.addMisc(RailContent.THIRD_RAIL);
         VehicleTabs.addMisc(RailContent.BUFFER_STOP);
@@ -85,6 +88,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         InteractionTypes.register(CombinedAssault.modLocation("uncouple"), UncoupleAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("strap"), StrapAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("train_schedule"), ScheduleAction::create);
+        InteractionTypes.register(CombinedAssault.modLocation("rail_doors"), DoorAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("track_build"), BuildAction::create);
         Rerail.register();
         Rounds.addImpactSite(RailLevel::awaited);
@@ -94,7 +98,7 @@ public final class RailSystem implements CombinedAssaultSystem {
                 RailTraffic.forget(level);
             }
         });
-        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("rail-1")
+        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("rail-2")
                 .playToClient(RailMessage.TYPE, RailMessage.STREAM_CODEC, RailMessage::handle)
                 .playToClient(BuildMessage.TYPE, BuildMessage.STREAM_CODEC, BuildMessage::show)
                 .playToServer(BuildMessage.Set.TYPE, BuildMessage.Set.STREAM_CODEC, BuildMessage.Set::handle)
@@ -105,7 +109,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> send(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> send(event.getEntity()));
         GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class, StationGameTest.class,
-                CargoFillGameTest.class);
+                CargoFillGameTest.class, MonorailGameTest.class);
     }
 
     @Override

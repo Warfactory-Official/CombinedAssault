@@ -95,7 +95,7 @@ public final class DashView implements ScreenView {
         if (subject == SUBJECT) {
             return this;
         }
-        return subject.type().isInstance(vehicle) ? vehicle : null;
+        return subject.type().isInstance(vehicle) ? vehicle : subject.type().isInstance(vehicle.crane()) ? vehicle.crane() : null;
     }
 
     public static void register() {

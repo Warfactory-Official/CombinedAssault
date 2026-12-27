@@ -225,6 +225,7 @@
     },
     {
       "id": "pilot",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "pilot",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -234,6 +235,7 @@
     },
     {
       "id": "copilot",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "copilot",
       "type": "combinedassault:generic",
       "is_seat": true,
@@ -243,96 +245,112 @@
     },
     {
       "id": "troop_0",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_1",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_2",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_3",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_4",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_5",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_6",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_7",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_8",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_9",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_10",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_11",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_12",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_13",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_14",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true
     },
     {
       "id": "troop_15",
+      "doors": ["crew_door", "jump_door_l", "jump_door_r", "cargo_doors"],
       "name": "passenger_seat",
       "type": "combinedassault:generic",
       "is_seat": true

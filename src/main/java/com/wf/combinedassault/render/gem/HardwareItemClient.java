@@ -44,8 +44,9 @@ public final class HardwareItemClient {
         return renderer;
     }
 
+    /** Null: no kit, or not loaded. */
     @Nullable
-    private static GemRenderGltfModel model(ItemStack stack) {
+    static GemRenderGltfModel model(ItemStack stack) {
         HardwareKit kit = HardwareItem.kit(stack);
         return kit == null ? null : HANDLES.computeIfAbsent(kit.model(), GemRenderModels::handle).get();
     }
@@ -65,7 +66,7 @@ public final class HardwareItemClient {
             return HardwareItemClient.model(stack);
         }
 
-        /** Bore -Z. GUI: left side, muzzle up-left diagonal. First person: carried bore forward. Else: left side. */
+        /** Bore +Z. GUI: left side, muzzle up-left diagonal. First person: carried bore forward. Else: left side. */
         @Override
         public void transform(ItemStack stack, ItemDisplayContext context, PoseStack pose) {
             GemRenderGltfModel gltf = HardwareItemClient.model(stack);

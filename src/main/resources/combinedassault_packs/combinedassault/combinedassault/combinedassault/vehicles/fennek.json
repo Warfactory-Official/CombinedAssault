@@ -27,6 +27,7 @@
       "handbrake_hold": 0.9
     }
   },
+  "fire_suppression": 1,
   "max_health": 420,
   "armor": {
     "front": 14,
@@ -199,6 +200,11 @@
   },
   "physics_info": {
     "mass": 10400
+  },
+  "towing": {
+    "towable": {
+      "lift_eye": [0, 0.81, 3.17]
+    }
   },
   "storage": {
     "slots": 18,

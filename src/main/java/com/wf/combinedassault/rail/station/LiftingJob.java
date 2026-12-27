@@ -66,7 +66,7 @@ final class LiftingJob {
     private Step step = Step.LOOK;
     private Spot from, to;
     private boolean bridgeFirst;
-    private int still, waited;
+    private int still, waited, hung;
 
     LiftingJob(Lifting crane) {
         this.crane = crane;
@@ -75,7 +75,7 @@ final class LiftingJob {
     void reset() {
         step = Step.LOOK;
         from = to = null;
-        still = waited = 0;
+        still = waited = hung = 0;
         crane.halt();
     }
 
@@ -149,7 +149,7 @@ final class LiftingJob {
 
     private void next(Step step) {
         this.step = step;
-        still = waited = 0;
+        still = waited = hung = 0;
         crane.halt();
     }
 
@@ -178,7 +178,8 @@ final class LiftingJob {
 
     private boolean plumb() {
         still = crane.stray(middle, lift) < PLUMB ? still + 1 : 0;
-        return still > SETTLE;
+        // A load that leans on something never hangs plumb.
+        return still > SETTLE || ++hung > PATIENCE;
     }
 
     /** What stands on the car is strapped again; true once done or not needed. */

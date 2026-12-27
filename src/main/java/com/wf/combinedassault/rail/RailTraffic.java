@@ -21,11 +21,11 @@ public final class RailTraffic {
     /**
      * A car's place this tick, immutable. Velocity in blocks/tick; {@code speed} m/s toward the car's own front;
      * {@code permitted} m/s, infinite when nothing ahead limits it; {@code aside} unbalanced lateral m/s^2, toward its right;
-     * {@code time} game time: a region may miss some.
+     * {@code time} game time: a region may miss some; {@code frontBogie}, {@code rearBogie}: degrees they are turned under the car.
      */
     public record Place(long time, double x, double y, double z, float yaw, float pitch, float roll, double vx, double vy, double vz,
                         double speed, double aside, double permitted, double brake, boolean coupledFront, boolean coupledRear,
-                        boolean underWire) {
+                        boolean underWire, float frontBogie, float rearBogie) {
     }
 
     /** What a car asks of its train, in the car's own direction. {@code output}: share of full traction it can give; {@code fill}: 0..1, NaN without a hold; {@code wants}: FE from the track. */
@@ -72,6 +72,8 @@ public final class RailTraffic {
     private volatile Map<UUID, Integer> dragging = Map.of();
     /** Free ends of cars with a block before them they cannot break: 1 front, 2 rear. */
     final Map<UUID, Integer> blocked = new ConcurrentHashMap<>();
+    /** Cars of trains that stand at a stop of their schedule. */
+    public volatile Set<UUID> atStop = Set.of();
     /** Drills at work on the ground. */
     public volatile Set<UUID> digging = Set.of();
     /** Drones each pylon car has out. */

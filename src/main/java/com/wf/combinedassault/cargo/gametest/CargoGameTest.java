@@ -1,6 +1,9 @@
 package com.wf.combinedassault.cargo.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.cargo.CargoContent;
+import com.wf.combinedassault.cargo.CargoParachuteItem;
 import com.wf.combinedassault.cargo.VehicleParachute;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.tow.CraneHook;
@@ -10,6 +13,8 @@ import com.wf.combinedassault.tow.TowMode;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.combinedassault.vehicle.gametest.TestLanes;
+import com.wf.wflib.probe.api.ProbeJobs;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,12 +22,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
@@ -72,6 +80,48 @@ public class CargoGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void aHerculesStowsAndUnloadsAHumvee(GameTestHelper helper) {
         stowAndUnload(helper, 8, "c130j", "humvee", new Vec3(0, 0.3, -15), -1.5);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
+    public static void aSurvivalChuteTakesTimeToFitAndRemoveCreativeIsAtOnce(GameTestHelper helper) {
+        AbstractVehicle truck = TestLanes.spawn(helper, CombinedAssault.modLocation("humvee"), helper.absoluteVec(new Vec3(2.5, 2, 1.5)));
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "rigger"));
+        helper.getLevel().addFreshEntity(player);
+        // Beside or above: arena barrier between => no probe sight.
+        player.setPos(truck.position());
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CargoContent.CARGO_PARACHUTE.get(), 2));
+        try {
+            chute(truck, player);
+            helper.assertTrue(ProbeJobs.busy(player) && !truck.parachute().fitted(), "survival click must only start the fitting");
+            chute(truck, player);
+            helper.assertTrue(ProbeJobs.busy(player), "second click stopped the fitting");
+            finish(player);
+            helper.assertTrue(truck.parachute().fitted() && player.getMainHandItem().getCount() == 1, "fitted, one used");
+            player.setShiftKeyDown(true);
+            chute(truck, player);
+            helper.assertTrue(truck.parachute().fitted(), "taken off at once");
+            finish(player);
+            helper.assertTrue(!truck.parachute().fitted() && player.getInventory().countItem(CargoContent.CARGO_PARACHUTE.get()) == 2,
+                    "removed, one back");
+            player.setShiftKeyDown(false);
+            player.getAbilities().instabuild = true;
+            chute(truck, player);
+            helper.assertTrue(!ProbeJobs.busy(player) && truck.parachute().fitted(), "creative fitting must be instant");
+            helper.succeed();
+        } finally {
+            truck.discard();
+            player.discard();
+        }
+    }
+
+    private static void chute(AbstractVehicle truck, FakePlayer player) {
+        CargoParachuteItem.tryFit(truck, player, player.getMainHandItem());
+    }
+
+    private static void finish(FakePlayer player) {
+        for (int i = 0; i < 200 && ProbeJobs.busy(player); i++) {
+            ProbeJobs.tickAll();
+        }
     }
 
     /** Walking pace; brakes once inside. */

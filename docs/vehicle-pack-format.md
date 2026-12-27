@@ -79,7 +79,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `combinedassault:rotary_wing_vehicle` | helicopter / multirotor |
 | `combinedassault:fixed_wing_vehicle` | aeroplane, with an aerodynamic model |
 | `combinedassault:ship` | surface ship or submarine; held up by the water, steered by a rudder. See [§13](#13-ships) |
-| `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |, `collector` (`overhead`, `third_rail`; absent = none: electric only, takes power from track with it), `steam` (burns furnace fuel from `storage`, boils water from `cargo_tank`; `energy_capacity` 16 = bar), `wire_elevation` (degrees; weapons rise no further on track with an overhead wire, 5.86 m; absent = no limit)
+| `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `track` (`rails` / `monorail`: hangs below a girder, origin = running surface, bogie centres 0.328 x `length`, `com_height` downwards), `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |, `collector` (`overhead`, `third_rail`; absent = none: electric only, takes power from track with it), `steam` (burns furnace fuel from `storage`, boils water from `cargo_tank`; `energy_capacity` 16 = bar), `wire_elevation` (degrees; weapons rise no further on track with an overhead wire, 5.86 m; absent = no limit)
 | `combinedassault:walker` | legged vehicle, `walker` system; one `leg` part per foot. See [§3.10](#310-attributes-per-type) |
 | `combinedassault:vessel_vehicle` | upstream's small boat: buoyancy + forward/backward force in water. `density > 1` forced to `0.3` |
 
@@ -96,10 +96,12 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
-| `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup` |
+| `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup`. Carried pose = last frame of hull clip `stow`, long axis along Z (none => at rest) |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
+| `fire_suppression` | int | `0` | automatic extinguisher charges; one puts out a fire 2 s old; crouch + `#combinedassault:fire_extinguishers` item refills |
 | `loadouts` | array | `[]` | payload configurations (modding tool) — [§20](#20-loadouts) |
 | `can_wade` | bool | `false` | |
+| `dry_cabin` | float[4] | none | watertight room x0, z0, x1, z1 (vehicle frame, m): no water surface drawn in it for an eye inside |
 | `with_warning_receiver` | bool | `false` | carries an RWR |
 | `protect_passenger` | bool | `true` | |
 | `entry` | string[] | `[]` | switchable part ids = only ways aboard: seat boardable iff an entry leading to it is on + clip run out and rider eye <= 3 m from its frame. Entry = some seat's `hatch` => leads to those seats + their `turn_out` partners + seats naming it `entry_via`; else every seat. Non-empty => seat probe nodes dropped; entry door node: Enter row per free seat it leads to. Unknown / non-switchable id => load error |
@@ -628,7 +630,7 @@ that type adds — there is no nested `data` object.
 | `combinedassault:generic` | a plain part; seats are generic parts with `is_seat` |
 | `combinedassault:switchable` | a part with an on/off state; probe node like `door` |
 | `combinedassault:rotatable` | a part that turns; adds `rot_info` |
-| `combinedassault:door` | adds `door_for_seat_id`; probe node (look + use / G, on foot) at its drawn bounds centre; shown + toggled (server too) only with no drawn surface of another part > 0.05 m short of it on eye -> node, or eye within 1 m (`VehicleHits.probeReaches`); named by an `interactions` `toggle` => that node instead; part click never toggles; destroyed = jammed. Node name: `name` if a lang key, else `part.combinedassault.<id>`, else id spelled out |
+| `combinedassault:door` | adds `door_for_seat_id`; probe node (look + use / G, on foot) at its drawn bounds centre; shown + toggled (server too) only with no drawn surface of another part > 0.05 m short of it on eye -> node, or eye within 1 m (`VehicleHits.probeReaches`); named by an `interactions` `toggle` => that node instead; part click never toggles; destroyed = jammed. Boarding shuts it: seat's own door at once; `entry` come through (hatches too) at once, or up to 5 s later while a seat it leads to is free and a player on foot is within 5 m; no `entry` => same for the seat's `doors`, hold door excepted. Node name: `name` if a lang key, else `part.combinedassault.<id>`, else id spelled out |
 | `combinedassault:landing_gear` | adds `drag_k` |
 | `combinedassault:airbrake` | adds `drag_k` |
 | `combinedassault:flaps` | notched deflection = part xRot; §4.6 |
@@ -670,6 +672,7 @@ that type adds — there is no nested `data` object.
 | `turn_out` | string | none | seat: its turned-out seat (a seat with `hatch`); `turn_out` key (`.`) moves between them; turning in closes the hatch unless another occupied seat has it. Unknown / hatchless id => load error |
 | `ride_frame` | string | node-only | part-less seat: its `seat` socket rides another part's frame (turret) => seat, view, periscope, look clamp and operator yaw follow that frame. Derived from the socket |
 | `entry_via` | string | none | seat: `entry` part that also leads to it without gating it (gunner boards through the commander hatch). Unknown / non-switchable id => load error |
+| `doors` | string[] | none | seat, vehicle without `entry`: switchable part ids; boarding refused until one is on + clip run out, destroyed or gone, or the rider stands inside in sight of the seat (≤ 6 m). `door_for_seat_id` doors join it. Seat switch to / from a seat without doors opens the first, moves once open, shuts it. Unknown / non-switchable id => load error |
 | `blocked_by_zone` | string | none | seat: `mount_zones` id; boarding / seat switch refused server-side while a vehicle is mounted in it (`<zone>#k`); seated rider stays; Enter node still drawn client-side (mount id unsynced). `/ride` bypasses |
 | `periscope_yaw` | float | `45` | seat: periscope / binocular look limit, ± deg about the hull (`180` = all round) |
 | `periscope_zoom` | float[] | `[1]` | seat: magnification steps (`switch_scope` cycles). `length > 1` without a `sight` socket => binoculars: same toggle, eye = seat `view` |
@@ -866,7 +869,7 @@ Muzzle light peak `clamp(6 caliber, 30, 900)`, `1.5 + caliber/40` ticks; caliber
 - Size/calibre tags = mount compatibility: `#wflib:missile/<small|medium|large|huge|pod>`, `#wflib:bomb/<small|medium|large>`, `#wflib:rocket/<70mm|80mm>`, `#wflib:artillery_shells`. Third-party round tagged => loadable.
 - Loose: one kind per load: reload takes the picked kind, else the first accepted stack (=> new pick); then only same item + components (variant).
 - Magazine-fed: reload seats a stores magazine holding rounds: pick's kind (item + variants, any fill) with most rounds, else the fullest (=> new pick); loose pick + `loose` => loose. Empty / unloaded magazine => stores. Shot = top round (mixed belt fires in order). Capacity = magazine's; none seated => `max_capacity`.
-- WFLib magazine item: use = fill from the inventory (first calibre match), sneak-use = unload. Shipped: `wflib:ammo_can_7_62x51` (200), `ammo_can_12_7x99` (100), `ammo_can_40x53` (48), `drum_20x102` (1550) on `gun_7.62mm`, `gun_12.7mm`, `mk19`, `m61a1`, all `loose`.
+- WFLib magazine item: use = fill from the inventory (first calibre match), sneak-use = unload. Shipped: `#combinedassault:magazines/<7_62x51|12_7x99|12_7x108|40x53>` (MineAssault belts / cans; no MineAssault => loose only), `wflib:drum_20x102` (1550) on `m61a1`; all `loose`.
 - Pick: `F` (tap = next kind; held + wheel = scroll; release commits). Different kind in the breech => back to the stores (variant kept, overflow dropped), reload. Loader aboard on a `manual` / `autoloader` station => loader picks.
 - List above the weapon card: stores' kinds + counts (synced every 10 ticks), ≤ 5 rows, cursor name scrolls sideways; fades 3 s after the last change. Magazine row: its variants, count = magazines. Rack: "Any loaded" + each racked kind; no unload.
 - `ammo_creative` in the hold: full load of the pick, else the first magazine / `reload.ammo`'s first item / first `variants` entry; list = each magazine full of each accepted variant + every accepted variant if loose, ∞.
@@ -1094,10 +1097,18 @@ Damaged systems (every 3 ticks, 160 blocks), at a live hit node of that system (
 
 | system | `DAMAGED` | `BROKEN` |
 | --- | --- | --- |
-| `engine` | grey smoke | black smoke + fire |
-| `fuel` | — | fire + black smoke |
+| `engine` | grey smoke | black smoke |
+| `fuel` | — | black smoke |
 | `ammo` | — | cook-off ember bursts |
 | `rotor`, `tail_rotor`, `wing` | grey smoke | black smoke |
+
+#### Fire
+
+- Heat: wflib fire patches, burning spray, thermite in contact. Catches at 80 ticks of plain burning fuel x (unladen kg / 6000)^(2/3); armoured (`armor.side` >= 20) x 4, except within 1.6 m of an `engine` / `fuel` node. Also: running engine or fuelled tank going BROKEN.
+- Burns in order: `engine`, `fuel` 12 s, `wheel` 18 s, `ammo` 40 s, hull throughout. Hull at 0 => destroyed; armoured one stops at 40 %, dies only by `ammo` cook-off (shells >= 75 mm aboard).
+- Out: hull centre of the engine under water, dousing spray (`FireDouseEvent`), rain (slowly), `fire_suppression`, or engine + fuel burnt out. Relights no sooner than 10 s. Thermite: first 8 s ignore water + suppression, not foam (`FireDouseEvent.smothers`).
+- Fuel vehicles drip falling fire patches; these burn whoever they land on.
+- Server config `vehicleFire`.
 
 #### Systems and repair
 
@@ -1125,6 +1136,7 @@ Def `interactions` actions: `{"type": <id>, ...params}`; unknown type / key => l
 | `combinedassault:uncouple` | `end`: `front` / `rear` | "Uncouple", hidden while that end is free | splits the train there |
 | `combinedassault:strap` | | "Strap down" / "Release straps", rail car with vehicles standing on it, stopped | locks them where they stand / lets them go |
 | `combinedassault:train_schedule` | | "Schedule", locomotives on the track only | opens the schedule screen |
+| `combinedassault:rail_doors` | | "Open doors" / "Close doors", standing car only | passenger doors; open by themselves at a scheduled stop, shut on moving off |
 | `combinedassault:hose` | — | Tanker hose node, hidden without `energy_info.cargo_tank`: "Extend hose" / "Retract hose" | extend: caller holds the free end; retract: held or plugged hose removed ([§10.7](#107-cargo-tank-and-hose)) |
 | `combinedassault:refuel` | — | Fuel cap node, hidden on electric vehicles: "Plug in hose from <tanker>" while holding one, else "Unplug hose" when one is plugged | plug: refusals in action bar; unplug: hose returns to caller's hand |
 | `combinedassault:fill_port` | — | Tanker intake node, hidden without `energy_info.cargo_tank`: "Plug in hose from <tanker>" while holding one / "Unplug hose"; "Fill with <item> (<fluid> <n> mB)" per carried fluid storage, refused rows greyed; >= 3 storages => one "Open fill wheel" row ([§10.7](#107-cargo-tank-and-hose)) | row arg = 0 plug, 1 unplug, 2 wheel, 0x100 + storage slot |
@@ -1187,7 +1199,7 @@ Role nodes read at load (rest pose, vehicle frame). Each fills a vehicle def key
 
 `combinedassault/<ns>/decorations/<path>.json`: `{"model": glTF id, "icon": png}`. Placed on a vehicle by the decoration item: hit-mesh trace => frame + offset; drawn in that frame.
 
-Flags (cloth on a pole, painted): pictures = every `assets/<ns>/textures/flag/**.png`, resource packs included; id `<ns>:<path>`, name `flag.<ns>.<path, / -> .>`. Side <= 2x the other. Unresolved picture => `combinedassault:white`. `combinedassault:country/<name>` (252): WarForge flag `custom:<name>` shown instead where the client has it.
+Flags: WFLib items (its `docs/flags.md`). Cloth on a multirotor drone: hung under the belly, picture forward, one per drone.
 
 ### 6.9 GemRender specifics
 
@@ -1478,7 +1490,7 @@ an entity.
 - Destroyed: cargo released. Flammable (wflib spray payload or `#combinedassault:fuel`) => blast x(1 + fill share), x1.5 below 15 %, burning fuel round the wreck; any other => ordinary blast, fluid sprayed out.
 - Nodes: `combinedassault:hose` on the tanker, `combinedassault:refuel` on the receiver, `combinedassault:fill_port` on the tanker intake ([Interactions](#interactions)).
 - Fill port: storage = any carried stack whose `FluidHandler.ITEM` holds fluid (selected slot, off hand, inventory, wflib carry); poured whole into cargo tank, refused: fluid not in `fluids`, would mix, full. Creative players do not drain the source. Hose in: held hose from another tanker, cargo -> cargo 25 mB/t (`FuelHose` state `Intake`); same breaks as above.
-- Fuel can (`combinedassault:fuel_tank`): 20000 mB, any fluid, one type, component `combinedassault:fluid`; right-click vehicle = fuel cap path, sneak = draw out.
+- Fuel can (`combinedassault:fuel_tank`): 20000 mB, any fluid, one type, component `combinedassault:fluid`; right-click vehicle = fuel cap path, sneak = draw out; survival: held, 1 s, then full tank per 2 s; creative: at once. Model + hand clips: `tools/fuel_can.py`.
 - Hose: one per tanker; one held per player; one plugged per receiver. Plug refused: electric, cargo empty, fluid not burnt (receiver `fuels`), would mix, node gap > length.
 - Flow: plugged, 25 mB/t, tanker cargo -> receiver fuel tank. Full or dry => idle, still plugged.
 - Breaks (state cleared, nothing else): held hand-to-tanker-node > length; plugged node-to-node > length; holder dead / gone; receiver gone. Not saved.
@@ -1632,6 +1644,11 @@ that says nothing here cannot tow and cannot be towed.
 | `accepts` | string[] | `[]` | vehicle ids, or `#tag` against the towed vehicle's own tags. Empty accepts anything towable |
 | `max_mass` | float | `0` | heaviest train this point will take, kg. Zero is no limit |
 | `cable_length` | float | `8` | sling: blocks paid out. Cable: cap; paid out = distance at couple time, min 3. Cable coupling also stops the towed heading 100 deg off the tractor's |
+| `yaw_limit` | float | `78` | `hitch`: deg the towed heading may differ |
+| `recovery` | bool | `false` | underlift: takes the front of any ground vehicle except walkers, wrecks too; `accepts`, the towed side's `modes` and `stowed_by` not asked. Joint > 0.5 above or below the eye => refused |
+| `lifted_by` | string | none | switchable part whose clip carries the joint along `path` |
+| `path` | Vec3[] | `[]` | joint at evenly spaced clip fractions, first = part off |
+| `winch` | object | none | cable: `speed` blocks/s (`0.8`), `max_mass` kg it reels in (`30000`; driving off with the load is not limited by it) |
 
 Ground vehicles without a cable hitch get `tow_rope`: `cable`, 8 blocks, rear of the hull, no `max_mass`.
 
@@ -1645,6 +1662,7 @@ Ground vehicles without a cable hitch get `tow_rope`: `cable`, 8 blocks, rear of
 | `modes` | enum[] | `["cable"]` | which couplings this vehicle accepts |
 | `stowed_by` | string | none | switchable part id that must be off to couple; on => `NOT_STOWED`, tip `tips.tow.not_stowed`; deploying while towed refused |
 | `offset` | Vec3 | `[0,0,0]` | the kingpin, lunette or towing eye, in this vehicle's own frame |
+| `lift_eye` | Vec3 | none | where a `recovery` hitch lifts; none => 0.35 ahead of the main hull box's front lower edge |
 | `axle` | Vec3 | `[0,0,0]` | the wheels it pivots about while towed; only the ground-plane position is used |
 
 **`axle` is the field that matters.** A towed vehicle is not steered: it rolls, and its tyres do not
@@ -1683,6 +1701,9 @@ Shipped hooks (`max_mass` = real external-load limit, 8-block sling): `mh60l` 40
 Trains chain: anything towed can itself tow, and a whole train is solved together. A train cannot be
 closed into a loop.
 
+Vehicle key `service`: `{"reach": 4, "seconds": 30}` => worst system of every vehicle parked within `reach` blocks up one
+band per `seconds`, free, while the owner stands still. Moving off restarts the count.
+
 ### 14.4 Controls, commands and trials
 
 `P` couples or uncouples from the driver's seat: if anything is on the back it comes off, otherwise
@@ -1707,6 +1728,11 @@ bumper so it can be recovered on someone else's cable. `combinedassault:mim104` 
 trailer: a semi-trailer with its kingpin over its origin, its tandem axle 7.22 blocks behind that. Four `stow_when_towed`
 legs, the rear pair soft (they only carry the pads); `scripts/mim104.js` folds the outriggers over them.
 Unmanned launcher: [§18](#18-air-defence).
+
+`combinedassault:m984`: recovery truck.
+- Underlift: lower -> back up to the front bumper -> `P` -> raise. Lifted vehicle rolls on its rear suspension units. 25 t.
+- Winch (`pintle`): probe node "Reel in" / "Pay out" / "Stop winch" with a load on the rope; truck braked while the drum turns, load not advancing for 3 s => stops.
+- Wrecks: ground vehicles last 5 min, others 60 s. On a coupling: no expiry, >= 30 s left once let go.
 
 `combinedassault:m777`: towed 155 mm howitzer, `#artillery` on the M983 `lunette` hitch (`hitch`, 8000 kg), tow eye = barrel yoke.
 - Elevation `-71.7`..`0`. Traverse unlimited (real gun +-23 deg): cradle clips the wheels below ~20 deg elevation.
@@ -1867,7 +1893,7 @@ Transfer cargo: hull-node row `Transfer cargo with <vehicle>` per other vehicle 
 - A vehicle is in <= 1 open transfer menu; second opener refused (action bar). Claim stale once owner's `containerMenu` != it.
 - Closes: either vehicle removed, gap > range + 2, player out of probed vehicle's reach, lock denies.
 
-Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sneak-use to take back; not aircraft or UAVs. Opens falling > 0.6 b/t, or 10 ticks after leaving a hold. Quadratic drag to 0.35 b/t (7 m/s), opening shock <= 0.5 b/t per tick, rights the hull; spent on ground/water. Canopies: one per 8 t, up to 6.
+Cargo parachute (`combinedassault:cargo_parachute`): use on a vehicle to fit, sneak-use to take back (survival 3.3 s, creative at once); not aircraft or UAVs. Model + hand clips: `tools/cargo_parachute.py`. Opens falling > 0.6 b/t, or 10 ticks after leaving a hold. Quadratic drag to 0.35 b/t (7 m/s), opening shock <= 0.5 b/t per tick, rights the hull; spent on ground/water. Canopies: one per 8 t, up to 6.
 
 ## 18. Air defence
 

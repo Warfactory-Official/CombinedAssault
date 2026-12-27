@@ -83,6 +83,13 @@ public final class TowSolver {
         if (hitch == null || vehicle.isRemoved() || tractor.isRemoved() || vehicle.level() != tractor.level()
                 || !check(tractor, vehicle, link, hitch)) {
             TowLinks.uncouple(vehicle);
+            return;
+        }
+        if (hitch.winch != null && link.mode() == TowMode.CABLE) {
+            Winch.tick(tractor, vehicle, link, hitch);
+        }
+        if (hitch.liftedBy != null && link.jointMoved(hitch.at(tractor, 1))) {
+            vehicle.holdAwake();
         }
     }
 
@@ -105,7 +112,7 @@ public final class TowSolver {
             }
             return true;
         }
-        double open = TowLinks.hitchPoint(tractor, hitch).distanceTo(TowLinks.attachPoint(towed, link.mode())) - slack;
+        double open = TowLinks.hitchPoint(tractor, hitch).distanceTo(TowLinks.attachPoint(towed, hitch, link.mode())) - slack;
         link.recordStrain(Math.max(0, open), open > STRAIN);
         return open <= BREAK_MARGIN && link.strainTicks() <= BREAK_TICKS;
     }

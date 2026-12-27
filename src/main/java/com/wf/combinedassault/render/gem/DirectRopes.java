@@ -52,7 +52,7 @@ public final class DirectRopes {
         for (int i = 0; cable != null && i < cable.length / 2; i++) {
             Vec3 from = cable[i * 2], to = cable[i * 2 + 1];
             rope(vehicle, pose, partialTick, from, to,
-                    TowCable.sag(from, to, TowCableVisual.length(vehicle, i, cable.length / 2)), TowCable.RADIUS, TowCable.TEXTURE);
+                    TowCable.sag(from, to, TowCableVisual.length(vehicle, cable, i)), TowCable.RADIUS, TowCable.TEXTURE);
         }
         Vec3[] hose = HoseVisual.ends(vehicle, partialTick);
         if (hose != null) {

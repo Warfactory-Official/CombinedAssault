@@ -19,6 +19,7 @@
     "friction": 110300,
     "can_destroy_block": true
   },
+  "fire_suppression": 1,
   "max_health": 2700,
   "armor": {
     "front": 590,

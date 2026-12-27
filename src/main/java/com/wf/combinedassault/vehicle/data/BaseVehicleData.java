@@ -7,6 +7,7 @@ import com.wf.combinedassault.ballistics.hit.*;
 import com.wf.combinedassault.ballistics.pojo.DefenseStats;
 import com.wf.combinedassault.cargo.pojo.CargoInfo;
 import com.wf.combinedassault.cargo.pojo.StorageInfo;
+import com.wf.combinedassault.crane.BoomCraneData;
 import com.wf.combinedassault.deck.pojo.MountPointInfo;
 import com.wf.combinedassault.deck.pojo.MountZoneInfo;
 import com.wf.combinedassault.dynamics.pojo.PhysicsInfo;
@@ -15,6 +16,7 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.dynamics.structure.VehicleStructOBBs;
 import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.pack.part.PartUnitEntry;
+import com.wf.combinedassault.service.ServiceInfo;
 import com.wf.combinedassault.tow.TowInfo;
 import com.wf.combinedassault.vehicle.VehicleContent;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -58,10 +60,14 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected Vec3 physicsCenter;
     protected DefenseStats defenseStats;
     protected StorageInfo storage = new StorageInfo();
+    @Nullable
+    protected ServiceInfo service;
     protected List<MountPointInfo> mountPoints = List.of();
     protected List<MountZoneInfo> mountZones = List.of();
     protected MountableInfo mountable = new MountableInfo();
     protected TowInfo towing = TowInfo.NONE;
+    @Nullable
+    protected BoomCraneData crane;
     protected Map<String, ScreenInfo> screens = Map.of();
     protected CargoInfo cargo = CargoInfo.NONE;
     protected HullProfile armor;
@@ -69,10 +75,13 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected boolean pickup;
     protected boolean carry;
     protected Integer breachSeconds;
+    protected int fireSuppression;
     @Nullable
     protected RemoteInfo remote;
     protected List<LoadoutInfo> loadouts = List.of();
     protected boolean canWade;
+    @Nullable
+    protected float[] dryCabin;
     protected boolean withWarningReceiver;
     protected boolean protectPassenger;
     protected List<String> entry;
@@ -160,20 +169,24 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         this.energyInfo = pojo.energyInfo;
         this.physicsInfo = pojo.physicsInfo;
         this.defenseStats = pojo.defenseStats;
+        this.service = pojo.service;
         this.storage = pojo.storage == null ? new StorageInfo() : pojo.storage;
         this.mountPoints = pojo.mountPoints == null ? List.of() : List.copyOf(pojo.mountPoints);
         this.mountZones = pojo.mountZones == null ? List.of() : List.copyOf(pojo.mountZones);
         this.mountable = pojo.mountable == null ? new MountableInfo() : pojo.mountable;
         this.towing = pojo.towing == null ? TowInfo.NONE : pojo.towing;
+        this.crane = pojo.crane;
         this.screens = pojo.screens;
         this.cargo = pojo.cargo == null ? CargoInfo.NONE : pojo.cargo;
         this.armor = pojo.armor;
         this.pickup = pojo.pickup;
         this.carry = pojo.carry;
         this.breachSeconds = pojo.breachSeconds;
+        this.fireSuppression = pojo.fireSuppression;
         this.remote = pojo.remote;
         this.loadouts = pojo.loadouts == null ? List.of() : List.copyOf(pojo.loadouts);
         this.canWade = pojo.canWade;
+        this.dryCabin = pojo.dryCabin;
         this.withWarningReceiver = pojo.withWarningReceiver;
         this.protectPassenger = pojo.protectPassenger;
         this.entry = pojo.entry;
@@ -588,6 +601,11 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         return defenseStats;
     }
 
+    @Nullable
+    public ServiceInfo getService() {
+        return service;
+    }
+
     public StorageInfo getStorage() {
         return storage;
     }
@@ -602,6 +620,11 @@ public class BaseVehicleData<T extends AbstractVehicle> {
 
     public MountableInfo getMountable() {
         return mountable;
+    }
+
+    @Nullable
+    public BoomCraneData getCrane() {
+        return crane;
     }
 
     public Map<String, ScreenInfo> getScreens() {
@@ -628,6 +651,10 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         return interactionClaims;
     }
 
+    public int fireSuppression() {
+        return fireSuppression;
+    }
+
     /** @return def {@code breach_seconds}, or null => server config. */
     public Integer breachSeconds() {
         return breachSeconds;
@@ -648,6 +675,11 @@ public class BaseVehicleData<T extends AbstractVehicle> {
 
     public List<LoadoutInfo> getLoadouts() {
         return loadouts;
+    }
+
+    @Nullable
+    public float[] dryCabin() {
+        return dryCabin;
     }
 
     public boolean canWade() {

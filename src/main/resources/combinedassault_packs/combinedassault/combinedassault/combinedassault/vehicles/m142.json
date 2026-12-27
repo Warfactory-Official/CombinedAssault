@@ -57,6 +57,7 @@
             }
         ],
         "towable": {
+            "lift_eye": [0, 0.68, 3.78],
             "enabled": true,
             "tags": [
                 "truck"
@@ -114,6 +115,7 @@
         },
         {
             "id": "chief",
+            "doors": ["door_r", "door_l"],
             "name": "part.combinedassault.commander",
             "type": "combinedassault:generic",
             "is_seat": true,

@@ -89,12 +89,15 @@ public final class VehicleNodes {
     private static void nodes(List<ProbeNode> out, ProbeContext ctx, Entity entity) {
         AbstractVehicle vehicle = (AbstractVehicle) entity;
         Player player = ctx.player();
-        if (vehicle.isDestroyed()) {
-            return;
-        }
         float partialTick = ctx.partialTick();
         // Hit / mount poses are tick poses; shift by the hull's interpolation so nodes ride the drawn model.
         Vec3 drift = vehicle.position(partialTick).subtract(vehicle.position());
+        if (vehicle.isDestroyed()) {
+            if (!player.isPassenger()) {
+                TowRopeNodes.eye(out, vehicle, player, drift);
+            }
+            return;
+        }
         if (player.isPassenger()) {
             if (player.getVehicle() == vehicle && LocalVehiclePlayer.instance().input.freeCamera && vehicle.hits() != null) {
                 interactions(out, vehicle, player, vehicle.hits(), null, drift, partialTick, true);
@@ -151,8 +154,9 @@ public final class VehicleNodes {
                 out.add(new ProbeNode("seat:" + seat.seatIndex, at, info -> {
                     info.title(PartNames.name(seat.partUnit));
                     ProbeAction board = ProbeAction.of(AccessActions.BOARD, seat.seatIndex, Component.translatable(KEY + "enter"));
-                    info.action(vehicle.hatchOpen(seat) ? board
-                            : board.unavailable(Component.translatable("seat.combinedassault.hatch_closed")));
+                    info.action(!vehicle.hatchOpen(seat) ? board.unavailable(Component.translatable("seat.combinedassault.hatch_closed"))
+                            : !vehicle.doorOpen(seat) && !vehicle.mayBoard(player, seat) ? board.unavailable(Component.translatable("seat.combinedassault.door_shut"))
+                            : board);
                 }).colour(SEAT));
             }
         }

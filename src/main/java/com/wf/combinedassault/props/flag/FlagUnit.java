@@ -1,9 +1,17 @@
 package com.wf.combinedassault.props.flag;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wf.wflib.flag.api.BannerMotion;
+import com.wf.wflib.flag.api.Breeze;
+import com.wf.wflib.flag.api.ClothMotion;
+import com.wf.wflib.flag.api.FlagChoice;
+import com.wf.wflib.flag.api.FlagContent;
+import com.wf.wflib.flag.api.FlagDefaults;
+import com.wf.wflib.flag.api.FlagImage;
+import com.wf.wflib.flag.api.FlagSize;
+import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
-import com.wf.combinedassault.props.PropsContent;
-import com.wf.combinedassault.props.flag.client.FlagRenderer;
+import com.wf.combinedassault.props.flag.client.VehicleFlagRenderer;
 import com.wf.combinedassault.props.flag.message.ServerFlagSync;
 import com.wf.combinedassault.props.part.DecorationUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -20,6 +28,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -41,20 +50,23 @@ public final class FlagUnit extends DecorationUnit {
     private static final float POLE_GRIP = 0.12f;
     private static final float PAINT_GRIP = 0.06f;
     private static final int FACTION_POLL = 20;
-    /** Blocks per tick; still air never quite is. */
-    private static final double BREEZE = 0.05;
 
     public boolean painted;
-    public FlagChoice choice = FlagItem.PLAIN;
+    /** Cloth without a pole, hung by its top edge: node frame +Y up, +Z out of the picture. */
+    public boolean hanging;
+    public FlagChoice choice = FlagDefaults.PLAIN;
     /** Node frame; cloth: +Y pole; paint: +Z out of the hull, +Y picture up. */
     public final Quaternionf facing = new Quaternionf();
     /** Paint: room on the hull. Cloth: unused. */
     public float roomWidth;
     public float roomHeight;
+    /** Picture width / height when placed. */
+    public float aspect = 1.5f;
     /** WarForge flag id of a {@link FlagImage.Faction}; server-resolved, "" = none. */
     public String factionFlag = "";
 
     public final ClothMotion cloth = new ClothMotion();
+    public final BannerMotion banner = new BannerMotion();
     @Nullable
     private Vec3 lastPosition;
 
@@ -78,8 +90,11 @@ public final class FlagUnit extends DecorationUnit {
         CompoundTag tag = super.serializeNBT(provider);
         CompoundTag flag = new CompoundTag();
         flag.putBoolean("Painted", painted);
+        flag.putBoolean("Hanging", hanging);
         flag.putString("Image", choice.image().toString());
         flag.putString("Size", choice.size().getSerializedName());
+        flag.putBoolean("Banner", choice.banner());
+        flag.putFloat("Aspect", aspect);
         flag.putFloat("X", facing.x);
         flag.putFloat("Y", facing.y);
         flag.putFloat("Z", facing.z);
@@ -96,9 +111,11 @@ public final class FlagUnit extends DecorationUnit {
         super.deserializeNBT(provider, tag);
         CompoundTag flag = Nbt.getCompound(tag, TAG);
         painted = Nbt.getBoolean(flag, "Painted");
+        hanging = Nbt.getBoolean(flag, "Hanging");
         FlagImage image = FlagImage.parse(Nbt.getString(flag, "Image"));
-        choice = new FlagChoice(image == null ? new FlagImage.Resource(FlagItem.WHITE) : image,
-                FlagSize.byName(Nbt.getString(flag, "Size")));
+        choice = new FlagChoice(image == null ? new FlagImage.Resource(FlagDefaults.WHITE) : image,
+                FlagSize.byName(Nbt.getString(flag, "Size")), Nbt.getBoolean(flag, "Banner"));
+        aspect = Nbt.getFloat(flag, "Aspect");
         facing.set(Nbt.getFloat(flag, "X"), Nbt.getFloat(flag, "Y"), Nbt.getFloat(flag, "Z"), Nbt.getFloat(flag, "W"));
         roomWidth = Nbt.getFloat(flag, "RoomWidth");
         roomHeight = Nbt.getFloat(flag, "RoomHeight");
@@ -106,12 +123,7 @@ public final class FlagUnit extends DecorationUnit {
     }
 
     public ItemStack item() {
-        ItemStack stack = new ItemStack(painted ? PropsContent.PAINTED_FLAG.get() : PropsContent.CLOTH_FLAG.get());
-        stack.set(PropsContent.FLAG_CHOICE.get(), choice);
-        if (!painted && !factionFlag.isEmpty()) {
-            stack.set(PropsContent.FACTION_FLAG.get(), factionFlag);
-        }
-        return stack;
+        return FlagContent.stack(painted, choice, factionFlag);
     }
 
     /** Flag frame -> world, relative to {@code view}; null: no such node. */
@@ -132,9 +144,11 @@ public final class FlagUnit extends DecorationUnit {
         pose.invert();
         Vector3f start = pose.transformPosition(new Vector3f());
         Vector3f end = pose.transformPosition(to.subtract(from).toVector3f());
-        float top = ClothMotion.POLE * choice.size().height;
+        float height = choice.size().height;
+        float top = ClothMotion.POLE * height;
         AABB box = painted
                 ? new AABB(-roomWidth / 2, -roomHeight / 2, -PAINT_GRIP, roomWidth / 2, roomHeight / 2, PAINT_GRIP)
+                : hanging ? new AABB(-choice.edge(aspect) / 2, -choice.drop(aspect), -POLE_GRIP, choice.edge(aspect) / 2, 0, POLE_GRIP)
                 : new AABB(-POLE_GRIP, 0, -POLE_GRIP, POLE_GRIP, top, POLE_GRIP);
         Vec3 a = new Vec3(start);
         Vec3 b = new Vec3(end);
@@ -182,7 +196,7 @@ public final class FlagUnit extends DecorationUnit {
     }
 
     public void pollFaction() {
-        String now = choice.image() instanceof FlagImage.Faction faction ? FactionFlags.of(faction.id()) : "";
+        String now = choice.image() instanceof FlagImage.Faction faction ? WarforgeCompat.factionFlag(faction.id()) : "";
         if (!now.equals(factionFlag)) {
             factionFlag = now;
             PacketDistributor.sendToPlayersTrackingEntity(vehicle, ServerFlagSync.of(this));
@@ -197,15 +211,23 @@ public final class FlagUnit extends DecorationUnit {
         if (pose == null) {
             return;
         }
-        double turn = vehicle.level().getGameTime() * 0.0005;
-        Vector3f wind = new Vector3f((float) (BREEZE * Math.cos(turn) - travel.x), (float) -travel.y,
-                (float) (BREEZE * Math.sin(turn) - travel.z));
+        Vector3f wind = Breeze.at(vehicle.level().getGameTime()).sub(travel.toVector3f());
+        if (hanging) {
+            Vec3 edge = at.add(new Vec3(pose.getTranslation(new Vector3f())));
+            float height = choice.drop(aspect);
+            var ground = vehicle.level().clip(new ClipContext(edge, edge.subtract(0, height, 0), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, vehicle));
+            pose.invert();
+            banner.tick(pose.transformDirection(new Vector3f(0, -1, 0)), pose.transformDirection(wind),
+                    (float) (edge.y - ground.getLocation().y) / height);
+            return;
+        }
         cloth.tick(pose.invert().transformDirection(wind), vehicle.isDestroyed());
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
     public void render(PoseStack poseStack, MultiBufferSource buffers, int packedLight, float partialTick) {
-        FlagRenderer.draw(this, poseStack.last().pose(), packedLight, partialTick);
+        VehicleFlagRenderer.draw(this, poseStack.last().pose(), packedLight, partialTick);
     }
 }

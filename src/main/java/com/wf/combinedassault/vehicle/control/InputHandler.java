@@ -1,6 +1,7 @@
 package com.wf.combinedassault.vehicle.control;
 
 import com.wf.wflib.core.api.client.KeyContext;
+import com.wf.combinedassault.crane.client.BoomCraneControl;
 import com.wf.combinedassault.tow.client.TowKeys;
 import com.wf.combinedassault.tow.net.TowCoupleMessage;
 import static com.wf.combinedassault.vehicle.client.VehicleKeys.seatOf;
@@ -96,6 +97,9 @@ public class InputHandler {
                 AbstractVehicle vehicle = instance.vehicle;
                 WeaponUnit weaponUnit = instance.getWeaponUnit();
                 WeaponUnit sight = instance.sightUnit();
+                if (BoomCraneControl.press(vehicle, player, key, scanCode)) {
+                    return;
+                }
                 if (matchesKey(MAGNIFICATION_CHANGE, key, scanCode) && instance.periscopeSeat()) {
                     instance.periscopeOn = !instance.periscopeOn;
                 } else if (matchesKey(SWITCH_VIEW, key, scanCode)) {
@@ -393,6 +397,7 @@ public class InputHandler {
                 controlUnit.reportedZRot = vehicle.getZRot();
                 sendControl(vehicle, controlUnit);
             }
+            BoomCraneControl.tick(vehicle, player);
             if (!input().freeCamera) {
                 playerXRotO = player.getXRot();
                 input().playerYRotO = player.getYRot();

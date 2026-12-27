@@ -103,7 +103,7 @@ public final class VehicleTooltips {
             if (reload.getAmmo() != null && reload.takesLoose()) {
                 out.add(line(Component.translatable(KEY + "ammo", items(reload.getAmmo()))));
             }
-            if (reload.getMagazines() != null) {
+            if (reload.getMagazines() != null && !reload.getMagazines().hasNoItems()) {
                 out.add(line(Component.translatable(KEY + "magazines", items(reload.getMagazines()))));
             }
         }

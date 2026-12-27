@@ -91,6 +91,29 @@ class RailMapTest {
     }
 
     @Test
+    void girdersKeepToThemselves() {
+        Pose start = new Pose(0, 80, 0, 0, 0);
+        int a = map.lay(TrackKind.MONORAIL, RailMap.toPoint(TrackKind.MONORAIL, start, 100, 80, 0).orElseThrow()).edge();
+        int rails = lay(new Pose(50, 64, -40, Math.PI / 2, 0), 50, 64, 40);
+        assertEquals(TrackKind.MONORAIL, map.kind(a));
+        assertEquals(TrackKind.RAILS, map.kind(rails));
+        assertNull(map.nearest(50, 80, 0, 3));
+        assertEquals(a, map.nearest(TrackKind.MONORAIL, 50, 80, 0, 3).edge());
+        assertEquals(a, map.overhead(50, 66, 1, 3).edge());
+        assertNull(map.overhead(50, 66, 5, 3));
+        assertEquals(RailMap.Refusal.CROSSING, map.check(TrackKind.MONORAIL,
+                RailMap.toPoint(TrackKind.MONORAIL, new Pose(50, 80, -40, Math.PI / 2, 0), 50, 80, 40).orElseThrow()));
+        TrackPath steep = RailMap.toPoint(TrackKind.MONORAIL, new Pose(0, 80, 90, 0, 0), 100, 85, 90).orElseThrow();
+        assertNull(map.check(TrackKind.MONORAIL, steep));
+        assertEquals(RailMap.Refusal.TOO_STEEP, map.check(steep));
+        RailMap loaded = RailMap.fromBytes(map.toBytes());
+        assertArrayEquals(map.toBytes(), loaded.toBytes());
+        assertEquals(TrackKind.MONORAIL, loaded.kind(a));
+        map.remove(a);
+        assertNull(map.overhead(50, 66, 1, 3));
+    }
+
+    @Test
     void joinsTheEndOfAnotherTrack() {
         int a = lay(new Pose(0, 64, 0, 0, 0), 100, 64, 0);
         int b = lay(new Pose(200, 66, 100, Math.PI / 2, 0), 200, 66, 180);

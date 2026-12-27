@@ -1,0 +1,45 @@
+{
+    "type": "combinedassault:vehicle_printing",
+    "materials": [
+        {
+            "count": 300,
+            "ingredient": {
+                "tag": "c:ingots/iron"
+            }
+        },
+        {
+            "count": 120,
+            "ingredient": {
+                "tag": "c:ingots/copper"
+            }
+        },
+        {
+            "count": 60,
+            "ingredient": {
+                "item": "minecraft:redstone"
+            }
+        },
+        {
+            "count": 20,
+            "ingredient": {
+                "item": "minecraft:glass_pane"
+            }
+        },
+        {
+            "count": 5,
+            "ingredient": {
+                "item": "minecraft:furnace"
+            }
+        }
+    ],
+    "result": {
+        "id": "combinedassault:vehicle_spawn_item",
+        "count": 1,
+        "components": {
+            "minecraft:custom_data": {
+                "CombinedAssaultId": "combinedassault:m984"
+            }
+        }
+    },
+    "printingTime": 2400
+}

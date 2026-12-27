@@ -3,6 +3,7 @@ package com.wf.combinedassault.render.gem;
 import com.maydaymemory.mae.basic.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.combinedassault.ballistics.hit.ModelRig;
+import com.wf.combinedassault.crane.client.BoomCranePose;
 import com.wf.combinedassault.dynamics.part.JointedLeg;
 import com.wf.combinedassault.dynamics.part.PartClipTracks;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
@@ -79,7 +80,7 @@ final class GemRenderModelInstance implements VehicleModelInstance {
 
     private volatile Snapshot published;
 
-    /** Weapon / radar {@code part} + {@code pitch} frames, turned by their unit unless the graph poses that joint. */
+    /** Weapon / radar / crane {@code part} + {@code pitch} frames, turned by their unit unless the graph poses that joint. */
     private record FrameDrive(int slot, RotatableUnit<?> unit, boolean yaw, boolean pitch) {
     }
 
@@ -190,6 +191,9 @@ final class GemRenderModelInstance implements VehicleModelInstance {
             }
             table.setRotation(state, drive.slot, rotation);
         }
+        if (framesVehicle.crane() != null) {
+            BoomCranePose.apply(table, state, framesVehicle, framesPartialTick);
+        }
     }
 
     /** Joints the animation graph poses itself (scripts, controller bindings): frame drives leave them alone. */
@@ -220,7 +224,8 @@ final class GemRenderModelInstance implements VehicleModelInstance {
         if (rig != null) {
             NodeTable table = gltf.layout().nodeTable();
             for (PartUnit<?> part : vehicle.getPartUnits()) {
-                if (!(part instanceof WeaponUnit) && !(part instanceof RadarUnit)) {
+                if (!(part instanceof WeaponUnit) && !(part instanceof RadarUnit)
+                        && (vehicle.crane() == null || !vehicle.crane().turns(part))) {
                     continue;
                 }
                 RotatableUnit<?> unit = (RotatableUnit<?>) part;
