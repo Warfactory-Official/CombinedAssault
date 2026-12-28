@@ -11,9 +11,9 @@ import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -73,7 +73,7 @@ public final class RoundStations {
                 if (bone < 0) {
                     continue;
                 }
-                Vec3 size = model.model().storeSize(bone);
+                Vector3f size = model.model().storeSize(bone);
                 if (tubeCap(size)) continue;
                 float length = weapon instanceof VehicleMissile && reload != null
                         ? RackedMissiles.fittedLength(round, reload.defaultRound(), size) : Float.POSITIVE_INFINITY;
@@ -86,7 +86,7 @@ public final class RoundStations {
     }
 
     // Ka-52 and Mi-24 round bones are short covers at the tube mouth, not missile centres.
-    private static boolean tubeCap(Vec3 size) {
+    private static boolean tubeCap(Vector3f size) {
         return size.z > 0 && size.z < 0.5;
     }
 

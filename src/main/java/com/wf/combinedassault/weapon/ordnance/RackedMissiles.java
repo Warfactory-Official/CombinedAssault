@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -40,16 +41,17 @@ public final class RackedMissiles {
     }
 
     /** Fit the carried mesh to the original glTF store, falling back to the default load on empty bones. */
-    public static float fittedLength(ItemStack round, ItemStack standard, Vec3 store) {
+    public static float fittedLength(ItemStack round, ItemStack standard, Vector3f store) {
         ResourceLocation id = baked(round);
         ResourceLocation reference = baked(standard);
         if (id == null || reference == null) {
             return Float.POSITIVE_INFINITY;
         }
-        Vec3 envelope = store.x > 0 && store.y > 0 && store.z > 0
-                ? new Vec3(store.x, store.z, store.y) : MissileModels.dimensions(reference);
+        Vec3 stock = MissileModels.dimensions(reference);
+        boolean measured = store.x > 0 && store.y > 0 && store.z > 0;
         Vec3 size = MissileModels.dimensions(id);
-        double scale = Math.min(envelope.x / size.x, Math.min(envelope.y / size.y, envelope.z / size.z));
+        double scale = Math.min((measured ? store.x : stock.x) / size.x, Math.min(
+                (measured ? store.z : stock.y) / size.y, (measured ? store.y : stock.z) / size.z));
         return (float) (MissileModels.length(id) * scale);
     }
 

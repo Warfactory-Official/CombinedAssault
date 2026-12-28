@@ -1,7 +1,7 @@
 package com.wf.combinedassault.render.model;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /** A display's glTF, shared by every vehicle wearing it; per-vehicle pose lives in {@link VehicleModelInstance}. */
 public interface VehicleModel {
@@ -12,8 +12,8 @@ public interface VehicleModel {
     BoneIndexProvider boneIndexProvider();
 
     /** Width, height and length of a carried round in the bone's frame. Zero if unavailable. */
-    default Vec3 storeSize(int bone) {
-        return Vec3.ZERO;
+    default Vector3f storeSize(int bone) {
+        return new Vector3f();
     }
 
     /** Fresh instance in the bind pose; one per vehicle. */

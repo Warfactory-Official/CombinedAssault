@@ -8,10 +8,10 @@ import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -97,13 +97,13 @@ final class GemRenderVehicleModel implements VehicleModel {
         return boneIndex < current.length ? current[boneIndex] : -1;
     }
 
-    private volatile Vec3[] storeSizes = new Vec3[0];
+    private volatile Vector3f[] storeSizes = new Vector3f[0];
 
     @Override
-    public Vec3 storeSize(int bone) {
+    public Vector3f storeSize(int bone) {
         int slot = slot(bone);
-        Vec3[] sizes = storeSizes;
-        return slot < 0 || slot >= sizes.length || sizes[slot] == null ? Vec3.ZERO : sizes[slot];
+        Vector3f[] sizes = storeSizes;
+        return slot < 0 || slot >= sizes.length || sizes[slot] == null ? new Vector3f() : sizes[slot];
     }
 
     private synchronized int[] remap() {
@@ -125,11 +125,11 @@ final class GemRenderVehicleModel implements VehicleModel {
             var bounds = model.bounds();
             int maxSlot = -1;
             for (int i = 0; i < bounds.size(); i++) maxSlot = Math.max(maxSlot, bounds.slot(i));
-            Vec3[] sizes = new Vec3[maxSlot + 1];
+            Vector3f[] sizes = new Vector3f[maxSlot + 1];
             float[] box = new float[6];
             for (int i = 0; i < bounds.size(); i++) {
                 bounds.box(i, box);
-                sizes[bounds.slot(i)] = new Vec3(box[3] - box[0], box[4] - box[1], box[5] - box[2]);
+                sizes[bounds.slot(i)] = new Vector3f(box[3] - box[0], box[4] - box[1], box[5] - box[2]);
             }
             storeSizes = sizes;
         }
