@@ -29,7 +29,8 @@ public final class RackedRoundRenderer {
         poseStack.translate(offset.x, offset.y, offset.z);
         poseStack.mulPose(station.rotation());
         if (RackedMissiles.canRender(round)) {
-            RackedMissiles.renderCentered(round, length, poseStack, bufferSource, packedLight);
+            // Leave a thin gap at both end caps to avoid coplanar nozzle faces.
+            RackedMissiles.renderCentered(round, length * 0.998f, poseStack, bufferSource, packedLight);
         } else {
             // Untyped round: its item sprite, edge-on to the side, one station long.
             poseStack.mulPose(Axis.YP.rotationDegrees(90));
