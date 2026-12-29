@@ -887,6 +887,7 @@ com.wf.combinedassault.hud.HudConfig -> net.neoforged.neoforge.common.ModConfigS
 com.wf.combinedassault.hud.HudSignals -> net.minecraft.client.DeltaTracker
 com.wf.combinedassault.hud.HudSignals -> net.minecraft.client.Minecraft#getTimer
 com.wf.combinedassault.hud.HudSignals -> net.minecraft.util.Mth#rotLerp
+com.wf.combinedassault.hud.HudSignals -> net.minecraft.world.level.Level#getSeaLevel
 com.wf.combinedassault.hud.HudSystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.combinedassault.hud.HudSystem -> net.neoforged.fml.ModContainer#registerConfig
 com.wf.combinedassault.hud.HudSystem -> net.neoforged.neoforge.common.NeoForge
@@ -2687,6 +2688,7 @@ com.wf.combinedassault.vehicle.screen.MfdView -> net.minecraft.client.Minecraft#
 com.wf.combinedassault.vehicle.screen.MfdView -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.vehicle.screen.MfdView -> net.minecraft.world.entity.Entity#getTeam
 com.wf.combinedassault.vehicle.screen.MfdView -> net.minecraft.world.level.Level#getDayTime
+com.wf.combinedassault.vehicle.screen.MfdView -> net.minecraft.world.level.Level#getSeaLevel
 com.wf.combinedassault.vehicle.screen.MfdWidgets -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.vehicle.screen.SightScreens -> com.mojang.blaze3d.pipeline.RenderTarget#bindWrite
 com.wf.combinedassault.vehicle.screen.SightScreens -> com.mojang.blaze3d.pipeline.RenderTarget#getColorTextureId

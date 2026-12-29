@@ -98,6 +98,7 @@ public final class HudSignals {
         Signals.num(VEHICLE, "ground_speed", v -> v.getDeltaMovement().horizontalDistance() * KMH_PER_BLOCK_PER_TICK);
         Signals.num(VEHICLE, "vspeed", v -> v.getDeltaMovement().y * 20);
         Signals.num(VEHICLE, "altitude", AbstractVehicle::getY);
+        Signals.num(VEHICLE, "altitude_msl", v -> v.getY() - v.level().getSeaLevel());
         Signals.num(VEHICLE, "fuel", v -> {
             float capacity = v.energyInfo.capacityUnits();
             return capacity > 0 ? v.getEnergy() / capacity * 100 : 0;

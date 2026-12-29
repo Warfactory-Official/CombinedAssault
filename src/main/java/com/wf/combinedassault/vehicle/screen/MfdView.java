@@ -39,7 +39,6 @@ public final class MfdView implements ScreenView {
     private static final long REFRESH_NANOS = 100_000_000L;
     /** Allied vehicles within this many blocks join the picture (data link). */
     private static final double LINK_RANGE = 8000;
-    private static final double SEA_LEVEL = 63;
     private static final double KMH_PER_BLOCK_PER_TICK = 72.0;
 
     public enum Kind { HOSTILE, FRIEND, UNKNOWN, MISSILE }
@@ -113,9 +112,9 @@ public final class MfdView implements ScreenView {
         return vehicle.getY() - vehicle.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(vehicle.getX()), Mth.floor(vehicle.getZ()));
     }
 
-    /** ISA troposphere: 1 - h / 44330.8 m, h above sea level (y 63), clamped to [0, 11 km]. */
+    /** ISA troposphere: 1 - h / 44330.8 m, h above sea level, clamped to [0, 11 km]. */
     private double isaTheta() {
-        return 1 - Mth.clamp(vehicle.getY() - SEA_LEVEL, 0, 11000) * 2.25577e-5;
+        return 1 - Mth.clamp(vehicle.getY() - vehicle.level().getSeaLevel(), 0, 11000) * 2.25577e-5;
     }
 
     /** Indicated airspeed, km/h: true speed * sqrt(density ratio). */

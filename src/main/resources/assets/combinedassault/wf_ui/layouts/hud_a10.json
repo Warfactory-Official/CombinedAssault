@@ -49,7 +49,7 @@
         "y": 79.24,
         "child": {
           "type": "text",
-          "text": "{trunc(vehicle.altitude - 63)}",
+          "text": "{trunc(vehicle.altitude_msl)}",
           "color": "$fg",
           "scale": 1.0
         },

@@ -260,9 +260,9 @@ def altimeter(x, y, r):
         out.append(text(round(x + math.sin(a) * r * 0.62, 2), round(y - math.cos(a) * r * 0.62, 2), str(k), r / 58))
     out.append(text(x, y - r * 0.28, "ALT", r / 60, DIM))
     out.append(box(x - r * 0.4, y + r * 0.16, r * 0.8, r * 0.3, "#ff000000"))
-    out.append(text(x, y + r * 0.31, "{vehicle.altitude - 63|.0}", r / 55))
-    out.append(needle(x, y, "smooth(vehicle.altitude - 63, 0.15) * 0.036", r * 0.55, r * 0.08))
-    out.append(needle(x, y, "smooth(vehicle.altitude - 63, 0.15) * 0.36", r * 0.88, r * 0.045))
+    out.append(text(x, y + r * 0.31, "{vehicle.altitude_msl|.0}", r / 55))
+    out.append(needle(x, y, "smooth(vehicle.altitude_msl, 0.15) * 0.036", r * 0.55, r * 0.08))
+    out.append(needle(x, y, "smooth(vehicle.altitude_msl, 0.15) * 0.36", r * 0.88, r * 0.045))
     out.append(ring(x, y, r * 0.09, 0, "#ff55585c"))
     return out
 
@@ -436,7 +436,7 @@ def consoles_panel():
         out += lamp(10, 112 + i * 17, 48, label, condition, colour)
     out += meter(8, 190, 52, "HULL", "vehicle.hull")
     out += meter(8, 208, 52, "FUEL", "vehicle.fuel / 100", "#fff0b428")
-    out += readout(8, 230, 52, "ALT", "{vehicle.altitude - 63|.0}")
+    out += readout(8, 230, 52, "ALT", "{vehicle.altitude_msl|.0}")
     out += readout(8, 256, 52, "V/S", "{vehicle.vspeed|.0}")
     return out
 
@@ -444,7 +444,7 @@ def consoles_panel():
 def autopilot_panel():
     out = []
     for i, (label, template) in enumerate((("HDG", "{mfd.heading|.0}"), ("IAS", "{mfd.ias|.0}"),
-                                           ("ALT", "{vehicle.altitude - 63|.0}"))):
+                                           ("ALT", "{vehicle.altitude_msl|.0}"))):
         out.append(text(28 + i * 57, 6, label, 0.6, DIM))
         out.append(box(5 + i * 57, 11, 46, 13, FACE))
         out.append(text(28 + i * 57, 17.5, template, 0.8, "#ff7cf08c"))
