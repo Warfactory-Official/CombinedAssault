@@ -745,6 +745,9 @@ src/main/java/com/wf/combinedassault/vehicle/part/gametest/DiagonalStepGameTest.
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/DiagonalSweepBench.java:net.minecraft.gametest.framework.GameTestGenerator
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/DiagonalSweepBench.java:net.minecraft.gametest.framework.TestFunction
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/DiagonalSweepBench.java:net.neoforged.neoforge.gametest.GameTestHolder
+src/main/java/com/wf/combinedassault/vehicle/part/gametest/EdgeCrossingGameTest.java:net.minecraft.gametest.framework.GameTestGenerator
+src/main/java/com/wf/combinedassault/vehicle/part/gametest/EdgeCrossingGameTest.java:net.minecraft.gametest.framework.TestFunction
+src/main/java/com/wf/combinedassault/vehicle/part/gametest/EdgeCrossingGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/GeometryBench.java:net.minecraft.gametest.framework.GameTestGenerator
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/GeometryBench.java:net.minecraft.gametest.framework.TestFunction
 src/main/java/com/wf/combinedassault/vehicle/part/gametest/GeometryBench.java:net.neoforged.neoforge.gametest.GameTestHolder

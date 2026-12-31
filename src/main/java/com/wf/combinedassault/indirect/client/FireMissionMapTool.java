@@ -169,7 +169,11 @@ public final class FireMissionMapTool implements MapTool {
         if (target != null) {
             double tx = view.toScreenX(target.x);
             double ty = view.toScreenY(target.z);
-            MapDraw.dashed(graphics, fx, fy, tx, ty, 1.0f, COLOUR_LINE, 4.0);
+            Ground ground = Ground.of(unit.getVehicle().level());
+            for (Ground.Leg leg : ground.legs(from, ground.seen(from, target))) {
+                MapDraw.dashed(graphics, view.toScreenX(leg.from().x), view.toScreenY(leg.from().z),
+                        view.toScreenX(leg.to().x), view.toScreenY(leg.to().z), 1.0f, COLOUR_LINE, 4.0);
+            }
             MapDraw.line(graphics, tx - 6, ty, tx + 6, ty, 1.5f, COLOUR_TARGET);
             MapDraw.line(graphics, tx, ty - 6, tx, ty + 6, 1.5f, COLOUR_TARGET);
         }
