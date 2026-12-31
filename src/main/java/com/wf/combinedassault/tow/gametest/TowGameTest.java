@@ -346,14 +346,14 @@ public class TowGameTest {
         AbstractVehicle lead = spawn(helper, lane, TRACTOR, 0);
         AbstractVehicle second = spawn(helper, lane, TRACTOR, -16);
         HitchInfo pintle = lead.towing.hitch("pintle");
-        HitchInfo fifthWheel = second.towing.hitch("fifth_wheel");
-        if (pintle == null || fifthWheel == null) {
+        HitchInfo lunette = second.towing.hitch("lunette");
+        if (pintle == null || lunette == null) {
             helper.fail("the tractor is missing a hitch");
             return;
         }
-        AbstractVehicle trailer = spawn(helper, lane, TRAILER, 0);
-        seat(trailer, TowLinks.hitchPoint(second, fifthWheel));
-        if (!TowLinks.couple(second, trailer, fifthWheel, TowMode.HITCH) || !TowLinks.couple(lead, second, pintle, TowMode.CABLE)) {
+        AbstractVehicle trailer = spawn(helper, lane, GUN_TRAILER, 0);
+        seat(trailer, TowLinks.hitchPoint(second, lunette));
+        if (!TowLinks.couple(second, trailer, lunette, TowMode.HITCH) || !TowLinks.couple(lead, second, pintle, TowMode.CABLE)) {
             helper.fail("the chain would not couple");
             return;
         }
@@ -362,7 +362,7 @@ public class TowGameTest {
             return;
         }
         // Reversed coupling would loop the chain; must stay refused.
-        if (TowLinks.couple(trailer, lead, fifthWheel, TowMode.HITCH)) {
+        if (TowLinks.couple(trailer, lead, lunette, TowMode.HITCH)) {
             helper.fail("a train was allowed to close on itself");
             return;
         }
@@ -373,11 +373,11 @@ public class TowGameTest {
                 start[0] = trailer.position();
             }
             tractor.controlUnit.forward = true;
-            worst[0] = Math.max(worst[0], TowLinks.hitchPoint(second, fifthWheel).distanceTo(TowLinks.couplingPoint(trailer)));
+            worst[0] = Math.max(worst[0], TowLinks.hitchPoint(second, lunette).distanceTo(TowLinks.couplingPoint(trailer)));
             worst[1] = Math.max(worst[1], TowLinks.hitchPoint(lead, pintle).distanceTo(TowLinks.couplingPoint(second)));
         }, () -> {
             double moved = trailer.position().distanceTo(start[0]);
-            String report = String.format(Locale.ROOT, "fifth wheel open %.3f, cable %.2f of %.1f, trailer moved %.1f",
+            String report = String.format(Locale.ROOT, "hitch open %.3f, cable %.2f of %.1f, trailer moved %.1f",
                     worst[0], worst[1], pintle.cableLength, moved);
             boolean whole = TowLinks.isTowed(trailer) && TowLinks.isTowed(second);
             release(lane, lead, second, trailer);
