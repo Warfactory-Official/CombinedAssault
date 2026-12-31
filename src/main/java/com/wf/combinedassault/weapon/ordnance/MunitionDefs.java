@@ -21,10 +21,13 @@ import net.minecraft.resources.ResourceLocation;
 final class MunitionDefs {
     private static final double TICKS = 20.0;
     private static final double SEEKER_FOV = 30.0;
+    private static final double GRAVITY = 9.8 / 400.0;
+    private static final double WATER_DRAG = 0.25;
 
     enum Type {
         ROCKET,
         BOMB,
+        DEPTH_CHARGE,
         GUIDED_BOMB,
         MISSILE,
         BALLISTIC
@@ -43,6 +46,7 @@ final class MunitionDefs {
                 in.end();
                 KineticPresets.register(p);
             }
+            case DEPTH_CHARGE -> depthCharge(id, in);
             case GUIDED_BOMB -> {
                 MissilePreset p = VehicleOrdnance.guidedBomb(id, in.pos("mass"), in.pos("cda"), (float) in.num("blast"));
                 in.end();
@@ -55,6 +59,28 @@ final class MunitionDefs {
                 MissilePresets.register(b.build());
             }
         }
+    }
+
+    private static void depthCharge(ResourceLocation id, DefReader in) {
+        double mass = in.pos("mass"), influence = in.pos("influence");
+        float blast = (float) in.pos("blast");
+        MissileModels.register(id, Ids.of(id.getNamespace(), "entity/missiles/bomb_" + id.getPath()), 1.0f);
+        KineticPreset p = KineticPreset.builder(id, id, DepthCharges.register(id, influence, (float) in.pos("water_blast"), (float) in.pos("tnt")))
+                .item("bomb_" + id.getPath())
+                .threat(ThreatKind.HE)
+                .blast(blast, true)
+                .speed(in.pos("speed") / TICKS)
+                .drag(0.0)
+                .quadraticDrag(in.pos("cda") / mass)
+                .gravity(GRAVITY)
+                .water(WATER_DRAG, in.pos("sink_speed") / TICKS * WATER_DRAG / GRAVITY)
+                .life(1200)
+                .mass(mass)
+                .caliber(in.pos("caliber"))
+                .stackSize(4)
+                .build();
+        in.end();
+        KineticPresets.register(p);
     }
 
     private static KineticPreset rocket(ResourceLocation id, DefReader in) {

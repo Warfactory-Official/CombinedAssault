@@ -1219,7 +1219,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                     AimContext aimContext = currentWeaponUnit.aimContext();
                     Vec3 aimDir = VectorUtil.rotToVec(aimContext.direction.x, aimContext.direction.y).normalize();
                     aimHitPosition = CcipUtil.computeCcip(vehicle.level(), vehicle, releasePos,
-                            aimDir.scale(round.muzzleSpeed()).add(vehicle.getDeltaMovement()), aimDir, round);
+                            aimDir.scale(round.muzzleSpeed() * vehicleWeapon.launchSpeed()).add(vehicle.getDeltaMovement()), aimDir, round);
                 }
             }
             if (aimHitPosition == null) {

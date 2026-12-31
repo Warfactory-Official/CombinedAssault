@@ -919,6 +919,7 @@ High-altitude `DESIGNATED` round: coordinate screen previews climb 64 / dive 128
 | `rocket` | `<ns>:rocket_<path>` | **`caliber`** mm, **`mass`**, **`speed`** (launch), **`thrust`**, **`burn`**, **`cda`**, **`damage`**, **`blast`**, `warhead` (`wflib:standard`), `stack_size` (`16`); HE only, HEAT rocket = [round](#56-calibres-and-rounds) with `motor` |
 | `bomb` | `<ns>:bomb_<path>` | **`mass`**, **`cda`**, **`blast`**, `burrow` (`0`) |
 | `guided_bomb` | `<ns>:bomb_<path>` | **`mass`**, **`cda`**, **`blast`** |
+| `depth_charge` | `<ns>:bomb_<path>` | **`mass`**, **`cda`**, **`caliber`** (mm), **`speed`** (m/s, thrown; a bomb rack drops it at 0), **`sink_speed`** (m/s), **`influence`** (m: goes off at its closest to a submarine's hull within this; surface hulls never set it off), **`tnt`** (kg, against hulls under water), **`water_blast`** (radius under water), **`blast`** (radius in air) |
 | `missile` | `<ns>:missile_<path>` | **`seeker`** (WFLib `SeekerMode`, lower case), **`caliber`**, **`mass`**, **`thrust`**, **`burn`**, **`cda`**, **`max_g`** at **`ref_speed`**, **`damage`**, **`blast`**, `threat` (`he`), `armor_pen` (mm; absent on `heat` / `tandem_heat` => 300), `proximity` (`0`), `warhead` (from `threat` + `blast`; `combinedassault:emp_burst` = 12-block EMP, machines untouched), `model` (`<ns>:entity/missiles/missile_<path>`) |
 | `ballistic` | `<ns>:missile_<path>` | `missile` without `seeker`; **`cruise_altitude`** |
 

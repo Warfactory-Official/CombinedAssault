@@ -1,0 +1,19 @@
+{
+  "model": "combinedassault:models/weapon/k_gun/k_gun.glb",
+  "weapons": [
+    {
+      "id": "combinedassault:k_gun",
+      "round_bones": [
+        "charge"
+      ]
+    }
+  ],
+  "fits": [
+    "deck"
+  ],
+  "install_ticks": 160,
+  "station": {
+    "optical_sight_type": "operator",
+    "zoom_max": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "emissive_ambient": false,
+  "model": "combinedassault:raw_models/missiles/bomb_depth_charge.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "missile_texture": "combinedassault:models/missiles/bomb_depth_charge",
+    "particle": "combinedassault:models/missiles/bomb_depth_charge"
+  }
+}

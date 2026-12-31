@@ -32,7 +32,7 @@ public class PackMunitionsGameTest {
         defs.forEach((id, def) -> {
             JsonObject json = def.json();
             switch (json.get("type").getAsString()) {
-                case "rocket", "bomb" -> {
+                case "rocket", "bomb", "depth_charge" -> {
                     KineticPreset p = KineticPresets.get(id);
                     if (p == null || p.blastSize() != json.get("blast").getAsFloat() || p.mass() != json.get("mass").getAsFloat()) {
                         problems.add(id + ": " + (p == null ? "missing" : p.blastSize() + " / " + p.mass() + " kg"));

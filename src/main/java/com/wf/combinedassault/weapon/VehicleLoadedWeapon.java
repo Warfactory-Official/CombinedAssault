@@ -1,5 +1,6 @@
 package com.wf.combinedassault.weapon;
 
+import com.wf.combinedassault.pack.VehicleWeaponTypes;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.data.BaseVehicleWeaponData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
@@ -22,6 +23,11 @@ public class VehicleLoadedWeapon extends AbstractVehicleWeapon<BaseVehicleWeapon
 
     public boolean isType(ResourceLocation type) {
         return this.type.equals(type);
+    }
+
+    @Override
+    public float launchSpeed() {
+        return isType(VehicleWeaponTypes.AERIAL_BOMB) ? 0 : super.launchSpeed();
     }
 
     @Override

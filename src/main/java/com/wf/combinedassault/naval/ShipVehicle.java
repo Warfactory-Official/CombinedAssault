@@ -19,12 +19,14 @@ import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.combinedassault.weapon.ordnance.DepthCharges;
 import com.wf.wflib.audio.api.AudioCategory;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -194,6 +196,9 @@ public class ShipVehicle extends AbstractVehicle
         if (server) {
             airEnclosedSeats();
             groan();
+            if (params.submarine && !isDestroyed() && level() instanceof ServerLevel water) {
+                DepthCharges.sweep(water, this);
+            }
             lastTickNanos = System.nanoTime() - start;
             tickCostNanos += (lastTickNanos - tickCostNanos) * COST_SMOOTHING;
         }

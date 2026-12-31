@@ -205,6 +205,11 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         return Mth.clamp(1 - (reloadTime - partialTick) / reloadSpan, 0, 1);
     }
 
+    /** Of the round's own muzzle speed. */
+    public float launchSpeed() {
+        return barrel == null ? 1 : barrel.velocity();
+    }
+
     public abstract boolean shoot(List<AimContext> aimContexts, LivingEntity shooter);
 
     /**
@@ -237,7 +242,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
                 if (Munitions.fire(vehicle, weaponUnit, aimContext, feed(),
                         data.getInaccuracy() + spread + data.getUnbracedInaccuracy() * (1 - vehicle.braced()),
                         root.getLockedEntity(), cookOff ? null : root.gunner(), lead,
-                        barrel == null ? 1 : barrel.velocity())) {
+                        launchSpeed())) {
                     vehicle.queueRecoil(weaponUnit, data.getRecoil());
                     if (data.getRecoilImpulse() > 0) {
                         vehicle.recoiled(weaponUnit.aimPivot(), VectorUtil.rotToVec(aimContext.direction.x, aimContext.direction.y)

@@ -334,6 +334,8 @@ src/main/java/com/wf/combinedassault/naval/client/DryCabinMask.java:net.neoforge
 src/main/java/com/wf/combinedassault/naval/client/EnclosedSeatView.java:net.neoforged.fml.common.EventBusSubscriber
 src/main/java/com/wf/combinedassault/naval/gametest/CoastalSubmarineGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/naval/gametest/CoastalSubmarineGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/naval/gametest/DepthChargeGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/naval/gametest/DepthChargeGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/naval/gametest/KiloSystemsGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/naval/gametest/KiloSystemsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/naval/gametest/LandingCraftGameTest.java:net.minecraft.gametest.framework.GameTest

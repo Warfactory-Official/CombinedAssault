@@ -144,7 +144,8 @@
       "hardpoint": {
         "node": "attach_l",
         "accepts": [
-          "pintle"
+          "pintle",
+          "deck"
         ],
         "fitted": "combinedassault:m2"
       },
@@ -170,7 +171,8 @@
       "hardpoint": {
         "node": "attach_r",
         "accepts": [
-          "pintle"
+          "pintle",
+          "deck"
         ],
         "fitted": "combinedassault:m2"
       },

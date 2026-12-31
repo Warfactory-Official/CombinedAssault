@@ -90,6 +90,9 @@ public final class BlastRays {
         Vec3 axis = distance < 1.0e-6 ? Vec3.ZERO : toBox.scale(1 / distance);
         AddonStrike.Panels panels = AddonStrike.panels(vehicle, size, shape == null ? null : shape.payload().fragments());
         List<OBB> hullBoxes = vehicle.getOBBs();
+        if (hullBoxes.isEmpty()) {
+            hullBoxes = List.of(vehicle.getMainCubeOBB().obb());
+        }
         int[] hitRay = HIT_RAY.get();
         float[] hitPower = HIT_POWER.get();
         float[] hitDistance = HIT_DISTANCE.get();

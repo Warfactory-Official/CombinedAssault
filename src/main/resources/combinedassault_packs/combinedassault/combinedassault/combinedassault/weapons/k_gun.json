@@ -1,0 +1,22 @@
+{
+  "type": "combinedassault:grenade",
+  "name": "K-gun",
+  "recoil": 1.5,
+  "shoot_interval": 1000,
+  "max_capacity": 1,
+  "reload": {
+    "time": 120,
+    "ammo": "combinedassault:bomb_depth_charge"
+  },
+  "sounds": {
+    "fire": {
+      "event": "combinedassault:smoke_grenade_launch",
+      "range": 160,
+      "pitch_random": 0.1
+    },
+    "reload": {
+      "event": "combinedassault:common_reload",
+      "range": 24
+    }
+  }
+}

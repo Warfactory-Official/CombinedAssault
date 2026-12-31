@@ -1,0 +1,12 @@
+{
+  "type": "depth_charge",
+  "mass": 154,
+  "cda": 0.1,
+  "caliber": 450,
+  "blast": 2,
+  "water_blast": 10,
+  "tnt": 137,
+  "speed": 24,
+  "sink_speed": 4.4,
+  "influence": 3
+}
