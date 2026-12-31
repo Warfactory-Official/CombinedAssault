@@ -12,6 +12,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3d;
 
 import java.util.List;
+import com.wf.wflib.core.api.Turn;
 
 /**
  * A vehicle parked on a carrier, physics off, pose derived from the carrier's instead.
@@ -78,6 +79,13 @@ public final class VehicleHarness {
     public static HarnessCarrier carrierOf(AbstractVehicle vehicle) {
         VehicleHarness harness = vehicle.harness();
         return harness == null ? null : harness.carrier;
+    }
+
+    /** Vehicle and carrier went over an edge of the ground. */
+    public void crossed(Turn turn) {
+        double x = lastCarryX, z = lastCarryZ;
+        lastCarryX = turn.directionX(x, z);
+        lastCarryZ = turn.directionZ(x, z);
     }
 
     public static boolean isHarnessed(AbstractVehicle vehicle) {

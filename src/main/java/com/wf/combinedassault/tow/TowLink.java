@@ -1,6 +1,7 @@
 package com.wf.combinedassault.tow;
 
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.physics.api.Coupling;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -139,6 +140,14 @@ public final class TowLink implements Coupling {
         yawImpulse = yaw;
         axleImpulse = axle;
         rollImpulse = roll;
+    }
+
+    /** Both ends went over an edge of the ground. */
+    public void crossed(Turn turn) {
+        loadAt = turn.point(loadAt);
+        if (!mode.rope()) {
+            impulse.set((float) turn.directionX(impulse.x, impulse.z), impulse.y, (float) turn.directionZ(impulse.x, impulse.z));
+        }
     }
 
     void recordStrain(double distance, boolean straining) {

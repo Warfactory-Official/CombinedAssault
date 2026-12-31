@@ -4,6 +4,7 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.wflib.cam.api.Datalink;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.drone.api.DroneContent;
 import com.wf.wflib.drone.api.DroneNetBlock;
 import com.wf.wflib.grenade.api.ChargeSpec;
@@ -181,7 +182,7 @@ public class CounterplayGameTest {
             SeismicEvents.report(level, blast.x, blast.y, blast.z, SeismicEvents.TNT_POWER);
             TargetSnapshot target = TargetSnapshot.of(1L, ContactClass.VEHICLE, blast.x + 100, blast.y, blast.z,
                     0.1, 0, 0, new Signature(0, 1.0f, 0, 0, 0), 0L, false);
-            TargetSnapshot presented = Interference.apply(Interference.live(level), target);
+            TargetSnapshot presented = Interference.apply(Ground.of(level), Interference.live(level), target);
             SensorSpec spec = SensorSpec.seismicArray(1L, 128);
             long now = level.getGameTime();
             float near = presented.presentedTo(new SensorSnapshot(1L, blast.x + 10, blast.y, blast.z, spec, 0,

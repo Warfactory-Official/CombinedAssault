@@ -4,6 +4,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import com.wf.wflib.core.api.Turn;
 
 public final class Overload {
 
@@ -15,6 +16,10 @@ public final class Overload {
     public int endureTick;
     public int unconsciousnessTick;
     private Vec3 lastVelocity = Vec3.ZERO;
+
+    public void crossed(Turn turn) {
+        lastVelocity = turn.direction(lastVelocity);
+    }
 
     public void reset() {
         stamina = 100;

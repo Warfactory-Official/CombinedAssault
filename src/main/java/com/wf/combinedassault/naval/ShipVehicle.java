@@ -39,6 +39,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.List;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /**
@@ -391,6 +392,17 @@ public class ShipVehicle extends AbstractVehicle
         buf.writeBoolean(blocked);
         buf.writeDouble(pinnedThrottle);
         buf.writeInt(groundedTicks);
+    }
+
+    @Override
+    protected void turnState(Turn turn) {
+        super.turnState(turn);
+        model.crossed(turn);
+        if (!Double.isNaN(lastX)) {
+            double x = lastX;
+            lastX = turn.x(x, lastZ);
+            lastZ = turn.z(x, lastZ);
+        }
     }
 
     @Override

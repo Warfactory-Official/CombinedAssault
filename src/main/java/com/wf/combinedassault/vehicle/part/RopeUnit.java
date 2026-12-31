@@ -24,6 +24,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.wf.wflib.core.api.Turn;
 
 public class RopeUnit extends PartUnit<RopeUnitData> {
 
@@ -258,6 +259,14 @@ public class RopeUnit extends PartUnit<RopeUnitData> {
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(light)
                 .setNormal(0, 1, 0);
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        for (RopeNode node : ropeNodes) {
+            node.pos = turn.point(node.pos);
+            node.lastPos = turn.point(node.lastPos);
+        }
     }
 
     public static class RopeNode {

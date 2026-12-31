@@ -108,7 +108,9 @@ import com.wf.wflib.armor.api.hull.*;
 import com.wf.wflib.audio.api.EngineSound;
 import com.wf.wflib.cam.api.Datalink;
 import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.core.api.EdgeConvoy;
 import com.wf.wflib.core.api.HitRouter;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.drone.api.DroneNetBlock;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.BlastTarget;
@@ -192,7 +194,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         implements RemoteTickEntity, OBBEntity, ICustomVehicle, IEntityWithComplexSpawn, DetachedBodyHost,
         HarnessCarrier, DeckBody, Predictable<ControlUnit>, TargetIlluminator, BeamSource,
         TelemetryReporter, InterceptTarget, LaserTarget,
-        RadioCarrier, HullBody, BlastTarget {
+        RadioCarrier, HullBody, BlastTarget, EdgeConvoy {
 
     public static final double REACH = 8;
     public static final EntityDataAccessor<Float> X_ROT = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
@@ -471,6 +473,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     private volatile int tickRegion = -1;
     /** The ride this vehicle takes from a deck it stands on while awake. */
     private final DeckCarry deckCarry = new DeckCarry();
+    private int edgeQuarter;
     /** Vehicles asleep on this one. */
     private final List<AbstractVehicle> harnessedVehicles = new ArrayList<>(0);
     /** Whether this vehicle is currently in its level's carrier list. */
@@ -826,6 +829,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         buffer.writeResourceLocation(this.getVehicleId());
         buffer.writeResourceLocation(this.getDisplayId());
         buffer.writeInt(destroyedTick);
+        buffer.writeInt(edgeQuarter);
         buffer.writeNbt(serializePartUnitsData());
         buffer.writeNbt(serializeDecorationUnitsData());
         buffer.writeNbt(camoLayer.save());
@@ -845,6 +849,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         this.vehicleId = buffer.readResourceLocation();
         this.displayId = buffer.readResourceLocation();
         destroyedTick = buffer.readInt();
+        edgeQuarter = buffer.readInt();
         initData();
         deserializePartUnitsData(buffer.readNbt());
         deserializeDecorationUnitsData(buffer.readNbt());
@@ -1207,8 +1212,11 @@ public abstract class AbstractVehicle extends ContainerCraft
             trace.beginTick(this);
         }
         lastTickTime = TickClock.now(level());
-        if (!level().isClientSide() && operatorChannel.consume(controlUnit) && predictable()) {
-            Prediction.due(this);
+        if (!level().isClientSide() && operatorChannel.consume(controlUnit)) {
+            controlUnit.face(edgeQuarter);
+            if (predictable()) {
+                Prediction.due(this);
+            }
         }
         if (remoteRole.linkLost()) {
             controlUnit.neutral();
@@ -5021,6 +5029,78 @@ public abstract class AbstractVehicle extends ContainerCraft
         return prediction;
     }
 
+    /** Quarter turns given by edges of the ground so far, 0..3. */
+    public int edgeQuarter() {
+        return edgeQuarter;
+    }
+
+    @Override
+    @Nullable
+    public Entity crossesWith() {
+        if (isRailed()) {
+            return this;
+        }
+        if (harness != null) {
+            return VehicleHarness.carrierOf(this) instanceof Entity carrier ? carrier : this;
+        }
+        if (deckCarrierId() >= 0 && level().getEntity(deckCarrierId()) instanceof Entity carrier) {
+            return carrier;
+        }
+        if (towLink != null) {
+            return towLink.tractor();
+        }
+        CraneHook hook = CraneHook.holding(this);
+        return hook == null ? null : hook.carrier() != null ? hook.carrier() : this;
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        edgeQuarter = edgeQuarter + Math.round(turn.yaw() / 90) & 3;
+        controlUnit.face(edgeQuarter);
+        yRotO += turn.yaw();
+        lerpYRot += turn.yaw();
+        deltaMovementO = turn.direction(deltaMovementO);
+        physicsRestTicks = 0;
+        deckCarry.crossed(turn);
+        if (harness != null) {
+            harness.crossed(turn);
+        }
+        if (towLink != null) {
+            towLink.crossed(turn);
+        }
+        if (crane != null) {
+            crane.crossed(turn);
+        }
+        remoteRole.crossed(turn);
+        partUnits.forEach(part -> part.crossed(turn));
+        decorationUnits.values().forEach(part -> part.crossed(turn));
+        turnState(turn);
+        if (prediction != null) {
+            prediction.crossed(this, turn);
+        }
+        updateOBBs();
+        if (level().isClientSide() && LocalVehiclePlayer.instance().vehicle == this) {
+            LocalVehiclePlayer.instance().crossed(turn);
+        }
+    }
+
+    /** What {@link #writePrediction} covers past position, yaw and motion. */
+    protected void turnState(Turn turn) {
+        Vector3f spin = physicsEngine.angularVelocity;
+        spin.set((float) turn.directionX(spin.x, spin.z), spin.y, (float) turn.directionZ(spin.x, spin.z));
+        PhysicsStep.turnWarm(this, turn);
+    }
+
+    @Override
+    public byte[] turnSnapshot(byte[] state, Turn turn) {
+        restoreSnapshot(state);
+        setPos(turn.point(position()));
+        setYRot(getYRot() + turn.yaw());
+        setDeltaMovement(turn.direction(getDeltaMovement()));
+        turnState(turn);
+        return snapshot();
+    }
+
     @Override
     public ControlUnit newInput() {
         return new ControlUnit();
@@ -5034,6 +5114,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     @Override
     public void applyInput(ControlUnit input) {
         controlUnit.copyFrom(input);
+        controlUnit.face(edgeQuarter);
     }
 
     @Override

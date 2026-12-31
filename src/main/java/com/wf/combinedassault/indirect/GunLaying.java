@@ -4,6 +4,7 @@ import com.wf.combinedassault.vehicle.util.VectorUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.core.api.Turn;
 
 /**
  * Elevation/azimuth as numbers, not derived from a camera: the mount is laid to a repeatable figure.
@@ -42,7 +43,7 @@ public class GunLaying {
     private double azimuth;
     private int step = DEFAULT_STEP;
 
-    /** Null: hand-laid, no solved point. */
+    /** Null: hand-laid, no solved point. In the gun's own coordinates, straight on over edges of the ground. */
     @Nullable
     private Vec3 target;
 
@@ -220,6 +221,14 @@ public class GunLaying {
         setElevation(solved.elevationDegrees());
         setAzimuth(solved.azimuthDegrees());
         return true;
+    }
+
+    /** The gun went over an edge of the ground. */
+    public void crossed(Turn turn) {
+        if (target != null) {
+            target = turn.point(target);
+        }
+        setAzimuth(azimuth + turn.yaw());
     }
 
     public void clearTarget() {

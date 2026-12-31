@@ -3,6 +3,7 @@ package com.wf.combinedassault.radar;
 import com.wf.combinedassault.radar.message.ServerRadarScope;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ScopeFrame;
 import com.wf.wflib.recon.api.SeismicFix;
@@ -66,7 +67,7 @@ public final class RadarScopeFeed {
         long netId = vehicle.network().netId();
         List<SeismicFix> events = new ArrayList<>(ReconNet.events(level, netId));
         Collections.reverse(events);
-        ScopeFrame frame = ScopeFrame.of(netId, vehicle.getX(), vehicle.getY(), vehicle.getZ(), range,
+        ScopeFrame frame = ScopeFrame.of(Ground.of(level), netId, vehicle.getX(), vehicle.getY(), vehicle.getZ(), range,
                 ReconNet.picture(level, netId), events, level.getGameTime());
         PacketDistributor.sendToPlayer(player, new ServerRadarScope(frame));
     }

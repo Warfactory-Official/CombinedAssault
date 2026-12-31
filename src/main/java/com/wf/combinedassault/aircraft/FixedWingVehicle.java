@@ -31,6 +31,7 @@ import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.physics.api.BodyState;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.EngineSound;
@@ -815,6 +816,13 @@ public class FixedWingVehicle extends AbstractVehicle
         if (thrustUnit != null) {
             thrustUnit.writePrediction(buf);
         }
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        autopilotAimY += turn.yaw();
+        entityData.set(AUTOPILOT_YAW, getAutopilotYaw() + turn.yaw());
+        super.crossed(turn);
     }
 
     @Override

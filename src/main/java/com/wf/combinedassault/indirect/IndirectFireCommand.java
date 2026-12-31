@@ -3,6 +3,7 @@ package com.wf.combinedassault.indirect;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.round.api.Rounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -44,7 +45,7 @@ public final class IndirectFireCommand {
                 .withStyle(ChatFormatting.GRAY), false);
         boolean any = false;
         for (FireArc arc : FireArc.values()) {
-            FireSolution solution = BallisticSolver.solve(spec, muzzle, target, arc);
+            FireSolution solution = BallisticSolver.solve(spec, muzzle, Ground.of(source.getLevel()).seen(muzzle, target), arc);
             if (solution == null) {
                 source.sendSuccess(() -> Component.literal(arc.id() + ": unreachable").withStyle(ChatFormatting.RED), false);
                 continue;

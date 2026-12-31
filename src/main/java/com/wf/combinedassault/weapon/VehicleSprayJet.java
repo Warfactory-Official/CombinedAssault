@@ -5,6 +5,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.data.VehicleSprayPodWeaponData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.mist.api.spray.SprayJet;
 import com.wf.wflib.mist.api.spray.SprayJets;
 import com.wf.wflib.mist.api.spray.SprayStream;
@@ -38,7 +39,7 @@ public class VehicleSprayJet extends VehicleSprayPod {
         Entity owner = weaponUnit.getRootParentWeaponUnit().getOwner();
         SprayStream stream = new SprayStream(owner != null ? owner : vehicle, getIndex(), null, false, null);
         for (AimContext aim : aimContexts) {
-            Vec3 direction = aim.position == null ? weaponUnit.worldVec() : aim.position.subtract(aim.from);
+            Vec3 direction = aim.position == null ? weaponUnit.worldVec() : Ground.of(level).seen(aim.from, aim.position).subtract(aim.from);
             Sprays.jet(level, stream, fluid, aim.from, direction, 0F, 1);
         }
         drain(getData().mbPerShot, FluidAction.EXECUTE);

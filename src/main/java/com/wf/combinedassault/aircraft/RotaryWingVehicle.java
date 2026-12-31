@@ -52,6 +52,7 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.platform.nbt.Nbt;
 
 public class RotaryWingVehicle extends AbstractVehicle
@@ -970,6 +971,17 @@ public class RotaryWingVehicle extends AbstractVehicle
         aerodynamics.writePrediction(buf);
         if (multirotor != null) {
             multirotor.writePrediction(buf);
+        }
+    }
+
+    @Override
+    protected void turnState(Turn turn) {
+        super.turnState(turn);
+        if (hoverAnchor != null) {
+            hoverAnchor = turn.point(hoverAnchor);
+        }
+        if (multirotor != null) {
+            multirotor.crossed(turn);
         }
     }
 

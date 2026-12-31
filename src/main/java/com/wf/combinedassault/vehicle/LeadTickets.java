@@ -1,6 +1,8 @@
 package com.wf.combinedassault.vehicle;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.WFLibAPI;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkTrackingView;
@@ -61,8 +63,8 @@ public final class LeadTickets {
         }
         double ahead = Math.min(speed * leadTicks, view * 16.0) / speed;
         ChunkPos own = root.chunkPosition();
-        ChunkPos lead = new ChunkPos(SectionPos.blockToSectionCoord(root.getX() + vx * ahead),
-                SectionPos.blockToSectionCoord(root.getZ() + vz * ahead));
+        ChunkPos lead = new ChunkPos(BlockPos.containing(Ground.of(level).real(root.position(),
+                root.position().add(vx * ahead, 0, vz * ahead))));
         Stamp last = STAMPS.get(root);
         if (last != null && last.lead == lead.toLong() && last.own == own.toLong() && now - last.tick < REFRESH) {
             return;

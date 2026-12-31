@@ -104,8 +104,7 @@ public class VectorUtil {
     }
 
     public static EntityHitResult hitEntity(Entity shooter, Vec3 start, Vec3 end) {
-        Vec3 direction = end.subtract(start);
-        AABB aabb = shooter.getBoundingBox().expandTowards(direction).inflate(1.0);
+        AABB aabb = new AABB(start, end).inflate(1.0);
         Level level = shooter.level();
         Predicate<Entity> filter = entity ->
                 (entity.isPickable() || entity instanceof SightBlocker || entity instanceof SeekerDecoy)

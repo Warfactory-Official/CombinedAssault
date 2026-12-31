@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntFunction;
+import com.wf.wflib.core.api.Turn;
 
 /**
  * Foothold planner of a legged vehicle: planted feet stay fixed in the world, the neediest step group swings. State is a
@@ -165,6 +166,24 @@ public final class Gait {
                 swings |= feet[i].progress < 1;
             }
             swinging = swings ? swinging : -1;
+        }
+    }
+
+    void crossed(Turn turn) {
+        double x = bodyX, z = bodyZ;
+        bodyX = turn.x(x, z);
+        bodyZ = turn.z(x, z);
+        yaw += turn.yaw();
+        x = leanX;
+        z = leanZ;
+        leanX = turn.directionX(x, z);
+        leanZ = turn.directionZ(x, z);
+        for (int i = 0; i < legs; i++) {
+            feet[i].crossed(turn);
+            x = aimX[i];
+            z = aimZ[i];
+            aimX[i] = turn.x(x, z);
+            aimZ[i] = turn.z(x, z);
         }
     }
 

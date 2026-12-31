@@ -3,6 +3,7 @@ package com.wf.combinedassault.indirect.client;
 import com.wf.combinedassault.hud.HudCache;
 import com.wf.combinedassault.indirect.*;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.ui.api.Signals;
 import com.wf.wflib.ui.api.Subject;
 import net.minecraft.Util;
@@ -150,7 +151,8 @@ public final class IndirectView {
             laidRange(spec, Mth.clamp(laidElevation, stopLow, stopHigh));
         }
         solution = laying.solution();
-        target = laying.target();
+        target = laying.target() == null ? null
+                : Ground.of(unit.getVehicle().level()).real(IndirectFire.muzzleOf(unit), laying.target());
         Minecraft minecraft = Minecraft.getInstance();
         double now = minecraft.level == null ? 0 : minecraft.level.getGameTime() + partialTick;
         inFlight = ShotClock.prune(now);

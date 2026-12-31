@@ -8,6 +8,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.part.VoicePart;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.drone.api.StrappedExplosive;
 import com.wf.wflib.radio.api.RadioVoice;
 import net.minecraft.client.Minecraft;
@@ -400,4 +401,10 @@ public class PayloadUnit extends SwitchableUnit<PayloadUnitData> implements Voic
         return CombinedAssault.modLocation("payload");
     }
 
+    @Override
+    public void crossed(Turn turn) {
+        if (lastPos != null) {
+            lastPos = turn.point(lastPos);
+        }
+    }
 }

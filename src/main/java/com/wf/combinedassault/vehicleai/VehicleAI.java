@@ -17,7 +17,9 @@ import com.wf.combinedassault.weapon.VehicleMissile;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.OrderedRegistry;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.missile.api.InterceptTarget;
 import com.wf.wflib.missile.api.InterceptTargets;
 import com.wf.wflib.recon.api.ReconOwners;
@@ -175,10 +177,11 @@ public final class VehicleAI {
         engaging = true;
         // spins while engaged, laid or not
         weapon.spunUp();
-        Vec3 aim = profile().indirect() ? lead(weapon, centre(target)) : aimPoint(weapon, target);
-        boolean ready = profile().indirect() ? layIndirect(weapon, aim) : layDirect(aim);
+        Vec3 aim = profile().indirect() ? lead(weapon, seen(target)) : aimPoint(weapon, target);
+        Vec3 point = Ground.of(level).real(unit.aimPivot(), aim);
+        boolean ready = profile().indirect() ? layIndirect(weapon, point) : layDirect(aim);
         if (ready) {
-            fire(weapon, aim, target);
+            fire(weapon, point, target);
         }
     }
 
@@ -187,12 +190,15 @@ public final class VehicleAI {
         Vec3 from = unit.aimPivot();
         Entity best = null;
         double bestSqr = Double.MAX_VALUE;
-        for (Entity e : level.getEntities(unit.getVehicle(),
-                new AABB(from, from).inflate(profile().range(), profile().verticalRange(), profile().range()), this::accepts)) {
-            double d = e.distanceToSqr(from);
-            if (d < bestSqr && visible(level, e, 1.0)) {
-                best = e;
-                bestSqr = d;
+        Ground ground = Ground.of(level);
+        for (AABB area : ground.areas(
+                new AABB(from, from).inflate(profile().range(), profile().verticalRange(), profile().range()))) {
+            for (Entity e : level.getEntities(unit.getVehicle(), area, this::accepts)) {
+                double d = ground.distanceSq(from, e.position());
+                if (d < bestSqr && visible(level, e, 1.0)) {
+                    best = e;
+                    bestSqr = d;
+                }
             }
         }
         return best;
@@ -250,7 +256,8 @@ public final class VehicleAI {
 
     private boolean visible(ServerLevel level, Entity e, double rangeScale) {
         Vec3 from = unit.aimPivot();
-        Vec3 at = centre(e);
+        Ground ground = Ground.of(level);
+        Vec3 at = ground.seen(from, centre(e));
         if (at.distanceTo(from) < profile().minRange()) {
             return false;
         }
@@ -265,8 +272,22 @@ public final class VehicleAI {
             return level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ())
                     <= e.getBoundingBox().maxY;
         }
-        return level.clip(new ClipContext(from, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+        for (Ground.Leg leg : ground.legs(from, at)) {
+            if (!clear(level, leg.from(), leg.to())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
                 unit.getVehicle())).getType() == HitResult.Type.MISS;
+    }
+
+    /** In the mount's coordinates. */
+    private Vec3 seen(Entity e) {
+        return Ground.of(e.level()).seen(unit.aimPivot(), centre(e));
     }
 
     private static Vec3 centre(Entity e) {
@@ -276,9 +297,9 @@ public final class VehicleAI {
     /** Point to lay on: lead for anything a {@link RoundSpec} describes, else the target itself. */
     private Vec3 aimPoint(AbstractVehicleWeapon<?> weapon, Entity e) {
         if (weapon instanceof VehicleLaser || weapon instanceof VehicleMissile missile && missile.homing()) {
-            return centre(e);
+            return seen(e);
         }
-        return lead(weapon, centre(e));
+        return lead(weapon, seen(e));
     }
 
     /** Target motion relative to the mount (rounds inherit the vehicle's) x flight time. Unsolvable => {@code at}. */
@@ -288,7 +309,8 @@ public final class VehicleAI {
             return at;
         }
         Vec3 muzzle = unit.aimPivot();
-        Vec3 velocity = target.position().subtract(target.xOld, target.yOld, target.zOld)
+        Turn there = Ground.of(target.level()).view(muzzle.x, muzzle.z, target.getX(), target.getZ());
+        Vec3 velocity = there.direction(target.position().subtract(target.xOld, target.yOld, target.zOld))
                 .subtract(unit.getVehicle().getDeltaMovement());
         Vec3 aim = at;
         for (int i = 0; i < LEAD_PASSES; i++) {

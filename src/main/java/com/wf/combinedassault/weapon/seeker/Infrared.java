@@ -5,18 +5,13 @@ import com.wf.combinedassault.vehicle.util.VectorUtil;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.VehicleMissile;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.grenade.api.SightBlocker;
 import com.wf.wflib.missile.api.SeekerDecoy;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
@@ -27,7 +22,7 @@ public class Infrared {
     public static Entity checkTarget(WeaponUnit weaponUnit, Entity target) {
         Optional<AbstractVehicleWeapon<?>> weaponOptional = weaponUnit.getCurrentWeapon();
         Vec3 checkStart = weaponUnit.worldPivotPosition();
-        Vec3 checkEnd = target.getBoundingBox().getCenter();
+        Vec3 checkEnd = Ground.of(target.level()).seen(checkStart, target.getBoundingBox().getCenter());
         if (weaponOptional.isPresent() && weaponOptional.get() instanceof VehicleMissile missile) {
             weaponUnit = missile.getWeaponUnit();
             checkStart = missile.getWeaponUnit().worldPivotPosition();
@@ -37,24 +32,20 @@ public class Infrared {
                 return null;
             }
         }
-        Level level = target.level();
         AbstractVehicle vehicle = weaponUnit.getVehicle();
-        BlockHitResult result = level.clip(new ClipContext(checkStart, checkEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, vehicle));
-        if (result.getType() != HitResult.Type.MISS) {
-            BlockPos pos = result.getBlockPos();
-            BlockState state = level.getBlockState(pos);
-            if (!state.getCollisionShape(level, pos).isEmpty() && state.canOcclude()) {
+        for (Ground.Leg leg : Ground.of(target.level()).legs(checkStart, checkEnd)) {
+            if (SightLine.blocked(vehicle, leg.from(), leg.to())) {
                 return null;
             }
-        }
-        EntityHitResult entityHit = VectorUtil.hitEntity(vehicle, checkStart, checkEnd);
-        if (entityHit != null) {
-            Entity entity = entityHit.getEntity();
-            if (entity instanceof SightBlocker) {
-                return null;
-            }
-            if (entity instanceof SeekerDecoy) {
-                return entity;
+            EntityHitResult entityHit = VectorUtil.hitEntity(vehicle, leg.from(), leg.to());
+            if (entityHit != null) {
+                Entity entity = entityHit.getEntity();
+                if (entity instanceof SightBlocker) {
+                    return null;
+                }
+                if (entity instanceof SeekerDecoy) {
+                    return entity;
+                }
             }
         }
         return target;
@@ -65,7 +56,7 @@ public class Infrared {
         Camera camera = minecraft.gameRenderer.getMainCamera();
         Entity bestEntity = null;
         AbstractVehicle vehicle = weaponUnit.getVehicle();
-        Level level = vehicle.level();
+        Ground ground = Ground.of(vehicle.level());
         double minDegree = Double.MAX_VALUE;
         Vec3 worldPivotPosition = weaponUnit.worldPivotPosition();
         for (Entity entity : minecraft.level.entitiesForRendering()) {
@@ -76,26 +67,13 @@ public class Infrared {
                     || entity instanceof PartEntity<?>
                     || entity.isSpectator()
                     || entity.getBoundingBox().getSize() < 1
-                    || entity.position().distanceTo(worldPivotPosition) > 512) {
+                    || ground.distance(worldPivotPosition, entity.position()) > 512) {
                 continue;
             }
-            Vec3 checkStart = weaponUnit.worldPivotPosition();
-            Vec3 checkEnd = entity.getEyePosition();
-            BlockHitResult result = level.clip(new ClipContext(checkStart, checkEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, vehicle));
-            if (result.getType() != HitResult.Type.MISS) {
-                BlockPos pos = result.getBlockPos();
-                BlockState state = level.getBlockState(pos);
-                if (!state.getCollisionShape(level, pos).isEmpty() && state.canOcclude()) {
-                    continue;
-                }
+            if (SightLine.hidden(vehicle, worldPivotPosition, entity.getEyePosition())) {
+                continue;
             }
-            EntityHitResult entityHit = VectorUtil.hitEntity(vehicle, checkStart, checkEnd);
-            if (entityHit != null) {
-                if (entityHit.getEntity() instanceof SightBlocker) {
-                    continue;
-                }
-            }
-            Vec3 vLock = entity.getBoundingBox().getCenter().subtract(worldPivotPosition);
+            Vec3 vLock = ground.seen(worldPivotPosition, entity.getBoundingBox().getCenter()).subtract(worldPivotPosition);
             Vec3 vAim = weaponUnit.worldVec();
             double degree = Math.toDegrees(VectorUtil.angleBetween(vLock, vAim));
             if (degree <= fov && degree < minDegree) {

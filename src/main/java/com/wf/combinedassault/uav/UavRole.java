@@ -9,6 +9,7 @@ import com.wf.combinedassault.weapon.kit.Loadouts;
 import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.wflib.cam.api.Datalink;
 import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.drone.api.ControllableDrone;
 import com.wf.wflib.drone.api.DroneTracker;
 import com.wf.wflib.recon.api.ContactClass;
@@ -193,6 +194,13 @@ public final class UavRole implements RemoteRole {
         operator = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
         if (drone != null && Nbt.contains(tag, "Drone")) {
             drone.load(Nbt.getCompound(tag, "Drone"));
+        }
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        if (this.drone != null) {
+            this.drone.crossed(turn);
         }
     }
 }

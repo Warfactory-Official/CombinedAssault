@@ -1,6 +1,7 @@
 package com.wf.combinedassault.naval;
 
 import java.util.function.DoubleUnaryOperator;
+import com.wf.wflib.core.api.Turn;
 
 /**
  * Surge/sway/yaw/heel/trim/heave of a floating hull, blocks+ticks.
@@ -153,6 +154,12 @@ public final class ShipHydrodynamics {
 
     public double writtenVz() {
         return writtenVz;
+    }
+
+    void crossed(Turn turn) {
+        if (!Double.isNaN(writtenVx)) {
+            setWritten(turn.directionX(writtenVx, writtenVz), turn.directionZ(writtenVx, writtenVz));
+        }
     }
 
     public void setWritten(double vx, double vz) {

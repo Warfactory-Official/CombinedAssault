@@ -12,6 +12,8 @@ import com.wf.combinedassault.vehicle.pojo.ReconRole;
 import com.wf.combinedassault.vehicle.pojo.WarnType;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.seeker.Radar;
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.missile.api.SimGhostSyncPacket;
 import com.wf.wflib.missile.api.client.SimGhostEntities;
 import com.wf.wflib.sim.api.SimTargets;
@@ -104,7 +106,8 @@ public class RadarUnit extends RotatableUnit<RadarUnitData> {
         if (!vehicle.level().isClientSide()) {
             if (lockedEntity != null) {
                 Vec3 radarPos = worldPosition(radarOffset);
-                Vec2 rot = worldVecToLocalRot(lockedEntity.position().subtract(radarPos));
+                Vec2 rot = worldVecToLocalRot(
+                        Ground.of(vehicle.level()).seen(radarPos, lockedEntity.position()).subtract(radarPos));
                 if (yRotAdd) {
                     yAimRot = rot.y + yRotSpeed / 2;
                 } else {
@@ -182,7 +185,7 @@ public class RadarUnit extends RotatableUnit<RadarUnitData> {
             detectedObject.entity = entity;
         }
         AABB aabb = entity.getBoundingBox();
-        Vec3 detectedPosition = aabb.getCenter();
+        Vec3 detectedPosition = Ground.of(vehicle.level()).seen(vehicle.position(), aabb.getCenter());
         long timeNow = System.currentTimeMillis();
         if (detectedObject == null) {
             detectedObject = new DetectedObject();
@@ -329,6 +332,11 @@ public class RadarUnit extends RotatableUnit<RadarUnitData> {
 
     @OnlyIn(Dist.CLIENT)
     protected void tickSound() {}
+
+    @Override
+    public void crossed(Turn turn) {
+        detectedObjects.values().forEach(o -> o.detectedPosition = turn.point(o.detectedPosition));
+    }
 
     public static class DetectedObject {
 

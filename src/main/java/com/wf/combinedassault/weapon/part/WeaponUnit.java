@@ -53,6 +53,7 @@ import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.WfAudio;
 import com.wf.wflib.cam.api.CameraMode;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.missile.api.SeekerMode;
 import com.wf.wflib.missile.api.client.SimGhostEntities;
 import com.wf.wflib.round.api.KineticPreset;
@@ -1574,6 +1575,22 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
 
     public Vec3 getFocusLockPos() {
         return focusLockPos;
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        indirectFire.crossed(turn);
+        if (focusLockPos != null) {
+            focusLockPos = turn.point(focusLockPos);
+        }
+        worldAimVec = turn.direction(worldAimVec);
+        worldVec = turn.direction(worldVec);
+        if (weaponHitPos != null) {
+            weaponHitPos = turn.point(weaponHitPos);
+        }
+        if (weaponHitPosO != null) {
+            weaponHitPosO = turn.point(weaponHitPosO);
+        }
     }
 
     public void setFocusLockPos(Vec3 focusLockPos) {

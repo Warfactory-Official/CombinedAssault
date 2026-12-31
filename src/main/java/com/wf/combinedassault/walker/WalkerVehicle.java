@@ -30,6 +30,7 @@ import org.joml.Vector3f;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Objects;
+import com.wf.wflib.core.api.Turn;
 
 /** Legged vehicle. */
 public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<AbstractVehicle, VehicleContext<AbstractVehicle>> {
@@ -513,6 +514,16 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         buf.writeVarInt(falling);
         stagger.write(buf);
         gait.write(buf);
+    }
+
+    @Override
+    protected void turnState(Turn turn) {
+        super.turnState(turn);
+        course += turn.yaw();
+        stagger.crossed(turn);
+        if (gait != null) {
+            gait.crossed(turn);
+        }
     }
 
     @Override

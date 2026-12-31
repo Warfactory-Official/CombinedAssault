@@ -12,6 +12,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.util.ParticleUtil;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.client.Sounds;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.physics.api.CellTops;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -97,6 +98,17 @@ public class LegUnit extends SuspensionUnit<LegData> implements JointedLeg {
         } else {
             drawn.stand(Footing.GROUND, vehicle.getX(), vehicle.getY(), vehicle.getZ(), true);
         }
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        super.crossed(turn);
+        drawn.crossed(turn);
+        shown = shown.turned(turn);
+        planned = planned.turned(turn);
+        gap = turn.direction(gap);
+        gapO = turn.direction(gapO);
+        correction = turn.direction(correction);
     }
 
     private void redraw(Runnable plan) {

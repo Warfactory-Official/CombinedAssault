@@ -5,6 +5,8 @@ import com.wf.combinedassault.uav.payload.PayloadUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.pojo.AutonomyInfo;
 import com.wf.wflib.drone.api.*;
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
 import com.wf.wflib.missile.api.MissileChunkLoader;
 import com.wf.wflib.missile.api.WFEventType;
@@ -90,7 +92,8 @@ public final class VehicleDrone implements ControllableDrone {
         }
         this.vehicle.autopilotControl = true;
         if (this.dive != null) {
-            Vec3 run = this.dive.subtract(this.vehicle.position());
+            Vec3 at = this.vehicle.position();
+            Vec3 run = Ground.of(level).seen(at, this.dive).subtract(at);
             this.pilot.fly(this.vehicle, run.normalize().scale(DIVE_SPEED), Vec3.ZERO,
                     (float) Math.toDegrees(Math.atan2(-run.x, run.z)));
             return;
@@ -101,6 +104,13 @@ public final class VehicleDrone implements ControllableDrone {
     /** Remote pilot aboard with a working link; lost link => the program flies. */
     private boolean piloted() {
         return this.vehicle.getDriver() != null && !this.vehicle.remote().linkLost();
+    }
+
+    public void crossed(Turn turn) {
+        this.desired = turn.direction(this.desired);
+        this.feedForward = turn.direction(this.feedForward);
+        this.yaw += turn.yaw();
+        this.route.crossed(turn);
     }
 
     /** Server, leaving the level. */

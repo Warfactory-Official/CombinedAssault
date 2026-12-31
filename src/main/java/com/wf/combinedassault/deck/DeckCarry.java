@@ -9,6 +9,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3d;
 
 import java.util.List;
+import com.wf.wflib.core.api.Turn;
 
 /**
  * The ride a vehicle gets from the deck under it while it is still awake. Deck boxes hold/stop a
@@ -91,6 +92,16 @@ public final class DeckCarry {
         carrierId = carrier.getId();
         grace = GRACE_TICKS;
         vehicle.setDeckCarrierId(carrierId);
+    }
+
+    /** Vehicle and carrier went over an edge of the ground. */
+    public void crossed(Turn turn) {
+        double x = worldX, z = worldZ, dx = lastCarryX, dz = lastCarryZ;
+        worldX = turn.x(x, z);
+        worldZ = turn.z(x, z);
+        lastCarryX = turn.directionX(dx, dz);
+        lastCarryZ = turn.directionZ(dx, dz);
+        carrierYaw += turn.yaw();
     }
 
     public void tick(AbstractVehicle vehicle) {

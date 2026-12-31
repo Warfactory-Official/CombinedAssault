@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle.remote;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.drone.api.ControllableDrone;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.Telemetry;
@@ -38,6 +39,10 @@ public interface RemoteRole {
 
     /** Server, every tick before the physics step. */
     default void tick() {
+    }
+
+    /** Vehicle went over an edge of the ground. */
+    default void crossed(Turn turn) {
     }
 
     /** Operator out of reach: inputs are dropped. */

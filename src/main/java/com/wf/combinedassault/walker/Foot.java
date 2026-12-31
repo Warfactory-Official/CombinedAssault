@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.IntFunction;
+import com.wf.wflib.core.api.Turn;
 
 /** One foot through its steps. The server plans, clients replay the same swing from {@link Step}. */
 final class Foot {
@@ -30,10 +31,19 @@ final class Foot {
         }
 
         static Step read(FriendlyByteBuf buf) {
-            return new Step(buf.readVarInt() - 1, buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+            Step step = new Step(buf.readVarInt() - 1, buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
                     buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
                     buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
                     buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean());
+            return step.equals(NONE) ? NONE : step;
+        }
+
+        /** Over an edge of the ground; on a hull the step is in its frame. */
+        Step turned(Turn t) {
+            return hull >= 0 || this == NONE ? this : new Step(hull, t.x(x, z), y, t.z(x, z), fromY, t.x(toX, toZ), toY, t.z(toX, toZ),
+                    apex, ticks, progress, (float) t.directionX(vx, vz), vy, (float) t.directionZ(vx, vz),
+                    (float) t.directionX(ax, az), ay, (float) t.directionZ(ax, az),
+                    (float) t.directionX(bowX, bowZ), (float) t.directionZ(bowX, bowZ), hanging);
         }
 
         private double x(double air, int order) {
@@ -120,6 +130,13 @@ final class Foot {
         progress = from.progress;
         hanging = from.hanging;
         follow();
+    }
+
+    void crossed(Turn turn) {
+        step = step.turned(turn);
+        double wasX = x;
+        x = turn.x(wasX, z);
+        z = turn.z(wasX, z);
     }
 
     void copy(Foot from) {

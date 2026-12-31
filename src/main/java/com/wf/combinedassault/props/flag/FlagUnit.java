@@ -1,6 +1,7 @@
 package com.wf.combinedassault.props.flag;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.flag.api.BannerMotion;
 import com.wf.wflib.flag.api.Breeze;
 import com.wf.wflib.flag.api.ClothMotion;
@@ -229,5 +230,12 @@ public final class FlagUnit extends DecorationUnit {
     @OnlyIn(Dist.CLIENT)
     public void render(PoseStack poseStack, MultiBufferSource buffers, int packedLight, float partialTick) {
         VehicleFlagRenderer.draw(this, poseStack.last().pose(), packedLight, partialTick);
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        if (lastPosition != null) {
+            lastPosition = turn.point(lastPosition);
+        }
     }
 }

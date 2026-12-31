@@ -7,6 +7,7 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.core.api.Ground;
 
 /** Package boundary: world-facing calls in, pure arithmetic out. */
 public final class IndirectFire {
@@ -34,19 +35,21 @@ public final class IndirectFire {
 
     /**
      * Lay on a point: ballistic solution, or for a self-guided round the bearing at the station's launch
-     * elevation. False if unreachable or the station has no indirect fire.
+     * elevation. {@code target}: level position. False if unreachable or the station has no indirect fire.
      */
     public static boolean solveTo(WeaponUnit unit, Vec3 target) {
         IndirectFireSpec station = unit.getIndirectFireSpec();
         if (station == null) {
             return false;
         }
+        Vec3 muzzle = muzzleOf(unit);
+        Vec3 seen = Ground.of(unit.getVehicle().level()).seen(muzzle, target);
         if (selfGuided(unit)) {
-            unit.indirectFire().designate(muzzleOf(unit), target, station.launchElevation());
+            unit.indirectFire().designate(muzzle, seen, station.launchElevation());
             return true;
         }
         RoundSpec spec = specOf(unit);
-        return spec != null && unit.indirectFire().solveTo(spec, muzzleOf(unit), target);
+        return spec != null && unit.indirectFire().solveTo(spec, muzzle, seen);
     }
 
     /** Round flies its own guidance to the point: nothing to solve. */

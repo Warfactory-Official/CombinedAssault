@@ -27,6 +27,7 @@ import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.Locale;
+import com.wf.wflib.core.api.Turn;
 
 /** Boom on a vehicle: slew, boom angle, extension, rope. A load it cannot bear is refused; it never tips. */
 public final class BoomCrane {
@@ -115,6 +116,14 @@ public final class BoomCrane {
 
     public BoomGeometry geometry() {
         return geometry;
+    }
+
+    public void crossed(Turn turn) {
+        hook.crossed(turn);
+        if (hookAt != null) {
+            hookAt = turn.point(hookAt);
+            hookO = hookO == null ? null : turn.point(hookO);
+        }
     }
 
     public CraneHook hook() {

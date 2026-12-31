@@ -7,6 +7,7 @@ import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.dynamics.PhysicsHelper;
 import com.wf.combinedassault.vehicle.control.ControlUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.geom.api.flight.Airframe;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
 import com.wf.wflib.geom.api.flight.Multirotor;
@@ -236,6 +237,10 @@ public final class MultirotorFlight {
         double sin = Math.sin(tilt);
         double k = sin < 1.0E-9 ? 1.0 : tilt / sin;
         return new FlightAttitude(axis.x * k, axis.z * k, throttle);
+    }
+
+    public void crossed(Turn turn) {
+        this.attitude = this.attitude.turned(turn);
     }
 
     public void writePrediction(FriendlyByteBuf buf) {

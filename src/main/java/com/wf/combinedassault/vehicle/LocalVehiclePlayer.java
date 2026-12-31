@@ -28,6 +28,7 @@ import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.cam.api.CameraMode;
 import com.wf.wflib.cam.api.client.DroneCamHud;
 import com.wf.wflib.cam.api.client.ScreenSensor;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.pda.api.client.PdaClient;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -134,6 +135,15 @@ public class LocalVehiclePlayer {
         headEaseX = Mth.wrapDegrees(headX - playerLocalXRot);
         headEaseY = Mth.wrapDegrees(headY - playerLocalYRot);
         checkState();
+    }
+
+    /** {@link #vehicle} went over an edge of the ground, the player's own yaw already turned. */
+    public void crossed(Turn turn) {
+        cameraAimRotY += turn.yaw();
+        cameraAimRotYO += turn.yaw();
+        playerLerpYRot += turn.yaw();
+        overload.crossed(turn);
+        InputHandler.crossed(turn);
     }
 
     private void tickOverload() {

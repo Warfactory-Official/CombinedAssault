@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Locale;
 import java.util.function.Consumer;
+import com.wf.wflib.core.api.Ground;
 
 public class CoordinateInputScreen extends Screen implements SharpTextScreen {
 
@@ -90,10 +91,11 @@ public class CoordinateInputScreen extends Screen implements SharpTextScreen {
                         Double.parseDouble(yInput.getValue()),
                         Double.parseDouble(zInput.getValue())
                 );
-                aimPosition = targetPosition;
+                Vec3 seen = Ground.of(weaponUnit.getVehicle().level()).seen(weaponUnit.getVehicle().position(), targetPosition);
+                aimPosition = seen;
                 var currentWeapon = weaponUnit.getCurrentWeapon().orElse(null);
                 if (currentWeapon instanceof VehicleMissile vehicleMissile && vehicleMissile.presetFlight()) {
-                    aimPosition = calculatePresetAscentEnd(vehicleMissile, targetPosition);
+                    aimPosition = calculatePresetAscentEnd(vehicleMissile, seen);
                 }
                 if (weaponUnit.indirectFire().isIndirect()) {
                     // Indirect: coordinate = fire mission target, not an aim point.

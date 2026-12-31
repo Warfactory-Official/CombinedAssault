@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.core.api.Ground;
 
 /**
  * Strikes ordered from the fullscreen map by the operator of an {@code indirect_fire.map} station: click
@@ -150,7 +151,7 @@ public final class FireMissionMapTool implements MapTool {
 
     private static double distance(WeaponUnit unit, Vec3 target) {
         Vec3 from = unit.getVehicle().position();
-        return Math.hypot(target.x - from.x, target.z - from.z);
+        return Math.sqrt(Ground.of(unit.getVehicle().level()).horizontalSq(from.x, from.z, target.x, target.z));
     }
 
     @Override

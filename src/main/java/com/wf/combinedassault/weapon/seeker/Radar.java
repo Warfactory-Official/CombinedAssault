@@ -1,5 +1,7 @@
 package com.wf.combinedassault.weapon.seeker;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.recon.api.Band;
 import net.minecraft.util.Mth;
 import com.wf.combinedassault.radar.RadarUnit;
@@ -31,7 +33,7 @@ public class Radar {
             return null;
         }
         List<SeekerDecoy> obstructions = entities.stream()
-                .filter(entity -> foolsRadar(entity) && entity.distanceTo(target) < 16)
+                .filter(entity -> foolsRadar(entity) && near(entity, target))
                 .map(SeekerDecoy.class::cast)
                 .toList();
         int rcsWeight = rcsWeight(fromEntity, target);
@@ -49,19 +51,20 @@ public class Radar {
 
     public static List<Entity> scanTargets(Entity radarOwner, Vec3 worldRadarPosition, double maxScanDistance, Function<Vec3, Boolean> check) {
         Level level = radarOwner.level();
+        Ground ground = Ground.of(level);
         List<Entity> scannedEntities = new ArrayList<>();
         double maxScanDistanceSqr = maxScanDistance * maxScanDistance;
         AABB scanBox = new AABB(worldRadarPosition.subtract(maxScanDistance, maxScanDistance, maxScanDistance),
                 worldRadarPosition.add(maxScanDistance, maxScanDistance, maxScanDistance));
-        for (Entity entity : level.isClientSide() ? getClientLevelEntities(radarOwner, scanBox) : level.getEntities(radarOwner, scanBox)) {
+        for (Entity entity : level.isClientSide() ? getClientLevelEntities(radarOwner, scanBox) : inside(level, radarOwner, scanBox)) {
             if (entity.getVehicle() != null
                     || !entity.isAlive()
                     || entity instanceof PartEntity<?>
                     || entity.getBoundingBox().getSize() < 1 && !(entity instanceof RocketEntity)
-                    || entity.distanceToSqr(radarOwner) > maxScanDistanceSqr) {
+                    || ground.distanceSq(radarOwner.position(), entity.position()) > maxScanDistanceSqr) {
                 continue;
             }
-            if (!check.apply(entity.getBoundingBox().getCenter())) {
+            if (!check.apply(ground.seen(worldRadarPosition, entity.getBoundingBox().getCenter()))) {
                 continue;
             }
             scannedEntities.add(entity);
@@ -71,12 +74,13 @@ public class Radar {
 
     public static List<Entity> detectTargets(Entity radarOwner, Vec3 worldRadarPosition, double maxScanDistance, boolean antiGround, Function<Vec3, Boolean> check) {
         Level level = radarOwner.level();
+        Ground ground = Ground.of(level);
         List<Entity> detectedEntities = new ArrayList<>();
         List<SeekerDecoy> decoys = new ArrayList<>();
         double maxScanDistanceSqr = maxScanDistance * maxScanDistance;
         AABB scanBox = new AABB(worldRadarPosition.subtract(maxScanDistance, maxScanDistance, maxScanDistance),
                 worldRadarPosition.add(maxScanDistance, maxScanDistance, maxScanDistance));
-        for (Entity entity : level.isClientSide() ? getClientLevelEntities(radarOwner, scanBox) : level.getEntities(radarOwner, scanBox)) {
+        for (Entity entity : level.isClientSide() ? getClientLevelEntities(radarOwner, scanBox) : inside(level, radarOwner, scanBox)) {
             float rcs = 1;
             if (entity instanceof AbstractVehicle vehicle) {
                 if (vehicle.isDestroyed()) {
@@ -89,15 +93,15 @@ public class Radar {
                     || !entity.isAlive()
                     || entity instanceof PartEntity<?>
                     || entity.getBoundingBox().getSize() < 1 && !(entity instanceof RocketEntity)
-                    || entity.distanceToSqr(radarOwner) > maxScanDistanceSqr * Mth.square(rcs * reach(entity))) {
+                    || ground.distanceSq(radarOwner.position(), entity.position()) > maxScanDistanceSqr * Mth.square(rcs * reach(entity))) {
                 continue;
             }
-            if (!check.apply(entity.getBoundingBox().getCenter())) {
+            if (!check.apply(ground.seen(worldRadarPosition, entity.getBoundingBox().getCenter()))) {
                 continue;
             }
             // Non-look-down radar: skip targets masked by ground clutter (ray past target dips below terrain).
             if (!antiGround) {
-                Vec3 entityPos = entity.position();
+                Vec3 entityPos = ground.seen(worldRadarPosition, entity.position());
                 Vec3 checkPos = entityPos.add(entityPos.subtract(worldRadarPosition).normalize().scale(128));
                 if (checkPos.y < radarOwner.level().getHeight(Heightmap.Types.MOTION_BLOCKING, radarOwner.getBlockX(), radarOwner.getBlockZ())) {
                     continue;
@@ -110,7 +114,7 @@ public class Radar {
         }
         detectedEntities.removeIf(target -> {
             if (!(target instanceof SeekerDecoy)) {
-                long nearby = decoys.stream().filter(ob -> ((Entity) ob).distanceTo(target) < 16).count();
+                long nearby = decoys.stream().filter(ob -> near((Entity) ob, target)).count();
                 int weight = rcsWeight(radarOwner, target);
                 int totalWeight = weight + (int) nearby;
                 if (totalWeight == 0) {
@@ -134,6 +138,7 @@ public class Radar {
         double minDegree = Double.MAX_VALUE;
         double maxScanDistanceSqr = radarUnit.getMaxScanDistance() * radarUnit.getMaxScanDistance();
         Vec3 worldedRadarPosition = radarUnit.worldRadarPosition();
+        Ground ground = Ground.of(radarUnit.getVehicle().level());
         for (RadarUnit.DetectedObject detectedObject : radarUnit.getDetectedEntities().values()) {
             Entity entity = detectedObject.entity;
             float rcs = 1;
@@ -146,10 +151,11 @@ public class Radar {
                     || !entity.isAlive()
                     || entity.isSpectator()
                     || entity.getBoundingBox().getSize() < 1 && !(entity instanceof RocketEntity)
-                    || entity.position().distanceToSqr(worldedRadarPosition) > maxScanDistanceSqr * Mth.square(rcs * reach(entity))) {
+                    || ground.distanceSq(worldedRadarPosition, entity.position()) > maxScanDistanceSqr * Mth.square(rcs * reach(entity))) {
                 continue;
             }
-            Vec3 vLock = entity.getBoundingBox().getCenter().subtract(weaponUnit.worldPivotPosition());
+            Vec3 vLock = ground.seen(weaponUnit.worldPivotPosition(), entity.getBoundingBox().getCenter())
+                    .subtract(weaponUnit.worldPivotPosition());
             Vec3 vAim = weaponUnit.worldVec();
             double degree = Math.toDegrees(VectorUtil.angleBetween(vLock, vAim));
             if (degree <= fov && degree < minDegree) {
@@ -163,7 +169,7 @@ public class Radar {
     public static List<Entity> getClientLevelEntities(Entity radarOwner, AABB scanBox) {
         List<Entity> entities = new ArrayList<>();
         HashSet<Integer> entityIds = new HashSet<>();
-        radarOwner.level().getEntities(radarOwner, scanBox).forEach(entity -> {
+        inside(radarOwner.level(), radarOwner, scanBox).forEach(entity -> {
             entities.add(entity);
             entityIds.add(entity.getId());
         });
@@ -172,6 +178,19 @@ public class Radar {
                 .map(serverEntity -> serverEntity.entity)
                 .toList());
         return entities;
+    }
+
+    private static List<Entity> inside(Level level, Entity except, AABB box) {
+        List<AABB> areas = Ground.of(level).areas(box);
+        List<Entity> out = level.getEntities(except, areas.get(0));
+        for (int i = 1; i < areas.size(); i++) {
+            out.addAll(level.getEntities(except, areas.get(i)));
+        }
+        return out;
+    }
+
+    private static boolean near(Entity a, Entity b) {
+        return Ground.of(a.level()).distanceSq(a.position(), b.position()) < 16 * 16;
     }
 
     private static float reach(Entity entity) {
@@ -183,7 +202,10 @@ public class Radar {
     }
 
     public static int rcsWeight(Entity radarEntity, Entity target) {
-        double v39 = Math.abs(target.getDeltaMovement().dot(target.position().subtract(radarEntity.position()).normalize()));
+        Vec3 from = radarEntity.position();
+        Turn there = Ground.of(target.level()).view(from.x, from.z, target.getX(), target.getZ());
+        double v39 = Math.abs(there.direction(target.getDeltaMovement())
+                .dot(there.point(target.position()).subtract(from).normalize()));
         float rcs = 1;
         if (target instanceof AbstractVehicle vehicle) {
             rcs = vehicle.physicsEngine.radarCrossSection;

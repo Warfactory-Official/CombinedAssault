@@ -10,6 +10,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.weapon.ordnance.Munitions;
 import com.wf.wflib.countermeasure.api.*;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.grenade.api.ChargeSpec;
 import com.wf.wflib.grenade.api.GrenadeWarheads;
 import com.wf.wflib.grenade.api.SightBlocker;
@@ -742,7 +743,7 @@ public class CountermeasureGameTest {
 
     private static float radarSeen(ServerLevel level, TargetSnapshot target, Vec3 sensorAt) {
         SensorSpec spec = SensorSpec.trackingRadar(1L, 512);
-        TargetSnapshot presented = Interference.apply(Interference.live(level), target);
+        TargetSnapshot presented = Interference.apply(Ground.of(level), Interference.live(level), target);
         return presented.presentedTo(new SensorSnapshot(2L, sensorAt.x, sensorAt.y, sensorAt.z, spec, 0,
                 Atmosphere.STANDARD, level.getGameTime())).radarRcs();
     }

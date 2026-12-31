@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle.control;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.client.KeyContext;
 import com.wf.combinedassault.crane.client.BoomCraneControl;
 import com.wf.combinedassault.tow.client.TowKeys;
@@ -518,11 +519,18 @@ public class InputHandler {
         }
     }
 
+    /** The vehicle ridden went over an edge of the ground: headings held between ticks go along. */
+    public static void crossed(Turn turn) {
+        controlYRotO += turn.yaw();
+        input().playerYRotO += turn.yaw();
+    }
+
     private static void sendControl(AbstractVehicle vehicle, ControlUnit controlUnit) {
         if (vehicle.linkLost()) {
             controlUnit.neutral();
         }
         controlUnit.seq = input().nextSeq++;
+        controlUnit.quarter = (byte) vehicle.edgeQuarter();
         vehicle.controlUnit.copyFrom(controlUnit);
         vehicle.predictInput(controlUnit);
         PacketDistributor.sendToServer(ClientVehicleMoveControl.of(vehicle.getId(), controlUnit));

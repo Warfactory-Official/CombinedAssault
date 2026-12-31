@@ -26,6 +26,7 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.fx.api.WFLights;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
@@ -343,7 +344,8 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         if (minecraft.screen != null || !takesCoordinates()) {
             return;
         }
-        Vec3 initialTarget = targetLocation != null ? targetLocation : currentAimHitPosition();
+        Vec3 initialTarget = targetLocation != null ? targetLocation
+                : Ground.of(vehicle.level()).real(vehicle.position(), currentAimHitPosition());
         minecraft.setScreen(new CoordinateInputScreen(initialTarget, position -> {
             if (takesCoordinates()) {
                 targetLocation = position;
@@ -409,7 +411,8 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         } else {
             return false;
         }
-        Vec3 aimHitPosition = targetLocation != null ? targetLocation : currentAimHitPosition();
+        Vec3 aimHitPosition = targetLocation != null ? targetLocation
+                : Ground.of(vehicle.level()).real(vehicle.position(), currentAimHitPosition());
         aimContexts.forEach(aimContext -> {
             aimContext.from = aimContext.from.add(vehicle.getDeltaMovement());
             aimContext.position = aimHitPosition;

@@ -44,6 +44,8 @@ public class ControlUnit {
     /** Manual gearbox: gear the driver selected (sticky), {@link #NO_GEAR} until the first shift. */
     public byte gearRequest = NO_GEAR;
     public static final byte NO_GEAR = Byte.MIN_VALUE;
+    /** Quarter turns the vehicle had been given by edges of the ground when {@link #yRot} was read, 0..3. */
+    public byte quarter;
     /** Server: seq of the input in effect (ack); client: seq of this input. -1 none. */
     public int seq = -1;
 
@@ -114,6 +116,15 @@ public class ControlUnit {
         wheelSteer = from.wheelSteer;
         wheel = from.wheel;
         seq = from.seq;
+        quarter = from.quarter;
+    }
+
+    /** Headings as the vehicle has them now: an input may be on its way while its vehicle goes over an edge. */
+    public void face(int quarter) {
+        float turn = 90 * (quarter - this.quarter & 3);
+        yRot += turn;
+        reportedYRot += turn;
+        this.quarter = (byte) quarter;
     }
 
     /** Aim and axes aside: the next input carries them again. */
@@ -140,6 +151,7 @@ public class ControlUnit {
     /** Optional floats are sent only when their flag is set. */
     public void write(FriendlyByteBuf buf) {
         buf.writeInt(seq);
+        buf.writeByte(quarter);
         buf.writeBoolean(forward);
         buf.writeBoolean(backward);
         buf.writeBoolean(left);
@@ -177,6 +189,7 @@ public class ControlUnit {
     public static ControlUnit read(FriendlyByteBuf buf) {
         ControlUnit input = new ControlUnit();
         input.seq = buf.readInt();
+        input.quarter = (byte) (buf.readByte() & 3);
         input.forward = buf.readBoolean();
         input.backward = buf.readBoolean();
         input.left = buf.readBoolean();

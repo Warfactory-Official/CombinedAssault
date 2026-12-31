@@ -20,6 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import com.wf.wflib.core.api.Ground;
 
 /**
  * Vehicle side of WFLib sensor net: vehicles as targets, vehicle radars as sensor/receiver/both.
@@ -144,8 +145,10 @@ public final class ReconBridge {
         double range = unit.getMaxScanDistance();
         double rangeSq = range * range;
         String radarType = unit.getRadarType();
+        Ground ground = Ground.of(level);
         for (int i = 0; i < tracks.size(); i++) {
-            Track track = tracks.get(i);
+            Track real = tracks.get(i);
+            Track track = real.seenFrom(ground, origin.x, origin.z);
             // Picture is net-wide; filtered to this radar's own aperture (range + sector) before warning.
             if (track.distanceSqTo(origin.x, origin.y, origin.z) > rangeSq || !inSector(unit, track)) {
                 continue;
@@ -155,7 +158,7 @@ public final class ReconBridge {
             if (track.guess() != ContactClass.UNKNOWN && track.guess() != ContactClass.VEHICLE) {
                 continue;
             }
-            AbstractVehicle painted = TrackResolver.resolve(level, AbstractVehicle.class, track, WARN_MAX_ERROR,
+            AbstractVehicle painted = TrackResolver.resolve(level, AbstractVehicle.class, real, WARN_MAX_ERROR,
                     v -> v != vehicle && !v.isRemoved() && !v.isDestroyed());
             if (painted != null) {
                 send(painted, vehicle.getId(), painted.getId(), WarnType.RADAR_SEARCH, radarType);
@@ -172,9 +175,10 @@ public final class ReconBridge {
         double x = vehicle.getX();
         double y = vehicle.getY();
         double z = vehicle.getZ();
+        Ground ground = Ground.of(level);
         for (int i = 0; i < tracks.size(); i++) {
             Track track = tracks.get(i);
-            if (track.guess() != ContactClass.MISSILE || track.closingOn(x, y, z) < INBOUND_MIN_CLOSURE) {
+            if (track.guess() != ContactClass.MISSILE || track.seenFrom(ground, x, z).closingOn(x, y, z) < INBOUND_MIN_CLOSURE) {
                 continue;
             }
             Entity threat = TrackResolver.resolve(level, Entity.class, track, WARN_MAX_ERROR,

@@ -1,0 +1,16 @@
+{
+  "values": [
+    "combinedassault:ah64d",
+    "combinedassault:fixed_wing_vehicle",
+    "combinedassault:m1a2",
+    "combinedassault:none_vehicle",
+    "combinedassault:rail_car",
+    "combinedassault:rotary_wing_vehicle",
+    "combinedassault:ship",
+    "combinedassault:tracked_vehicle",
+    "combinedassault:vehicle_part",
+    "combinedassault:vessel_vehicle",
+    "combinedassault:walker",
+    "combinedassault:wheeled_vehicle"
+  ]
+}

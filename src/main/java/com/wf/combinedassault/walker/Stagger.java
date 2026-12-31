@@ -3,6 +3,7 @@ package com.wf.combinedassault.walker;
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.function.DoubleBinaryOperator;
+import com.wf.wflib.core.api.Turn;
 
 /**
  * Balance of a legged body: a shove topples it, tilts it or is walked off. Rigid body pivoting over the edge of its feet;
@@ -81,6 +82,29 @@ final class Stagger {
 
     void blocked() {
         driftX = driftZ = 0;
+    }
+
+    void crossed(Turn turn) {
+        double x = momentX;
+        double z = momentZ;
+        momentX = turn.directionX(x, z);
+        momentZ = turn.directionZ(x, z);
+        x = impulseX;
+        z = impulseZ;
+        impulseX = turn.directionX(x, z);
+        impulseZ = turn.directionZ(x, z);
+        x = driftX;
+        z = driftZ;
+        driftX = turn.directionX(x, z);
+        driftZ = turn.directionZ(x, z);
+        x = tiltX;
+        z = tiltZ;
+        tiltX = turn.directionX(x, z);
+        tiltZ = turn.directionZ(x, z);
+        x = rateX;
+        z = rateZ;
+        rateX = turn.directionX(x, z);
+        rateZ = turn.directionZ(x, z);
     }
 
     void write(FriendlyByteBuf buf) {

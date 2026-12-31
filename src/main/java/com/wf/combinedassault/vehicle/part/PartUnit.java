@@ -17,6 +17,7 @@ import com.wf.combinedassault.vehicle.entity.VehiclePart;
 import com.wf.combinedassault.vehicle.message.ClientStationAction;
 import com.wf.combinedassault.vehicle.part.data.PartUnitData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.geom.api.OBB;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.HolderLookup;
@@ -241,6 +242,9 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
     protected void tickParticle() {}
 
     public void afterVehicleRot(float dXRot, float dYRot, float dZRot) {}
+
+    /** Vehicle went over an edge of the ground: world positions and directions kept between ticks go along. */
+    public void crossed(Turn turn) {}
 
     public boolean onInteract(Player player, InteractionHand hand) {
         return true;

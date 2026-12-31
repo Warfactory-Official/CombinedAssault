@@ -4,6 +4,7 @@ import com.wf.combinedassault.cargo.VehicleParachute;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.platform.nbt.Nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -35,7 +36,7 @@ public final class CraneHook {
     private static final int WAIT = 20 * 60;
     private static final double STRAY = 2;
     /** Loads on any hook. */
-    private static final Set<UUID> HUNG = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, CraneHook> HUNG = new ConcurrentHashMap<>();
 
     public enum Refusal {
         NONE, NOTHING, HUNG, HELD_DOWN, COUPLED, TOO_HEAVY, NO_ROOM
@@ -196,7 +197,7 @@ public final class CraneHook {
         if (vehicle.physicsEngine.mass > capacity) {
             return Refusal.TOO_HEAVY;
         }
-        if (!HUNG.add(vehicle.getUUID())) {
+        if (HUNG.putIfAbsent(vehicle.getUUID(), this) != null) {
             return Refusal.HUNG;
         }
         load = vehicle;
@@ -237,6 +238,30 @@ public final class CraneHook {
         return slack;
     }
 
+    /** Hook this vehicle hangs on. */
+    @Nullable
+    public static CraneHook holding(AbstractVehicle vehicle) {
+        return HUNG.isEmpty() ? null : HUNG.get(vehicle.getUUID());
+    }
+
+    /** Null: fixed to the ground. */
+    @Nullable
+    public AbstractVehicle carrier() {
+        return carrier;
+    }
+
+    /** Carrier and load went over an edge of the ground. */
+    public void crossed(Turn turn) {
+        if (at == null) {
+            return;
+        }
+        at = turn.point(at);
+        motion = turn.direction(motion);
+        if (from != null) {
+            from = turn.point(from);
+        }
+    }
+
     /** kg on the hook. */
     public double mass() {
         return load == null ? 0 : load.physicsEngine.mass;
@@ -260,7 +285,7 @@ public final class CraneHook {
         release();
         if (Nbt.hasUUID(tag, "load")) {
             loadId = Nbt.getUUID(tag, "load");
-            HUNG.add(loadId);
+            HUNG.put(loadId, this);
         }
     }
 }
