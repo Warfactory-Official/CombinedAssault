@@ -14,8 +14,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Pack defs, parsed: weapons + hardware kits -> vehicle models -> vehicles. One per JVM (both sides read the same
@@ -26,6 +28,8 @@ import java.util.*;
 public final class CommonAssetsManager {
 
     private static volatile CommonAssetsManager INSTANCE;
+    @Nullable
+    private static CompletableFuture<Prepared> ahead;
 
     private final Map<ResourceLocation, JsonObject> vehicleDefs;
     private final Map<ResourceLocation, JsonObject> weaponDefs;
@@ -46,9 +50,18 @@ public final class CommonAssetsManager {
         this.vehicles = vehicles;
     }
 
-    /** Every problem across all packs => one exception. */
-    public static synchronized void load() {
-        long start = System.nanoTime();
+    /** Defs + models: the item registry only, no other. */
+    private record Prepared(Map<ResourceLocation, JsonObject> weaponDefs, Map<ResourceLocation, JsonObject> vehicleDefs,
+                            Map<ResourceLocation, String> vehiclePacks, Map<ResourceLocation, ModelData> models,
+                            List<String> problems) {
+    }
+
+    /** Once every mod's items are registered: absent kit item => kit and its vehicles dropped. */
+    static synchronized void prepareAhead() {
+        ahead = CompletableFuture.supplyAsync(CommonAssetsManager::prepare);
+    }
+
+    private static Prepared prepare() {
         List<String> problems = new ArrayList<>();
         Map<ResourceLocation, JsonObject> weaponDefs = json(CombinedAssault.packs().defs("weapons"));
         Map<ResourceLocation, PackHost.Def> vehicleFiles = CombinedAssault.packs().defs("vehicles");
@@ -71,17 +84,25 @@ public final class CommonAssetsManager {
         });
         Map<ResourceLocation, String> vehiclePacks = new LinkedHashMap<>();
         vehicleFiles.forEach((id, def) -> vehiclePacks.put(id, def.pack().id()));
-        VehicleWeaponManager weapons = new VehicleWeaponManager(weaponDefs, problems);
-        VehicleRenames.load(vehicleDefs, problems);
-        Map<ResourceLocation, ModelData> models = ModelDataManager.build(vehicleDefs);
-        VehicleDataManager vehicles = new VehicleDataManager(vehicleDefs, models, problems);
+        return new Prepared(weaponDefs, vehicleDefs, vehiclePacks, ModelDataManager.build(vehicleDefs), problems);
+    }
+
+    /** Every problem across all packs => one exception. */
+    public static synchronized void load() {
+        long start = System.nanoTime();
+        Prepared in = ahead != null ? ahead.join() : prepare();
+        ahead = null;
+        List<String> problems = in.problems();
+        VehicleWeaponManager weapons = new VehicleWeaponManager(in.weaponDefs(), problems);
+        VehicleRenames.load(in.vehicleDefs(), problems);
+        VehicleDataManager vehicles = new VehicleDataManager(in.vehicleDefs(), in.models(), problems);
         if (!problems.isEmpty()) {
             throw new IllegalStateException("CombinedAssault content:\n  " + String.join("\n  ", problems));
         }
-        INSTANCE = new CommonAssetsManager(Map.copyOf(vehicleDefs), Map.copyOf(weaponDefs), Map.copyOf(vehiclePacks), models,
-                weapons, vehicles);
-        CombinedAssault.LOGGER.info("CombinedAssault content: {} vehicles, {} weapons in {} ms", vehicleDefs.size(),
-                weaponDefs.size(), (System.nanoTime() - start) / 1_000_000);
+        INSTANCE = new CommonAssetsManager(Map.copyOf(in.vehicleDefs()), Map.copyOf(in.weaponDefs()),
+                Map.copyOf(in.vehiclePacks()), in.models(), weapons, vehicles);
+        CombinedAssault.LOGGER.info("CombinedAssault content: {} vehicles, {} weapons in {} ms", in.vehicleDefs().size(),
+                in.weaponDefs().size(), (System.nanoTime() - start) / 1_000_000);
     }
 
     private static Map<ResourceLocation, JsonObject> json(Map<ResourceLocation, PackHost.Def> defs) {
@@ -93,7 +114,9 @@ public final class CommonAssetsManager {
     @SubscribeEvent
     public static void onReload(AddReloadListenerEvent event) {
         event.addListener((barrier, resourceManager, preparationProfiler, reloadProfiler, backgroundExecutor, gameExecutor)
-                -> barrier.wait(Void.TYPE).thenRunAsync(CommonAssetsManager::reload, gameExecutor));
+                -> barrier.wait(Void.TYPE).thenRunAsync(
+                        ServerLifecycleHooks.getCurrentServer() == null ? CommonAssetsManager::ensureLoaded
+                                : CommonAssetsManager::reload, gameExecutor));
     }
 
     /** Rescan + reparse; connected clients told the new pack list. */

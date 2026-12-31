@@ -221,9 +221,7 @@ dependencies {
     implementation "com.wf.wflib:wflib-${loader}-${minecraft_version}:${wflib_version}-SNAPSHOT"
     // wfweight: compile against api (WeightQueries); runtime in dev so wflib compat.wfweight bridges load.
     compileOnly "com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT"
-    if (!project.hasProperty('maJar')) {
-        localRuntime "com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
-    }
+    localRuntime "com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT@jar" // module runtime variant = unshaded -dev jar
     // AHF: seat pose sets (rig = drawn pose) + vehicle-tilt stance.
     implementation "com.wf.ahf:ahf-${minecraft_version}-${loader}:${ahf_version}-SNAPSHOT"
 
@@ -233,15 +231,13 @@ dependencies {
     compileOnly "dev.engine-room.flywheel:flywheel-${loader}-${minecraft_version}:${flywheel_version}"
 
     // -PmaJar=<MineAssault checkout>/build/libs/<jar> => MA + GemRender (MA: required both sides) on the run classpath
-    // (MaKitGameTest runs), wfweight = checkout libs/ (MA [1.0.0,) refuses 1.0.0-SNAPSHOT). Server / GT runs only: a
-    // client run would get GemRender twice.
+    // (MaKitGameTest runs). Server / GT runs only: a client run would get GemRender twice.
     if (project.hasProperty('maJar')) {
         File maJar = rootProject.file(project.findProperty('maJar'))
-        def wfweight = new File(maJar.parentFile.parentFile.parentFile, 'libs').listFiles()?.findAll { it.name.startsWith('wfweight-') }
-        if (!maJar.isFile() || wfweight?.size() != 1) {
-            throw new GradleException("-PmaJar: no jar ${maJar} or not one libs/wfweight-*.jar beside its checkout")
+        if (!maJar.isFile()) {
+            throw new GradleException("-PmaJar: no jar ${maJar}")
         }
-        localRuntime files(maJar, wfweight[0])
+        localRuntime files(maJar)
         localRuntime "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
     }
 

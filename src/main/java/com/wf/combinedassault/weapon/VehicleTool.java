@@ -6,18 +6,26 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.pack.sync.PartUnitSyncData;
 import com.wf.combinedassault.pack.sync.SyncDataSerializers;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.message.ClientVehicleCommand;
+import com.wf.combinedassault.vehicle.message.VehicleCommand;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.weapon.data.VehicleToolWeaponData;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * Block-breaking tool: every shot is a request to work; {@link #tick} mines the cells the tagged collider zone overlaps.
+ * With {@code switches}: a press toggles that part instead.
  * Never fires a round; no ammo; works only with the engine on; vehicle energy per working tick.
  */
 public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
@@ -30,10 +38,23 @@ public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
     private boolean latched;
     private UUID operator;
     private boolean syncedWorking;
+    private SwitchableUnit<?> switched;
 
     public VehicleTool(AbstractVehicle vehicle, WeaponUnit unit, int index, VehicleToolWeaponData data, String serializeId) {
         super(vehicle, unit, index, data, serializeId);
         this.digger = new BlockDigger(vehicle);
+    }
+
+    @Override
+    public void bindParts(Map<String, PartUnit<?>> parts) {
+        String id = getData().switches;
+        if (id == null) {
+            return;
+        }
+        if (!(parts.get(id) instanceof SwitchableUnit<?> part)) {
+            throw new IllegalArgumentException("part " + weaponUnit.getId() + ": tool switches " + id + ", not a switchable part");
+        }
+        switched = part;
     }
 
     @Override
@@ -42,7 +63,25 @@ public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
+    public boolean doClientShoot() {
+        if (switched == null) {
+            return super.doClientShoot();
+        }
+        int now = vehicle.tickCount;
+        boolean fresh = lastCall == Integer.MIN_VALUE || now - lastCall > HELD_GAP;
+        lastCall = now;
+        if (fresh) {
+            ClientVehicleCommand.send(vehicle, new VehicleCommand.TogglePart(switched.getIndex()));
+        }
+        return fresh;
+    }
+
+    @Override
     public boolean shoot(List<AimContext> aimContexts, LivingEntity shooter) {
+        if (switched != null) {
+            return false;
+        }
         int now = vehicle.tickCount;
         boolean fresh = lastCall == Integer.MIN_VALUE || now - lastCall > HELD_GAP;
         lastCall = now;
@@ -72,6 +111,9 @@ public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
     }
 
     public boolean working() {
+        if (switched != null) {
+            return switched.isOn();
+        }
         if (lastCall == Integer.MIN_VALUE || !vehicle.isEngineOn()) {
             return false;
         }
@@ -86,7 +128,7 @@ public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
     @Override
     public void tick() {
         super.tick();
-        if (!(vehicle.level() instanceof ServerLevel level)) {
+        if (switched != null || !(vehicle.level() instanceof ServerLevel level)) {
             return;
         }
         if (!working() || !weaponUnit.supported() || vehicle.getEnergy() < getData().energyPerTick) {

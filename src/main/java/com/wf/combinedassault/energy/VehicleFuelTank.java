@@ -1,6 +1,5 @@
 package com.wf.combinedassault.energy;
 
-import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.Fluid;
@@ -61,7 +60,7 @@ public class VehicleFuelTank implements IFluidHandler {
         }
         if (action.execute()) {
             vehicle.setFuelFluid(resource.getFluid());
-            vehicle.setEnergy(vehicle.rawEnergy() + (float) filled / EnergyInfo.MB_PER_UNIT);
+            vehicle.setEnergy(vehicle.rawEnergy() + (float) filled / vehicle.energyInfo.mbPerUnit);
         }
         return filled;
     }
@@ -82,7 +81,7 @@ public class VehicleFuelTank implements IFluidHandler {
             return FluidStack.EMPTY;
         }
         if (action.execute()) {
-            float left = vehicle.rawEnergy() - (float) drained / EnergyInfo.MB_PER_UNIT;
+            float left = vehicle.rawEnergy() - (float) drained / vehicle.energyInfo.mbPerUnit;
             vehicle.setEnergy(Math.max(0, left));
             if (vehicle.rawEnergy() <= 0) {
                 vehicle.setFuelFluid(Fluids.EMPTY);
@@ -110,7 +109,7 @@ public class VehicleFuelTank implements IFluidHandler {
     }
 
     public int storedMb() {
-        return Mth.clamp(Mth.floor(vehicle.rawEnergy() * EnergyInfo.MB_PER_UNIT), 0, getTankCapacity(0));
+        return Mth.clamp(Mth.floor(vehicle.rawEnergy() * vehicle.energyInfo.mbPerUnit), 0, getTankCapacity(0));
     }
 
 }

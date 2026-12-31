@@ -437,6 +437,11 @@ public class InputHandler {
         if (LocalVehiclePlayer.instance().onVehicle()) {
             AbstractVehicle vehicle = LocalVehiclePlayer.instance().vehicle;
             boolean previous = event.getScrollDeltaY() < 0;
+            if (FREE_CAMERA.isDown() && LocalVehiclePlayer.instance().viewType == LocalVehiclePlayer.ViewType.THIRD_PERSON) {
+                LocalVehiclePlayer.instance().chase.zoom(previous ? 1 : -1);
+                event.setCanceled(true);
+                return;
+            }
             if (WHEEL_ADJUST.isDown() && scrollStep(vehicle, player, previous)) {
                 event.setCanceled(true);
                 return;

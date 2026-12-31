@@ -1,0 +1,374 @@
+{
+  "type": "combinedassault:wheeled_vehicle",
+  "attributes": {
+    "brake_force": 61100,
+    "forward_force": 67200,
+    "backward_force": 44800,
+    "max_speed_forward": 0.35,
+    "max_speed_backward": 0.25,
+    "steer_fade_speed": 0.6,
+    "turn_step": 0.25,
+    "max_turn": 2.5,
+    "engine_power": 119
+  },
+  "physics_info": {
+    "mass": 12000,
+    "friction": 6000
+  },
+  "max_health": 700,
+  "armor": {
+    "front": 10,
+    "side": 10,
+    "rear": 10,
+    "top": 10,
+    "bottom": 10,
+    "plates": {
+      "cab": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "rha"
+          }
+        ]
+      },
+      "door": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "rha"
+          }
+        ],
+        "hull": 0.15
+      },
+      "bonnet": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "rha"
+          }
+        ]
+      },
+      "shield": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "rha"
+          }
+        ],
+        "hull": 0.15
+      },
+      "window": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 56,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 9
+  },
+  "energy_info": {
+    "energy_capacity": 250,
+    "energy_consumption_per_tick": 0.000893
+  },
+  "storage": {
+    "slots": 9
+  },
+  "entry": [
+    "door_rear"
+  ],
+  "interactions": {
+    "door_rear": {
+      "node": [
+        "handle_door_rear",
+        "handle_door_rear_in"
+      ],
+      "name": "part.combinedassault.aardvark.door_rear",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_rear"
+        }
+      ]
+    },
+    "rear_entrance": {
+      "node": "enter_rear",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "door_rear"
+        }
+      ]
+    },
+    "flail": {
+      "node": "handle_flail",
+      "name": "part.combinedassault.aardvark.flail",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "flail"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "driver",
+      "name": "part.combinedassault.aardvark.driver",
+      "type": "combinedassault:weapon",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "pose": "drive",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_max": 0,
+        "x_rot_min": 0,
+        "y_rot_max": 0,
+        "y_rot_min": 0,
+        "x_rot_speed": 0,
+        "y_rot_speed": 0,
+        "need_power": false
+      },
+      "optical_sight_type": "none",
+      "crosshair_style": "none",
+      "weapons": [
+        "combinedassault:flail"
+      ]
+    },
+    {
+      "id": "crew",
+      "name": "part.combinedassault.aardvark.crew",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "pose": "sit"
+    },
+    {
+      "id": "door_rear",
+      "name": "part.combinedassault.aardvark.door_rear",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "flail",
+      "name": "part.combinedassault.aardvark.flail",
+      "type": "combinedassault:mine_flail",
+      "is_seat": false,
+      "strike": [
+        [
+          -1.6,
+          -0.8,
+          3.3
+        ],
+        [
+          1.6,
+          1.0,
+          5.2
+        ]
+      ]
+    },
+    {
+      "id": "wheel_l",
+      "name": "wheel_l",
+      "type": "combinedassault:suspension",
+      "max_health": 90,
+      "is_seat": false,
+      "spring_stiffness": 299500,
+      "damping": 18150,
+      "rest_length": 0.3,
+      "max_compression": 0.3,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_r",
+      "name": "wheel_r",
+      "type": "combinedassault:suspension",
+      "max_health": 90,
+      "is_seat": false,
+      "spring_stiffness": 299500,
+      "damping": 18150,
+      "rest_length": 0.3,
+      "max_compression": 0.3,
+      "max_extension": 0.2
+    },
+    {
+      "id": "suspension_left",
+      "name": "suspension_left",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "max_health": 200,
+      "spring_stiffness": 299500,
+      "damping": 18150,
+      "rest_length": 0.3,
+      "max_compression": 0.3,
+      "max_extension": 0.2,
+      "max_droop": 0.12,
+      "track_width": 0.5
+    },
+    {
+      "id": "suspension_right",
+      "name": "suspension_right",
+      "type": "combinedassault:track",
+      "is_seat": false,
+      "max_health": 200,
+      "spring_stiffness": 299500,
+      "damping": 18150,
+      "rest_length": 0.3,
+      "max_compression": 0.3,
+      "max_extension": 0.2,
+      "max_droop": 0.12,
+      "track_width": 0.5
+    }
+  ],
+  "model": "combinedassault:models/ground/aardvark/aardvark.glb",
+  "screens": {
+    "dash": {
+      "layout": "combinedassault:aardvark_dash",
+      "kind": "dash"
+    }
+  },
+  "display": {
+    "icon": "combinedassault:textures/slot/aardvark.png",
+    "controller": "combinedassault:aardvark_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:apc_diesel_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:apc_diesel_run",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:track_run",
+            "range": 96
+          },
+          "input": "speed",
+          "volume": [
+            [
+              0.01,
+              0
+            ],
+            [
+              0.1,
+              0.6
+            ],
+            [
+              0.6,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.75,
+    "tab_index": 217,
+    "track": {
+      "model": "combinedassault:models/effect/aardvark_track_link.glb",
+      "module_length": 0.1622
+    },
+    "variants": {
+      "aardvark_black": {
+        "paint": "combinedassault:black"
+      },
+      "aardvark_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "aardvark_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "aardvark_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "aardvark_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "aardvark_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  }
+}

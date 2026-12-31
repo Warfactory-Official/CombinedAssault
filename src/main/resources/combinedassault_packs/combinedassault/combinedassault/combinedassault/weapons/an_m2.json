@@ -1,0 +1,23 @@
+{
+  "type": "combinedassault:cannon",
+  "name": "AN/M2",
+  "recoil": 0.03,
+  "inaccuracy": 0.15,
+  "shoot_interval": 25,
+  "max_capacity": 940,
+  "reload": {
+    "time": 140,
+    "ammo": "wflib:cartridge_12_7x99"
+  },
+  "sounds": {
+    "fire": {
+      "event": "combinedassault:gun_12.7mm_shot",
+      "range": 450,
+      "pitch_random": 0.1
+    },
+    "reload": {
+      "event": "combinedassault:gun_reload",
+      "range": 24
+    }
+  }
+}

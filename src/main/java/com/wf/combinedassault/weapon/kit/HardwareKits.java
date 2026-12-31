@@ -112,12 +112,16 @@ public final class HardwareKits {
         if (!vehicle.has("parts")) {
             return;
         }
+        Map<String, JsonObject> parts = new HashMap<>();
+        for (JsonElement element : vehicle.getAsJsonArray("parts")) {
+            parts.put(GsonHelper.getAsString(element.getAsJsonObject(), "id", "?"), element.getAsJsonObject());
+        }
         for (JsonElement element : vehicle.getAsJsonArray("parts")) {
             JsonObject part = element.getAsJsonObject();
             if (part.has("hardpoint")) {
                 String id = GsonHelper.getAsString(part, "id", "?");
                 try {
-                    expandPart(part);
+                    expandPart(part, parts);
                 } catch (AbsentKitsException e) {
                     throw e;
                 } catch (RuntimeException e) {
@@ -127,7 +131,7 @@ public final class HardwareKits {
         }
     }
 
-    private static void expandPart(JsonObject part) {
+    private static void expandPart(JsonObject part, Map<String, JsonObject> parts) {
         if (!"combinedassault:weapon".equals(GsonHelper.getAsString(part, "type", ""))) {
             throw new IllegalArgumentException("only a combinedassault:weapon part takes kits");
         }
@@ -135,6 +139,7 @@ public final class HardwareKits {
             throw new IllegalArgumentException("weapons come from the kits; delete the part's own");
         }
         Hardpoint hardpoint = Hardpoint.parse(part.getAsJsonObject("hardpoint"));
+        JsonObject station = hardpoint.firedBy() == null ? null : station(part, hardpoint.firedBy(), parts);
         JsonArray weapons = new JsonArray();
         JsonArray mounts = part.has("mounts") ? part.getAsJsonArray("mounts") : new JsonArray();
         for (HardwareKit kit : hardpoint.kits()) {
@@ -150,7 +155,11 @@ public final class HardwareKits {
                 }
                 weapon.addProperty("kit", kit.id().toString());
                 if (!weapon.has("save_id")) {
-                    weapon.addProperty("save_id", kit.id() + "/" + weaponId);
+                    weapon.addProperty("save_id", (station == null ? "" : part.get("id").getAsString() + "/")
+                            + kit.id() + "/" + weaponId);
+                }
+                if (station != null) {
+                    weapon.add("part_unit_id", part.get("id"));
                 }
                 weapons.add(weapon);
             }
@@ -161,8 +170,27 @@ public final class HardwareKits {
             mount.addProperty("kit", kit.id().toString());
             mounts.add(mount);
         }
-        part.add("weapons", weapons);
+        if (station == null) {
+            part.add("weapons", weapons);
+        } else {
+            if (station.has("weapons")) {
+                weapons.addAll(station.getAsJsonArray("weapons"));
+            }
+            station.add("weapons", weapons);
+        }
         part.add("mounts", mounts);
+    }
+
+    private static JsonObject station(JsonObject part, String firedBy, Map<String, JsonObject> parts) {
+        JsonObject station = parts.get(firedBy);
+        if (station == null || station == part || station.has("hardpoint")
+                || !"combinedassault:weapon".equals(GsonHelper.getAsString(station, "type", ""))) {
+            throw new IllegalArgumentException("fired_by " + firedBy + " is no other weapon part without a hardpoint");
+        }
+        if (GsonHelper.getAsBoolean(part, "is_seat", true)) {
+            throw new IllegalArgumentException("fired_by " + firedBy + " on a seat; set is_seat false");
+        }
+        return station;
     }
 
     /** {@code part} (final json) with the kit's station then the hardpoint's override; objects merge key by key. */
@@ -193,9 +221,11 @@ public final class HardwareKits {
      * Hardpoint keys as authored; kits resolved against the loaded set.
      *
      * @param door switchable part id: fitting needs it opened, closing it is refused while a kit is on; null = none
+     * @param firedBy weapon part whose gunner selects and fires the kit; null = this part's own
      */
     public record Hardpoint(String node, Set<String> accepts, List<HardwareKit> kits, @Nullable ResourceLocation fitted,
-                            Map<ResourceLocation, JsonObject> overrides, @Nullable String door) {
+                            Map<ResourceLocation, JsonObject> overrides, @Nullable String door,
+                            @Nullable String firedBy) {
 
         public static Hardpoint parse(JsonObject json) {
             String node = GsonHelper.getAsString(json, "node");
@@ -241,7 +271,8 @@ public final class HardwareKits {
                 overrides.put(kit, override);
             }
             return new Hardpoint(node, Set.copyOf(accepts), List.copyOf(kits), fitted, Map.copyOf(overrides),
-                    json.has("door") ? GsonHelper.getAsString(json, "door") : null);
+                    json.has("door") ? GsonHelper.getAsString(json, "door") : null,
+                    json.has("fired_by") ? GsonHelper.getAsString(json, "fired_by") : null);
         }
 
         public int indexOf(@Nullable ResourceLocation kit) {

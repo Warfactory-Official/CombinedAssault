@@ -32,6 +32,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.RegionHost;
 import com.wf.wflib.testkit.api.ForcedChunks;
+import com.wf.wflib.world.api.Deeprock;
 import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
@@ -813,6 +814,9 @@ public class TrainGameTest {
                     car[0] = car(helper, "rail_drill", from.add(0, 0.5, 12), 180);
                     for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(from.add(-4, -1, 40)), BlockPos.containing(from.add(4, 8, 42)))) {
                         level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(from.add(-1, 1, 41)), BlockPos.containing(from.add(1, 3, 41)))) {
+                        level.setBlock(pos, (Deeprock.BLOCK.isBound() ? Deeprock.BLOCK.get() : Blocks.DEEPSLATE).defaultBlockState(), 2);
                     }
                     Routes.put(level, route);
                 })

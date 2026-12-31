@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import com.wf.wflib.world.api.Deeprock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -91,7 +92,8 @@ public final class BlockDigger {
         if (hardness < 0 || hardness >= PhysicsEngine.UNBREAKABLE_HARDNESS) {
             return false;
         }
-        if (state.requiresCorrectToolForDrops() && state.is(spec.tier().getIncorrectBlocksForDrops())) {
+        if (state.requiresCorrectToolForDrops() && !state.is(Deeprock.PLAYER_UNBREAKABLE)
+                && state.is(spec.tier().getIncorrectBlocksForDrops())) {
             return false;
         }
         return claimAllows(level, pos, faction);

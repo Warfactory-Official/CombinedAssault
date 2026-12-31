@@ -47,20 +47,23 @@ public final class ModelDataManager {
     private ModelDataManager() {
     }
 
-    /** Throws on the first broken model, naming it: a vehicle without a rig cannot exist. */
+    /** Throws on a broken model, naming it: a vehicle without a rig cannot exist. */
     public static Map<ResourceLocation, ModelData> build(Map<ResourceLocation, JsonObject> vehicles) {
         long start = System.nanoTime();
         ImmutableMap.Builder<ResourceLocation, ModelData> built = ImmutableMap.builder();
         int triangles = 0;
         int mounts = 0;
-        for (var entry : vehicles.entrySet()) {
-            ModelData data;
+        List<ModelData> models = vehicles.entrySet().parallelStream().map(entry -> {
             try {
-                data = build(entry.getKey(), entry.getValue());
+                return build(entry.getKey(), entry.getValue());
             } catch (IOException | RuntimeException e) {
                 throw new IllegalStateException(entry.getKey() + ": " + e.getMessage(), e);
             }
-            built.put(entry.getKey(), data);
+        }).toList();
+        int at = 0;
+        for (ResourceLocation id : vehicles.keySet()) {
+            ModelData data = models.get(at++);
+            built.put(id, data);
             mounts += data.mounts().mounts().size();
             if (data.hits() != null) {
                 for (HitMesh.Node node : data.hits().nodes()) {

@@ -98,6 +98,7 @@ public class LocalVehiclePlayer {
     public int onVehicleTickCount;
     public final Overload overload = new Overload();
     public final CockpitInput cockpit = new CockpitInput();
+    public final ChaseCamera chase = new ChaseCamera();
     public final ClientInputState input = new ClientInputState();
     static {
         instance = new LocalVehiclePlayer();
@@ -741,8 +742,17 @@ public class LocalVehiclePlayer {
     }
 
     public Vec3 cameraAimHit(float xRot) {
+        return aimHit(cameraDirection(xRot));
+    }
+
+    /** {@link #viewAimPos} as the last frame drew it: third person leads the ticked aim by the mouse. */
+    public Vec3 shownAimPos() {
+        return viewType == ViewType.THIRD_PERSON && directAttitude() == null
+                ? aimHit(direction(chaseRotation(), CAMERA_UPWARD_ANGLE)) : viewAimPos();
+    }
+
+    private Vec3 aimHit(Vec3 direction) {
         Vec3 start = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 direction = cameraDirection(xRot);
         Vec3 end = start.add(direction.scale(renderDistance()));
         return VectorUtil.hitPosition(getPlayer(), start, end);
     }
@@ -758,10 +768,11 @@ public class LocalVehiclePlayer {
     }
 
     public Vec3 cameraDirection(float upward) {
-        Quaternionf cameraRot = cameraRotation().rotateX((float) Math.toRadians(-upward));
-        Vector3f direction = new Vector3f(0, 0, 1);
-        cameraRot.transform(direction);
-        return new Vec3(direction);
+        return direction(cameraRotation(), upward);
+    }
+
+    private static Vec3 direction(Quaternionf rotation, float upward) {
+        return new Vec3(rotation.rotateX((float) Math.toRadians(-upward)).transform(new Vector3f(0, 0, 1)));
     }
 
     public Quaternionf cameraRotation() {
@@ -774,6 +785,11 @@ public class LocalVehiclePlayer {
     /** Render camera; FPV lens per frame from the led attitude, else the ticked aim slerped. */
     public Quaternionf frameCameraRotation(float partialTick) {
         DirectAttitude fpv = directAttitude();
+        if (fpv == null && viewType == ViewType.THIRD_PERSON) {
+            chase.look(getPlayer().getYRot(), getPlayer().getXRot(), onVehicleTickCount, partialTick);
+            return chaseRotation();
+        }
+        chase.release();
         if (fpv != null && viewType == ViewType.OPERATOR) {
             return vehicle.rotYXZ(partialTick).rotateX((float) Math.toRadians(-fpv.cameraTilt()));
         }
@@ -783,6 +799,10 @@ public class LocalVehiclePlayer {
                     .rotateX((float) Math.toRadians(playerLocalXRot + headEaseX * (1 - partialTick)));
         }
         return cameraRotationO().slerp(cameraRotation(), partialTick);
+    }
+
+    private Quaternionf chaseRotation() {
+        return new Quaternionf().rotateY((float) Math.toRadians(-chase.yaw())).rotateX((float) Math.toRadians(chase.pitch()));
     }
 
     /** What playerLocalXRot / playerLocalYRot are relative to. */
@@ -811,7 +831,7 @@ public class LocalVehiclePlayer {
             position = periscope() ? operatorUnit.worldPeriscopePosition(partialTick)
                     : operatorUnit.worldOwnerViewPosition(partialTick);
         } else if (viewType == LocalVehiclePlayer.ViewType.THIRD_PERSON) {
-            position = vehicle.thirdPersonPosition(partialTick);
+            position = vehicle.thirdPersonPosition(partialTick, chase.anchor(vehicle.thirdPersonOffset(), System.nanoTime()));
         } else {
             position = vehicle.position().add(0, vehicle.getBoundingBox().getYsize() + getPlayer().getEyeHeight(), 0);
         }
@@ -883,6 +903,7 @@ public class LocalVehiclePlayer {
         vehicle = null;
         ClientTracking.get().clear();
         input.reset();
+        chase.release();
         if (sensing) {
             ScreenSensor.set(null, 1.0f);
             sensing = false;

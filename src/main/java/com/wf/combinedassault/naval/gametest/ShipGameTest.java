@@ -189,6 +189,14 @@ public class ShipGameTest {
                     if (line > helper.absolutePos(BlockPos.ZERO).getY() + POOL_SURFACE + 0.5) {
                         helper.fail("the hull climbed the bank: waterline " + line);
                     }
+                    boat.setHelm(-1.0, 0.0);
+                })
+                .thenIdle(120)
+                .thenExecute(() -> {
+                    double z = boat.getZ() - helper.absolutePos(BlockPos.ZERO).getZ();
+                    if (z > 24) {
+                        helper.fail("full astern never backed off the bank: local z " + z);
+                    }
                 })
                 .thenExecute(() -> discard(boat))
                 .thenSucceed();

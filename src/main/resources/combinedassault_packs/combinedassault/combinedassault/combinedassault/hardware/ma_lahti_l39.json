@@ -2,7 +2,7 @@
   "model": "combinedassault:models/weapon/ma/ma_lahti_l39.glb",
   "item": "ma_ww2:lahti_l39",
   "weapons": ["combinedassault:ma_lahti_l39"],
-  "fits": ["at_tripod"],
+  "fits": ["at_tripod", "arm"],
   "install_ticks": 160,
   "station": {"optical_sight_type": "operator", "zoom_max": 2}
 }

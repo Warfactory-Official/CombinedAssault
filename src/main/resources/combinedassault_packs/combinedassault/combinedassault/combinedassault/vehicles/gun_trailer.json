@@ -1,0 +1,181 @@
+{
+  "type": "combinedassault:generic",
+  "attributes": {},
+  "max_health": 260,
+  "view_info": {
+    "third_person_distance": 10,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0.01
+  },
+  "physics_info": {
+    "mass": 2000
+  },
+  "storage": {
+    "slots": 18
+  },
+  "parts": [
+    {
+      "id": "wheel_0_l",
+      "name": "wheel_0_l",
+      "type": "combinedassault:suspension",
+      "max_health": 70,
+      "spring_stiffness": 150000,
+      "damping": 11000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_0_r",
+      "name": "wheel_0_r",
+      "type": "combinedassault:suspension",
+      "max_health": 70,
+      "spring_stiffness": 150000,
+      "damping": 11000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_1_l",
+      "name": "wheel_1_l",
+      "type": "combinedassault:suspension",
+      "max_health": 70,
+      "spring_stiffness": 150000,
+      "damping": 11000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_1_r",
+      "name": "wheel_1_r",
+      "type": "combinedassault:suspension",
+      "max_health": 70,
+      "spring_stiffness": 150000,
+      "damping": 11000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "leg_fl",
+      "name": "leg_fl",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 160000,
+      "damping": 12000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_fr",
+      "name": "leg_fr",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 160000,
+      "damping": 12000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_rl",
+      "name": "leg_rl",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 160000,
+      "damping": 12000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_rr",
+      "name": "leg_rr",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 160000,
+      "damping": 12000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    }
+  ],
+  "mount_points": [
+    {
+      "id": "deck",
+      "offset": [
+        0,
+        1.3,
+        0.15
+      ],
+      "yaw": 180,
+      "accepts": [
+        "#aa_gun",
+        "#ciws"
+      ],
+      "max_mass": 6500
+    }
+  ],
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "tags": [
+        "gun_trailer",
+        "trailer"
+      ],
+      "modes": [
+        "hitch",
+        "cable"
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/gun_trailer/gun_trailer.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/gun_trailer.png",
+    "controller": "combinedassault:gun_trailer_controller",
+    "tab_index": 218,
+    "variants": {
+      "gun_trailer_black": {
+        "paint": "combinedassault:black"
+      },
+      "gun_trailer_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "gun_trailer_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "gun_trailer_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "gun_trailer_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "gun_trailer_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "description": ""
+  }
+}

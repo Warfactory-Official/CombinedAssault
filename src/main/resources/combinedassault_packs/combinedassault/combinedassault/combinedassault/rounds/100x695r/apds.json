@@ -1,0 +1,12 @@
+{
+  "calibre": "combinedassault:100x695r",
+  "name": "3BM8 APDS",
+  "speed": 1415,
+  "projectileMassKg": 4.13,
+  "quadraticDrag": 9.866e-05,
+  "damagePerKJ": 0.3,
+  "blockPen": 300,
+  "armorPenMm": 330,
+  "penetrator": "apds",
+  "tracer": "#ff5020"
+}

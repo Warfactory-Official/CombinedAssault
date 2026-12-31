@@ -1,0 +1,28 @@
+{
+  "name": "zu23_controller",
+  "script": "combinedassault:zu23",
+  "parameters": {},
+  "graph": {
+    "type": "merge",
+    "inputs": [
+      {
+        "type": "bone_binding",
+        "special_bindings": [
+          {
+            "bones": [
+              "wheel_l",
+              "wheel_r"
+            ],
+            "source": "wheel_rotation",
+            "axis": "x",
+            "param": 0.37
+          }
+        ]
+      },
+      {
+        "type": "script",
+        "function": "updateBones"
+      }
+    ]
+  }
+}

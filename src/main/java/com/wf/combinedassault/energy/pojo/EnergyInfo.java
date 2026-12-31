@@ -9,8 +9,6 @@ import java.util.List;
 
 public class EnergyInfo {
 
-    /** Energy unit = 1 kg fuel = 1 mB (upstream's fuel can pours 1:1). */
-    public static final int MB_PER_UNIT = 1;
     public static final int DEFAULT_FE_PER_UNIT = 20;
     public static final int DEFAULT_CHARGE_RATE = 4096;
 
@@ -27,9 +25,13 @@ public class EnergyInfo {
     @SerializedName("fuels")
     public List<FuelEntry> fuels = new ArrayList<>();
 
-    /** Tank size in mB. Overrides {@code energy_capacity}. */
+    /** Tank size in energy units (1 unit = 1 kg of fuel). Overrides {@code energy_capacity}. */
     @SerializedName("tank_capacity")
     public int tankCapacity = 0;
+
+    /** Fluid behind one energy unit: scales what refuelling takes, never range or fuel mass. */
+    @SerializedName("mb_per_unit")
+    public int mbPerUnit = 1;
 
     /** FE worth one energy unit. Sets how much charge an electric vehicle's buffer holds. */
     @SerializedName("fe_per_unit")
@@ -59,11 +61,11 @@ public class EnergyInfo {
 
     /** Capacity in energy units, whichever way the pack spelled it. */
     public float capacityUnits() {
-        return tankCapacity > 0 ? (float) tankCapacity / MB_PER_UNIT : Math.max(0, energyCapacity);
+        return tankCapacity > 0 ? tankCapacity : Math.max(0, energyCapacity);
     }
 
     public int tankCapacityMb() {
-        return tankCapacity > 0 ? tankCapacity : Math.round(Math.max(0, energyCapacity) * MB_PER_UNIT);
+        return Math.round(capacityUnits() * mbPerUnit);
     }
 
     public int fePerUnit() {

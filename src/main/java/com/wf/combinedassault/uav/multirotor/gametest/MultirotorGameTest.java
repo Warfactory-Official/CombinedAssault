@@ -121,7 +121,8 @@ public class MultirotorGameTest {
             ForcedChunks.set(helper.getLevel(), column.x, column.z, true);
         }
         double[] y0 = new double[2];
-        helper.runAfterDelay(2, () -> {
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(loaded.tickCount >= 2 && empty.tickCount >= 2,
+                "not ticking")).thenExecute(() -> {
             for (RotaryWingVehicle v : new RotaryWingVehicle[]{loaded, empty}) {
                 v.multirotor.setFpv(true);
                 v.setCollectivePitch(100);
@@ -130,8 +131,7 @@ public class MultirotorGameTest {
             }
             y0[0] = loaded.getY();
             y0[1] = empty.getY();
-        });
-        helper.runAfterDelay(12, () -> {
+        }).thenExecuteAfter(10, () -> {
             double climbLoaded = loaded.getY() - y0[0];
             double climbEmpty = empty.getY() - y0[1];
             helper.assertTrue(loaded.physicsEngine.mass - empty.physicsEngine.mass > 2.5,
@@ -143,7 +143,6 @@ public class MultirotorGameTest {
             for (ChunkPos column : columns) {
                 ForcedChunks.set(helper.getLevel(), column.x, column.z, false);
             }
-            helper.succeed();
-        });
+        }).thenSucceed();
     }
 }

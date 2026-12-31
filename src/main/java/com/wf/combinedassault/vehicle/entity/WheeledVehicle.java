@@ -156,8 +156,8 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
         vehicleDirection = new Vec3(vehicleDirection.x, 0, vehicleDirection.z);
         Vec3 turnDirection = new Vec3(-vehicleDirection.z, 0, vehicleDirection.x);
 
-        float craneLimit = crane() == null ? Float.MAX_VALUE : crane().speedLimit();
-        float maxSpeedForward = Math.min(this.maxSpeedForward, craneLimit), maxSpeedBackward = Math.min(this.maxSpeedBackward, craneLimit);
+        float rigLimit = Math.min(crane() == null ? Float.MAX_VALUE : crane().speedLimit(), network().speedLimit());
+        float maxSpeedForward = Math.min(this.maxSpeedForward, rigLimit), maxSpeedBackward = Math.min(this.maxSpeedBackward, rigLimit);
         VehicleMobility mobility = VehicleMobility.of(this);
 
         if (controlUnit.up && !handbrakeHeld) {
@@ -171,7 +171,7 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
             sinceTap++;
         }
         handbrakeHeld = controlUnit.up;
-        boolean handbrake = controlUnit.up || handbrakeLatched || craneLimit == 0;
+        boolean handbrake = controlUnit.up || handbrakeLatched || rigLimit == 0;
         if (handbrake && wheelspin == null) {
             velocity = velocity.scale(0.98);
             motion = velocity.length();

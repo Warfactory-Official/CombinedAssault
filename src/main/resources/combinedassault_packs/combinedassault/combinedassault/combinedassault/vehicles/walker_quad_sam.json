@@ -1,0 +1,683 @@
+{
+  "type": "combinedassault:walker",
+  "attributes": {
+    "acceleration": 0.01,
+    "brake_acceleration": 0.012,
+    "max_speed_forward": 0.25,
+    "max_speed_backward": 0.08,
+    "turn_acceleration": 0.25,
+    "max_turn": 2.0,
+    "trot_speed": 0.16,
+    "stride": 4.0,
+    "extent": 2.6,
+    "climb": 3.5,
+    "body_slope": 0.9,
+    "clearance": 0.35,
+    "foot_radius": 0.3,
+    "min_step_ticks": 8,
+    "max_step_ticks": 20,
+    "raise": 0.4,
+    "crouch": 2.4,
+    "stoop": 1.2,
+    "park": 2.65
+  },
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "modes": [
+        "sling"
+      ]
+    }
+  },
+  "physics_info": {
+    "mass": 8300,
+    "can_destroy_block": false
+  },
+  "max_health": 500,
+  "armor": {
+    "front": 17,
+    "side": 14,
+    "rear": 10,
+    "top": 8,
+    "bottom": 8,
+    "plates": {
+      "leg": {
+        "curved": true,
+        "hull": 0,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "hha"
+          }
+        ]
+      },
+      "front": {
+        "facing": "front",
+        "layers": [
+          {
+            "mm": 17,
+            "mat": "hha"
+          }
+        ]
+      },
+      "side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 14,
+            "mat": "hha"
+          }
+        ]
+      },
+      "rear": {
+        "facing": "rear",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "hha"
+          }
+        ]
+      },
+      "belly": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "hha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "hha"
+          }
+        ]
+      },
+      "turret": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 14,
+            "mat": "hha"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 10
+  },
+  "energy_info": {
+    "energy_capacity": 300,
+    "energy_consumption_per_tick": 0.0025
+  },
+  "parts": [
+    {
+      "id": "driver",
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "pose": "recline",
+      "hatch": "driver_hatch",
+      "dismount_offset": [
+        2.7,
+        -0.6,
+        0.2
+      ]
+    },
+    {
+      "id": "turret",
+      "name": "turret",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 200,
+      "render_bone": "turret",
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 3
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "zoom_max": 8,
+      "weapons": [
+        {
+          "id": "combinedassault:quad_sam_launcher",
+          "part_unit_id": "launcher",
+          "round_bones": [
+            "round_0",
+            "round_1",
+            "round_2",
+            "round_3"
+          ]
+        },
+        {
+          "id": "combinedassault:launcher_smoke_grenade",
+          "part_unit_id": "turret_smoke_grenade"
+        }
+      ],
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "hatch": "gunner_hatch",
+      "dismount_offset": [
+        -2.9,
+        -0.6,
+        -0.4
+      ],
+      "sub_part_unit_ids": [
+        "radar"
+      ],
+      "lock_sensor_type": "rf",
+      "crosshair_style": "circle"
+    },
+    {
+      "id": "launcher",
+      "name": "part.combinedassault.walker_quad_sam.launcher",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "radar",
+      "name": "part.combinedassault.walker_quad_sam.radar",
+      "type": "combinedassault:radar",
+      "is_seat": false,
+      "radar_offset": [
+        0,
+        5.0,
+        -0.7
+      ],
+      "radar_type": "air_search",
+      "scan_sector_angle": 360,
+      "max_scan_distance": 512,
+      "recon_role": "BOTH"
+    },
+    {
+      "id": "turret_smoke_grenade",
+      "name": "turret_smoke_grenade",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "driver_hatch",
+      "name": "part.combinedassault.walker_quad.driver_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "gunner_hatch",
+      "name": "part.combinedassault.walker_quad.gunner_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "leg_fl",
+      "name": "part.combinedassault.walker_quad.leg_fl",
+      "type": "combinedassault:leg",
+      "max_health": 150,
+      "detachable": false,
+      "length": 3.87,
+      "ankle": 0.45,
+      "walk_group": 1,
+      "trot_group": 0,
+      "spring_stiffness": 196000,
+      "damping": 19800,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_fl",
+      "bones": [
+        "thigh_fl",
+        "shin_fl",
+        "cannon_fl"
+      ],
+      "joint": [
+        1.5,
+        1.7
+      ]
+    },
+    {
+      "id": "leg_fr",
+      "name": "part.combinedassault.walker_quad.leg_fr",
+      "type": "combinedassault:leg",
+      "max_health": 150,
+      "detachable": false,
+      "length": 3.87,
+      "ankle": 0.45,
+      "walk_group": 3,
+      "trot_group": 1,
+      "spring_stiffness": 196000,
+      "damping": 19800,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_fr",
+      "bones": [
+        "thigh_fr",
+        "shin_fr",
+        "cannon_fr"
+      ],
+      "joint": [
+        -1.5,
+        1.7
+      ]
+    },
+    {
+      "id": "leg_rl",
+      "name": "part.combinedassault.walker_quad.leg_rl",
+      "type": "combinedassault:leg",
+      "max_health": 150,
+      "detachable": false,
+      "length": 3.87,
+      "ankle": 0.45,
+      "walk_group": 0,
+      "trot_group": 1,
+      "spring_stiffness": 196000,
+      "damping": 19800,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_rl",
+      "bones": [
+        "thigh_rl",
+        "shin_rl",
+        "cannon_rl"
+      ],
+      "joint": [
+        1.5,
+        -1.7
+      ]
+    },
+    {
+      "id": "leg_rr",
+      "name": "part.combinedassault.walker_quad.leg_rr",
+      "type": "combinedassault:leg",
+      "max_health": 150,
+      "detachable": false,
+      "length": 3.87,
+      "ankle": 0.45,
+      "walk_group": 2,
+      "trot_group": 0,
+      "spring_stiffness": 196000,
+      "damping": 19800,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 3.35,
+      "max_droop": 3.75,
+      "render_bone": "foot_rr",
+      "bones": [
+        "thigh_rr",
+        "shin_rr",
+        "cannon_rr"
+      ],
+      "joint": [
+        -1.5,
+        -1.7
+      ]
+    }
+  ],
+  "model": "combinedassault:models/ground/walker_quad_sam/walker_quad_sam.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/walker_quad_sam.png",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_run",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.75,
+    "tab_index": 107,
+    "variants": {
+      "walker_quad_sam_black": {
+        "paint": "combinedassault:black"
+      },
+      "walker_quad_sam_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "walker_quad_sam_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "walker_quad_sam_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "walker_quad_sam_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "walker_quad_sam_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "controller": "combinedassault:walker_quad_sam_controller"
+  },
+  "screens": {
+    "driver": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_systems",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "gunner": {
+      "pages": [
+        {
+          "layout": "combinedassault:tank_sight",
+          "kind": "sight",
+          "part": "turret",
+          "max_fps": 30,
+          "objective": 0
+        },
+        {
+          "layout": "combinedassault:gepard_radar",
+          "kind": "mfd",
+          "max_fps": 15
+        },
+        {
+          "layout": "combinedassault:walker_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    }
+  },
+  "entry": [
+    "driver_hatch",
+    "gunner_hatch"
+  ],
+  "interactions": {
+    "driver_hatch": {
+      "node": [
+        "handle_driver_hatch",
+        "handle_driver_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "driver_hatch"
+        }
+      ]
+    },
+    "driver_hatch_entrance": {
+      "node": "enter_driver_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "driver_hatch"
+        }
+      ]
+    },
+    "gunner_hatch": {
+      "node": [
+        "handle_gunner_hatch",
+        "handle_gunner_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "gunner_hatch"
+        }
+      ]
+    },
+    "gunner_hatch_entrance": {
+      "node": "enter_gunner_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "gunner_hatch"
+        }
+      ]
+    }
+  },
+  "addon_armor": [
+    {
+      "id": "port_side",
+      "kind": "era",
+      "center": [
+        0.9,
+        3.0,
+        0
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "width": 1.2,
+      "height": 0.4,
+      "surface": {
+        "center": [
+          1.0645,
+          3.0,
+          0.0
+        ],
+        "normal": [
+          0.9976,
+          0.0698,
+          0.0
+        ],
+        "up": [
+          -0.0698,
+          0.9976,
+          -0.0
+        ],
+        "residual": 0.0
+      }
+    },
+    {
+      "id": "starboard_side",
+      "kind": "era",
+      "center": [
+        -0.9,
+        3.0,
+        0
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "width": 1.2,
+      "height": 0.4,
+      "surface": {
+        "center": [
+          -1.0645,
+          3.0,
+          0.0
+        ],
+        "normal": [
+          -0.9976,
+          0.0698,
+          -0.0
+        ],
+        "up": [
+          0.0698,
+          0.9976,
+          0.0
+        ],
+        "residual": 0.0
+      }
+    },
+    {
+      "id": "rear_slat",
+      "kind": "slat",
+      "center": [
+        0,
+        3.0,
+        -2.0
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ],
+      "width": 1.2,
+      "height": 0.7,
+      "standoff": 0.18,
+      "surface": {
+        "center": [
+          0.0,
+          3.0,
+          -2.2068
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "residual": 0.0392
+      }
+    },
+    {
+      "id": "turret_rear_slat",
+      "kind": "slat",
+      "bone": "turret",
+      "center": [
+        0,
+        3.8,
+        -1.1
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ],
+      "width": 1.0,
+      "height": 0.5,
+      "standoff": 0.35,
+      "surface": {
+        "center": [
+          0.0,
+          3.8,
+          -1.535
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "residual": 0.01
+      }
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "name": "aardvark_controller",
+  "parameters": {},
+  "graph": {
+    "type": "bone_binding",
+    "special_bindings": [
+      {
+        "bones": [
+          "drum"
+        ],
+        "source": "flail_drum",
+        "axis": "x"
+      },
+      {
+        "bones": [
+          "chain_0"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 0
+      },
+      {
+        "bones": [
+          "chain_1"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 45
+      },
+      {
+        "bones": [
+          "chain_2"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 90
+      },
+      {
+        "bones": [
+          "chain_3"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 135
+      },
+      {
+        "bones": [
+          "chain_4"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 180
+      },
+      {
+        "bones": [
+          "chain_5"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 225
+      },
+      {
+        "bones": [
+          "chain_6"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 270
+      },
+      {
+        "bones": [
+          "chain_7"
+        ],
+        "source": "flail_chain",
+        "axis": "x",
+        "param": 315
+      },
+      {
+        "bones": [
+          "wheel_left_sprocket0"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.246
+      },
+      {
+        "bones": [
+          "wheel_left_idler0",
+          "wheel_left_idler1"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.28
+      },
+      {
+        "bones": [
+          "wheel_left_roller0",
+          "wheel_left_roller1",
+          "wheel_left_roller2",
+          "wheel_left_roller3",
+          "wheel_left_roller4"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.085
+      },
+      {
+        "bones": [
+          "wheel_right_sprocket0"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.246
+      },
+      {
+        "bones": [
+          "wheel_right_idler0",
+          "wheel_right_idler1"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.28
+      },
+      {
+        "bones": [
+          "wheel_right_roller0",
+          "wheel_right_roller1",
+          "wheel_right_roller2",
+          "wheel_right_roller3",
+          "wheel_right_roller4"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.085
+      },
+      {
+        "bones": [
+          "wheel_l",
+          "wheel_r"
+        ],
+        "source": "driven_wheel_rotation",
+        "axis": "x",
+        "param": 0.535
+      },
+      {
+        "bones": [
+          "wheel_l",
+          "wheel_r"
+        ],
+        "source": "steering_angle",
+        "axis": "y",
+        "multiplier": -1.0,
+        "min": -28.0,
+        "max": 28.0
+      },
+      {
+        "bones": [
+          "steering_wheel"
+        ],
+        "source": "steering_angle",
+        "axis": "y",
+        "multiplier": 6.0
+      },
+      {
+        "bones": [
+          "pedal_throttle"
+        ],
+        "source": "throttle_pedal",
+        "axis": "x",
+        "multiplier": 12.0
+      },
+      {
+        "bones": [
+          "pedal_brake"
+        ],
+        "source": "brake_pedal",
+        "axis": "x",
+        "multiplier": -12.0
+      }
+    ]
+  }
+}

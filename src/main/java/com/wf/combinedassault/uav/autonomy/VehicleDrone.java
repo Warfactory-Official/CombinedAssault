@@ -1,9 +1,11 @@
 package com.wf.combinedassault.uav.autonomy;
 
+import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.uav.payload.PayloadTrigger;
 import com.wf.combinedassault.uav.payload.PayloadUnit;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.pojo.AutonomyInfo;
+import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.wflib.drone.api.*;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
 import com.wf.wflib.missile.api.MissileChunkLoader;
@@ -37,21 +39,27 @@ public final class VehicleDrone implements ControllableDrone {
     private final DroneSquadRole squad = new DroneSquadRole(this);
     /** Own tickets along the route; a remote pilot's session holds its own (DetachedBodyStream). */
     private final MissileChunkLoader chunkLoader = new MissileChunkLoader();
+    private final SlungCargo cargo;
     @Nullable
     private String callsign;
     @Nullable
     private UUID operatorId;
     /** Kamikaze terminal dive: flown straight in, plans ignored, impact fuze does the rest. */
     private static final double DIVE_SPEED = 1.0;
+    /** A slung load comes down to the ground within this distance of its place, blocks. */
+    private static final double LOWERING = 4;
 
     @Nullable
     private Vec3 dive;
+    /** Landing already moved off a load or a parked vehicle once. */
+    private boolean movedAside;
     private Vec3 desired = Vec3.ZERO;
     private Vec3 feedForward = Vec3.ZERO;
     private float yaw;
 
     public VehicleDrone(AbstractVehicle vehicle, AutonomyInfo info) {
         this.vehicle = vehicle;
+        this.cargo = new SlungCargo(vehicle);
         for (String id : info.tasks) {
             this.tasks.add(DroneTask.Kind.byId(id));
         }
@@ -186,7 +194,35 @@ public final class VehicleDrone implements ControllableDrone {
 
     @Override
     public boolean supports(DroneTask.Kind kind) {
-        return this.tasks.contains(kind) && (kind != DroneTask.Kind.STRIKE || this.loaded());
+        return this.tasks.contains(kind) && switch (kind) {
+            case STRIKE -> this.loaded();
+            case COLLECT, DELIVER -> this.cargo.hook() != null;
+            default -> true;
+        };
+    }
+
+    @Override
+    @Nullable
+    public String refuse(DroneProgram program) {
+        boolean carrying = this.cargo.load() != null;
+        for (DroneTask task : program.tasks()) {
+            if (task instanceof DroneTask.Collect collect) {
+                if (carrying) {
+                    return this.callsign() + " already carries a load";
+                }
+                String refusal = this.cargo.refusal(collect.at());
+                if (refusal != null) {
+                    return refusal;
+                }
+                carrying = true;
+            } else if (task instanceof DroneTask.Deliver) {
+                if (!carrying) {
+                    return this.callsign() + " carries no load, add a pick up first";
+                }
+                carrying = false;
+            }
+        }
+        return null;
     }
 
     private boolean loaded() {
@@ -199,6 +235,9 @@ public final class VehicleDrone implements ControllableDrone {
     public void onStateChanged(DroneState state) {
         if (piloted()) {
             return;
+        }
+        if (state == DroneState.IDLE || state == DroneState.TAKEOFF) {
+            this.movedAside = false;
         }
         if (state.airborne()) {
             this.vehicle.toggleEngine(true);
@@ -238,14 +277,22 @@ public final class VehicleDrone implements ControllableDrone {
         double destGroundY = destination == null ? groundY
                 : TerrainSampler.groundY(level, destination.x, destination.z, destination.y);
         this.flight.noteGround(groundY);
+        DroneState state = this.flight.getDroneState();
+        double rigging = this.cargo.rigging(state, destination);
+        boolean overLoad = state == DroneState.COLLECT || state == DroneState.DELIVER || state == DroneState.LANDING;
+        double cruise = this.flight.getCruiseAltitude() + (overLoad ? 0 : rigging);
+        if (overLoad) {
+            groundY += rigging;
+            destGroundY += rigging;
+        }
         return new DroneSnapshot(this.vehicle.getUUID(), false, pos, this.vehicle.getDeltaMovement(),
                 (float) -Math.toRadians(this.vehicle.getYRot()), this.pilot.attitude(this.vehicle),
                 this.pilot.envelope(this.vehicle), this.route.sampleNav(level, pos, groundY, gameTime),
                 this.flight.getDroneState(), this.flight.stateTicks(), destination, this.route.nextLeg(),
-                this.orders.getProgram(), this.route.getExfil(), false, this.loaded(), false,
+                this.orders.getProgram(), this.route.getExfil(), this.cargo.load() != null, this.loaded(), false,
                 this.orders.dropZoneClear(level), this.orders.sweepForContacts(level),
                 this.charge(this.vehicle.getEnergy()), this.charge(this.vehicle.energyInfo.capacityUnits()),
-                PowerProfile.DEFAULT, this.flight.getCruiseSpeed(), this.flight.getCruiseAltitude(),
+                PowerProfile.DEFAULT, this.flight.getCruiseSpeed(), cruise,
                 this.flight.getClimbRate(), this.flight.getReleaseSpeed(), groundY, destGroundY,
                 this.squad.squadId(), this.squad.leader(), this.squad.squadSize(), null, gameTime,
                 this.vehicle.getUUID().getLeastSignificantBits());
@@ -257,6 +304,9 @@ public final class VehicleDrone implements ControllableDrone {
         if (piloted()) {
             return;
         }
+        if (this.flight.getDroneState() == DroneState.LANDING && this.clearLanding()) {
+            return;
+        }
         for (DroneAction action : plan.actions()) {
             this.perform(action);
         }
@@ -266,6 +316,86 @@ public final class VehicleDrone implements ControllableDrone {
         this.desired = plan.desired();
         this.feedForward = plan.feedForward();
         this.yaw = (float) -Math.toDegrees(plan.yaw());
+        this.brakeForHome();
+        this.guardLoad();
+    }
+
+    /** wflib cruises into home at full speed; a helicopter needs its stopping distance. */
+    private void brakeForHome() {
+        Vec3 home = this.route.getExfil();
+        if (this.flight.getDroneState() != DroneState.EXFIL || this.vehicle.mobility() != Mobility.ROTARY || home == null) {
+            return;
+        }
+        double limit = this.pilot.envelope(this.vehicle).approachSpeed(this.away(home));
+        double speed = this.desired.horizontalDistance();
+        if (speed > limit) {
+            this.desired = this.desired.multiply(limit / speed, 1, limit / speed);
+        }
+    }
+
+    private double away(Vec3 place) {
+        return place.subtract(this.vehicle.position()).horizontalDistance();
+    }
+
+    /** Over the load before it goes down for it; straight up with it until it hangs free, down with it only near its place. */
+    private void guardLoad() {
+        DroneState state = this.flight.getDroneState();
+        AbstractVehicle load = this.cargo.load();
+        if (load != null) {
+            Vec3 place = state == DroneState.DELIVER ? this.route.getDestination() : null;
+            double floor = place == null ? SlungCargo.CLEAR
+                    : Math.min(this.flight.getCruiseAltitude(), SlungCargo.CLEAR + this.away(place) - LOWERING);
+            if (state != DroneState.TRANSIT && state != DroneState.EXFIL && place == null || floor < SlungCargo.CLEAR) {
+                return;
+            }
+            double climb = this.flight.getClimbRate();
+            double height = this.cargo.height(load);
+            if (height < SlungCargo.CLEAR) {
+                this.desired = new Vec3(0, climb, 0);
+                this.feedForward = Vec3.ZERO;
+            } else {
+                this.desired = new Vec3(this.desired.x, Math.max(this.desired.y, Math.clamp(floor - height, -climb, climb)), this.desired.z);
+            }
+            return;
+        }
+        Vec3 destination = this.route.getDestination();
+        if (state != DroneState.COLLECT || destination == null) {
+            return;
+        }
+        AbstractVehicle target = this.cargo.find(destination);
+        if (target != null && target.position().subtract(destination).horizontalDistance() > 0.25) {
+            this.route.setDestination(target.position());
+        }
+    }
+
+    /** Sets a load down first, then lands beside it. @return true => this tick's plan is void */
+    private boolean clearLanding() {
+        AbstractVehicle load = this.cargo.load();
+        if (load != null) {
+            if (!this.cargo.standing(load)) {
+                return false;
+            }
+            this.putDown(load);
+        } else if (this.movedAside || !this.cargo.blockedBelow()) {
+            return false;
+        }
+        this.movedAside = true;
+        Vec3 aside = this.cargo.aside();
+        return aside != null && this.recall(aside);
+    }
+
+    private void putDown(AbstractVehicle load) {
+        TowLinks.uncouple(load);
+        this.recordEvent(WFEventType.CARGO_DROP, load.getDisplayName().getString());
+    }
+
+    private void pickUp(Vec3 at) {
+        AbstractVehicle load = this.cargo.find(at);
+        if (load == null || !this.cargo.take(load)) {
+            this.orders.abandonProgram(load == null ? "nothing to pick up" : "load out of reach");
+            return;
+        }
+        this.recordEvent(WFEventType.CARGO_PICKUP, load.getDisplayName().getString());
     }
 
     @Override
@@ -284,6 +414,8 @@ public final class VehicleDrone implements ControllableDrone {
             case DroneAction.Retarget retarget -> this.route.setDestination(retarget.destination());
             case DroneAction.Log log -> this.recordEvent(log.type(), log.detail());
             case DroneAction.DropPayload drop -> this.release(drop.aim());
+            case DroneAction.PickUpCargo pick -> this.pickUp(pick.at());
+            case DroneAction.DropCargo ignored -> this.putDown(this.cargo.load());
             default -> throw new IllegalStateException(this.vehicle.getVehicleId() + " cannot " + action
                     + "; autonomy.tasks lists more than it flies");
         }

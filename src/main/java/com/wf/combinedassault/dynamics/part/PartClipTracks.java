@@ -8,6 +8,7 @@ import com.wf.combinedassault.ballistics.hit.GltfReader;
 import com.wf.combinedassault.vehicle.part.LinkedHingeUnit;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -74,14 +75,14 @@ public final class PartClipTracks {
                 case FLAPS -> Mth.clamp(((FlapUnit) part).level(partialTick), 0, 1);
                 case SURFACE -> ((ControlSurfaceUnit) part).clipProgress(partialTick);
                 case HINGE -> Mth.clamp(((LinkedHingeUnit) part).openness(partialTick), 0, 1);
-                case FIRE -> ((WeaponUnit) part).getCurrentWeapon()
+                case FIRE -> Optional.<AbstractVehicleWeapon<?>>ofNullable(((WeaponUnit) part).mountedWeapon())
                         .map(weapon -> span <= 0 ? 1 : Mth.clamp(weapon.cycleSeconds(partialTick) / span, 0, 1))
                         .orElse(1f);
-                case RELOAD -> ((WeaponUnit) part).getCurrentWeapon()
+                case RELOAD -> Optional.<AbstractVehicleWeapon<?>>ofNullable(((WeaponUnit) part).mountedWeapon())
                         .map(weapon -> clearsJams && weapon.barrel() != null
                                 ? Math.max(weapon.reloadProgress(partialTick), weapon.barrel().clearProgress(partialTick))
                                 : weapon.reloadProgress(partialTick)).orElse(0f);
-                case UNJAM -> ((WeaponUnit) part).getCurrentWeapon()
+                case UNJAM -> Optional.<AbstractVehicleWeapon<?>>ofNullable(((WeaponUnit) part).mountedWeapon())
                         .map(weapon -> weapon.barrel() == null ? 0 : weapon.barrel().clearProgress(partialTick))
                         .orElse(0f);
                 case TOGGLE -> Float.isNaN(progress) ? target() : ease(Mth.lerp(partialTick, progressO, progress));

@@ -417,9 +417,9 @@ public class AccessGameTest {
     }
 
     /** Doors worked from outside the hull by a player on the ground or the roof. */
-    private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "m142",
-            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "bmp2", "tos1m", "armored_dozer", "m1a2", "merkava", "t90", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "c130j", "mv22", "lcac", "tu95ms", "b2a", "m984", "mobile_crane", "tunnelbore",
-            "narcosub", "osa", "a10", "av8b", "f16c", "f22a", "f35a", "rafale", "su33", "su47", "tornado");
+    private static final List<String> HAND_WORKED = List.of("m983", "kamaz4310", "kamaz_tanker", "ural_4320", "ural_command", "m142",
+            "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "m113", "btr60", "avenger", "sa8", "bmp2", "tos1m", "armored_dozer", "m1a2", "merkava", "t90", "t55", "fennek", "leopard_2a4", "pzh_2000", "gepard", "mim104", "ch47", "c5", "beaver", "be12", "c47", "c130j", "mv22", "lcac", "tu95ms", "b2a", "m984", "mobile_crane", "tunnelbore",
+            "narcosub", "osa", "a10", "av8b", "f16c", "mig21", "f5a", "f22a", "f35a", "rafale", "su33", "su47", "tornado", "a29", "ju87", "p51d");
 
     /**
      * Every door part of {@link #HAND_WORKED}: some {@link #standingEye} within 3 m of its probe node sees
@@ -444,6 +444,9 @@ public class AccessGameTest {
                 }
                 door.setOn(false);
                 settle(vehicle);
+                if (vehicle.network().refusal(door) != null) {
+                    continue; // needs power: theCommandTruckRelaysOnlyWithItsMastUp
+                }
                 boolean opened = workDoor(vehicle, player, door) && door.isOn();
                 door.setOn(true);
                 settle(vehicle);
@@ -951,6 +954,11 @@ public class AccessGameTest {
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void t55CrewBoardsThroughItsHatches(GameTestHelper helper) {
+        crewThroughHatches(helper, "t55");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void pzhCrewBoardsThroughItsHatches(GameTestHelper helper) {
         crewThroughHatches(helper, "pzh_2000");
     }
@@ -1266,9 +1274,9 @@ public class AccessGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void aSeatBehindADoorNeedsItOpen(GameTestHelper helper) {
         StringBuilder log = new StringBuilder();
-        for (String id : List.of("kamaz4310", "kamaz_tanker", "ural_4320", "m142", "m983", "m984", "mobile_crane", "tunnelbore",
+        for (String id : List.of("kamaz4310", "kamaz_tanker", "ural_4320", "ural_command", "m142", "m983", "m984", "mobile_crane", "tunnelbore",
                 "toyota_technical", "toyota_technical_bmp1", "toyota_land_cruiser_79", "c130j", "c5", "ch47", "mv22", "lcac",
-                "narcosub", "osa", "a10", "av8b", "f16c", "f22a", "f35a", "rafale", "su33", "su47", "tornado")) {
+                "narcosub", "osa", "a10", "av8b", "f16c", "mig21", "f5a", "f22a", "f35a", "rafale", "su33", "su47", "tornado", "a29", "ju87", "p51d")) {
             AbstractVehicle vehicle = spawn(helper, id);
             if (vehicle == null) {
                 return;

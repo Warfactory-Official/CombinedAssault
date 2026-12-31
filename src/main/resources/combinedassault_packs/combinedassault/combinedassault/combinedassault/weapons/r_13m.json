@@ -1,0 +1,25 @@
+{
+  "type": "combinedassault:missile",
+  "name": "R-13M",
+  "recoil": 0.1,
+  "shoot_interval": 1000,
+  "max_capacity": 6,
+  "reload": {
+    "time": 100,
+    "ammo": [
+      "combinedassault:missile_aim_9",
+      "#wflib:missile/medium"
+    ]
+  },
+  "x_rot_max": 90,
+  "x_rot_min": -90,
+  "y_rot_max": 90,
+  "y_rot_min": -90,
+  "sounds": {
+    "fire": {
+      "event": "combinedassault:missile_launch",
+      "range": 400,
+      "pitch_random": 0.1
+    }
+  }
+}

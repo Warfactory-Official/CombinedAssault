@@ -1,0 +1,537 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 1,
+    "rear": 1,
+    "top": 1,
+    "bottom": 1,
+    "plates": {
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:fixed_wing_vehicle",
+  "attributes": {
+    "thrust": 58000,
+    "thrust_k": 1.0,
+    "exhausts": [
+      {
+        "offset": [
+          3.46,
+          1.47,
+          0.93
+        ],
+        "radius": 0.09,
+        "smoke": 0.4,
+        "heat": 0
+      },
+      {
+        "offset": [
+          -3.46,
+          1.47,
+          0.93
+        ],
+        "radius": 0.09,
+        "smoke": 0.4,
+        "heat": 0
+      }
+    ],
+    "ceiling": 480,
+    "ceiling_hard": 750,
+    "x_rot_input_step": 0.2,
+    "y_rot_input_step": 0.5,
+    "z_rot_input_step": 0.2,
+    "air_drag_k_min": 24.5,
+    "air_drag_k_max": 98,
+    "lift_to_drag_k": 7.8,
+    "x_rot_input_drag_k": 1.0,
+    "y_rot_input_drag_k": 0.25,
+    "z_rot_input_drag_k": 0.125,
+    "turn_rate_by_speed": 0.4,
+    "x_turn_rate": 1.2,
+    "y_turn_rate": 1.5,
+    "z_turn_rate": 2.8,
+    "propeller_speed": 30,
+    "propeller_wash": 9,
+    "ground_pitch": 11.28
+  },
+  "physics_info": {
+    "mass": 10500,
+    "friction": 14000
+  },
+  "landing_gear_part_id": "landing_gear",
+  "max_health": 560,
+  "view_info": {
+    "third_person_distance": 24,
+    "third_person_distance_zoomed": 13
+  },
+  "energy_info": {
+    "energy_capacity": 3000,
+    "energy_consumption_per_tick": 0.005
+  },
+  "defense_stats": {
+    "damage_threshold": 4,
+    "impact_multiplier": 3
+  },
+  "storage": {
+    "slots": 27,
+    "max_payload": 2700
+  },
+  "screens": {
+    "flight": {
+      "layout": "combinedassault:c47_flight",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "engine": {
+      "layout": "combinedassault:c47_engine",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "systems": {
+      "layout": "combinedassault:c47_systems",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "flight_r": {
+      "layout": "combinedassault:c47_flight",
+      "kind": "mfd",
+      "max_fps": 20
+    }
+  },
+  "parts": [
+    {
+      "id": "right_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": -15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 25,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "flaps",
+      "name": "part.combinedassault.flaps",
+      "type": "combinedassault:flaps",
+      "is_seat": false,
+      "stages": [
+        0.0,
+        22.0,
+        45.0
+      ],
+      "rot_info": {
+        "x_rot_speed": 1
+      },
+      "lift_gain": 0.35,
+      "drag_k": 0.6
+    },
+    {
+      "id": "pilot",
+      "name": "pilot",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "doors": [
+        "cargo_doors"
+      ]
+    },
+    {
+      "id": "copilot",
+      "name": "copilot",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "doors": [
+        "cargo_doors"
+      ]
+    },
+    {
+      "id": "troop_0",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_1",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_2",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_3",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_4",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_5",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_6",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_7",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_8",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_9",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_10",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_11",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_12",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_13",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_14",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_15",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_16",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "troop_17",
+      "doors": [
+        "cargo_doors"
+      ],
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true
+    },
+    {
+      "id": "cargo_doors",
+      "name": "part.combinedassault.c47.cargo_doors",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "opens_on_dismount": true
+    },
+    {
+      "id": "cargo_door_fore",
+      "name": "cargo_door_fore",
+      "type": "combinedassault:generic",
+      "is_seat": false
+    },
+    {
+      "id": "cargo_door_aft",
+      "name": "cargo_door_aft",
+      "type": "combinedassault:generic",
+      "is_seat": false
+    },
+    {
+      "id": "landing_gear",
+      "name": "part.combinedassault.landing_gear",
+      "type": "combinedassault:landing_gear",
+      "is_seat": false
+    }
+  ],
+  "interactions": {
+    "cargo_doors": {
+      "node": [
+        "handle_cargo_doors",
+        "handle_cargo_doors_in"
+      ],
+      "name": "part.combinedassault.c47.cargo_doors",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "cargo_doors"
+        }
+      ]
+    },
+    "enter_cargo_doors": {
+      "node": "enter_cargo_doors",
+      "actions": [
+        {
+          "type": "combinedassault:board"
+        }
+      ]
+    },
+    "winch_cargo": {
+      "node": "winch_cargo",
+      "name": "part.combinedassault.cargo_winch",
+      "actions": [
+        {
+          "type": "combinedassault:cargo_winch"
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/aircraft/c47/c47.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/c47.png",
+    "controller": "combinedassault:c47_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:piston_engine_start",
+        "range": 300
+      },
+      "stop": {
+        "event": "combinedassault:piston_engine_stop",
+        "range": 300
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:piston_engine_run",
+            "range": 600
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              0.85
+            ]
+          ],
+          "gate": [
+            [
+              0.1,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.7,
+    "tab_index": 531,
+    "variants": {
+      "c47_black": {
+        "paint": "combinedassault:black",
+        "reskin": {
+          "combinedassault:textures/aircraft/c47/c47.png": "combinedassault:textures/aircraft/c47/c47_neutral.png"
+        }
+      },
+      "c47_olive_drab": {
+        "paint": "combinedassault:olive_drab",
+        "reskin": {
+          "combinedassault:textures/aircraft/c47/c47.png": "combinedassault:textures/aircraft/c47/c47_neutral.png"
+        }
+      },
+      "c47_sand": {
+        "paint": "combinedassault:sand",
+        "reskin": {
+          "combinedassault:textures/aircraft/c47/c47.png": "combinedassault:textures/aircraft/c47/c47_neutral.png"
+        }
+      },
+      "c47_urban": {
+        "paint": "combinedassault:urban",
+        "reskin": {
+          "combinedassault:textures/aircraft/c47/c47.png": "combinedassault:textures/aircraft/c47/c47_neutral.png"
+        }
+      },
+      "c47_winter": {
+        "paint": "combinedassault:winter",
+        "reskin": {
+          "combinedassault:textures/aircraft/c47/c47.png": "combinedassault:textures/aircraft/c47/c47_neutral.png"
+        }
+      },
+      "c47_woodland": {
+        "paint": "combinedassault:woodland",
+        "reskin": {
+          "combinedassault:textures/aircraft/c47/c47.png": "combinedassault:textures/aircraft/c47/c47_neutral.png"
+        }
+      }
+    }
+  },
+  "entry": [
+    "cargo_doors"
+  ],
+  "cargo": {
+    "door": "cargo_doors",
+    "max_mass": 2700,
+    "winch": [
+      3.6,
+      1.24,
+      -5.75
+    ]
+  }
+}

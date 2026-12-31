@@ -10,6 +10,7 @@ import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.pack.sync.SyncDataManager;
 import com.wf.combinedassault.render.animation.context.AnimationContextFactory;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
+import com.wf.combinedassault.walker.gametest.WalkerArmGameTest;
 import com.wf.combinedassault.walker.gametest.WalkerGameTest;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -45,6 +46,7 @@ public final class WalkerSystem implements CombinedAssaultSystem {
         });
         DisplayTypes.register("walker", json -> new SimpleVehicleDisplay(GsonUtil.GSON.fromJson(json, VehicleDisplayPojo.class)),
                 AnimationContextFactory.vehicle());
+        GameTestSetup.tests(modBus, WalkerArmGameTest.class);
         GameTestSetup.tests(modBus, WalkerGameTest.class);
     }
 }

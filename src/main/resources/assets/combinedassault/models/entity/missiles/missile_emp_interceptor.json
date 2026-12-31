@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "emissive_ambient": false,
+  "model": "wflib:raw_models/missiles/missile_fim_92.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "missile_texture": "combinedassault:models/missiles/missile_emp_interceptor",
+    "particle": "combinedassault:models/missiles/missile_emp_interceptor"
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_fim_92_flight.obj"
+}

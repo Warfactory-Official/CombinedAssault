@@ -8,6 +8,7 @@ import com.wf.combinedassault.uav.UavRole;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.combinedassault.vehicle.message.VehicleCommand;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.ReconConfig;
@@ -73,6 +74,68 @@ public class VehicleNetworkGameTest {
                             "on the move: relaying " + truck.network().relaying() + ", route " + moved);
                 }), at -> {
         });
+    }
+
+    /** Mast folded: no relay, drives; raised: relays, held; neither raised cold nor worked on the move. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 1200)
+    public static void theCommandTruckRelaysOnlyWithItsMastUp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3[] from = new Vec3[1];
+        TestLanes.run(helper, LANE_Z - 400, 12, 40, CombinedAssault.modLocation("ural_command"), (seq, v) -> seq
+                .thenExecute(() -> {
+                    AbstractVehicle truck = v.get();
+                    truck.setSide(side(7));
+                    helper.assertTrue(!truck.mayClose(mast(truck), null), "raised without power");
+                    truck.setEnergy(truck.energyInfo.capacityUnits());
+                    truck.toggleEngine(true);
+                    truck.setPower(100);
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    AbstractVehicle truck = v.get();
+                    helper.assertTrue(!truck.network().relaying() && truck.network().speedLimit() > 0
+                            && truck.mayClose(mast(truck), null), "folded: relaying " + truck.network().relaying());
+                    mast(truck).setOn(true);
+                })
+                .thenIdle(60)
+                .thenExecute(() -> helper.assertTrue(!v.get().network().relaying(), "relays before the mast is up"))
+                .thenIdle(180)
+                .thenExecute(() -> {
+                    AbstractVehicle truck = v.get();
+                    float far = ReconLink.route(level, side(7), truck.position().add(-3000, 100, 0),
+                            truck.position().add(3000, 100, 0), 4000);
+                    helper.assertTrue(truck.network().relaying() && far > 0.05f, "raised: relaying "
+                            + truck.network().relaying() + ", route " + far + ", power " + truck.getPower());
+                    truck.autopilotControl = true;
+                    truck.controlUnit.forward = true;
+                    from[0] = truck.position();
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    AbstractVehicle truck = v.get();
+                    double crept = truck.position().subtract(from[0]).horizontalDistance();
+                    helper.assertTrue(crept < 0.1, "drove " + crept + " with the mast up");
+                    truck.controlUnit.forward = false;
+                    mast(truck).setOn(false);
+                })
+                .thenIdle(240)
+                .thenExecute(() -> {
+                    v.get().controlUnit.forward = true;
+                    from[0] = v.get().position();
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    AbstractVehicle truck = v.get();
+                    double drove = truck.position().subtract(from[0]).horizontalDistance();
+                    boolean worked = truck.mayClose(mast(truck), null);
+                    helper.assertTrue(drove > 1 && !worked && !truck.network().relaying(), "folded again: drove " + drove
+                            + ", mast works on the move " + worked + ", relaying " + truck.network().relaying());
+                }), at -> {
+        });
+    }
+
+    private static SwitchableUnit<?> mast(AbstractVehicle truck) {
+        return (SwitchableUnit<?>) truck.getPartUnit("mast").orElseThrow();
     }
 
     /** No node in reach => a net of its own; a stranger's node changes nothing; its side's node links it. */

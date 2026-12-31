@@ -7,10 +7,10 @@
         }
     },
     "attributes": {
-        "brake_force": 10800,
-        "forward_force": 8800,
-        "backward_force": 4800,
-        "engine_power": 23,
+        "brake_force": 108000,
+        "forward_force": 88000,
+        "backward_force": 48000,
+        "engine_power": 230,
         "max_speed_forward": 0.7,
         "max_speed_backward": 0.18,
         "turn_step": 0.2,
@@ -35,14 +35,14 @@
     },
     "energy_info": {
         "energy_capacity": 1000,
-        "energy_consumption_per_tick": 0.01
+        "energy_consumption_per_tick": 0.001845
     },
     "physics_info": {
-        "mass": 1500
+        "mass": 15000
     },
     "storage": {
         "slots": 18,
-        "max_payload": 250
+        "max_payload": 2500
     },
     "towing": {
         "hitches": [
@@ -53,7 +53,7 @@
                     "cable"
                 ],
                 "cable_length": 9,
-                "max_mass": 3000
+                "max_mass": 20000
             }
         ],
         "towable": {
@@ -143,8 +143,8 @@
             "type": "combinedassault:suspension",
             "max_health": 60,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 142100,
+            "damping": 12030,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -155,8 +155,8 @@
             "type": "combinedassault:suspension",
             "max_health": 60,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 142100,
+            "damping": 12030,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -167,8 +167,8 @@
             "type": "combinedassault:suspension",
             "max_health": 60,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 142100,
+            "damping": 12030,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -179,8 +179,8 @@
             "type": "combinedassault:suspension",
             "max_health": 60,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 142100,
+            "damping": 12030,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -191,8 +191,8 @@
             "type": "combinedassault:suspension",
             "max_health": 60,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 142100,
+            "damping": 12030,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -203,8 +203,8 @@
             "type": "combinedassault:suspension",
             "max_health": 60,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 142100,
+            "damping": 12030,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2

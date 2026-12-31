@@ -41,7 +41,7 @@ public final class AimPoint {
                 || local.sightUnit() == null) {
             return;
         }
-        Vec3 screen = VectorUtil.worldToScreen(local.viewAimPos());
+        Vec3 screen = VectorUtil.worldToScreen(local.shownAimPos());
         if (screen.z >= 0) {
             xO = x;
             yO = y;

@@ -82,14 +82,16 @@ public final class VehicleResupply {
     }
 
     /**
-     * Moves up to {@code budgetMb} of an acceptable fluid out of a tank into a fuel vehicle.
+     * Moves up to {@code budget} energy units of an acceptable fluid out of a tank into a fuel vehicle: filling up
+     * takes as long whatever the vehicle's {@code mb_per_unit}.
      *
      * @return the mB moved
      */
-    public static int pullFuel(AbstractVehicle vehicle, @Nullable IFluidHandler source, int budgetMb) {
-        if (source == null || budgetMb <= 0 || vehicle.isElectric()) {
+    public static int pullFuel(AbstractVehicle vehicle, @Nullable IFluidHandler source, int budget) {
+        if (source == null || budget <= 0 || vehicle.isElectric()) {
             return 0;
         }
+        int budgetMb = budget * vehicle.energyInfo.mbPerUnit;
         VehicleFuelTank tank = vehicle.fuelTank();
         Fluid wanted = vehicle.fuelFluid();
         FluidStack available;

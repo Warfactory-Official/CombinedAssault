@@ -1,0 +1,426 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 1,
+    "rear": 1,
+    "top": 1,
+    "bottom": 1,
+    "plates": {
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:fixed_wing_vehicle",
+  "attributes": {
+    "thrust": 26000,
+    "thrust_k": 1.0,
+    "exhausts": [
+      {
+        "offset": [
+          0.46,
+          2.11,
+          1.45
+        ],
+        "radius": 0.08,
+        "smoke": 0.35,
+        "heat": 0
+      },
+      {
+        "offset": [
+          -0.46,
+          2.11,
+          1.45
+        ],
+        "radius": 0.08,
+        "smoke": 0.35,
+        "heat": 0
+      }
+    ],
+    "ceiling": 600,
+    "ceiling_hard": 900,
+    "x_rot_input_step": 0.25,
+    "y_rot_input_step": 0.45,
+    "z_rot_input_step": 0.2,
+    "air_drag_k_min": 5.6,
+    "air_drag_k_max": 24,
+    "lift_to_drag_k": 6.8,
+    "x_rot_input_drag_k": 1.0,
+    "y_rot_input_drag_k": 0.25,
+    "z_rot_input_drag_k": 0.125,
+    "turn_rate_by_speed": 0.4,
+    "x_turn_rate": 2.1,
+    "y_turn_rate": 2.0,
+    "z_turn_rate": 4.6,
+    "propeller_speed": 36,
+    "propeller_wash": 9,
+    "ground_pitch": 12.95
+  },
+  "physics_info": {
+    "mass": 4300,
+    "friction": 6500
+  },
+  "landing_gear_part_id": "landing_gear",
+  "max_health": 300,
+  "view_info": {
+    "third_person_distance": 14,
+    "third_person_distance_zoomed": 5
+  },
+  "energy_info": {
+    "energy_capacity": 500,
+    "energy_consumption_per_tick": 0.0036
+  },
+  "defense_stats": {
+    "damage_threshold": 3,
+    "impact_multiplier": 3
+  },
+  "parts": [
+    {
+      "id": "right_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": -15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 25,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "flaps",
+      "name": "part.combinedassault.flaps",
+      "type": "combinedassault:flaps",
+      "is_seat": false,
+      "stages": [
+        0.0,
+        20.0,
+        47.0
+      ],
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "pilot",
+      "name": "part.combinedassault.pilot",
+      "type": "combinedassault:weapon",
+      "doors": [
+        "canopy"
+      ],
+      "operator_on_weapon_unit": false,
+      "crew_roles": [
+        "driver",
+        "gunner"
+      ],
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "weapons": [
+        {
+          "id": "combinedassault:an_m2",
+          "part_unit_id": "gun_l",
+          "salvo": "gun"
+        },
+        {
+          "id": "combinedassault:an_m2",
+          "part_unit_id": "gun_r",
+          "salvo": "gun"
+        },
+        {
+          "id": "combinedassault:hydra_70",
+          "part_unit_id": "rocket_l",
+          "salvo": "rocket",
+          "round_bones": [
+            "rocket_l_0",
+            "rocket_l_1",
+            "rocket_l_2"
+          ]
+        },
+        {
+          "id": "combinedassault:hydra_70",
+          "part_unit_id": "rocket_r",
+          "salvo": "rocket",
+          "round_bones": [
+            "rocket_r_0",
+            "rocket_r_1",
+            "rocket_r_2"
+          ]
+        },
+        {
+          "id": "combinedassault:mk_82",
+          "part_unit_id": "bomb_l",
+          "salvo": "bomb",
+          "secondary": true,
+          "round_bones": [
+            "store_bomb_l"
+          ]
+        },
+        {
+          "id": "combinedassault:mk_82",
+          "part_unit_id": "bomb_r",
+          "salvo": "bomb",
+          "secondary": true,
+          "round_bones": [
+            "store_bomb_r"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gun_l",
+      "name": "part.combinedassault.wing_guns",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 940,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "left wing"
+    },
+    {
+      "id": "gun_r",
+      "name": "part.combinedassault.wing_guns",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 940,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "right wing"
+    },
+    {
+      "id": "rocket_l",
+      "name": "part.combinedassault.wing_rockets",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 3,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "left wing"
+    },
+    {
+      "id": "rocket_r",
+      "name": "part.combinedassault.wing_rockets",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 3,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "right wing"
+    },
+    {
+      "id": "bomb_l",
+      "name": "part.combinedassault.wing_bomb",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "left wing"
+    },
+    {
+      "id": "bomb_r",
+      "name": "part.combinedassault.wing_bomb",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "right wing"
+    },
+    {
+      "id": "canopy",
+      "name": "part.combinedassault.canopy",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "landing_gear",
+      "name": "part.combinedassault.landing_gear",
+      "type": "combinedassault:landing_gear",
+      "is_seat": false,
+      "drag_k": 0.5
+    }
+  ],
+  "screens": {
+    "panel": {
+      "layout": "combinedassault:p51d_panel",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "hud": {
+      "layout": "combinedassault:p51d_sight",
+      "kind": "mfd",
+      "max_fps": 10,
+      "overlay": true
+    }
+  },
+  "model": "combinedassault:models/aircraft/p51d/p51d.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/p51d.png",
+    "controller": "combinedassault:p51d_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:piston_engine_start",
+        "range": 300
+      },
+      "stop": {
+        "event": "combinedassault:piston_engine_stop",
+        "range": 300
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:piston_engine_run",
+            "range": 700
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.8
+            ],
+            [
+              1,
+              1.3
+            ]
+          ],
+          "gate": [
+            [
+              0.1,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.55,
+    "tab_index": 530,
+    "variants": {
+      "p51d_black": {
+        "paint": "combinedassault:black",
+        "reskin": {
+          "combinedassault:textures/aircraft/p51d/p51d.png": "combinedassault:textures/aircraft/p51d/p51d_neutral.png"
+        }
+      },
+      "p51d_olive_drab": {
+        "paint": "combinedassault:olive_drab",
+        "reskin": {
+          "combinedassault:textures/aircraft/p51d/p51d.png": "combinedassault:textures/aircraft/p51d/p51d_neutral.png"
+        }
+      },
+      "p51d_sand": {
+        "paint": "combinedassault:sand",
+        "reskin": {
+          "combinedassault:textures/aircraft/p51d/p51d.png": "combinedassault:textures/aircraft/p51d/p51d_neutral.png"
+        }
+      },
+      "p51d_urban": {
+        "paint": "combinedassault:urban",
+        "reskin": {
+          "combinedassault:textures/aircraft/p51d/p51d.png": "combinedassault:textures/aircraft/p51d/p51d_neutral.png"
+        }
+      },
+      "p51d_winter": {
+        "paint": "combinedassault:winter",
+        "reskin": {
+          "combinedassault:textures/aircraft/p51d/p51d.png": "combinedassault:textures/aircraft/p51d/p51d_neutral.png"
+        }
+      },
+      "p51d_woodland": {
+        "paint": "combinedassault:woodland",
+        "reskin": {
+          "combinedassault:textures/aircraft/p51d/p51d.png": "combinedassault:textures/aircraft/p51d/p51d_neutral.png"
+        }
+      }
+    }
+  }
+}

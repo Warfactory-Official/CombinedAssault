@@ -1,0 +1,60 @@
+{
+  "scaling": "absolute",
+  "size": [
+    100,
+    156
+  ],
+  "use": [
+    "combinedassault:hud"
+  ],
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "arc",
+        "cx": 50.0,
+        "cy": 50,
+        "radius": 28,
+        "thickness": 0.8,
+        "start": -90,
+        "sweep": 360,
+        "color": "#ffffb347"
+      },
+      {
+        "type": "arc",
+        "cx": 50.0,
+        "cy": 50,
+        "radius": 0.9,
+        "sweep": 360,
+        "color": "#ffffb347"
+      },
+      {
+        "type": "line",
+        "x0": 22.0,
+        "y0": 50,
+        "x1": 40.2,
+        "y1": 50,
+        "width": 0.7,
+        "color": "#ffffb347"
+      },
+      {
+        "type": "line",
+        "x0": 59.8,
+        "y0": 50,
+        "x1": 78.0,
+        "y1": 50,
+        "width": 0.7,
+        "color": "#ffffb347"
+      },
+      {
+        "type": "line",
+        "x0": 50.0,
+        "y0": 59.8,
+        "x1": 50.0,
+        "y1": 78,
+        "width": 0.7,
+        "color": "#ffffb347"
+      }
+    ]
+  }
+}

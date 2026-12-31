@@ -281,6 +281,38 @@ public final class BoomCraneGameTest {
                 .thenSucceed();
     }
 
+    /** Infantry fighting vehicle from beside the tank to ahead of it, no outriggers. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty", timeoutTicks = 3000)
+    public static void aRecoveryTankLiftsABmp(GameTestHelper helper) {
+        Site site = new Site(helper, 65, "bueffel", new Vec3(0, 0, 30));
+        double[] seen = new double[1];
+        site.start()
+                .thenExecute(() -> site.load("bmp2", new Vec3(-1.02 - 4.4, 0.1, 30 + 2.3)))
+                .thenExecuteAfter(40, () -> helper.assertTrue(site.crane().stowed(), "not stowed"))
+                .thenWaitUntil(() -> site.drive(0, LUFF, 0, 1))
+                .thenWaitUntil(() -> site.drive(-90, LUFF, 0, 1))
+                .thenExecute(site::matches)
+                .thenWaitUntil(site::lower)
+                .thenExecute(site::pick)
+                .thenWaitUntil(() -> site.drive(-90, LUFF, 0, site.taut - 1))
+                .thenExecute(() -> helper.assertTrue(site.load.getY() - site.from.y > 0.5, "hangs at " + (site.load.getY() - site.from.y)))
+                .thenWaitUntil(() -> {
+                    seen[0] = Math.max(seen[0], site.swing());
+                    site.drive(-120, LUFF, 0, site.taut - 1);
+                })
+                .thenExecuteFor(60, site::hold)
+                .thenWaitUntil(site::setDown)
+                .thenExecuteAfter(20, () -> {
+                    CombinedAssault.LOGGER.info("[boom] bueffel swing {}, load at {}, tank moved {} leans {} {}", seen[0], site.load.position().subtract(site.carrier.position()),
+                            site.moved(), site.carrier.getXRot(), site.carrier.getZRot());
+                    helper.assertTrue(site.load.onGround() && site.load.getZ() > site.carrier.getZ() + 3, "set down at " + site.load.position().subtract(site.carrier.position()));
+                    site.upright();
+                    site.close();
+                    site.release();
+                })
+                .thenSucceed();
+    }
+
     /** One crane on a stone floor. */
     private static final class Site {
 

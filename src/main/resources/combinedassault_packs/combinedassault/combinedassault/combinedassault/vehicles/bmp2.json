@@ -283,7 +283,7 @@
   },
   "energy_info": {
     "energy_capacity": 460,
-    "energy_consumption_per_tick": 0.0013
+    "energy_consumption_per_tick": 0.001658
   },
   "storage": {
     "slots": 27,
@@ -749,5 +749,24 @@
         "paint": "combinedassault:woodland"
       }
     }
-  }
+  },
+  "addon_armor": [
+    {"id": "port_side_1", "kind": "era", "center": [1.5, 1.35, 1.6], "normal": [1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [1.575, 1.35, 1.6], "normal": [1.0, 0.0, 0.0], "up": [-0.0, 1.0, -0.0], "residual": 0.0}},
+    {"id": "starboard_side_1", "kind": "era", "center": [-1.5, 1.35, 1.6], "normal": [-1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [-1.575, 1.35, 1.6], "normal": [-1.0, -0.0, 0.0], "up": [-0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_side_2", "kind": "era", "center": [1.5, 1.35, 0.35], "normal": [1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [1.575, 1.35, 0.35], "normal": [1.0, 0.0, 0.0], "up": [-0.0, 1.0, -0.0], "residual": 0.0}},
+    {"id": "starboard_side_2", "kind": "era", "center": [-1.5, 1.35, 0.35], "normal": [-1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [-1.575, 1.35, 0.35], "normal": [-1.0, -0.0, 0.0], "up": [-0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_side_3", "kind": "era", "center": [1.5, 1.35, -0.9], "normal": [1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [1.575, 1.35, -0.9], "normal": [1.0, 0.0, 0.0], "up": [-0.0, 1.0, -0.0], "residual": 0.0}},
+    {"id": "starboard_side_3", "kind": "era", "center": [-1.5, 1.35, -0.9], "normal": [-1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [-1.575, 1.35, -0.9], "normal": [-1.0, 0.0, -0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_side_4", "kind": "era", "center": [1.5, 1.35, -2.15], "normal": [1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [1.575, 1.35, -2.15], "normal": [1.0, -0.0, -0.0], "up": [0.0, 1.0, -0.0], "residual": 0.0}},
+    {"id": "starboard_side_4", "kind": "era", "center": [-1.5, 1.35, -2.15], "normal": [-1, 0, 0], "width": 1.2, "height": 0.4, "surface": {"center": [-1.575, 1.35, -2.15], "normal": [-1.0, 0.0, -0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_glacis", "kind": "era", "center": [0.45, 1.55, 2.4], "normal": [0.0, 0.9816, 0.1908], "width": 0.8, "height": 0.75, "surface": {"center": [0.45, 1.6713, 2.4236], "normal": [0.0, 0.9822, 0.1879], "up": [-0.0, 0.1879, -0.9822], "residual": 0.0}},
+    {"id": "starboard_glacis", "kind": "era", "center": [-0.45, 1.55, 2.4], "normal": [-0.0, 0.9816, 0.1908], "width": 0.8, "height": 0.75, "surface": {"center": [-0.45, 1.6713, 2.4236], "normal": [0.0, 0.9822, 0.1879], "up": [-0.0, 0.1879, -0.9822], "residual": 0.0}},
+    {"id": "turret_rear_slat", "kind": "slat", "bone": "turret", "center": [0, 2.1, -1.8], "normal": [0, 0, -1], "width": 1.0, "height": 0.4, "standoff": 0.35, "surface": {"center": [0.0, 2.1, -2.0716], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0572}},
+    {"id": "port_front_slat", "kind": "slat", "center": [1.5, 1.2, 1.0], "normal": [1, 0, 0], "width": 2.2, "height": 0.8, "standoff": 0.35, "surface": {"center": [1.925, 1.2, 1.0], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "starboard_front_slat", "kind": "slat", "center": [-1.5, 1.2, 1.0], "normal": [-1, 0, 0], "width": 2.2, "height": 0.8, "standoff": 0.35, "surface": {"center": [-1.925, 1.2, 1.0], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_rear_slat", "kind": "slat", "center": [1.5, 1.2, -1.6], "normal": [1, 0, 0], "width": 2.6, "height": 0.8, "standoff": 0.35, "surface": {"center": [1.925, 1.2, -1.6], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "starboard_rear_slat", "kind": "slat", "center": [-1.5, 1.2, -1.6], "normal": [-1, 0, 0], "width": 2.6, "height": 0.8, "standoff": 0.35, "surface": {"center": [-1.925, 1.2, -1.6], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_door_slat", "kind": "slat", "bone": "rear_door_l", "center": [0.5, 1.15, -3.3], "normal": [0, 0, -1], "width": 0.9, "height": 0.9, "standoff": 0.35, "surface": {"center": [0.5, 1.15, -3.6014], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0643}},
+    {"id": "starboard_door_slat", "kind": "slat", "bone": "rear_door_r", "center": [-0.5, 1.15, -3.3], "normal": [0, 0, -1], "width": 0.9, "height": 0.9, "standoff": 0.35, "surface": {"center": [-0.5, 1.15, -3.6014], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0643}}
+  ]
 }

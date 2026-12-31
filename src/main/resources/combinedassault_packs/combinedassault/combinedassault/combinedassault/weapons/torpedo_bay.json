@@ -1,0 +1,9 @@
+{
+  "type": "combinedassault:missile",
+  "name": "Torpedo bay",
+  "recoil": 0,
+  "shoot_interval": 1500,
+  "max_capacity": 3,
+  "missile_holder": "bay_rack",
+  "holder_only": true
+}

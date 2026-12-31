@@ -277,6 +277,10 @@ public final class VehicleCapture {
         Vector3f lead = tractor.rotYXZ().transform(new Vector3f(0, 0, 1));
         // Coupling behind the axle => towed tail-first.
         double flip = !hitch.recovery && towable.offset.z < towable.axle.z ? Math.PI : 0;
+        // Bow winch => load faces it.
+        if (hitch.offset.z > 0) {
+            flip += Math.PI;
+        }
         float yaw = (float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(own.x, own.z) + flip - Math.atan2(lead.x, lead.z)));
         s.couplingYaw = (float) Math.toRadians(yaw);
         s.couplingYawLimit = (float) Math.toRadians(mode == TowMode.HITCH ? hitch.yawLimit : TowSolver.CABLE_YAW_LIMIT);

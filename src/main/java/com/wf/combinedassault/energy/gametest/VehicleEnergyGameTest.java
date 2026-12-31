@@ -321,7 +321,7 @@ public class VehicleEnergyGameTest {
                 helper.fail("a " + capacity + "mB tank took " + filled + "mB and holds " + tank.storedMb());
                 return;
             }
-            float expectedUnits = (float) capacity / EnergyInfo.MB_PER_UNIT;
+            float expectedUnits = (float) capacity / vehicle.energyInfo.mbPerUnit;
             if (Math.abs(vehicle.getEnergy() - expectedUnits) > expectedUnits * 1e-4) {
                 helper.fail("a full " + capacity + "mB tank reads " + vehicle.getEnergy()
                         + " energy, expected " + expectedUnits);
@@ -329,6 +329,29 @@ public class VehicleEnergyGameTest {
             }
             vehicle.discard();
         }
+        helper.succeed();
+    }
+
+    /** {@code mb_per_unit} scales the fluid only: same units aboard, same burn, same mass. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void fuelVolumeLeavesRangeAndMassAlone(GameTestHelper helper) {
+        EnergyInfo info = fuelInfo(400f, entry(FUEL_ID, 1f));
+        float burn = info.energyConsumptionPerTick;
+        info.mbPerUnit = 10;
+        AbstractVehicle vehicle = spawn(helper, 2, info);
+        if (vehicle == null) {
+            return;
+        }
+        float dry = vehicle.unladenMass() - vehicle.rawEnergy();
+        VehicleFuelTank tank = vehicle.fuelTank();
+        int filled = tank.fill(fuel(10_000), IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(filled == 4000 && tank.storedMb() == 4000, "took " + filled + ", holds " + tank.storedMb());
+        helper.assertTrue(vehicle.getEnergy() == 400 && vehicle.burnPerTick() == burn,
+                "energy " + vehicle.getEnergy() + ", burn " + vehicle.burnPerTick());
+        helper.assertTrue(Math.abs(vehicle.unladenMass() - dry - 400) < 0.1, "fuel mass " + (vehicle.unladenMass() - dry));
+        int drained = tank.drain(1000, IFluidHandler.FluidAction.EXECUTE).getAmount();
+        helper.assertTrue(drained == 1000 && vehicle.getEnergy() == 300, "drained " + drained + ", left " + vehicle.getEnergy());
+        vehicle.discard();
         helper.succeed();
     }
 

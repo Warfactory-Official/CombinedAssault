@@ -122,9 +122,30 @@ public final class WingLoss {
         return sided ? new float[]{left, right} : new float[]{both, both};
     }
 
+    /**
+     * Drawn wing node with no drawn node of the same wing above it. Hiding it takes its subtree along; the nodes below
+     * keep their own visibility (fired stores, detached panels).
+     */
+    public static boolean root(List<HitModel.Node> nodes, HitModel.Node node) {
+        if (!drawnWing(node)) {
+            return false;
+        }
+        for (int at = node.mesh().parent(); at >= 0; at = nodes.get(at).mesh().parent()) {
+            HitModel.Node above = nodes.get(at);
+            if (drawnWing(above) && above.systemId().equals(node.systemId())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean drawnWing(HitModel.Node node) {
+        return node.kind() == ComponentKind.WING && node.mesh().mesh() != null;
+    }
+
     /** Drawn wing node whose pool is spent; its subtree goes with it. */
     public static boolean spent(HitModel.Node node, HullComponents pools) {
-        if (node.kind() != ComponentKind.WING || node.mesh().mesh() == null) {
+        if (!drawnWing(node)) {
             return false;
         }
         int pool = pools.indexOf(node.systemId());

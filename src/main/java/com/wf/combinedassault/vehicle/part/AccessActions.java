@@ -106,12 +106,15 @@ public final class AccessActions {
     /** Lang key {@code access.combinedassault.<part id>.open|close}, if present, replaces the plain verb. */
     public static Component verb(AbstractVehicle vehicle, SwitchableUnit<?> door) {
         String key = "access.combinedassault.";
-        if (door.getId().equals(vehicle.towing.towable.stowedBy)) {
-            return Component.translatable(key + (door.isOn() ? "stow" : "deploy"));
-        }
         String verb = door.isOn() ? "close" : "open";
         String own = key + door.getId() + "." + verb;
-        return Component.translatable(Language.getInstance().has(own) ? own : key + verb);
+        if (Language.getInstance().has(own)) {
+            return Component.translatable(own);
+        }
+        if (door.getId().equals(vehicle.towing.towable.stowedBy)) {
+            verb = door.isOn() ? "stow" : "deploy";
+        }
+        return Component.translatable(key + verb);
     }
 
     public static boolean toggle(ServerPlayer player, AbstractVehicle vehicle, int index) {

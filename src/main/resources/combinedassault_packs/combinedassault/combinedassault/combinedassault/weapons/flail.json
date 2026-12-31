@@ -1,0 +1,7 @@
+{
+  "type": "combinedassault:tool",
+  "name": "vehicle.weapon.flail",
+  "switches": "flail",
+  "shoot_interval": 50,
+  "max_capacity": 1
+}

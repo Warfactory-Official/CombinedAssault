@@ -1,0 +1,9 @@
+{
+  "name": "zodiac_controller",
+  "script": "combinedassault:zodiac",
+  "parameters": {},
+  "graph": {
+    "type": "script",
+    "function": "updateBones"
+  }
+}

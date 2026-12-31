@@ -250,7 +250,7 @@
   },
   "energy_info": {
     "energy_capacity": 1000,
-    "energy_consumption_per_tick": 0.004166667
+    "energy_consumption_per_tick": 0.00552
   },
   "storage": {
     "slots": 27
@@ -562,5 +562,14 @@
         "paint": "combinedassault:woodland"
       }
     }
-  }
+  },
+  "addon_armor": [
+    {"id": "port_front_slat", "kind": "slat", "center": [1.75, 1.3, 1.2], "normal": [1, 0, 0], "width": 2.6, "height": 0.9, "standoff": 0.35, "surface": {"center": [2.1112, 1.3, 1.2], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0793}},
+    {"id": "starboard_front_slat", "kind": "slat", "center": [-1.75, 1.3, 1.2], "normal": [-1, 0, 0], "width": 2.6, "height": 0.9, "standoff": 0.35, "surface": {"center": [-2.1241, 1.3, 1.2], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.066}},
+    {"id": "port_rear_slat", "kind": "slat", "center": [1.75, 1.3, -1.6], "normal": [1, 0, 0], "width": 2.6, "height": 0.9, "standoff": 0.35, "surface": {"center": [2.1194, 1.3, -1.6], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0612}},
+    {"id": "starboard_rear_slat", "kind": "slat", "center": [-1.75, 1.3, -1.6], "normal": [-1, 0, 0], "width": 2.6, "height": 0.9, "standoff": 0.35, "surface": {"center": [-2.1194, 1.3, -1.6], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0612}},
+    {"id": "port_turret_slat", "kind": "slat", "bone": "turret", "center": [1.7, 2.3, -2.0], "normal": [1, 0, 0], "width": 2.6, "height": 0.8, "standoff": 0.35, "surface": {"center": [2.0475, 2.3, -2.0], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0496}},
+    {"id": "starboard_turret_slat", "kind": "slat", "bone": "turret", "center": [-1.7, 2.3, -2.0], "normal": [-1, 0, 0], "width": 2.6, "height": 0.8, "standoff": 0.35, "surface": {"center": [-2.0475, 2.3, -2.0], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0496}},
+    {"id": "turret_rear_slat", "kind": "slat", "bone": "turret", "center": [0, 2.4, -4.2], "normal": [0, 0, -1], "width": 2.4, "height": 0.9, "standoff": 0.35, "surface": {"center": [0.0, 2.4, -4.5144], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0549}}
+  ]
 }

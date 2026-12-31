@@ -13,6 +13,7 @@ import com.wf.combinedassault.vehicle.audio.WeaponSounds;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.event.VehicleFireEvent;
 import com.wf.combinedassault.vehicle.message.ClientStationAction;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
@@ -51,6 +52,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -126,6 +128,10 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
     @Nullable
     public GunBarrel barrel() {
         return barrel;
+    }
+
+    /** Before {@link #defineSyncData}, all parts of the vehicle constructed. */
+    public void bindParts(Map<String, PartUnit<?>> parts) {
     }
 
     public void defineSyncData(PartUnitSyncData syncData) {

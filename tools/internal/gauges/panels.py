@@ -314,7 +314,23 @@ def fennek():
     return p
 
 
-ALL = [bob_semple, m113, t90, t84, merkava, m1a2_did, m1a2_power, m1a2_hydraulics, tunnelbore, m1129, fennek]
+def aardvark():
+    """Mine flail: tractor instruments, flail pressure; own arrangement."""
+    p = Panel("aardvark_dash", 320, 120, "#ff2f3335", rim="#ff85888a")
+    p.dial(62, 58, 46, 0, 30, -125, 125, 6, 4, labels(0, 5, 10, 15, 20, 25, 30), "RPM\nx100", value=rpm(7, 21), bands=[(15, 22, GREEN), (26, 30, RED)], size=.95)
+    p.dial(258, 58, 46, 0, 40, -125, 125, 8, 1, labels(0, 10, 20, 30, 40), "km/h", value="smooth(dash.speed, 0.12)", unit_at=.62, usize=.66, size=.95, live_off=True)
+    small = dict(major=4, minor=1, unit_at=.40, usize=.42, size=.55, num=.56)
+    p.dial(134, 30, 20, 0, 320, -110, 110, labels=labels(0, 160, 320), unit="FLAIL BAR", value="180", bands=[(260, 320, RED)], **small)
+    p.dial(186, 30, 20, 0, 8, -110, 110, labels=labels(0, 4, 8), unit="OIL BAR", value="4", bands=[(0, 1, RED)], **small)
+    p.dial(134, 80, 20, 40, 120, -110, 110, labels=labels(40, 80, 120), unit="\u00b0C", value="84", bands=[(105, 120, RED)], **small)
+    p.dial(186, 80, 20, 0, 1, -110, 110, labels={0: "E", .5: "1/2", 1: "F"}, unit="FUEL", value="smooth(dash.fuel, 0.4)", bands=[(0, .15, RED)], live_off=True, **small)
+    for i, (n, c, cond) in enumerate((("ENGINE", RED, WORN), ("TRACK", AMBER, "dash.check_tires"), ("FUEL", AMBER, "dash.fuel < 0.15"), ("BRAKE", RED, "dash.handbrake"), ("LIGHTS", BLUE, "vehicle.light_head"))):
+        p.cell(88 + 29 * i, 105, 26, 10, n, c, cond, scale=.44)
+    p.screws((5, 5), (315, 5), (5, 115), (315, 115))
+    return p
+
+
+ALL = [bob_semple, m113, t90, t84, merkava, m1a2_did, m1a2_power, m1a2_hydraulics, tunnelbore, m1129, fennek, aardvark]
 
 if __name__ == "__main__":
     for f in ALL:

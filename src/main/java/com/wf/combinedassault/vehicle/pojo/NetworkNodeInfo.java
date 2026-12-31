@@ -2,7 +2,7 @@ package com.wf.combinedassault.vehicle.pojo;
 
 import com.google.gson.annotations.SerializedName;
 
-/** Role: extends its side's network while parked and powered. Absent => only joins one. */
+/** Role: extends its side's network while parked, powered and its antenna up. Absent => only joins one. */
 public class NetworkNodeInfo {
 
     /** Blocks; a link is as long as its shorter end. */
@@ -12,4 +12,8 @@ public class NetworkNodeInfo {
     /** Antenna above the vehicle's origin, blocks. */
     @SerializedName("mast")
     public double mast = 8;
+
+    /** Switchable part that raises the antenna; relays only while fully on, driving held until fully off. */
+    @SerializedName("needs_on")
+    public String needsOn = null;
 }

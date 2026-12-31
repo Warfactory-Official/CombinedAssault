@@ -3062,13 +3062,22 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     @OnlyIn(Dist.CLIENT)
     public Vec3 thirdPersonPosition(float partialTick) {
-        Vec3 offset = isViewZoomed() ? getViewInfo().thirdPersonCenterOffsetZoomed : getViewInfo().thirdPersonCenterOffset;
+        return thirdPersonPosition(partialTick, thirdPersonOffset());
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public Vector3f thirdPersonOffset() {
+        return (isViewZoomed() ? getViewInfo().thirdPersonCenterOffsetZoomed : getViewInfo().thirdPersonCenterOffset).toVector3f();
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public Vec3 thirdPersonPosition(float partialTick, Vector3f offset) {
         Matrix3f axisRollMat = new Matrix3f();
         Quaternionf q = new Quaternionf();
         float vehicleYRot = partialTick == 1.0F ? this.getYRot() : this.getViewYRot(partialTick);
         q.rotateY(Math.toRadians(-vehicleYRot));
         q.get(axisRollMat);
-        Vector3f rotPos = axisRollMat.transform(offset.toVector3f());
+        Vector3f rotPos = axisRollMat.transform(new Vector3f(offset));
         return position(partialTick).add(new Vec3(rotPos.x, rotPos.y, rotPos.z));
     }
 
@@ -4406,7 +4415,10 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (cargoHold != null && !cargoHold.mayClose(part, player)) {
             return false;
         }
-        Component refusal = Hardpoints.doorRefusal(this, part);
+        Component refusal = network.refusal(part);
+        if (refusal == null) {
+            refusal = Hardpoints.doorRefusal(this, part);
+        }
         if (refusal != null && player != null) {
             player.displayClientMessage(refusal.copy().withStyle(ChatFormatting.RED), true);
         }

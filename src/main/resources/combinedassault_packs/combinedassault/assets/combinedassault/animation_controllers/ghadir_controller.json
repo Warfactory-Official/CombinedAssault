@@ -1,0 +1,9 @@
+{
+  "name": "ghadir_controller",
+  "script": "combinedassault:ghadir",
+  "parameters": {},
+  "graph": {
+    "type": "script",
+    "function": "updateBones"
+  }
+}

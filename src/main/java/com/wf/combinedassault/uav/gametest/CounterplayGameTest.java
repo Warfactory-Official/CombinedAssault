@@ -1,17 +1,29 @@
 package com.wf.combinedassault.uav.gametest;
 
+import java.util.UUID;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.minecraft.world.level.GameType;
+import net.minecraft.server.level.ServerPlayer;
+import com.wf.combinedassault.vehicle.part.AccessActions;
+import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.uav.EmpBurst;
+import com.wf.combinedassault.uav.UavRole;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
 import com.wf.wflib.cam.api.Datalink;
 import com.wf.wflib.drone.api.DroneContent;
 import com.wf.wflib.drone.api.DroneNetBlock;
+import com.wf.wflib.drone.api.DroneState;
 import com.wf.wflib.grenade.api.ChargeSpec;
 import com.wf.wflib.grenade.api.GrenadeWarheads;
 import com.wf.wflib.grenade.api.ThrownCharge;
+import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissilePresets;
 import com.wf.wflib.recon.api.*;
 import com.wf.wflib.warhead.api.EMPWarhead;
 import com.wf.wflib.warhead.api.WarheadCarrier;
+import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,7 +46,7 @@ public class CounterplayGameTest {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MAVIC = CombinedAssault.modLocation("mavic");
     /** Lanes: thermite fire, EMP r48 and jammer r32 reach neighbouring arenas. */
-    private static final int THERMITE_LANE = -2700, EMP_LANE = -2800, JAMMER_LANE = -2900;
+    private static final int THERMITE_LANE = -2700, EMP_LANE = -2800, JAMMER_LANE = -2900, INTERCEPTOR_LANE = -5300, BIG_DRONE_LANE = -5500;
 
     private static AbstractVehicle hoveringMavic(GameTestHelper helper, Vec3 at) {
         return powered(TestLanes.spawn(helper, MAVIC, at));
@@ -118,6 +130,59 @@ public class CounterplayGameTest {
                     pilot[0].discard();
                     helper.assertTrue(lost && jammed, "after EMP: link lost " + lost + ", jammed " + jammed);
                 }), lane -> {
+        });
+    }
+
+    /** Interceptor bursts by a drone flying its program: motors dead, program gone, down, still down after the EMP lapses. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 700)
+    public static void anEmpInterceptorDropsAMavic(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestLanes.run(helper, INTERCEPTOR_LANE, 6, 6, MAVIC, (seq, v) -> seq
+                .thenExecute(() -> {
+                    powered(v.get()).setPos(v.get().position().add(0, 25, 0));
+                    ((UavRole) v.get().remote()).vehicleDrone().flight().setState(DroneState.TAKEOFF);
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertTrue(v.get().isEngineOn(), "not flying");
+                    Vec3 at = v.get().position();
+                    MissileEntity round = MissilePresets.get(CombinedAssault.modLocation("emp_interceptor")).build(level, at);
+                    round.seeker().setDesignatedTarget(v.get().getUUID());
+                    round.setPos(at.x, at.y - 15, at.z - 40);
+                    round.setXRot(-20);
+                    level.addFreshEntity(round);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Datalink.jammed(level, v.get()), "no burst near the drone"))
+                .thenIdle(2)
+                .thenExecute(() -> helper.assertTrue(!v.get().isEngineOn() && ((UavRole) v.get().remote()).vehicleDrone().flight().getDroneState() == DroneState.IDLE,
+                        "still running: engine " + v.get().isEngineOn()))
+                .thenIdle(400)
+                .thenExecute(() -> {
+                    String state = "ground " + v.get().onGround() + ", engine " + v.get().isEngineOn() + ", health " + v.get().getHealth() + " of "
+                            + v.get().getMaxHealth() + ", wreck " + v.get().isDestroyed();
+                    CombinedAssault.LOGGER.info("[emp] {}", state);
+                    helper.assertTrue(v.get().onGround() && !v.get().isEngineOn() && !v.get().isDestroyed(), state);
+                    ServerPlayer finder = FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes("ca_emp".getBytes()), "ca_emp"));
+                    finder.setGameMode(GameType.SURVIVAL);
+                    finder.getInventory().clearContent();
+                    finder.setPos(v.get().getX() + 1.5, v.get().getY(), v.get().getZ());
+                    helper.assertTrue(AccessActions.pickUp(finder, v.get()), "cannot be picked up; " + state);
+                }), lane -> {
+        });
+    }
+
+    /** Over the net limit: link gone, engine runs on. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void anEmpOnlyCutsABigDronesLink(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestLanes.run(helper, BIG_DRONE_LANE, 4, 4, CombinedAssault.modLocation("kmax"), (seq, v) -> seq
+                .thenExecute(() -> {
+                    powered(v.get());
+                    Warheads.get(EmpBurst.ID).detonate(carrier(level), v.get().position().add(0, 4, 0));
+                })
+                .thenIdle(3)
+                .thenExecute(() -> helper.assertTrue(Datalink.jammed(level, v.get()) && v.get().isEngineOn(),
+                        "jammed " + Datalink.jammed(level, v.get()) + ", engine " + v.get().isEngineOn())), lane -> {
         });
     }
 

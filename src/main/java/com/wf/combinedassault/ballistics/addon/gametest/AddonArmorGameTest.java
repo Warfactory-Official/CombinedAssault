@@ -4,6 +4,7 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.BallisticsContent;
 import com.wf.combinedassault.ballistics.addon.*;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
+import com.wf.combinedassault.dynamics.structure.VehicleCubeGroup;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -738,6 +739,73 @@ public class AddonArmorGameTest {
                 ForcedChunks.set(level, cx + ox, cz + oz, forced);
             }
         }
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void noVehicleComesWithReactiveArmour(GameTestHelper helper) {
+        CommonAssetsManager.vehicleDataManager().getVehicleData().forEach((id, data) -> {
+            if (data.getArmor() != null) {
+                data.getArmor().plates.forEach((plate, spec) ->
+                        helper.assertTrue(spec.era() == null, id + " plate " + plate + " carries a factory array"));
+            }
+        });
+        helper.succeed();
+    }
+
+    /** A held kit reaches its own kind of point through one of the other kind in front of it. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void bricksCanBeFittedBehindACage(GameTestHelper helper) {
+        onLane(helper, 13, CombinedAssault.modLocation("m1129"), vehicle -> {
+            ServerPlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+            int brick = mount(helper, vehicle, "port_side_1");
+            int cage = mount(helper, vehicle, "port_front_slat");
+            AddonArmorLayer.Pose pose = vehicle.addonArmor().pose(vehicle, brick);
+            Vec3 eye = pose.toWorld(0, 0, 2.0f);
+            player.moveTo(eye.x, eye.y - player.getEyeHeight(), eye.z);
+            Vec3 look = pose.centre().subtract(player.getEyePosition());
+            player.setYRot((float) Math.toDegrees(Math.atan2(-look.x, look.z)));
+            player.setYHeadRot(player.getYRot());
+            player.setXRot((float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
+            for (int want : new int[] {brick, cage}) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(want == brick
+                        ? BallisticsContent.ERA_BRICK.get() : BallisticsContent.SLAT_PANEL.get()));
+                AddonTargeting.Target aimed = AddonTargeting.underCrosshair(player);
+                if (aimed == null || aimed.vehicle() != vehicle || aimed.mount() != want) {
+                    helper.fail("wanted " + vehicle.addonArmor().mounts().get(want).info.id + ", aimed at "
+                            + (aimed == null ? "nothing" : aimed.vehicle().addonArmor().mounts().get(aimed.mount()).info.id));
+                    return;
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Frames without colliders carry panels too. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void panelsFollowAWalkerBody(GameTestHelper helper) {
+        onLane(helper, 14, CombinedAssault.modLocation("walker_biped"), vehicle -> {
+            int side = mount(helper, vehicle, "port_side");
+            AddonArmorLayer layer = vehicle.addonArmor();
+            VehicleCubeGroup body = layer.group(vehicle, side);
+            helper.assertTrue(body != null && body.name.equals("turret"), "port_side rides " + (body == null ? null : body.name));
+            Vec3 before = layer.pose(vehicle, side).centre();
+            body.rotation = new Quaternionf().rotateY(Mth.HALF_PI).mul(body.rotation);
+            Vec3 after = layer.pose(vehicle, side).centre();
+            helper.assertTrue(after.distanceTo(before) > 0.8, "body turned 90 deg, panel moved " + after.distanceTo(before));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void everyDoorCageHasItsDoor(GameTestHelper helper) {
+        Map<String, String> doors = Map.of("bmp2", "rear_door_l", "toyota_technical_bmp1", "door_fl", "ural_4320", "door_l",
+                "ural_command", "door_l");
+        doors.forEach((id, door) -> {
+            BaseVehicleData<?> data = CommonAssetsManager.vehicleDataManager().getVehicleData(CombinedAssault.modLocation(id)).orElseThrow();
+            helper.assertTrue(data.getAddonMounts().stream().anyMatch(m -> m.info.id.equals("port_door_slat")
+                    && m.info.bone.equals(door)), id + " lost its door cage");
+        });
+        helper.succeed();
     }
 
 }

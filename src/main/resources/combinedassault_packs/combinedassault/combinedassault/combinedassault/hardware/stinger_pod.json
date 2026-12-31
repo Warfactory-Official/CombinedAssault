@@ -1,0 +1,22 @@
+{
+  "model": "combinedassault:models/weapon/stinger_pod/stinger_pod.glb",
+  "weapons": [
+    {
+      "id": "combinedassault:stinger_pod",
+      "round_bones": [
+        "stinger_round_0",
+        "stinger_round_1",
+        "stinger_round_2",
+        "stinger_round_3"
+      ]
+    }
+  ],
+  "fits": [
+    "arm"
+  ],
+  "install_ticks": 160,
+  "station": {
+    "lock_sensor_type": "ir",
+    "with_ir": true
+  }
+}

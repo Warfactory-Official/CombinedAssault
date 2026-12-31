@@ -173,7 +173,7 @@ public abstract class GroundVehicle extends AbstractVehicle {
         int pedals = getPedals();
         boolean reverse = transmission != null ? getGear() == Transmission.REVERSE
                 : (pedals & BRAKE) != 0 && getForwardSpeed() < STOPPED;
-        if ((pedals & HANDBRAKE) != 0 || (pedals & BRAKE) != 0 && (transmission != null || getForwardSpeed() >= STOPPED)) {
+        if ((pedals & HANDBRAKE) != 0 && network().speedLimit() > 0 || (pedals & BRAKE) != 0 && (transmission != null || getForwardSpeed() >= STOPPED)) {
             on |= VehicleLight.Kind.BRAKE.bit();
         }
         return reverse ? on | VehicleLight.Kind.REVERSE.bit() : on;

@@ -1,0 +1,211 @@
+{
+  "type": "combinedassault:generic",
+  "pickup": true,
+  "attributes": {},
+  "max_health": 140,
+  "view_info": {
+    "third_person_distance": 6,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0.01
+  },
+  "physics_info": {
+    "mass": 950
+  },
+  "storage": {
+    "slots": 9
+  },
+  "interactions": {
+    "deploy": {
+      "node": [
+        "handle_deploy_l",
+        "handle_deploy_r"
+      ],
+      "name": "part.combinedassault.zu23_deploy",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "deploy"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "gun",
+      "name": "part.combinedassault.zu23",
+      "type": "combinedassault:weapon",
+      "max_health": 70,
+      "component": "barrel",
+      "detachable": false,
+      "operator_on_weapon_unit": true,
+      "needs_on": "deploy",
+      "optical_sight_type": "optical_scope",
+      "crosshair_style": "cross",
+      "zoom_max": 3.5,
+      "handling": "manual",
+      "loading": "autoloader",
+      "crew_roles": [
+        "gunner"
+      ],
+      "rot_info": {
+        "x_rot_speed": 2.7,
+        "y_rot_speed": 3.5,
+        "need_power": false
+      },
+      "weapons": [
+        "combinedassault:zu23"
+      ],
+      "pose": "sit",
+      "protect_passenger": false
+    },
+    {
+      "id": "loader",
+      "name": "part.combinedassault.zu23_loader",
+      "type": "combinedassault:generic",
+      "max_health": 40,
+      "component": "crew",
+      "detachable": false,
+      "crew_roles": [
+        "loader"
+      ],
+      "pose": "sit",
+      "protect_passenger": false
+    },
+    {
+      "id": "deploy",
+      "name": "part.combinedassault.zu23_deploy",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "arm_l",
+      "name": "arm_l",
+      "type": "combinedassault:generic",
+      "is_seat": false
+    },
+    {
+      "id": "arm_r",
+      "name": "arm_r",
+      "type": "combinedassault:generic",
+      "is_seat": false
+    },
+    {
+      "id": "wheel_l",
+      "name": "wheel_l",
+      "type": "combinedassault:suspension",
+      "max_health": 50,
+      "spring_stiffness": 75000,
+      "damping": 6000,
+      "rest_length": 0.3,
+      "max_compression": 0.25,
+      "max_droop": 0.04,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_r",
+      "name": "wheel_r",
+      "type": "combinedassault:suspension",
+      "max_health": 50,
+      "spring_stiffness": 75000,
+      "damping": 6000,
+      "rest_length": 0.3,
+      "max_compression": 0.25,
+      "max_droop": 0.04,
+      "max_extension": 0.2
+    },
+    {
+      "id": "leg_f",
+      "name": "leg_f",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 50000,
+      "damping": 5000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.2,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_l",
+      "name": "leg_l",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 50000,
+      "damping": 5000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.2,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_r",
+      "name": "leg_r",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 50000,
+      "damping": 5000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.2,
+      "stow_when_towed": true
+    }
+  ],
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "emplacement",
+      "aa_gun"
+    ]
+  },
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "stowed_by": "deploy",
+      "tags": [
+        "trailer",
+        "aa_gun"
+      ],
+      "modes": [
+        "hitch",
+        "cable",
+        "sling"
+      ]
+    }
+  },
+  "model": "combinedassault:models/emplacement/zu23/zu23.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/zu23.png",
+    "controller": "combinedassault:zu23_controller",
+    "tab_index": 609,
+    "variants": {
+      "zu23_black": {
+        "paint": "combinedassault:black"
+      },
+      "zu23_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "zu23_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "zu23_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "zu23_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "zu23_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "description": ""
+  }
+}

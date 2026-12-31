@@ -1,0 +1,13 @@
+{
+  "calibre": "combinedassault:100x695r",
+  "name": "BR-412D APCBC",
+  "speed": 887,
+  "projectileMassKg": 15.88,
+  "quadraticDrag": 8.482e-05,
+  "damagePerKJ": 0.3,
+  "blockPen": 235,
+  "armorPenMm": 235,
+  "penetrator": "ap",
+  "fillerKg": 0.06,
+  "tip": "#1a1a1a"
+}

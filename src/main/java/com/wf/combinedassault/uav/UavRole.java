@@ -10,6 +10,7 @@ import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.wflib.cam.api.Datalink;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.drone.api.ControllableDrone;
+import com.wf.wflib.drone.api.DroneState;
 import com.wf.wflib.drone.api.DroneTracker;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.ReconOwners;
@@ -86,6 +87,12 @@ public final class UavRole implements RemoteRole {
             vehicle.clearDetachedBodyAnchors();
         }
         tickLink();
+        if (stunned()) {
+            vehicle.setPower(0);
+            if (drone != null) {
+                drone.flight().setState(DroneState.IDLE);
+            }
+        }
         if (drone != null) {
             drone.tick();
         }
@@ -109,6 +116,13 @@ public final class UavRole implements RemoteRole {
     @Override
     public boolean linkLost() {
         return operated() && !Datalink.usable(vehicle.link());
+    }
+
+    /** EMP'd and light enough for a drone net; heavier => link only. */
+    @Override
+    public boolean stunned() {
+        return vehicle.level() instanceof ServerLevel level && Datalink.jammed(level, vehicle)
+                && vehicle.physicsEngine.mass <= netKg();
     }
 
     @Override

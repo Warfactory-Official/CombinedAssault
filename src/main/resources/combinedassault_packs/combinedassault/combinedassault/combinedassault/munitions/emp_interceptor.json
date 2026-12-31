@@ -1,0 +1,16 @@
+{
+  "type": "missile",
+  "seeker": "infrared",
+  "warhead": "combinedassault:emp_burst",
+  "threat": "he",
+  "caliber": 70,
+  "damage": 0,
+  "blast": 0,
+  "proximity": 5,
+  "mass": 10.1,
+  "thrust": 1616,
+  "burn": 30,
+  "cda": 0.0505,
+  "max_g": 18,
+  "ref_speed": 120
+}

@@ -1,0 +1,9 @@
+{
+  "name": "lcm3_controller",
+  "script": "combinedassault:lcm3",
+  "parameters": {},
+  "graph": {
+    "type": "script",
+    "function": "updateBones"
+  }
+}

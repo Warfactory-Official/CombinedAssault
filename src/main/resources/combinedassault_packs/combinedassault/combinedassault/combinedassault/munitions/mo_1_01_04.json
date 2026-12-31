@@ -1,0 +1,13 @@
+{
+  "type": "rocket",
+  "caliber": 220,
+  "mass": 217,
+  "speed": 40,
+  "thrust": 33500,
+  "burn": 1.5,
+  "cda": 0.0081,
+  "damage": 200,
+  "blast": 8,
+  "warhead": "wflib:thermobaric",
+  "stack_size": 4
+}

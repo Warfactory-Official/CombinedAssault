@@ -14,10 +14,10 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public class VehicleLightGameTest {
 
-    private static final String[] HEADLAMPS = {"centauro", "fennek", "leopard_2a4", "pzh_2000", "gepard", "humvee", "kamaz4310", "kamaz_tanker", "m1129", "m113", "bmp2", "tos1m", "m142",
+    private static final String[] HEADLAMPS = {"centauro", "fennek", "leopard_2a4", "pzh_2000", "gepard", "humvee", "avenger", "sa8", "kamaz4310", "kamaz_tanker", "m1129", "m113", "btr60", "bmp2", "tos1m", "m142",
             "m1a2", "m983", "merkava", "rail_battery", "rail_drill", "rail_electric", "rail_locomotive", "rail_steam",
-            "t84", "t90", "toyota_land_cruiser_79", "toyota_technical", "toyota_technical_bmp1",
-            "tunnelbore", "ural_4320", "walker_biped", "walker_quad"};
+            "t55", "t84", "t90", "toyota_land_cruiser_79", "toyota_technical", "toyota_technical_bmp1",
+            "tunnelbore", "ural_4320", "ural_command", "walker_biped", "walker_quad", "walker_quad_cargo", "walker_quad_sam"};
     private static final String[] BRAKE_LAMPS = {"toyota_land_cruiser_79", "toyota_technical", "toyota_technical_bmp1"};
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = "empty")

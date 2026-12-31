@@ -1,0 +1,20 @@
+{
+  "name": "m172_controller",
+  "parameters": {},
+  "graph": {
+    "type": "bone_binding",
+    "special_bindings": [
+      {
+        "bones": [
+          "wheel_0_l",
+          "wheel_0_r",
+          "wheel_1_l",
+          "wheel_1_r"
+        ],
+        "source": "wheel_rotation",
+        "axis": "x",
+        "param": 0.44
+      }
+    ]
+  }
+}

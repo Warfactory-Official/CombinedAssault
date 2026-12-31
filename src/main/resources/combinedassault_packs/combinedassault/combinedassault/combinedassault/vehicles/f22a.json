@@ -37,7 +37,7 @@
     },
     "energy_info": {
         "energy_capacity": 8200,
-        "energy_consumption_per_tick": 0.1
+        "energy_consumption_per_tick": 0.113889
     },
     "defense_stats": {
         "damage_threshold": 10,

@@ -5,6 +5,7 @@ import com.wf.combinedassault.cargo.pojo.CargoInfo;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.deck.VehicleMounts;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
+import com.wf.combinedassault.naval.ShipVehicle;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -30,12 +31,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Vehicles stowed in a carrier's hold: entity NBT inside the carrier while stowed (saved, unloaded, moved and
- * dimension-changed with it; no tick, no collision). {@code door} shut => stow; open + grounded => unload at the
- * stowed pose; open + airborne => chuted ones leave by the rear, one per {@link #DROP_INTERVAL}. Unchuted cargo never
+ * dimension-changed with it; no tick, no collision). {@code door} shut => stow; open + grounded or afloat => unload
+ * at the stowed pose ({@code cargo.winch}: only {@link CargoWinch} moves them); open + airborne => chuted ones leave by the rear, one per {@link #DROP_INTERVAL}. Unchuted cargo never
  * leaves an airborne carrier.
  */
 public final class CargoHold {
@@ -57,7 +59,7 @@ public final class CargoHold {
      * @param lo, hi hull bounds about its own origin, own frame
      * @param parent carrying vehicle's UUID for a mount stowed with it; null = top level
      */
-    private record Stowed(CompoundTag entity, Vec3 local, Quaternionf rotation, Vec3 lo, Vec3 hi, float mass,
+    record Stowed(CompoundTag entity, Vec3 local, Quaternionf rotation, Vec3 lo, Vec3 hi, float mass,
                           String model, boolean chute, @Nullable UUID uuid, @Nullable UUID parent) {
     }
 
@@ -66,33 +68,42 @@ public final class CargoHold {
     private final List<Stowed> stowed = new ArrayList<>();
     private Boolean doorWasOpen;
     private int dropCooldown;
+    @Nullable
+    private final CargoWinch winch;
 
     public CargoHold(AbstractVehicle carrier, CargoInfo info) {
         this.carrier = carrier;
         this.info = info;
+        this.winch = info.winch == null ? null : new CargoWinch(this, carrier, info);
+    }
+
+    /** Null: vehicles drive in and roll out. */
+    @Nullable
+    public CargoWinch winch() {
+        return winch;
     }
 
     // ---------------------------------------------------------------- frames
 
-    private Vec3 toLocal(Vec3 world) {
+    Vec3 toLocal(Vec3 world) {
         Vec3 pivot = carrier.centerOffset;
         Vector3f d = world.subtract(carrier.position()).subtract(pivot).toVector3f();
         carrier.rotYXZ().conjugate().transform(d);
         return new Vec3(d.x + pivot.x, d.y + pivot.y, d.z + pivot.z);
     }
 
-    private Vec3 toWorld(Vec3 local) {
+    Vec3 toWorld(Vec3 local) {
         Vec3 pivot = carrier.centerOffset;
         Vector3f d = local.subtract(pivot).toVector3f();
         carrier.rotYXZ().transform(d);
         return carrier.position().add(pivot).add(d.x, d.y, d.z);
     }
 
-    private Vec3 bayMin() {
+    Vec3 bayMin() {
         return info.bayCenter.subtract(info.baySize.scale(0.5));
     }
 
-    private Vec3 bayMax() {
+    Vec3 bayMax() {
         return info.bayCenter.add(info.baySize.scale(0.5));
     }
 
@@ -136,6 +147,9 @@ public final class CargoHold {
         if (!isDoor(part) || !(part instanceof SwitchableUnit<?> door) || !door.isOn()) {
             return true;
         }
+        if (winch != null) {
+            return winch.mayClose(player);
+        }
         String refusal = null;
         float mass = mass();
         for (AbstractVehicle vehicle : inBay()) {
@@ -160,7 +174,13 @@ public final class CargoHold {
         return refusal == null;
     }
 
-    /** Top-level vehicles whose origin is in the bay: not this carrier, not mounted on anything. */
+    /** A folded walker's origin is under its feet, below the bay floor. */
+    private static Vec3 hullCentre(AbstractVehicle vehicle) {
+        VehicleCubeOBB main = vehicle.getMainCubeOBB();
+        return main == null ? vehicle.position() : main.obb().centerVec();
+    }
+
+    /** Top-level vehicles whose origin or hull centre is in the bay: not this carrier, not mounted on anything. */
     private List<AbstractVehicle> inBay() {
         Vec3 lo = toWorld(bayMin());
         Vec3 hi = toWorld(bayMax());
@@ -169,7 +189,7 @@ public final class CargoHold {
         for (AbstractVehicle vehicle : carrier.level().getEntitiesOfClass(AbstractVehicle.class,
                 new AABB(lo, hi).inflate(reach * 0.5))) {
             if (vehicle == carrier || vehicle.isRemoved() || VehicleHarness.isMounted(vehicle)
-                    || !inside(toLocal(vehicle.position()), 0)) {
+                    || !inside(toLocal(vehicle.position()), 0) && !inside(toLocal(hullCentre(vehicle)), 0)) {
                 continue;
             }
             found.add(vehicle);
@@ -205,11 +225,11 @@ public final class CargoHold {
         return true;
     }
 
-    private static boolean towLinked(AbstractVehicle vehicle) {
+    static boolean towLinked(AbstractVehicle vehicle) {
         return TowLinks.isTowed(vehicle) || TowLinks.tows(vehicle);
     }
 
-    private static float groupMass(AbstractVehicle vehicle) {
+    static float groupMass(AbstractVehicle vehicle) {
         float mass = vehicle.physicsEngine.mass;
         for (AbstractVehicle child : vehicle.harnessedVehicles()) {
             // Mounted children are already in the carrier's physics mass.
@@ -231,11 +251,16 @@ public final class CargoHold {
         if (doorWasOpen == null) {
             doorWasOpen = open;
         }
-        if (!open && doorWasOpen) {
+        if (winch != null) {
+            winch.tick();
+        }
+        if (!open && doorWasOpen && winch == null) {
             stowAll();
         } else if (open && !stowed.isEmpty()) {
             if (grounded()) {
-                unloadAll();
+                if (winch == null) {
+                    unloadAll();
+                }
             } else if (--dropCooldown <= 0) {
                 dropCooldown = DROP_INTERVAL;
                 dropNext();
@@ -244,9 +269,10 @@ public final class CargoHold {
         doorWasOpen = open;
     }
 
-    private boolean grounded() {
+    boolean grounded() {
         Vec3 v = carrier.getDeltaMovement();
-        return carrier.onGround() && v.x * v.x + v.z * v.z < GROUND_SPEED * GROUND_SPEED;
+        return (carrier.onGround() || carrier instanceof ShipVehicle ship && ship.afloat())
+                && v.x * v.x + v.z * v.z < GROUND_SPEED * GROUND_SPEED;
     }
 
     public float mass() {
@@ -276,6 +302,11 @@ public final class CargoHold {
     }
 
     private void stow(AbstractVehicle vehicle) {
+        stow(vehicle, UnaryOperator.identity());
+    }
+
+    /** {@code placed}: snapshot at the vehicle's present pose -> what the hold keeps. */
+    void stow(AbstractVehicle vehicle, UnaryOperator<Stowed> placed) {
         // Parked on this deck: the saved park would pull it back aboard wherever it is released.
         VehicleHarness.detach(vehicle, false);
         vehicle.deckCarry().clear(vehicle);
@@ -285,7 +316,7 @@ public final class CargoHold {
         List<Stowed> entries = new ArrayList<>();
         for (AbstractVehicle member : group) {
             UUID parent = member != vehicle && VehicleHarness.carrierOf(member) instanceof AbstractVehicle up ? up.getUUID() : null;
-            entries.add(snapshot(member, parent));
+            entries.add(placed.apply(snapshot(member, parent)));
         }
         for (int i = group.size() - 1; i >= 0; i--) {
             group.get(i).discard();
@@ -293,7 +324,7 @@ public final class CargoHold {
         stowed.addAll(entries);
     }
 
-    private static void collect(AbstractVehicle vehicle, List<AbstractVehicle> out) {
+    static void collect(AbstractVehicle vehicle, List<AbstractVehicle> out) {
         out.add(vehicle);
         for (AbstractVehicle child : new ArrayList<>(vehicle.harnessedVehicles())) {
             collect(child, out);
@@ -339,7 +370,7 @@ public final class CargoHold {
         boolean any = false;
         for (Stowed s : new ArrayList<>(stowed)) {
             if (s.parent == null) {
-                any |= releaseGroup(s, toWorld(s.local), worldRotation(s.rotation), carrier.getDeltaMovement(), false);
+                any |= releaseGroup(s, winch == null ? toWorld(s.local) : winch.wreckExit(s), worldRotation(s.rotation), carrier.getDeltaMovement(), false);
             }
         }
         if (any) {
@@ -347,7 +378,7 @@ public final class CargoHold {
         }
     }
 
-    /** Carrier destroyed or killed: everything out where it sits, at the carrier's velocity. */
+    /** Carrier destroyed or killed: everything out where it sits (winch: beside the door), at the carrier's velocity. */
     public void releaseAll() {
         unloadAll();
     }
@@ -363,20 +394,23 @@ public final class CargoHold {
             return;
         }
         Vec3 lo = bayMin();
-        Vec3 exit = new Vec3(next.local.x, lo.y - EXIT_GAP - next.hi.y, lo.z - EXIT_GAP - next.hi.z);
-        Vector3f push = carrier.rotYXZ().transform(new Vector3f(0, 0, (float) -EXIT_PUSH));
+        double below = lo.y - EXIT_GAP - next.hi.y;
+        Vec3 exit = winch == null ? new Vec3(next.local.x, below, lo.z - EXIT_GAP - next.hi.z)
+                : new Vec3(info.winch.x, below, info.winch.z);
+        Vector3f push = carrier.rotYXZ().transform(winch == null ? new Vector3f(0, 0, (float) -EXIT_PUSH)
+                : new Vector3f((float) (Math.signum(info.winch.x) * EXIT_PUSH), 0, 0));
         if (releaseGroup(next, toWorld(exit), worldRotation(next.rotation),
                 carrier.getDeltaMovement().add(push.x, push.y, push.z), true)) {
             changed();
         }
     }
 
-    private Quaternionf worldRotation(Quaternionf local) {
+    Quaternionf worldRotation(Quaternionf local) {
         return DeckFrame.toWorldRotation(carrier.rotYXZ(), local, new Quaternionf());
     }
 
     /** Spawns {@code top} and its mounts; a member that fails to spawn stays stowed. */
-    private boolean releaseGroup(Stowed top, Vec3 at, Quaternionf rotation, Vec3 velocity, boolean airdrop) {
+    boolean releaseGroup(Stowed top, Vec3 at, Quaternionf rotation, Vec3 velocity, boolean airdrop) {
         AbstractVehicle spawned = spawn(top, at, rotation, velocity, airdrop);
         if (spawned == null) {
             return false;
@@ -421,7 +455,11 @@ public final class CargoHold {
 
     // ---------------------------------------------------------------- sync + persistence
 
-    private void changed() {
+    List<Stowed> stowed() {
+        return stowed;
+    }
+
+    void changed() {
         carrier.refreshMass();
         ListTag view = new ListTag();
         for (Stowed s : stowed) {
@@ -432,10 +470,15 @@ public final class CargoHold {
             entry.putString("m", s.model);
             entry.put("p", floats((float) s.local.x, (float) s.local.y, (float) s.local.z));
             entry.put("q", floats(s.rotation.x, s.rotation.y, s.rotation.z, s.rotation.w));
+            if (winch != null) {
+                winch.view(s, entry);
+            }
             view.add(entry);
         }
         CompoundTag tag = new CompoundTag();
-        tag.put("v", view);
+        if (!view.isEmpty()) {
+            tag.put("v", view);
+        }
         carrier.setCargoView(tag);
     }
 
@@ -477,7 +520,7 @@ public final class CargoHold {
         changed();
     }
 
-    private static ListTag floats(float... values) {
+    static ListTag floats(float... values) {
         ListTag list = new ListTag();
         for (float v : values) {
             list.add(FloatTag.valueOf(v));

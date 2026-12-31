@@ -9,7 +9,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** The mount point under a player's crosshair, installed or not. Same answer on both sides. */
+/** The mount point under a player's crosshair, installed or not; a held kit sees its own kind only. Same answer on both sides. */
 public final class AddonTargeting {
 
     public static final double REACH = 5.0;
@@ -29,6 +29,7 @@ public final class AddonTargeting {
         if (block.getType() != HitResult.Type.MISS) {
             end = block.getLocation();
         }
+        AddonKind wanted = player.getMainHandItem().getItem() instanceof AddonArmorItem kit ? kit.fit().kind : null;
         Target best = null;
         double bestDistance = Double.MAX_VALUE;
         for (AbstractVehicle vehicle : player.level().getEntitiesOfClass(AbstractVehicle.class,
@@ -36,7 +37,10 @@ public final class AddonTargeting {
             if (vehicle.addonArmor().isEmpty()) {
                 continue;
             }
-            AddonArmorLayer.Hit hit = vehicle.addonArmor().first(vehicle, start, end, false);
+            AddonArmorLayer layer = vehicle.addonArmor();
+            AddonArmorLayer.Hit hit = layer.trace(vehicle, start, end, false).stream()
+                    .filter(h -> wanted == null || layer.mounts().get(h.mount()).info.kind == wanted)
+                    .findFirst().orElse(null);
             if (hit == null) {
                 continue;
             }

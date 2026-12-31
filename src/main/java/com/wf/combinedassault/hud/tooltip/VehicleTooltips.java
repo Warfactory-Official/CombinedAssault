@@ -54,7 +54,7 @@ public final class VehicleTooltips {
         }
         List<WeaponUnitData> stations = data.getParts().stream().map(PartUnitEntry::data)
                 .filter(d -> d instanceof WeaponUnitData unit && (unit.getHardpoint() != null
-                        || unit.getWeapons().stream().anyMatch(info -> info.id != null)))
+                        || unit.getWeapons().stream().anyMatch(info -> info.id != null && info.kit == null)))
                 .map(d -> (WeaponUnitData) d).toList();
         if (stations.isEmpty()) {
             return;
@@ -78,7 +78,7 @@ public final class VehicleTooltips {
             }
             for (WeaponInfo info : unit.getWeapons()) {
                 BaseVehicleWeaponData weapon = weapon(info.id);
-                if (weapon != null) {
+                if (weapon != null && info.kit == null) {
                     out.add(line(Component.translatable(weapon.getName())));
                 }
             }

@@ -47,7 +47,7 @@
     },
     "energy_info": {
         "energy_capacity": 60,
-        "energy_consumption_per_tick": 0.0008333333333333334
+        "energy_consumption_per_tick": 0.00072
     },
     "replaces": "combinedassault:toyota_hilux",
     "screens": {

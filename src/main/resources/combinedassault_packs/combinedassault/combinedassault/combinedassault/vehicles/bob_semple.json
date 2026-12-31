@@ -90,7 +90,7 @@
     },
     "energy_info": {
         "energy_capacity": 120,
-        "energy_consumption_per_tick": 0.0015
+        "energy_consumption_per_tick": 0.000562
     },
     "storage": {
         "slots": 18,
@@ -342,5 +342,12 @@
             }
         }
     },
-    "screens": {"dash": {"layout": "combinedassault:bob_semple_dash", "kind": "dash", "max_fps": 20}}
+    "screens": {"dash": {"layout": "combinedassault:bob_semple_dash", "kind": "dash", "max_fps": 20}},
+  "addon_armor": [
+    {"id": "port_front_slat", "kind": "slat", "center": [1.35, 2.0, 1.1], "normal": [1, 0, 0], "width": 1.6, "height": 1.1, "standoff": 0.35, "surface": {"center": [1.6719, 2.0, 1.1], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "starboard_front_slat", "kind": "slat", "center": [-1.35, 2.0, 1.1], "normal": [-1, 0, 0], "width": 1.6, "height": 1.1, "standoff": 0.35, "surface": {"center": [-1.6733, 2.0, 1.1], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0317}},
+    {"id": "port_rear_slat", "kind": "slat", "center": [1.35, 2.0, -1.25], "normal": [1, 0, 0], "width": 1.5, "height": 1.1, "standoff": 0.35, "surface": {"center": [1.6743, 2.0, -1.25], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0307}},
+    {"id": "starboard_rear_slat", "kind": "slat", "center": [-1.35, 2.0, -1.25], "normal": [-1, 0, 0], "width": 1.5, "height": 1.1, "standoff": 0.35, "surface": {"center": [-1.6772, 2.0, -1.25], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.077}},
+    {"id": "nose_slat", "kind": "slat", "center": [0, 1.5, 2.3], "normal": [0, 0, 1], "width": 1.2, "height": 1.0, "standoff": 0.18, "surface": {"center": [0.0, 1.5, 2.5244], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "residual": 0.053}}
+  ]
 }

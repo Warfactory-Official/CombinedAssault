@@ -1,0 +1,13 @@
+{
+  "calibre": "combinedassault:100x695r",
+  "name": "OF-412 HE",
+  "speed": 900,
+  "projectileMassKg": 15.6,
+  "quadraticDrag": 9.251e-05,
+  "damagePerKJ": 0.03,
+  "explosive": {
+    "warhead": "wflib:standard",
+    "size": 4.5
+  },
+  "tip": "#d8c23a"
+}

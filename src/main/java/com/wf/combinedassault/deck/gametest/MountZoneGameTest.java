@@ -564,7 +564,8 @@ public class MountZoneGameTest {
             helper.fail("the test vehicle " + id + " is not in the roster");
             return null;
         }
-        BlockPos at = helper.absolutePos(new BlockPos(1, height, 1));
+        // Bed slots reach 2.1 back: any nearer the arena's edge and a mount can sit in a chunk nothing ticks.
+        BlockPos at = helper.absolutePos(new BlockPos(1, height, 3));
         AbstractVehicle vehicle = data.get().construct(helper.getLevel(),
                 new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0);
         vehicle.setDisplayId(id);

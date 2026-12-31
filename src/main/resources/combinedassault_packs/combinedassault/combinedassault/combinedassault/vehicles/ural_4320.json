@@ -51,7 +51,7 @@
     },
     "energy_info": {
         "energy_capacity": 300,
-        "energy_consumption_per_tick": 0.004166666666666667
+        "energy_consumption_per_tick": 0.001328
     },
     "max_health": 420,
     "model": "combinedassault:models/ground/ural_4320/ural_4320.glb",
@@ -293,12 +293,38 @@
             "is_seat": false,
             "name": "part.combinedassault.ural_4320.door_r",
             "type": "combinedassault:door"
+        },
+        {
+            "id": "bows",
+            "name": "part.combinedassault.ural_4320.bows",
+            "type": "combinedassault:switchable",
+            "is_seat": false
         }
     ],
     "physics_info": {
         "mass": 8400
     },
     "towing": {
+        "hitches": [
+            {
+                "id": "pintle",
+                "name": "hitch.combinedassault.pintle",
+                "offset": [
+                    0,
+                    0.82,
+                    -3.62
+                ],
+                "modes": [
+                    "hitch"
+                ],
+                "accepts": [
+                    "#minelayer",
+                    "#aa_gun",
+                    "#gun_trailer"
+                ],
+                "max_mass": 7000
+            }
+        ],
         "towable": {
             "lift_eye": [0, 0.75, 4.12],
             "offset": [0, 0.75, 3.77]
@@ -348,6 +374,19 @@
         "dash": {"layout": "combinedassault:ural_dash", "kind": "dash"}
     },
     "interactions": {
+        "bows": {
+            "node": [
+                "socket_seat_bed_l6",
+                "socket_seat_bed_r6"
+            ],
+            "name": "part.combinedassault.ural_4320.bows",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "bows"
+                }
+            ]
+        },
         "door_l": {
             "node": ["handle_door_l", "handle_door_l_in"],
             "name": "part.combinedassault.ural_4320.door_l",
@@ -367,6 +406,21 @@
             ]
         }
     },
+    "mount_points": [
+        {
+            "id": "bed#gun",
+            "offset": [
+                0,
+                1.33,
+                -2.25
+            ],
+            "yaw": 180,
+            "accepts": [
+                "#aa_gun"
+            ],
+            "max_mass": 1100
+        }
+    ],
     "mount_zones": [
         {
             "id": "bed",
@@ -386,5 +440,14 @@
                 "#mortar"
             ]
         }
-    ]
+    ],
+  "addon_armor": [
+    {"id": "grille_slat", "kind": "slat", "center": [0, 1.65, 3.4], "normal": [0, 0, 1], "width": 1.6, "height": 0.6, "standoff": 0.18, "surface": {"center": [0.0, 1.65, 3.8168], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0727}},
+    {"id": "port_bed_slat_1", "kind": "slat", "center": [1.4, 1.55, -0.7], "normal": [1, 0, 0], "width": 1.8, "height": 0.8, "standoff": 0.35, "surface": {"center": [1.6685, 1.55, -0.7], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0395}},
+    {"id": "starboard_bed_slat_1", "kind": "slat", "center": [-1.4, 1.55, -0.7], "normal": [-1, 0, 0], "width": 1.8, "height": 0.8, "standoff": 0.35, "surface": {"center": [-1.6685, 1.55, -0.7], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0395}},
+    {"id": "port_bed_slat_2", "kind": "slat", "center": [1.4, 1.55, -2.6], "normal": [1, 0, 0], "width": 1.8, "height": 0.8, "standoff": 0.35, "surface": {"center": [1.6685, 1.55, -2.6], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0395}},
+    {"id": "starboard_bed_slat_2", "kind": "slat", "center": [-1.4, 1.55, -2.6], "normal": [-1, 0, 0], "width": 1.8, "height": 0.8, "standoff": 0.35, "surface": {"center": [-1.6685, 1.55, -2.6], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0395}},
+    {"id": "port_door_slat", "kind": "slat", "bone": "door_l", "center": [1.0, 1.55, 1.35], "normal": [1, 0, 0], "width": 0.7, "height": 0.6, "standoff": 0.35, "surface": {"center": [1.3276, 1.55, 1.35], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0285}},
+    {"id": "starboard_door_slat", "kind": "slat", "bone": "door_r", "center": [-1.0, 1.55, 1.35], "normal": [-1, 0, 0], "width": 0.7, "height": 0.6, "standoff": 0.35, "surface": {"center": [-1.3276, 1.55, 1.35], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0285}}
+  ]
 }

@@ -5,7 +5,7 @@
   },
   "energy_info": {
     "energy_capacity": 300,
-    "energy_consumption_per_tick": 0.0008
+    "energy_consumption_per_tick": 0.004167
   },
   "display": {
     "icon": "combinedassault:textures/slot/walker_spider.png",
@@ -122,6 +122,7 @@
     "park": 1.6,
     "tuck": 5.0
   },
+  "towing": {"towable": {"enabled": true, "modes": ["sling"]}},
   "physics_info": {
     "mass": 28000,
     "can_destroy_block": false
@@ -748,5 +749,12 @@
         }
       ]
     }
-  }
+  },
+  "addon_armor": [
+    {"id": "port_turret_side", "kind": "era", "bone": "turret", "center": [1.8, 3.7, -0.4], "normal": [1, 0, 0], "width": 1.6, "height": 0.4, "surface": {"center": [1.8911, 3.7, -0.4], "normal": [0.9845, 0.1748, -0.0152], "up": [-0.1748, 0.9846, 0.0027], "residual": 0.0549}},
+    {"id": "starboard_turret_side", "kind": "era", "bone": "turret", "center": [-1.8, 3.7, -0.4], "normal": [-1, 0, 0], "width": 1.6, "height": 0.4, "surface": {"center": [-1.891, 3.7, -0.4], "normal": [-0.9848, 0.1731, -0.0159], "up": [0.1731, 0.9849, 0.0028], "residual": 0.0574}},
+    {"id": "nose", "kind": "era", "center": [0, 2.35, 3.0], "normal": [0, 0, 1], "width": 1.0, "height": 0.4, "surface": {"center": [0.0, 2.35, 3.0469], "normal": [0.0003, -0.0312, 0.9995], "up": [0.0, 0.9995, 0.0312], "residual": 0.0355}},
+    {"id": "turret_rear_slat", "kind": "slat", "bone": "turret", "center": [0, 3.8, -2.3], "normal": [0, 0, -1], "width": 2.0, "height": 0.6, "standoff": 0.35, "surface": {"center": [0.0, 3.8, -2.9267], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0167}},
+    {"id": "rear_slat", "kind": "slat", "center": [0, 2.5, -3.0], "normal": [0, 0, -1], "width": 1.6, "height": 0.7, "standoff": 0.18, "surface": {"center": [0.0, 2.5, -3.2353], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0431}}
+  ]
 }

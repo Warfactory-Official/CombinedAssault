@@ -12,6 +12,9 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 <pack>/pack.mcmeta
 <pack>/combinedassault/<ns>/vehicles/<path>.json      vehicle def (§3)
 <pack>/combinedassault/<ns>/weapons/<path>.json       weapon def (§5)
+<pack>/combinedassault/<ns>/munitions/<path>.json     rocket / bomb / missile (§5.5)
+<pack>/combinedassault/<ns>/calibres/<path>.json      cartridge calibre (§5.6)
+<pack>/combinedassault/<ns>/rounds/<path>.json        load of a calibre (§5.6)
 <pack>/combinedassault/<ns>/hardware/<path>.json      hardware kit (§21)
 <pack>/combinedassault/<ns>/era_types/<path>.json     ERA brick type (§16.3)
 <pack>/combinedassault/<ns>/decorations/<path>.json   {model, icon} (§6.8)
@@ -95,7 +98,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `center_offset` | Vec3 | `[0,0,0]` | the point the hull rotates about, and the origin of the deck frame; glTF `pivot` socket |
 | `parts` | array | `[]` | see [§4](#4-parts) |
 | `remote` | object | absent | role: operated remotely (wflib PDA, UAVs app); operator's body stays behind, standing; no storage over the link. Any vehicle class — [§19](#19-autonomy) |
-| `network_node` | object | absent | role: relays its side's wflib network while parked, engine running, antenna dry: `link_range` (512, blocks; x config `relayRangeScale`; link = shorter end), `mast` (8, blocks above origin). Absent => joins networks, extends none |
+| `network_node` | object | absent | role: relays its side's wflib network while parked, engine running, antenna dry: `link_range` (512, blocks; x config `relayRangeScale`; link = shorter end), `mast` (8, blocks above origin), `needs_on` (switchable part id, none: antenna; relays only fully up, driving held until fully folded, raising needs power). Absent => joins networks, extends none |
 | `pickup` | bool | `false` | probe hull `Pick up` -> spawn item with save data (`VehicleState`; autonomy dropped, engine off); crewed / operated / carried / wrecked => refused |
 | `carry` | bool | `false` | spawn item = `combinedassault:emplacement` (`wflib:carry_only`): `Pick up` => wflib carry (both hands, survival; creative => inventory); carried + click ground => placed, + click carrier => `mount_zones` mount. Needs `pickup`. Carried pose = last frame of hull clip `stow`, long axis along Z (none => at rest) |
 | `breach_seconds` | int >= 1 | server `breachSeconds` (30) | seconds a `#combinedassault:breach_tools` item held on the locked vehicle removes the lock |
@@ -143,10 +146,11 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | field | type | default | notes |
 | --- | --- | --- | --- |
 | `energy_type` | string | `"fuel"` | `"fuel"` burns a fluid; `"electric"` holds a charge. Also accepts `electricity`, `battery`, `ev`, `fe` |
-| `energy_capacity` | float | `80` | energy units. 0 = unpowered: no fuel / engine on the HUD. 1 unit = 1 kg fuel = 1 mB, and adds 1 kg of mass |
+| `energy_capacity` | float | `80` | energy units. 0 = unpowered: no fuel / engine on the HUD. 1 unit = 1 kg fuel = `mb_per_unit` mB |
 | `energy_consumption_per_tick` | float | `0.001` | units per tick at full power, before fuel efficiency |
 | `fuels` | array | `[]` | which fluids burn and how well — [§10.2](#102-declaring-fuels). Empty inherits the default fuels (`fuel`, `gas`, `lava`) |
-| `tank_capacity` | int | — | tank size in mB, if you would rather say it that way. Overrides `energy_capacity` |
+| `tank_capacity` | int | — | `energy_capacity` as an integer; overrides it |
+| `mb_per_unit` | int | `1` | mB behind one unit. Scales fuel taken + pump rate; range, gauge, fuel mass unchanged |
 | `fe_per_unit` | int | `20` | electric only: Forge Energy worth one unit, so the buffer holds `energy_capacity × fe_per_unit` FE |
 | `charge_rate` | int | `4096` | electric only: ceiling on FE/t going in |
 | `engine_particle_offsets` | Vec3[] | `[]` | exhaust emitters |
@@ -577,6 +581,7 @@ Both ground types also take a top-level `landing_gear_part_id` where applicable.
 | `propeller_speed` | float | `0` | m/s; `thrust` holds to this airspeed, then × `propeller_speed` / airspeed (constant power) => top `∛(thrust·propeller_speed/k_min)`. `0` = jet |
 | `propeller_wash` | float | `0` | m/s; slipstream over the tail at full power, added to airspeed for pitch / yaw authority (`turn_rate_by_speed`). Pusher: `0` |
 | `vtol_turn_rate` | float | `0` | hover pitch/roll floor: share of `x/z_turn_rate` × power × \|sin(thrust part pitch)\| (reaction controls); needs `thrust_part_id`. Thrust part past 45° down, airborne, throttle keys idle: throttle trims to hold height. Hover: `thrust` > 9.8 × mass |
+| `float_hull` | object | absent | seaplane; blocks: `waterline` (origin Y -> water at rest, full weight), `draft` (waterline -> keel), `length`, `beam` (outer width, both floats), `hull_beam` (one float of a pair; `0` = single hull). Resistance peaks at 0.16 × weight near 0.4 × lift-off speed: less thrust => never planes |
 | `vortex_offsets` | Vec3[] | `[]` |
 | `exhausts` | array | `[]` | jet nozzles, client effect only; entry keys below |
 | `aerobatic_smoke_offsets` | Vec3[] | `[]` |
@@ -754,6 +759,10 @@ Entry: string (one weapon id) or object. Array form REMOVED: ammo kinds = one we
 | `door` | `door_for_seat_id` | string | — | exit: door's `dismount_offset` (feet) else pivot − eye/2; nearest door serves seats without their own |
 | `landing_gear`, `airbrake` | `drag_k` | float | `0.5` |
 | `blade` | `dig` | string | required | `switchable`, on = raised. Off + driving forward => mines its `dig` zones ([§6.5](#65-colliders)); needs config `canDestroyBlock`; claims as the driver. Shipped tag `combinedassault:blade_breakable`: wood, glass, leaves, wool. Zones reach ahead of every solid collider and over its height, else the hull stops at the rows left |
+| `mine_plough` | `mine` | string | required | mine item; not one => load error. `switchable`, on = raised (spawns raised). Down (clip run out) + rolling forward => buries one from the vehicle's storage every `spacing`; needs shovel ground; claims + mine owner = driver of the towing vehicle |
+| | `spacing` | double | required | blocks |
+| | `chute` | Vec3 | required | vehicle frame; mine goes to the ground within 1 above, 1.5 below |
+| `mine_flail` | `strike` | [Vec3, Vec3] | required | opposite corners, vehicle frame. `switchable`, on = lowered (spawns raised). Lowered (clip run out) + engine on => sets off every mine inside the box; keep it beyond the mines' trigger range from the origin |
 | `missile_holder` | `accepts` | enum[] | all | any of `SMALL`, `MEDIUM`, `LARGE`, `HUGE`, `POD` (MLRS cell), `POD_LARGE` (ATACMS) — upper case; item tags `wflib:missile/<size>`; `[]` = loads nothing |
 | `missile_holder` | `excludes` | string[] | `[]` | holders sharing its room: loads only while they are empty |
 | `missile_holder` | `true_size` | bool | `false` | refuses a WFLib round longer than the station (else drawn shrunk to it) |
@@ -823,7 +832,7 @@ Rounds have no recipes in CA or WFLib; crafting = pack (GregTech).
 | `combinedassault:decoy_flare` | flare key |
 | `combinedassault:laser` | `power` (rated wflib laser damage/tick, `1`), `range` (`96`), `energy_per_tick` (vehicle energy, `0.0005`), `ammo` (item id taken from storage per beam tick; absent = none), `hit` (`VehicleLaser.HITS` id: replaces wflib `LaserDamage` burn + beam; absent = LaserDamage); no ammo/reload; one beam tick per shot, first entity on the aim line |
 | `combinedassault:spray_jet` | `spray_pod` tank fired as wflib spray parcels (`Sprays.jet`, one per aim context per shot) toward the aim point; `max_capacity`, `mb_per_shot` as `spray_pod`; physics + hits = fluid's `SprayPayload.jet` |
-| `combinedassault:tool` | `dig` (collider `dig.id`, required), `mode` (`hold` fire key held; `toggle` press starts, next press stops), `energy_per_tick` (`0`); no ammo / reload / round; mines while working, engine on only ([§6.5](#65-colliders)); card shows ACTIVE / STOWED, no ammo or round row, no muzzle effects; selecting another weapon stops it. Part: `weapon` with no aim frames (fixed), `operator_on_weapon_unit: false` |
+| `combinedassault:tool` | `dig` (collider `dig.id`) or `switches` (switchable part id: each press of the fire key toggles it, state shared with its lever; `mode`, `energy_per_tick` ignored), exactly one; `mode` (`hold` fire key held; `toggle` press starts, next press stops), `energy_per_tick` (`0`); no ammo / reload / round; mines while working, engine on only ([§6.5](#65-colliders)); card shows ACTIVE / STOWED, no ammo or round row, no muzzle effects; selecting another weapon stops it. Part: `weapon` with no aim frames (fixed), `operator_on_weapon_unit: false` |
 
 ### 5.2 Fields every weapon has
 
@@ -898,6 +907,37 @@ High-altitude `DESIGNATED` round: coordinate screen previews climb 64 / dive 128
 
 ---
 
+### 5.5 Munitions — `combinedassault/<ns>/munitions/<path>.json`
+
+- Read once at startup: change => restart, `/reload` ignores. Unknown key => load error.
+- m, kg, N, s, m/s; `blast` = radius in blocks; `cda` = drag coefficient x frontal area, m².
+
+| `type` | item | keys (**required**) |
+| --- | --- | --- |
+| `rocket` | `<ns>:rocket_<path>` | **`caliber`** mm, **`mass`**, **`speed`** (launch), **`thrust`**, **`burn`**, **`cda`**, **`damage`**, **`blast`**, `warhead` (`wflib:standard`), `stack_size` (`16`); HE only, HEAT rocket = [round](#56-calibres-and-rounds) with `motor` |
+| `bomb` | `<ns>:bomb_<path>` | **`mass`**, **`cda`**, **`blast`**, `burrow` (`0`) |
+| `guided_bomb` | `<ns>:bomb_<path>` | **`mass`**, **`cda`**, **`blast`** |
+| `missile` | `<ns>:missile_<path>` | **`seeker`** (WFLib `SeekerMode`, lower case), **`caliber`**, **`mass`**, **`thrust`**, **`burn`**, **`cda`**, **`max_g`** at **`ref_speed`**, **`damage`**, **`blast`**, `threat` (`he`), `armor_pen` (mm; absent on `heat` / `tandem_heat` => 300), `proximity` (`0`), `warhead` (from `threat` + `blast`; `combinedassault:emp_burst` = 12-block EMP, machines untouched), `model` (`<ns>:entity/missiles/missile_<path>`) |
+| `ballistic` | `<ns>:missile_<path>` | `missile` without `seeker`; **`cruise_altitude`** |
+
+- Pack also supplies `assets/<ns>/models/item/<item>.json`, `item.<ns>.<item>` lang, membership of the size tag its mount takes ([5.3](#53-rounds)).
+
+### 5.6 Calibres and rounds
+
+- `calibres/` => item `<ns>:cartridge_<path>` (`.` `/` `-` -> `_`); `rounds/` => its loads. First round by path = default load. Round on a WFLib calibre: allowed. Redefining a WFLib id: load error.
+- Keys = MineAssault `calibres/` and `rounds/`; rounds without `look`, `effects`, `pierce`, `sounds`, `heldModel`, `variant`; plus:
+
+| round key | default | |
+| --- | --- | --- |
+| `penetrator` | `small_arms` | `small_arms`, `ap`, `apds`, `apfsds`: ricochet, slope, velocity loss, core |
+| `core` | from `penetrator` | `soft`, `tip`, `hard`, `tungsten` |
+| `threat` | derived | `heat`, `tandem_heat`, `he`, `hesh`, `kinetic`, `efp`, `small_arms` |
+| `fillerKg` | `0` | burst behind the plate |
+
+TODO: WFLib catalogue rounds (5.56 mm to 125 mm, RPG-7, Javelin, Stinger, Strela) not editable from a pack.
+
+---
+
 ## 6. Model, display, recipes
 
 One glTF per vehicle (`model`): drawn by GemRender, and the only skeleton. Frames, colliders, hit modules and sockets are glTF nodes tagged in `extras`; node names are labels only, never matched.
@@ -918,7 +958,7 @@ Vehicle def `display` block; client only.
 | field | notes |
 | --- | --- |
 | `icon` | slot texture; `tools/model_icon.py <rig>` renders it from the model |
-| `controller` | `assets/<ns>/animation_controllers/<id>.json`; graph nodes `merge`, `blend`, `layered_blend`, `additive`, `script`, `bone_binding`. Ground `special_bindings` sources: `left_wheel_rotation` / `right_wheel_rotation` (param = radius; belt travel of the first left / right `track` loop; tracked + half-track), `tool_spin` (any vehicle; degrees, param = deg/s at full speed, default 360; eases up 1.2 s / down 2 s while the selected `tool` weapon works), `throttle_pedal`, `brake_pedal`, `handbrake` (0..1, eased 0.12 s), `gear_lever_x` / `gear_lever_z` (degrees, transmission `lever`; H gate: crosses at N's x). Aircraft sources (eased 0.15 s): `stick_pitch` (+ fwd), `stick_roll` (+ right), `pedals` (+ right pedal fwd; rotary: yaw rate / `yRotSpeedMax`), -1..1; `throttle_lever` (fixed wing, 0..1 over 0..100·thrustK), `collective` (rotary, 0..1). Angle = source·multiplier + `offset`, then `min`/`max`; rows on same bone+axis sum (stabilator = pitch + roll). Missing bones skipped |
+| `controller` | `assets/<ns>/animation_controllers/<id>.json`; graph nodes `merge`, `blend`, `layered_blend`, `additive`, `script`, `bone_binding`. Ground `special_bindings` sources: `left_wheel_rotation` / `right_wheel_rotation` (param = radius; belt travel of the first left / right `track` loop; tracked + half-track), `tool_spin` (any vehicle; degrees, param = deg/s at full speed, default 360; eases up 1.2 s / down 2 s while the selected `tool` weapon works), `flail_drum` / `flail_chain` (degrees, first `mine_flail` part; chain param = row's angle round the drum; stopped => chains plumb), `throttle_pedal`, `brake_pedal`, `handbrake` (0..1, eased 0.12 s), `gear_lever_x` / `gear_lever_z` (degrees, transmission `lever`; H gate: crosses at N's x). Aircraft sources (eased 0.15 s): `stick_pitch` (+ fwd), `stick_roll` (+ right), `pedals` (+ right pedal fwd; rotary: yaw rate / `yRotSpeedMax`), -1..1; `throttle_lever` (fixed wing, 0..1 over 0..100·thrustK), `collective` (rotary, 0..1). Angle = source·multiplier + `offset`, then `min`/`max`; rows on same bone+axis sum (stabilator = pitch + roll). Missing bones skipped |
 | `engine` | engine audio ([§6.10](#610-audio)) |
 | `cabin_muffle` | 0..1, default `0`: outside sound low-passed for a first-person rider of a protected seat; own door open x0.25, others x(1 - 0.5 open fraction) |
 | `tab_index` | creative tab order |
@@ -1001,7 +1041,7 @@ Role `collider`: a mesh node, the convex solid it bounds, in its frame. Collisio
 | `main` | bool | `false` | physics hull; `body` frame only; at most one. Absent => largest solid `body` collider. Must span the ground footprint: support polygon = main hull; feet on other pieces => COM unsupported, tips |
 | `solid` | bool | `true` | false => station / probe marker: bounds a part (missile station, suspension probe, gear leg), never collided |
 | `hit` | bool | `false` | also a hit surface override ([§6.6](#66-hit-geometry)): replaces its parent's drawn subtree |
-| `deck` | bool | `false` | others may stand / park / drive on it (wheels probe it; tilted piece = oriented box, lip <= 1 climbable) |
+| `deck` | bool | `false` | others may stand / park / drive on it (wheels probe it; tilted piece = oriented box only in its own `part` frame, on `body` = upright bounding box; lip <= 1 climbable) |
 | `world` | bool | `true` | false => vehicles only: blocks, hill fill, providers pass through. Ramp opened past the ground (C-5, CH-47: lip under the ground, no lift of the carrier) |
 | `name` | string | node name | readout label |
 | `ladder` | bool | `false` | climb zone, never collided: feet inside (+ half body width sideways) => vanilla ladder rules + hull carry; excludes `main` `deck` `solid` `hit` `dig`; lowest box reaches below the first rung to where the feet stand (`tools/ladder_zones.py`) |
@@ -1141,6 +1181,7 @@ Def `interactions` actions: `{"type": <id>, ...params}`; unknown type / key => l
 | `combinedassault:hose` | — | Tanker hose node, hidden without `energy_info.cargo_tank`: "Extend hose" / "Retract hose" | extend: caller holds the free end; retract: held or plugged hose removed ([§10.7](#107-cargo-tank-and-hose)) |
 | `combinedassault:refuel` | — | Fuel cap node, hidden on electric vehicles: "Plug in hose from <tanker>" while holding one, else "Unplug hose" when one is plugged | plug: refusals in action bar; unplug: hose returns to caller's hand |
 | `combinedassault:fill_port` | — | Tanker intake node, hidden without `energy_info.cargo_tank`: "Plug in hose from <tanker>" while holding one / "Unplug hose"; "Fill with <item> (<fluid> <n> mB)" per carried fluid storage, refused rows greyed; >= 3 storages => one "Open fill wheel" row ([§10.7](#107-cargo-tank-and-hose)) | row arg = 0 plug, 1 unplug, 2 wheel, 0x100 + storage slot |
+| `combinedassault:cargo_winch` | — | "Winch aboard: <vehicle>" for the vehicle at the loading spot, "Winch cargo out" with one in the hold; hidden without `cargo.winch` | 5 s hold, creative at once ([§17](#17-cargo-holds-and-parachutes)) |
 
 - New type: `InteractionTypes.register(id, (params, def) -> InteractionAction)` before vehicle data loads. `offer(ctx, rows)` client, `apply(ctx, arg)` server (re-validate); `available(ctx)` false on every action => node hidden; `riders()` (toggle: true) => offered to this vehicle's riders while free look (`free_camera`) is held; `claims()` = parts whose door node it replaces.
 - Layout: `toggle` = outer handle on the leaf + inner handle (`handle_<part>_in`) where riders close it; `board` node on the body just behind the opening (leaf in the line of sight while shut).
@@ -1370,7 +1411,7 @@ Top left, `MANUAL`/`AUTO` only: quadrant (stops, barrel, laid mark), ELEV vs GUN
 
 ### 10.1 Units
 
-1 unit = 1 kg fuel = 1 mB at efficiency 1. Gauge = energy / `energy_capacity`. One hour at full
+1 unit = 1 kg fuel = `mb_per_unit` mB at efficiency 1. Gauge = energy / `energy_capacity`. One hour at full
 power: `consumption = capacity / 72000`.
 
 A fuel vehicle's tank is a real Forge fluid handler on the entity. Anything that can see a tank —
@@ -1584,8 +1625,10 @@ A `deck` bone makes the ship a carrier: vehicles that park on it ride it and sle
 Emplacements are ordinary `mount_points`; torpedo tubes are a `missile_holder` feeding a
 `combinedassault:missile` weapon, and WFLib' torpedo items are in the `missile/medium` tag.
 The shipped hulls are `riverine` (patrol boat, 3 gun stations), `nimitz` (carrier, six `#naval_emplacement`
-points, a flight deck), `kilo` (submarine, six tubes), `meko_a200` (frigate, 127 mm), `visby` (corvette, 57 mm gun),
-`osa` (missile boat, 2 twin guns + 4 launcher housings) and `narcosub` (semi-submersible, unarmed).
+points, a flight deck), `kilo` (submarine, six tubes), `ghadir` (midget submarine, two tubes, lock-out trunk), `meko_a200` (frigate, 127 mm), `visby` (corvette, 57 mm gun),
+`osa` (missile boat, 2 twin guns + 4 launcher housings), `narcosub` (semi-submersible, unarmed), `zodiac` (inflatable, unarmed, 4 seats, slingable) and `lcm3` (landing craft: `cargo` hold
+<= 27.2 t behind the bow ramp).
+Open well: `waterline` = light draft, floor above it (world water fills anything lower). Physics hull bow = upright face: an edge meets a bank in one point => yaw kick.
 Speed: 1 kn = 0.0257 b/t (kilo 0.31 = 12 kn, nimitz 0.77 = 30 kn).
 `nimitz` is walked inside (`tools/internal/model_nimitz.py`, `_interior.py`, `_engineering.py`, `_compartments.py`,
 `_gear.py`; build with `_paint.py`): hangar bay (floor y 8) with the fantail and forecastle; second deck (y 4.4:
@@ -1697,7 +1740,7 @@ sling's length, so the aircraft carries the weight. Hanging: heading follows
 the aircraft at 2°/tick, hull righted and spin damped. More than 3 blocks past its length in a tick
 => parted. Released (couple key again) => free fall, landing damage ([§17](#17-cargo-holds-and-parachutes)).
 Shipped hooks (`max_mass` = real external-load limit, 8-block sling): `mh60l` 4082 kg, `mi24` 2400,
-`w3` 2100, `uh1d` 1760. Slingable: `humvee*`, `m252a1`.
+`w3` 2100, `uh1d` 1760. Slingable: `humvee*`, `m252a1`, `walker_biped`, `walker_quad`, `walker_spider` (28 t: no shipped hook lifts it).
 
 Trains chain: anything towed can itself tow, and a whole train is solved together. A train cannot be
 closed into a loop.
@@ -1775,7 +1818,7 @@ never collide, never deck.
 | --- | --- | --- | --- |
 | `id` | string | *required* | unique per vehicle; save key |
 | `kind` | `era` \| `slat` | `era` | |
-| `bone` | string | `""` | frame carrying it (turret => turns with it); `""` = hull frame; unknown => dropped, warned |
+| `bone` | string | `""` | model frame carrying it (turret, door => moves with it); `""` = hull frame; unknown => dropped, warned |
 | `center` | Vec3 | `[0,0,0]` | vehicle-local blocks, rest pose. ERA: on the hull face; slat: bar plane |
 | `normal` | Vec3 | `[0,0,1]` | outward |
 | `up` | Vec3 | `[0,1,0]` | projected onto the panel; slat bars run across it |
@@ -1835,7 +1878,9 @@ carried): fit / refill / remove / weld. Weld = carried `#hull_tool`; bent bar fr
 - WFLib missiles: the warhead's jet resolves the hull (3.7 Warhead payloads) after the brick it burst on.
 - `/combinedassault ballistics addon fill <era_light|era_heavy|slat|arrays> | clear | stats | shoot <mount> <round> [obliquity]`:
   nearest vehicle with `addon_armor` (or an integral array) within 32 blocks; `arrays` refills every integral array.
-- Shipped: `m1a2` (ERA skirts, slat rear/rear sides/turret bustle), socket frames unbaked.
+- Shipped vehicles: mount points only, nothing fitted. `m1a2` socket frames unbaked.
+- ERA behind a slat point: legal; a held kit aims at its own kind through the other.
+- Folding ramp: no slat on it (ramp down => cage below ground).
 
 ### 16.3 `era_types`
 
@@ -1876,14 +1921,19 @@ Factory-fitted bricks of an `armor.plates` plate: first layer `{"era": "<ns>:<ty
 
 | field | type | default | notes |
 | --- | --- | --- | --- |
-| `door` | part id | *required* | switchable part closing the hold |
+| `door` | part id | *required* | switchable part closing the hold; open vehicles too (`m172`: ramps raised = load lashed down) |
 | `max_mass` | float | `0` | kg over stowed vehicles' current mass; `0` = no limit |
 | `bay_center`, `bay_size` | Vec3 | from `cargo_bay` socket | box, vehicle frame; both required |
+| `winch` | Vec3 | none | side-door hold: loading spot (centre of the parked load, ground level, vehicle frame); needs a `combinedassault:cargo_winch` interaction |
 
 - Door shut => every vehicle with origin in the bay stowed: entity NBT inside the carrier (no tick, no collision; saved, unloaded, dimension-changed with it), drawn rest pose / authored paint, mass added to the carrier. Mounts on a stowed vehicle stow with it.
 - Close refused (reason to the player; pilot boarding leaves it open) while a vehicle in the bay is occupied, tow-coupled, outside the box by > 0.3, or over `max_mass`.
-- Door open + carrier on ground below 0.3 b/t => all back at their stowed pose. Airborne => fitted-parachute vehicles leave rear-first (bay -Z end, 3 blocks below and behind), one per 20 ticks; unfitted never leave.
-- Carrier destroyed or `/kill`ed => cargo released in place. `discard` (figure box, `/combinedassault reload`) keeps it in the NBT.
+- Door open + carrier on ground or ship afloat, below 0.3 b/t => all back at their stowed pose. Airborne => fitted-parachute vehicles leave rear-first (bay -Z end, 3 blocks below and behind), one per 20 ticks; unfitted never leave.
+- `winch` set => no drive-in, no roll-out on opening. Interaction on foot: nearest vehicle with its box within 2 of the spot -> foremost free stretch of the bay, and back (load nearest the door first). 5 s, creative at once; walking off, damage or moving off cancels. Needs door open, carrier standing on the ground.
+  - Load: rest box (body + parts + mounts) inside `bay_size`, empty, uncoupled, not locked to the player, `max_mass`.
+  - Unload: leaves the hold 3 s after the work, only if the spot is still clear and the carrier still stands; else stays aboard. Ground within 1.5 of the spot's height.
+  - Airborne, door open: chuted loads leave 3 below the hold at the spot's x, z.
+- Carrier destroyed or `/kill`ed => cargo released in place (`winch`: beside the door if clear). `discard` (figure box, `/combinedassault reload`) keeps it in the NBT.
 - Rebuild failure (vehicle id gone, UUID taken) => stays stowed, logged. Def loses `cargo` => saved hold carried unread.
 
 Landing (ground vehicles; aircraft excluded): touchdown faster than 9 m/s vertical hurts, damage = `2 * max_health * ((v - 9) / 16)^2` at the hull bottom (25 m/s = wreck). Sprung hulls land on suspension, which reports no contact impact.
@@ -2018,7 +2068,7 @@ Gun = kit def; vehicle part = typed `hardpoint`. Fitted / taken off in the field
 {"model": "combinedassault:models/weapon/m2/m2.glb", "weapons": ["combinedassault:gun_12.7mm"],
  "fits": ["pintle", "tripod"], "install_ticks": 120, "station": {"optical_sight_type": "operator", "zoom_max": 2}}
 
-// vehicle part (type combinedassault:weapon, no weapons)
+// vehicle part (type combinedassault:weapon; `weapons` only without `hardpoint`)
 "hardpoint": {"node": "weapon", "accepts": ["tripod"], "fitted": null,
   "overrides": {"combinedassault:m2": {"vehicle_name": "entity.combinedassault.spg9_m2", "rot_info": {"x_rot_min": -30}}}}
 ```
@@ -2041,6 +2091,7 @@ Gun = kit def; vehicle part = typed `hardpoint`. Fitted / taken off in the field
 | `optional` | bool, default false: every fitting kit's mod absent => vehicle still loads, hardpoint empty (else vehicle skipped) |
 | `fitted` | kit at first spawn; absent / null = empty |
 | `overrides` | kit id -> station keys for this vehicle only (`seat_offset` beats the kit model's `seat` / `view` sockets), + `vehicle_name` (lang key: vehicle display name while fitted), + `node` (graft node for that kit: a model in another frame) |
+| `fired_by` | weapon part id: kit weapons join that station's list (after its own), mounts stay on this part; this part `is_seat: false`. Kit off => station falls back to its next weapon |
 | `door` | switchable part id: fit refused until on + clip run out; closing it refused while a kit is on (probe, key, pilot-boarding auto-close skips it); kit `fitted` at spawn => on. Unknown / non-switchable => load error |
 
 - Kit `model` not in a CA pack => read from any other wflib pack host (MineAssault's).
@@ -2050,4 +2101,4 @@ Gun = kit def; vehicle part = typed `hardpoint`. Fitted / taken off in the field
 - Item `combinedassault:hardware`, component `combinedassault:hardware_kit` = kit id; name lang `hardware.<ns>.<path>`; drawn from the kit model. Recipes: result `{"id": "combinedassault:hardware", "components": {"combinedassault:hardware_kit": "<kit>"}}`.
 - Probe node `hardpoint:<part index>`: empty => one timed `hardpoint_fit` row per OWNED kit only (arg = part << 8 | kit index; carried or in inventory, creative = all), item consumed; none owned => one grayed `Mount hardware`; >= 4 owned => one `Open hardware wheel` row (`hardpoint_wheel`) -> radial, pick requests the same `hardpoint_fit`; fitted => timed `hardpoint_take_off`, item back. Refused: wreck, part detached, kit already on, eye > 4 blocks from pivot, pivot > 1.5 m behind hull surface from the eye, a seat of the part occupied, item missing (creative exempt).
 - NBT `Kit` (id, "" = empty) per hardpoint part.
-- Shipped kits: `m2`, `kord` (`pintle`, `tripod`, `door`), `m2_remote` (`remote`; crew under armour: no `hand` / `sight` sockets, station keeps the vehicle's sight; `tools/internal/stage_m2_remote.py`), `mk19` (`pintle`, `tripod`), `spg9` (`tripod`), `tow` (`tow`: EO station, 4x / 12x sight, -20..10; clip `reload`, `ammo_can` = missile container; fitted to the Humvee's shield and ring; `tow_paint.png` => olive surfaces take the vehicle's finish; model `tools/internal/stage_tow.py`), `m134`, `pkm` (`door`), `ma_pkm` (replaces `pkm`), `ma_m240b`, `ma_m249` (MineAssault item; `door`, `pintle`), `ma_lahti_l39`, `ma_ntw20`, `ma_trex`, `ma_alligator` (MineAssault item, `mineassault:shoulder_only`: carry-only, hand-held on an exo shoulder rig only; fitted from the carry; `at_tripod`), `ma_m2`, `ma_kord`, `ma_mk19`, `ma_spg9`, `ma_m134` (MineAssault `ma_crew` item, same; `replaces` the native kit, CA model / weapon / station kept) (MA kits: model + weapon from `tools/internal/stage_ma_kits.py`: MA glb + belt box / magazine `ammo_can`, `reload` = MA empty reload (belt / box / internal), manual action `fire` = MA `cycle`: parts + `action` hand goals; `belt` = MA belt link), `spray_pod` (`door`; weapon type `combinedassault:spray_pod`: `max_capacity` = tank mB, `mb_per_shot`, `radius`; no reload; filled through the vehicle `FluidHandler.ENTITY` tank 1+; fuel-spec fluids go to the fuel tank only; model procedural `tools/internal/stage_spray_pod.py`). Hardpoints: `humvee` roof (`pintle`, `tow`, empty), `riverine` bows / stern (`pintle`, M2 / M2 / Mk 19), `spg9` weapon tripod (`tripod`, empty, `kneel`), `at_tripod_sit` / `at_tripod_prone` / `at_tripod_stand` (`tripod` + `at_tripod`, `optional`, empty, `sit` / `prone` / `stand`; SPG-9 tripod rescaled by `tools/internal/stage_at_tripod.py`; `spg9` kit seat = model socket over the pivot => override `seat_offset` per tripod, eye 1.62 / 1.0 / 0.31); `door`, `door` key: `mh60l` door guns (M134, `gun_window_*`), `w3` door gun (PKM, `cabin_door_r`), `ch47` door guns (M134, `gun_window_*`) + ramp gun (M2, `cargo_doors`).
+- Shipped kits: `m2`, `kord` (`pintle`, `tripod`, `door`), `m2_remote` (`remote`; crew under armour: no `hand` / `sight` sockets, station keeps the vehicle's sight; `tools/internal/stage_m2_remote.py`), `mk19` (`pintle`, `tripod`), `spg9` (`tripod`), `tow` (`tow`: EO station, 4x / 12x sight, -20..10; clip `reload`, `ammo_can` = missile container; fitted to the Humvee's shield and ring; `tow_paint.png` => olive surfaces take the vehicle's finish; model `tools/internal/stage_tow.py`), `m134`, `pkm` (`door`), `ma_pkm` (replaces `pkm`), `ma_m240b`, `ma_m249` (MineAssault item; `door`, `pintle`), `ma_lahti_l39`, `ma_ntw20`, `ma_trex`, `ma_alligator` (MineAssault item, `mineassault:shoulder_only`: carry-only, hand-held on an exo shoulder rig only; fitted from the carry; `at_tripod`), `ma_m2`, `ma_kord`, `ma_mk19`, `ma_spg9`, `ma_m134` (MineAssault `ma_crew` item, same; `replaces` the native kit, CA model / weapon / station kept) (MA kits: model + weapon from `tools/internal/stage_ma_kits.py`: MA glb + belt box / magazine `ammo_can`, `reload` = MA empty reload (belt / box / internal), manual action `fire` = MA `cycle`: parts + `action` hand goals; `belt` = MA belt link), `stinger_pod` (`arm`: IR station, 4 rounds; model `tools/internal/stage_stinger_pod.py`), `spray_pod` (`door`; weapon type `combinedassault:spray_pod`: `max_capacity` = tank mB, `mb_per_shot`, `radius`; no reload; filled through the vehicle `FluidHandler.ENTITY` tank 1+; fuel-spec fluids go to the fuel tank only; model procedural `tools/internal/stage_spray_pod.py`). Class `arm` also: `m134`, `m2`, `kord`, `mk19`, `ma_m134`, `ma_m2`, `ma_kord`, `ma_mk19`, `ma_lahti_l39`, `ma_ntw20`, `ma_trex`, `ma_alligator`. Hardpoints: `walker_biped` right arm (`arm`, M134, `fired_by` turret), `humvee` roof (`pintle`, `tow`, empty), `riverine` bows / stern (`pintle`, M2 / M2 / Mk 19), `spg9` weapon tripod (`tripod`, empty, `kneel`), `at_tripod_sit` / `at_tripod_prone` / `at_tripod_stand` (`tripod` + `at_tripod`, `optional`, empty, `sit` / `prone` / `stand`; SPG-9 tripod rescaled by `tools/internal/stage_at_tripod.py`; `spg9` kit seat = model socket over the pivot => override `seat_offset` per tripod, eye 1.62 / 1.0 / 0.31); `door`, `door` key: `mh60l` door guns (M134, `gun_window_*`), `w3` door gun (PKM, `cabin_door_r`), `ch47` door guns (M134, `gun_window_*`) + ramp gun (M2, `cargo_doors`).

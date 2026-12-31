@@ -733,10 +733,10 @@ public final class VehicleHits implements HullMesh {
 
     /** Live-node bounds per model group, group frame; rotated group => AABB of its box (superset), unrotated exact. */
     private float[] groupBounds;
-    /** Liveness inputs at the last cache: distinct parts' detached flag and weapon, clip pose version. */
+    /** Liveness inputs at the last cache: distinct parts' detached flag and kit, clip pose version. */
     private PartUnit<?>[] keyParts;
     private boolean[] keyDetached;
-    private ResourceLocation[] keyWeapon;
+    private ResourceLocation[] keyKit;
     private int keyClips, keyLegs;
 
     /** {@link #extendBounds} would reuse its cache: same live nodes, same clip poses. */
@@ -751,7 +751,7 @@ public final class VehicleHits implements HullMesh {
         for (int i = 0; i < keyParts.length; i++) {
             PartUnit<?> part = keyParts[i];
             if (part.isDetached() != keyDetached[i]
-                    || part instanceof WeaponUnit unit && unit.currentWeaponId() != keyWeapon[i]) {
+                    || part instanceof WeaponUnit unit && unit.kit() != keyKit[i]) {
                 return true;
             }
         }
@@ -786,10 +786,10 @@ public final class VehicleHits implements HullMesh {
         }
         keyParts = Arrays.stream(parts).filter(Objects::nonNull).distinct().toArray(PartUnit<?>[]::new);
         keyDetached = new boolean[keyParts.length];
-        keyWeapon = new ResourceLocation[keyParts.length];
+        keyKit = new ResourceLocation[keyParts.length];
         for (int i = 0; i < keyParts.length; i++) {
             keyDetached[i] = keyParts[i].isDetached();
-            keyWeapon[i] = keyParts[i] instanceof WeaponUnit unit ? unit.currentWeaponId() : null;
+            keyKit[i] = keyParts[i] instanceof WeaponUnit unit ? unit.kit() : null;
         }
         keyClips = posedVersion;
         keyLegs = legVersion;

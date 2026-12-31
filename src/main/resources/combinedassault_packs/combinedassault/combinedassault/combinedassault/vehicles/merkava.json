@@ -90,7 +90,7 @@
     },
     "energy_info": {
         "energy_capacity": 1525,
-        "energy_consumption_per_tick": 0.004166667
+        "energy_consumption_per_tick": 0.00825
     },
     "screens": {"gunner_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 30}, "commander_sight": {"layout": "combinedassault:tank_sight", "kind": "sight", "part": "turret", "max_fps": 20}, "dash": {"layout": "combinedassault:merkava_dash", "kind": "dash", "max_fps": 20}},
     "entry": ["rear_door", "driver_hatch", "commander_hatch", "loader_hatch"],
@@ -325,5 +325,16 @@
                 "paint": "combinedassault:woodland"
             }
         }
-    }
+    },
+  "addon_armor": [
+    {"id": "port_skirt_1", "kind": "era", "center": [1.75, 1.05, 2.4], "normal": [1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [1.782, 1.05, 2.4], "normal": [1.0, 0.0, -0.0], "up": [-0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "starboard_skirt_1", "kind": "era", "center": [-1.75, 1.05, 2.4], "normal": [-1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [-1.782, 1.05, 2.4], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, -0.0], "residual": 0.0}},
+    {"id": "port_skirt_2", "kind": "era", "center": [1.75, 1.05, 1.15], "normal": [1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [1.782, 1.05, 1.15], "normal": [1.0, 0.0, -0.0], "up": [-0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "starboard_skirt_2", "kind": "era", "center": [-1.75, 1.05, 1.15], "normal": [-1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [-1.782, 1.05, 1.15], "normal": [-1.0, 0.0, -0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_skirt_3", "kind": "era", "center": [1.75, 1.05, -0.1], "normal": [1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [1.782, 1.05, -0.1], "normal": [1.0, -0.0, -0.0], "up": [0.0, 1.0, -0.0], "residual": 0.0}},
+    {"id": "starboard_skirt_3", "kind": "era", "center": [-1.75, 1.05, -0.1], "normal": [-1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [-1.782, 1.05, -0.1], "normal": [-1.0, -0.0, 0.0], "up": [-0.0, 1.0, 0.0], "residual": 0.0}},
+    {"id": "port_rear_slat", "kind": "slat", "center": [1.75, 1.1, -1.75], "normal": [1, 0, 0], "width": 1.6, "height": 0.9, "standoff": 0.35, "surface": {"center": [2.0787, 1.1, -1.75], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0533}},
+    {"id": "starboard_rear_slat", "kind": "slat", "center": [-1.75, 1.1, -1.75], "normal": [-1, 0, 0], "width": 1.6, "height": 0.9, "standoff": 0.35, "surface": {"center": [-2.0787, 1.1, -1.75], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0533}},
+    {"id": "turret_bustle_slat", "kind": "slat", "bone": "turret", "center": [0, 2.15, -2.6], "normal": [0, 0, -1], "width": 1.9, "height": 0.5, "standoff": 0.35, "surface": {"center": [0.0, 2.15, -3.488], "normal": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}}
+  ]
 }

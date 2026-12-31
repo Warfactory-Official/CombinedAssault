@@ -42,7 +42,7 @@ public final class NavalSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.tests(modBus, ShipGameTest.class, ShipDamageGameTest.class, NimitzSystemsGameTest.class, RiverineGunsGameTest.class, WartyShipsGameTest.class, KiloSystemsGameTest.class);
+        GameTestSetup.tests(modBus, ShipGameTest.class, LandingCraftGameTest.class, CoastalSubmarineGameTest.class, ShipDamageGameTest.class, NimitzSystemsGameTest.class, RiverineGunsGameTest.class, WartyShipsGameTest.class, KiloSystemsGameTest.class);
         NavalContent.ENTITIES.register(modBus);
         VehicleDataTypes.register("vessel_vehicle", json -> {
             VesselVehicleData data = new VesselVehicleData();

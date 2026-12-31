@@ -1,0 +1,500 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 2,
+    "rear": 2,
+    "top": 2,
+    "bottom": 2,
+    "plates": {
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:fixed_wing_vehicle",
+  "attributes": {
+    "thrust": 71000,
+    "thrust_k": 1.5,
+    "exhausts": [
+      {
+        "offset": [
+          0,
+          1.6,
+          -6.32
+        ],
+        "radius": 0.425,
+        "smoke": 0.45
+      }
+    ],
+    "ceiling": 750,
+    "ceiling_hard": 900,
+    "x_rot_input_step": 0.2,
+    "y_rot_input_step": 0.5,
+    "z_rot_input_step": 0.2,
+    "air_drag_k_min": 12.08,
+    "air_drag_k_max": 48.19,
+    "lift_to_drag_k": 4.62,
+    "x_rot_input_drag_k": 1.0,
+    "y_rot_input_drag_k": 0.25,
+    "z_rot_input_drag_k": 0.125,
+    "turn_rate_by_speed": 0.4,
+    "x_turn_rate": 1.7,
+    "y_turn_rate": 2.4,
+    "z_turn_rate": 7.0
+  },
+  "physics_info": {
+    "mass": 7600,
+    "friction": 15200
+  },
+  "landing_gear_part_id": "landing_gear",
+  "max_health": 400,
+  "view_info": {
+    "third_person_distance": 13,
+    "third_person_distance_zoomed": 4
+  },
+  "energy_info": {
+    "energy_capacity": 2300,
+    "energy_consumption_per_tick": 0.07
+  },
+  "defense_stats": {
+    "damage_threshold": 8,
+    "impact_multiplier": 3
+  },
+  "with_warning_receiver": true,
+  "parts": [
+    {
+      "id": "left_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 14,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": -14,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_stabilator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 14,
+      "roll": 6,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_stabilator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 14,
+      "roll": -6,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 28,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "flaps",
+      "name": "part.combinedassault.flaps",
+      "type": "combinedassault:flaps",
+      "is_seat": false,
+      "stages": [
+        0.0,
+        25.0,
+        40.0
+      ],
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "sighting_system",
+      "doors": [
+        "canopy"
+      ],
+      "name": "sighting_system",
+      "type": "combinedassault:weapon",
+      "sub_part_unit_ids": [
+        "radar"
+      ],
+      "crew_roles": [
+        "driver",
+        "gunner"
+      ],
+      "operator_on_weapon_unit": false,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "weapons": [
+        {
+          "id": "combinedassault:gsh_23",
+          "part_unit_id": "auto_cannon"
+        },
+        {
+          "id": "combinedassault:r_13m",
+          "part_unit_id": "ir_missile_l",
+          "salvo": "ir_missile",
+          "round_bones": [
+            "store_ir_missile_l_0"
+          ]
+        },
+        {
+          "id": "combinedassault:r_13m",
+          "part_unit_id": "ir_missile_r",
+          "salvo": "ir_missile",
+          "round_bones": [
+            "store_ir_missile_r_0"
+          ]
+        },
+        {
+          "id": "combinedassault:aerial_bomb",
+          "part_unit_id": "bomb_l",
+          "salvo": "bomb",
+          "round_bones": [
+            "store_bomb_l_0"
+          ]
+        },
+        {
+          "id": "combinedassault:aerial_bomb",
+          "part_unit_id": "bomb_r",
+          "salvo": "bomb",
+          "round_bones": [
+            "store_bomb_r_0"
+          ]
+        },
+        {
+          "id": "combinedassault:decoy_flare",
+          "part_unit_id": "decoy_flare"
+        }
+      ]
+    },
+    {
+      "id": "auto_cannon",
+      "name": "auto_cannon",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 200,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "ir_missile_l",
+      "name": "ir_missile_l",
+      "type": "combinedassault:weapon",
+      "on_system": "left wing",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "lock_sensor_type": "ir",
+      "parent_weapon_unit_aim": true,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "ir_missile_r",
+      "name": "ir_missile_r",
+      "type": "combinedassault:weapon",
+      "on_system": "right wing",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "lock_sensor_type": "ir",
+      "parent_weapon_unit_aim": true,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "bomb_l",
+      "name": "part.combinedassault.wing_bomb",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "left wing"
+    },
+    {
+      "id": "bomb_r",
+      "name": "part.combinedassault.wing_bomb",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "right wing"
+    },
+    {
+      "id": "radar",
+      "name": "radar",
+      "type": "combinedassault:radar",
+      "is_seat": false,
+      "radar_offset": [
+        0,
+        1.62,
+        6.6
+      ],
+      "radar_type": "RP-22SMA",
+      "scan_sector_angle": 60,
+      "max_scan_distance": 384,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 30,
+        "y_rot_min": -30,
+        "y_rot_max": 30
+      }
+    },
+    {
+      "id": "decoy_flare",
+      "name": "decoy_flare",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "crosshair_style": "none",
+      "firing_mode": "salvo",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "canopy",
+      "name": "canopy",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "landing_gear",
+      "name": "landing_gear",
+      "type": "combinedassault:landing_gear",
+      "is_seat": false,
+      "drag_k": 0.5
+    },
+    {
+      "id": "airbrake",
+      "name": "airbrake",
+      "type": "combinedassault:airbrake",
+      "is_seat": false,
+      "drag_k": 2
+    }
+  ],
+  "screens": {
+    "scope": {
+      "layout": "combinedassault:mig21_scope",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "gauges": {
+      "layout": "combinedassault:mig21_gauges",
+      "kind": "mfd",
+      "max_fps": 30
+    },
+    "hud": {
+      "layout": "combinedassault:mig21_sight",
+      "kind": "mfd",
+      "max_fps": 10,
+      "overlay": true
+    }
+  },
+  "model": "combinedassault:models/aircraft/mig21/mig21.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/mig21.png",
+    "controller": "combinedassault:mig21_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:jet_engine_start",
+        "range": 540
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:fighter_run",
+            "range": 900
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.85
+            ],
+            [
+              1,
+              1.05
+            ],
+            [
+              1.5,
+              1.15
+            ]
+          ],
+          "aspect": [
+            [
+              0,
+              0.55
+            ],
+            [
+              120,
+              1
+            ]
+          ],
+          "gate": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:afterburner_run",
+            "range": 900
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              1,
+              0
+            ],
+            [
+              1.2,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              1,
+              0.95
+            ],
+            [
+              1.5,
+              1.05
+            ]
+          ],
+          "aspect": [
+            [
+              0,
+              0.55
+            ],
+            [
+              120,
+              1
+            ]
+          ],
+          "gate": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.85,
+    "tab_index": 532,
+    "variants": {
+      "mig21_black": {
+        "paint": "combinedassault:black",
+        "reskin": {
+          "combinedassault:textures/aircraft/mig21/mig21.png": "combinedassault:textures/aircraft/mig21/mig21_neutral.png"
+        }
+      },
+      "mig21_olive_drab": {
+        "paint": "combinedassault:olive_drab",
+        "reskin": {
+          "combinedassault:textures/aircraft/mig21/mig21.png": "combinedassault:textures/aircraft/mig21/mig21_neutral.png"
+        }
+      },
+      "mig21_sand": {
+        "paint": "combinedassault:sand",
+        "reskin": {
+          "combinedassault:textures/aircraft/mig21/mig21.png": "combinedassault:textures/aircraft/mig21/mig21_neutral.png"
+        }
+      },
+      "mig21_urban": {
+        "paint": "combinedassault:urban",
+        "reskin": {
+          "combinedassault:textures/aircraft/mig21/mig21.png": "combinedassault:textures/aircraft/mig21/mig21_neutral.png"
+        }
+      },
+      "mig21_winter": {
+        "paint": "combinedassault:winter",
+        "reskin": {
+          "combinedassault:textures/aircraft/mig21/mig21.png": "combinedassault:textures/aircraft/mig21/mig21_neutral.png"
+        }
+      },
+      "mig21_woodland": {
+        "paint": "combinedassault:woodland",
+        "reskin": {
+          "combinedassault:textures/aircraft/mig21/mig21.png": "combinedassault:textures/aircraft/mig21/mig21_neutral.png"
+        }
+      }
+    }
+  },
+  "airbrake_part_id": "airbrake"
+}

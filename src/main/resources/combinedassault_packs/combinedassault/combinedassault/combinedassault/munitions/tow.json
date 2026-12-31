@@ -1,0 +1,14 @@
+{
+  "type": "missile",
+  "seeker": "optical",
+  "threat": "tandem_heat",
+  "caliber": 152,
+  "damage": 1000,
+  "blast": 4,
+  "mass": 21.5,
+  "thrust": 3440,
+  "burn": 30,
+  "cda": 0.1075,
+  "max_g": 18,
+  "ref_speed": 40
+}

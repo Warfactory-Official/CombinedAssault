@@ -1,0 +1,15 @@
+{
+  "type": "missile",
+  "seeker": "infrared",
+  "threat": "he",
+  "caliber": 170,
+  "damage": 100,
+  "blast": 8,
+  "proximity": 4,
+  "mass": 115,
+  "thrust": 46000,
+  "burn": 3,
+  "cda": 0.575,
+  "max_g": 30,
+  "ref_speed": 20
+}

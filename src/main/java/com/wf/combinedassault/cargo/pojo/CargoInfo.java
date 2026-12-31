@@ -27,6 +27,14 @@ public class CargoInfo {
     @SerializedName("bay_size")
     public Vec3 baySize;
 
+    /**
+     * Loading spot on the ground beside a side door, vehicle frame. Set => vehicles neither drive in nor roll out:
+     * the {@code combinedassault:cargo_winch} interaction moves them between here and the bay.
+     */
+    @Nullable
+    @SerializedName("winch")
+    public Vec3 winch;
+
     public boolean enabled() {
         return !door.isEmpty() && bayCenter != null && baySize != null;
     }

@@ -19,9 +19,13 @@ public abstract class MouseHandlerMixin {
             )
     )
     private void wrapPlayerTurn(LocalPlayer instance, double d2, double d3, Operation<Void> original) {
-        if (!LocalVehiclePlayer.instance().handlePlayerTurn(d2, d3)) {
+        LocalVehiclePlayer local = LocalVehiclePlayer.instance();
+        float yaw = instance.getYRot();
+        float pitch = instance.getXRot();
+        if (!local.handlePlayerTurn(d2, d3)) {
             original.call(instance, d2, d3);
         }
+        local.chase.mouseTurned(instance.getYRot() - yaw, instance.getXRot() - pitch);
     }
 
 }

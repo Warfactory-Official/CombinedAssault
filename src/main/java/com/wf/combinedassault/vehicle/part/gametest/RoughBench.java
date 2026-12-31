@@ -32,7 +32,7 @@ public class RoughBench {
 
     // TODO m1129 (SSF 1.1 half-track / 1.2 CoM = 0.92) rolls on WEAVE/LOCK and rough lanes, airborne off bumps;
     // pre-audit physics identical. Back in once its data or the bump response is fixed.
-    private static final String[] VEHICLES = {"humvee", "centauro", "m983", "m1a2", "t90"};
+    private static final String[] VEHICLES = {"humvee", "centauro", "m983", "m1a2", "t90", "btr60", "avenger", "sa8"};
     private static final int SEEDS = 8;
     private static final int LANE_X = -3000;
     private static final int LANE_PITCH = 40;
