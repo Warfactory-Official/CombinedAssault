@@ -21,7 +21,7 @@ class ShipPlanTest {
 
     /** {@code gaps}: details the model itself leaves hanging. */
     @ParameterizedTest
-    @CsvSource({"riverine,400,0.36,0", "narcosub,1200,2.18,0", "lcac,2400,0,0", "osa,2400,1.65,0", "visby,4800,2.2,0", "kilo,4800,3,0",
+    @CsvSource({"riverine,400,0.36,0", "riverine,6000,0.36,0", "riverine,12000,0.36,0", "narcosub,1200,2.18,0", "lcac,2400,0,0", "osa,2400,1.65,0", "visby,4800,2.2,0", "kilo,4800,3,0",
             "meko_a200,6000,4.3,2", "nimitz,12000,0,0"})
     void nothingFloats(String ship, int ticks, float waterline, int gaps) throws IOException {
         ShipPlan plan = plan(ship, ticks);

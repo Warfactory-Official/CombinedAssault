@@ -62,6 +62,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -78,7 +79,7 @@ public final class VehicleAssembly {
     public static final int LANES = 5;
 
     public enum Work {
-        MOVE, CARRY, WELD, SPRAY
+        MOVE, CARRY, WELD, SPRAY, BOLT
     }
 
     /** {@code at}: tool contact (crane: lifting point); {@code normal}: from the work to the tool. */
@@ -116,7 +117,11 @@ public final class VehicleAssembly {
 
     /** {@link #LEGS}: bones and feet of a {@link JointedLeg}, each whole. */
     public enum Stage {
-        CHASSIS, LEGS, RUNNING, TRACKS, ENGINE, INTERIOR, BODY, OPENING, ARMAMENT, PAINT
+        CHASSIS, LEGS, RUNNING, TRACKS, ENGINE, INTERIOR, BODY, OPENING, ARMAMENT, PAINT;
+
+        private Work join() {
+            return this == CHASSIS || this == BODY ? Work.WELD : Work.BOLT;
+        }
     }
 
     /** Body's shift from its place, vehicle axes; feet stay planted. 0 while parts go on. */
@@ -171,14 +176,29 @@ public final class VehicleAssembly {
     /** Own part inside a turret. */
     private static final Pattern FITTED = Pattern.compile("^(?!.*turret).*(cannon|gun|^mg|_mg|hatch|(?<!tri|bi)pod)");
 
-    /** Shares of one part's time: tool to the pickup, part to its place; the rest = weld. */
+    /** Most of one part's time: tool to the pickup, part to its place; the rest = weld. */
     private static final float FETCH = 0.16f;
     private static final float PLACED = 0.55f;
+    /** Ticks the same take where there is time enough: arm, crane. */
+    private static final int FETCHING = 50, CARRYING = 90, HOOKING = 80, HOISTING = 140;
+    /** Crane after its lift: up and away; most of the part's time, ticks. */
+    private static final float FREE = 0.2f;
+    private static final int FREEING = 50;
+    /** One weld: tool to the seam, bead, tool off it; ticks. Every {@link #LOOK}th one the arm stands back. */
+    static final int REACHING = 24, BEAD = 42, LIFTING = 10, STITCH = REACHING + BEAD + LIFTING;
+    private static final int LOOK = 5;
+    private static final float CLEAR = 0.14f, BACK = 0.55f;
     /** Share in which a {@link #loose} plate comes on. */
     private static final float FITTING = 0.1f;
     /** Ticks one plate group should get at least. */
-    private static final int UNIT_TICKS = 34;
-    private static final int UNITS = 9;
+    private static final int UNIT_TICKS = 200;
+    private static final int UNITS = 64;
+    /** Most ticks one part takes; its arm goes over earlier seams for the rest, this many ticks each. */
+    private static final int UNIT_MOST = 700, SEAMING = 350;
+    /** Earlier parts it does that on, seam points of each. */
+    private static final int LATEST = 8, POINTS = 4;
+    /** Most ticks of the stages without plates to share out: in all, per part. */
+    private static final int ENGINE_MOST = 1000, TRACKS_MOST = 1600, PART_MOST = 350;
     /** Hull height share built first, as the chassis. */
     private static final float LOW = 0.38f;
     /** Share of the hull's skin above its top: aerials. */
@@ -205,8 +225,12 @@ public final class VehicleAssembly {
     private static final int REVERSE = 0xFF8C8C8C;
     /** Node with this share of a legged vehicle's skin, legs aside, is its hull whatever its name. */
     private static final float MOST = 0.5f;
-    /** Progress an idle tool takes to its rest. */
+    /** Most progress an idle tool takes to its rest, ticks; the same for the stands. */
     private static final float RETURN = 0.015f;
+    private static final int RETURNING = 60;
+    /** Paint: share of the stage to the start, ticks; ticks a sweep takes. */
+    private static final float APPROACH = 0.06f;
+    private static final int APPROACHING = 60, SWEEP = 100;
     private static final float GUN_GAP = 0.45f;
     private static final int SWEEPS = 7;
 
@@ -228,6 +252,10 @@ public final class VehicleAssembly {
         int lane;
         float start;
         float end;
+        /** Shares of its time: held by the tool, in its place, crane off it. */
+        float held = FETCH;
+        float placed = PLACED;
+        float freed = 1 - FREE;
 
         Unit(Stage stage) {
             this.stage = stage;
@@ -236,10 +264,16 @@ public final class VehicleAssembly {
         float time(float progress) {
             return (progress - start) / (end - start);
         }
+
+        void timed(float ticks) {
+            held = Math.min(FETCH, (lifted ? HOOKING : FETCHING) / ticks);
+            placed = held + Math.min(PLACED - FETCH, (lifted ? HOISTING : CARRYING) / ticks);
+            freed = 1 - Math.min(FREE, FREEING / ticks);
+        }
     }
 
-    /** One lane's piece of work; {@code unit} null = spraying. {@code own} false = only welds another lane's part. */
-    private record Event(@Nullable Unit unit, boolean own, float start, float end) {
+    /** One lane's piece of work; {@code unit} null = spraying. {@code seam} = only joins there, a part it did not bring. */
+    private record Event(@Nullable Unit unit, @Nullable List<Vector3f> seam, float start, float end) {
     }
 
     private static final class Mount {
@@ -262,6 +296,7 @@ public final class VehicleAssembly {
 
     private final AbstractVehicle ghost;
     private final int ticks;
+    private final float returning;
     private final Matrix4f frame = new Matrix4f();
     private final Rig rig;
     private final Scheme scheme;
@@ -291,7 +326,7 @@ public final class VehicleAssembly {
     private boolean ready;
     private boolean released;
 
-    private final Map<Stage, float[]> windows = new LinkedHashMap<>();
+    private final SequencedMap<Stage, float[]> windows = new LinkedHashMap<>();
     private ShardCut plates;
     private Unit[] unitOf;
     private @Nullable Unit block;
@@ -324,6 +359,7 @@ public final class VehicleAssembly {
     private VehicleAssembly(AbstractVehicle ghost, int ticks, Rig rig, Scheme scheme) {
         this.ghost = ghost;
         this.ticks = ticks;
+        returning = Math.min(RETURN, (float) RETURNING / ticks);
         this.scheme = scheme;
         Vec3 c = ghost.centerOffset;
         // Origin over the soles.
@@ -719,10 +755,12 @@ public final class VehicleAssembly {
                         : stage == Stage.ARMAMENT ? ARMAMENT_STEP * (rounds(armament, whole, Set.of(), false).size() - 1) : 0)});
             }
         }
-        for (float[] window : windows.values()) {
-            window[0] /= total;
-            window[1] /= total;
-        }
+        share(stage -> switch (stage) {
+            case ENGINE -> ENGINE_MOST;
+            case TRACKS -> TRACKS_MOST;
+            case LEGS, RUNNING, OPENING -> PART_MOST * (int) named.values().stream().filter(u -> u.stage == stage).count();
+            default -> Integer.MAX_VALUE;
+        });
         for (Unit unit : units) {
             if (!windows.containsKey(unit.stage)) {
                 throw new IllegalStateException(ghost.getDisplayId() + ": no " + unit.stage + " in the scheme");
@@ -738,6 +776,31 @@ public final class VehicleAssembly {
         Stream.concat(panels.stream(), riders.stream()).forEach(unit -> ride(unit, panels));
         bearers.forEach(unit -> unit.stage = Stage.BODY);
         schedule(stands(hull.stream().filter(i -> low[i]).toList()));
+    }
+
+    /** Weights to shares of the build, {@code most} ticks each; what that leaves over goes to the others. */
+    private void share(ToIntFunction<Stage> most) {
+        Map<Stage, Float> shares = new LinkedHashMap<>();
+        Set<Stage> open = new HashSet<>(windows.keySet());
+        float left = 1;
+        while (true) {
+            float weight = (float) open.stream().mapToDouble(stage -> windows.get(stage)[1] - windows.get(stage)[0]).sum(), each = left / weight;
+            List<Stage> over = open.stream().filter(stage -> (windows.get(stage)[1] - windows.get(stage)[0]) * each * ticks > most.applyAsInt(stage)).toList();
+            if (over.isEmpty()) {
+                open.forEach(stage -> shares.put(stage, (windows.get(stage)[1] - windows.get(stage)[0]) * each));
+                break;
+            }
+            for (Stage stage : over) {
+                shares.put(stage, (float) most.applyAsInt(stage) / ticks);
+                left -= shares.get(stage);
+                open.remove(stage);
+            }
+        }
+        float from = 0;
+        for (Map.Entry<Stage, float[]> e : windows.entrySet()) {
+            e.setValue(new float[]{from, from += shares.get(e.getKey())});
+        }
+        windows.lastEntry().getValue()[1] = 1;
     }
 
     /** Too high for the crane, and no arm gets to any of it. */
@@ -1582,11 +1645,13 @@ public final class VehicleAssembly {
         float side = Math.abs(rig.shoulders[0].x - middle.x) - CRANE_SIDE, end = Math.abs(home.z - middle.z) + CRANE_END;
         way = new CraneWay(home.y, new Vector3f(middle).sub(side, 0, end), new Vector3f(middle).add(side, 0, end));
         left = way;
+        int[] gone = new int[ARMS];
+        List<Unit> before = List.of();
         for (Stage stage : windows.keySet()) {
             float[] window = windows.get(stage);
             if (stage == Stage.PAINT || stage == Stage.TRACKS) {
                 Unit band = stage == Stage.PAINT ? null : new Unit(stage);
-                lanes.subList(0, ARMS).forEach(lane -> lane.add(new Event(band, true, window[0], window[1])));
+                lanes.subList(0, ARMS).forEach(lane -> lane.add(new Event(band, null, window[0], window[1])));
                 continue;
             }
             if (stage == Stage.ENGINE) {
@@ -1595,32 +1660,58 @@ public final class VehicleAssembly {
             }
             List<List<Unit>> rounds = stage == Stage.ENGINE ? List.of(List.of(block))
                     : rounds(units.stream().filter(u -> u.stage == stage).toList(), built, stage == Stage.CHASSIS ? held : Set.of(), true);
-            float step = (window[1] - window[0]) / Math.max(1, rounds.size());
+            float step = (window[1] - window[0]) / Math.max(1, rounds.size()), most = Math.min(step, (float) UNIT_MOST / ticks);
+            List<Unit> done = new ArrayList<>();
             for (int r = 0; r < rounds.size(); r++) {
                 float start = window[0] + step * r;
                 Unit load = null;
                 Set<Integer> busy = new HashSet<>();
                 for (Unit unit : rounds.get(r)) {
                     unit.start = start;
-                    unit.end = start + step;
+                    unit.end = start + most;
+                    unit.timed(most * ticks);
                     if (stage != Stage.ENGINE) {
                         seam(unit);
                     }
                     load = crane(unit) ? unit : load;
                     int lane = crane(unit) ? CRANE : unit.lane;
                     busy.add(lane);
-                    lanes.get(lane).add(new Event(unit, true, unit.start, unit.end));
+                    lanes.get(lane).add(new Event(unit, null, unit.start, unit.end));
                 }
                 rounds.get(r).forEach(unit -> unit.shards.forEach(i -> built[i] = true));
                 for (int lane = 0; load != null && lane < ARMS; lane++) {
                     if (!busy.contains(lane) && beyond(lane, helped(load, lane), HELPING[lane % 2]) <= 0) {
-                        lanes.get(lane).add(new Event(load, false, Mth.lerp(PLACED, load.start, load.end), load.end));
+                        lanes.get(lane).add(new Event(load, List.of(helped(load, lane)), Mth.lerp(load.placed, load.start, load.end), load.end));
                     }
                 }
+                if (stage != Stage.ENGINE) {
+                    done.addAll(rounds.get(r));
+                }
+                List<Unit> there = done.isEmpty() ? before : done.subList(Math.max(0, done.size() - LATEST), done.size());
+                for (int lane = 0; lane < ARMS; lane++) {
+                    Event last = lanes.get(lane).isEmpty() ? null : lanes.get(lane).getLast();
+                    gone[lane] = again(lane, there, last == null ? start : Math.max(start, last.end), start + step, gone[lane]);
+                }
             }
+            before = done.isEmpty() ? before : done;
         }
         park = waits(way).stream().map(this::fetch).filter(Objects::nonNull).findFirst()
                 .orElseGet(() -> CraneWay.Route.straight(lifted == null ? home : lifted.grip, home, home.y));
+    }
+
+    /** An arm's spare time: joins parts already {@code there}, one after the other from the {@code next}th on; returns the one after. */
+    private int again(int lane, List<Unit> there, float from, float to, int next) {
+        Vector3f facing = HELPING[lane % 2];
+        List<Map.Entry<Unit, List<Vector3f>>> reached = there.stream().map(unit -> Map.entry(unit, unit.seam.stream().filter(p -> beyond(lane, p, facing) <= 0)
+                        .sorted(Comparator.comparingDouble(p -> rig.shoulder(lane, p).distanceSquared(p))).limit(POINTS)
+                        .sorted(Comparator.comparingDouble(p -> p.z)).toList()))
+                .filter(e -> !e.getValue().isEmpty()).toList();
+        int count = reached.isEmpty() ? 0 : Math.round((to - from) * ticks / SEAMING);
+        for (int i = 0; i < count; i++) {
+            Map.Entry<Unit, List<Vector3f>> e = reached.get((next + i) % reached.size());
+            lanes.get(lane).add(new Event(e.getKey(), e.getValue(), Mth.lerp((float) i / count, from, to), Mth.lerp((i + 1f) / count, from, to)));
+        }
+        return next + count;
     }
 
     private static boolean crane(Unit unit) {
@@ -1662,7 +1753,7 @@ public final class VehicleAssembly {
 
     /** Offset of a part from its place at {@code t} of its time. */
     private Vector3f offset(Unit unit, float t, Vector3f out) {
-        float c = Mth.clamp((t - FETCH) / (PLACED - FETCH), 0, 1);
+        float c = Mth.clamp((t - unit.held) / (unit.placed - unit.held), 0, 1);
         if (c >= 1) {
             return out.zero();
         }
@@ -1685,10 +1776,10 @@ public final class VehicleAssembly {
             return out.identity();
         }
         float t = unit.time(progress);
-        if (t <= FETCH) {
+        if (t <= unit.held) {
             return out.scaling(0);
         }
-        if (t >= PLACED) {
+        if (t >= unit.placed) {
             return out.identity();
         }
         return carried(unit, t, out);
@@ -1697,11 +1788,11 @@ public final class VehicleAssembly {
     private Matrix4f carried(Unit unit, float t, Matrix4f out) {
         offset(unit, t, v);
         return out.translation(unit.grip.x + v.x, unit.grip.y + v.y, unit.grip.z + v.z).rotateY(turn(unit, t))
-                .scale(ease((t - FETCH) / (PLACED - FETCH) / 0.14f)).translate(-unit.grip.x, -unit.grip.y, -unit.grip.z);
+                .scale(ease((t - unit.held) / (unit.placed - unit.held) / 0.14f)).translate(-unit.grip.x, -unit.grip.y, -unit.grip.z);
     }
 
     private static float turn(Unit unit, float t) {
-        return unit.normal.y == 1 ? 0 : (1 - ease((t - FETCH) / (PLACED - FETCH))) * (unit.lane % 2 == 0 ? 0.9f : -0.9f);
+        return unit.normal.y == 1 ? 0 : (1 - ease((t - unit.held) / (unit.placed - unit.held))) * (unit.lane % 2 == 0 ? 0.9f : -0.9f);
     }
 
     /** What every lane's tool is doing at {@code progress}; {@code out} cleared first. */
@@ -1735,7 +1826,7 @@ public final class VehicleAssembly {
         if (before != null) {
             Vector3f from = new Vector3f(), facing = new Vector3f();
             active(lane, before, 1, before.end, from, facing);
-            float s = ease((progress - before.end) / RETURN);
+            float s = ease((progress - before.end) / returning);
             at.set(from.lerp(at, s));
             normal.set(facing.lerp(normal, s));
         }
@@ -1747,7 +1838,7 @@ public final class VehicleAssembly {
         List<Event> events = lanes.get(CRANE);
         int next = before == null ? 0 : events.indexOf(before) + 1;
         CraneWay.Route route = next < events.size() ? events.get(next).unit.fetch : park;
-        float gone = before != null ? ease((progress - before.end) / RETURN) : next < events.size() ? 0 : 1;
+        float gone = before != null ? ease((progress - before.end) / returning) : next < events.size() ? 0 : 1;
         route.at(gone + (1 - gone) * on, at);
         at.y -= route.dip() * (before == null ? 1 : gone) * (1 - on);
     }
@@ -1768,7 +1859,7 @@ public final class VehicleAssembly {
         Vector3f rest = new Vector3f(), up = new Vector3f();
         rest(lane, rest, up);
         active(lane, before, 1, before.end, at, normal);
-        float s = ease((event.start - before.end) / RETURN);
+        float s = ease((event.start - before.end) / returning);
         at.lerp(rest, s);
         normal.lerp(up, s);
     }
@@ -1783,55 +1874,99 @@ public final class VehicleAssembly {
         }
         if (lane == CRANE) {
             normal.set(0, 1, 0);
-            if (t < FETCH) {
+            if (t < unit.held) {
                 int index = lanes.get(lane).indexOf(event);
-                waiting(index == 0 ? null : lanes.get(lane).get(index - 1), event.start, ease(t / FETCH), at);
+                waiting(index == 0 ? null : lanes.get(lane).get(index - 1), event.start, ease(t / unit.held), at);
                 return Work.MOVE;
             }
             at.set(unit.grip).add(offset(unit, t, v));
-            if (t > 0.8f) {
-                at.y += (rig.pickups[CRANE].y - at.y) * ease((t - 0.8f) / 0.2f);
+            if (t > unit.freed) {
+                at.y += (rig.pickups[CRANE].y - at.y) * ease((t - unit.freed) / (1 - unit.freed));
                 return Work.MOVE;
             }
             return Work.CARRY;
         }
-        float weld = event.own ? (t - PLACED) / (1 - PLACED) : t;
-        if (event.own && t < FETCH) {
+        float length = (event.end - event.start) * ticks;
+        if (event.seam != null) {
+            normal.set(HELPING[lane % 2]);
+            Vector3f best = event.seam.getFirst();
+            float come = Math.min(0.25f, FETCHING / length);
+            if (t < come) {
+                entry(lane, event, at, w);
+                at.lerp(best, ease(t / come)).fma(AWAY * Mth.sin(t / come * Mth.PI), normal);
+                normal.set(w.lerp(normal, ease(t / come)));
+                return Work.MOVE;
+            }
+            return stitch(event.seam, best, (t - come) * length, (1 - come) * length, at, normal, unit.stage.join());
+        }
+        if (t < unit.held) {
             entry(lane, event, at, normal);
-            float s = ease(t / FETCH);
-            at.lerp(carried(unit, FETCH, scratch).transformPosition(w.set(unit.grip)), s);
-            normal.lerp(w.set(unit.normal).rotateY(turn(unit, FETCH)), s);
+            float s = ease(t / unit.held);
+            at.lerp(carried(unit, unit.held, scratch).transformPosition(w.set(unit.grip)), s);
+            normal.lerp(w.set(unit.normal).rotateY(turn(unit, unit.held)), s);
             return Work.MOVE;
         }
         normal.set(unit.normal);
-        if (event.own && t < PLACED) {
+        if (t < unit.placed) {
             carried(unit, t, scratch).transformPosition(at.set(unit.grip));
             normal.rotateY(turn(unit, t));
             return Work.CARRY;
         }
-        if (!event.own) {
-            Vector3f best = helped(unit, lane);
-            normal.set(HELPING[lane % 2]);
-            if (weld < 0.25f) {
-                entry(lane, event, at, w);
-                at.lerp(best, ease(weld / 0.25f));
-                return Work.MOVE;
-            }
-            at.set(best).add(0, 0, 0.18f * Mth.sin(weld * 9));
-            return Work.WELD;
+        return stitch(unit.seam, unit.grip, (t - unit.placed) * length, (1 - unit.placed) * length, at, normal, unit.stage.join());
+    }
+
+    /**
+     * Bead by bead along {@code seam}, there and back as long as there is time.
+     *
+     * @param from tool as it begins
+     * @param t    ticks into it, {@code all} of them
+     */
+    static Work stitch(List<Vector3f> seam, Vector3f from, float t, float all, Vector3f at, Vector3f normal) {
+        return stitch(seam, from, t, all, at, normal, Work.WELD);
+    }
+
+    /** @param join {@link Work#WELD}, or {@link Work#BOLT}: tool held still */
+    static Work stitch(List<Vector3f> seam, Vector3f from, float t, float all, Vector3f at, Vector3f normal, Work join) {
+        float half = join == Work.WELD ? 0.06f : 0;
+        int beads = Math.max(1, Math.round(all / STITCH));
+        float bead = all / beads, scale = bead / STITCH;
+        int k = Math.min((int) (t / bead), beads - 1);
+        float s = (t - k * bead) / scale;
+        Vector3f to = bead(seam, k), last = k == 0 ? from : bead(seam, k - 1);
+        float along = (k % 2 == 0 ? 2 : -2) * half * Mth.clamp((s - REACHING) / BEAD - 0.5f, -0.5f, 0.5f);
+        Vector3f side = new Vector3f(normal).cross(0, 1, 0);
+        boolean across = side.lengthSquared() > 1e-3f;
+        side.set(across ? side.normalize() : side.set(1, 0, 0));
+        if (s < REACHING) {
+            float off = k == 0 ? 0 : lifted(k - 1);
+            float over = Mth.lerp(ease(s / REACHING), off, 0) + 0.1f * Mth.sin(s / REACHING * Mth.PI);
+            float left = k == 0 ? 0 : k % 2 == 0 ? -half : half;
+            at.set(last).fma(left, side).lerp(new Vector3f(to).fma(along, side), ease(s / REACHING)).fma(over, normal);
+            return Work.MOVE;
         }
-        float reach = ease(weld / 0.12f);
-        float along = Mth.clamp((weld - 0.12f) / 0.88f, 0, 1) * Math.min(unit.seam.size() - 1, 5);
-        int k = Math.min((int) along, unit.seam.size() - 1);
-        at.set(unit.seam.get(k)).lerp(unit.seam.get(Math.min(k + 1, unit.seam.size() - 1)), ease((along - k) * 1.5f));
-        if (reach < 1) {
-            at.set(new Vector3f(unit.grip).lerp(at, reach));
+        at.set(to).fma(along, side);
+        if (s < REACHING + BEAD) {
+            return join;
         }
-        return reach < 1 ? Work.MOVE : Work.WELD;
+        at.fma(lifted(k) * ease((s - REACHING - BEAD) / LIFTING), normal);
+        return Work.MOVE;
+    }
+
+    private static float lifted(int bead) {
+        return bead % LOOK == LOOK - 1 ? BACK : CLEAR;
+    }
+
+    private static Vector3f bead(List<Vector3f> seam, int k) {
+        int n = seam.size();
+        int at = n == 1 ? 0 : k % (2 * n - 2);
+        return seam.get(at < n ? at : 2 * n - 2 - at);
     }
 
     /** Side an arm welds another lane's part from: left, right. */
     private static final Vector3f[] HELPING = {new Vector3f(1, 0.6f, 0).normalize(), new Vector3f(-1, 0.6f, 0).normalize()};
+
+    /** Off the vehicle on the way there. */
+    private static final float AWAY = 0.5f;
 
     /** Point of the seam next to the arm. */
     private Vector3f helped(Unit unit, int lane) {
@@ -1863,17 +1998,27 @@ public final class VehicleAssembly {
         }
         at.set(aside);
         normal.set(facing);
-        return own < 0.5f ? Work.MOVE : laid(t) < 1 ? Work.CARRY : Work.WELD;
+        return own < 0.5f ? Work.MOVE : laid(t) < 1 ? Work.CARRY : event.unit.stage.join();
+    }
+
+    private float approach() {
+        float[] window = windows.get(Stage.PAINT);
+        return Math.min(APPROACH, APPROACHING / ((window[1] - window[0]) * ticks));
+    }
+
+    private int sweeps() {
+        float[] window = windows.get(Stage.PAINT);
+        return Math.max(SWEEPS, Math.round((window[1] - window[0]) * ticks / SWEEP));
     }
 
     private float swept(float t) {
-        return Mth.clamp((t - 0.06f) / 0.88f, 0, 1);
+        return Mth.clamp((t - approach()) / (1 - 2 * approach()), 0, 1);
     }
 
     private Work spray(int lane, Event event, float t, Vector3f at, Vector3f normal) {
         float side = lane % 2 == 0 ? 1 : -1, half = (hi.z - lo.z) * 0.5f, s = swept(t);
         float z = (lane < 2 ? hi.z : lo.z + half) - s * half;
-        float wave = Mth.sin(s * SWEEPS * Mth.TWO_PI);
+        float wave = Mth.sin(s * sweeps() * Mth.TWO_PI);
         float mid = (lo.y + hi.y) * 0.5f, reach = (hi.y - lo.y) * 0.5f;
         float lean = Math.max(0, wave) * 0.55f;
         w.set((side > 0 ? hi.x : lo.x) + side * (GUN_GAP - lean), mid + wave * reach + lean * 0.7f, z);
@@ -1883,11 +2028,11 @@ public final class VehicleAssembly {
                     (lo.z + hi.z + (lane < 2 ? half : -half)) * 0.5f + wave * half * 0.5f);
         }
         Vector3f facing = new Vector3f(side, lean * 1.4f, 0).normalize();
-        if (t < 0.06f) {
+        if (t < approach()) {
             Vector3f from = new Vector3f(w);
             entry(lane, event, at, normal);
-            at.lerp(from, ease(t / 0.06f));
-            normal.lerp(facing, ease(t / 0.06f));
+            at.lerp(from, ease(t / approach()));
+            normal.lerp(facing, ease(t / approach()));
             return Work.MOVE;
         }
         at.set(w);
@@ -1947,7 +2092,7 @@ public final class VehicleAssembly {
                     } else {
                         place(unitOf[i], progress, out).translate(cut.shards[i].centre());
                         if (loose[i]) {
-                            out.scale(ease((unitOf[i].time(progress) - PLACED) / FITTING));
+                            out.scale(ease((unitOf[i].time(progress) - unitOf[i].placed) / FITTING));
                         }
                         if (sinks) {
                             sink(sunk, by, cut.joints[i], out);
@@ -2038,6 +2183,6 @@ public final class VehicleAssembly {
     public float propped(float progress) {
         double on = Stream.of(Stage.RUNNING, Stage.TRACKS, Stage.LEGS).map(windows::get).filter(Objects::nonNull)
                 .mapToDouble(window -> window[1]).max().orElse(1);
-        return 1 - ease((progress - (float) on) / 0.02f);
+        return 1 - ease((progress - (float) on) / Math.min(0.02f, (float) RETURNING / ticks));
     }
 }

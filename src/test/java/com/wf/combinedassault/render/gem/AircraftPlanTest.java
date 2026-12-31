@@ -41,18 +41,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AircraftPlanTest {
 
     private static final float REACH = 5.68f;
+    private static final float FASTEST = 0.95f, HARDEST = 0.028f;
 
     /**
-     * {@code side}, {@code rails}: hall, blocks; {@code gaps}: parts the model itself leaves hanging.
+     * {@code side}, {@code rails}: hall, blocks, {@code side} 0 = built by drones in the open; {@code gaps}: parts the model itself leaves hanging.
      */
     @ParameterizedTest
-    @CsvSource({"ah_6,800,5.2,6.9,4,1,0", "uh1d,800,5.2,6.9,4,1,0",
+    @CsvSource({"ah_6,800,5.2,6.9,4,1,0", "uh1d,800,5.2,6.9,4,1,0", "amazog,1400,3,5,5.7,1,0", "uh1d,6000,5.2,6.9,4,1,0", "f16c,6000,13.6,7,13.5,2,0",
             "a10,1600,13.6,7,13.5,2,0", "av8b,1200,13.6,7,13.5,2,1", "f16c,1400,13.6,7,13.5,2,0", "f22a,1400,13.6,7,13.5,2,0",
             "f35a,1400,13.6,7,13.5,2,0", "rafale,1400,13.6,7,13.5,2,0", "su33,1400,13.6,7,13.5,2,0", "su47,1400,13.6,7,13.5,2,0",
             "tornado,1400,13.6,7,13.5,2,1", "mq9,1400,13.6,7,13.5,2,0", "ah64d,1400,13.6,7,13.5,2,0", "ka52,1400,13.6,7,13.5,2,0",
             "mh60l,1400,13.6,7,13.5,2,0", "w3,1400,13.6,7,13.5,2,0",
             "mi24,1600,10,9.1,10.5,2,0", "ch47,3000,10.2,9,13,2,0", "mv22,1600,13.9,12.6,9.4,2,0", "b2a,1600,28.3,7.7,10.4,2,2",
-            "c130j,3000,22.2,14.5,15.2,3,0", "tu95ms,3000,27,15.1,24.6,4,5", "c5,6000,36,22.4,37.6,7,0"})
+            "c130j,3000,22.2,14.5,15.2,3,0", "tu95ms,3000,27,15.1,24.6,4,5", "c5,6000,36,22.4,37.6,7,0",
+            "mi24,4800,0,0,0,1,0", "mi24,2400,0,0,0,2,0", "ch47,2400,0,0,0,2,0", "mv22,2400,0,0,0,2,0", "b2a,4800,0,0,0,2,2",
+            "c130j,9600,0,0,0,1,0", "c130j,4800,0,0,0,2,0", "tu95ms,7200,0,0,0,3,5", "c5,48000,0,0,0,1,0", "c5,9600,0,0,0,5,0",
+            "ah_6,18000,5.2,6.9,4,1,0", "av8b,30000,13.6,7,13.5,2,1", "a10,36000,13.6,7,13.5,2,0"})
     void nothingFloats(String id, int ticks, float side, float rails, float half, int bridges, int gaps) throws IOException {
         GemRenderGltfModel model = model(id);
         Matrix4f[] pose = model.restPalette();
@@ -66,8 +70,11 @@ class AircraftPlanTest {
             }
         }
         float middle = (lo.z + hi.z) / 2;
-        Shop shop = new Shop(new Vector3f(-side, 2.3f, middle - half), new Vector3f(side, rails, middle + half), middle - half + 1, middle + half - 1,
-                bridges, side < 6 ? 2.4f : side, REACH, 0.65f, 1.77f, 1.51f);
+        float size = side == 3 ? 0.55f : 1;
+        Shop shop = side == 0 ? Shop.around(lo, hi, bridges)
+                : new Shop(new Vector3f(-side, 2.3f, middle - half), new Vector3f(side, rails, middle + half), middle - half + 1, middle + half - 1,
+                bridges, side < 6 ? 2.4f : side, REACH * size, 0.65f * size, 0.62f + 1.15f * size, 1.51f, false);
+        float ceiling = shop.hi().y;
         AircraftPlan plan = AircraftPlan.of(cut, nodes, shop, ticks);
 
         boolean[] on = new boolean[cut.shards.length];
@@ -91,23 +98,71 @@ class AircraftPlanTest {
         AircraftMotion motion = new AircraftMotion(plan);
         Matrix4f place = new Matrix4f();
         Bridge[] idle = AircraftMotion.idle(shop);
+        Vector3f[][] flight = new Vector3f[bridges][], speed = new Vector3f[bridges][3];
+        float fastest = 0, hardest = 0;
+        int hard = 0;
+        Vector3f[][] tools = new Vector3f[bridges][2];
+        int[][] still = new int[bridges][2];
+        int resting = 0, longest = 0;
+        String where = "", there2 = "";
         for (int t = 0; t <= ticks; t++) {
             float progress = (float) t / ticks, before = Float.NEGATIVE_INFINITY;
             for (int b = 0; b < bridges; b++) {
                 Bridge bridge = motion.bridge(b, progress);
                 assertTrue(bridge.z() - before > AircraftPlan.GAP - 0.01f, "bridges run into each other at " + progress);
-                assertTrue(bridge.hook().isFinite() && bridge.hook().y <= rails - 1.5f, "hook at " + progress);
+                assertTrue(bridge.hook().isFinite(), "hook at " + progress);
+                if (shop.flown()) {
+                    List<Vector3f> drones = List.of(bridge.hook(), bridge.arms()[0].at(), bridge.arms()[1].at());
+                    for (int d = 0; t > 0 && d < drones.size(); d++) {
+                        float way = drones.get(d).distance(flight[b][d]);
+                        if (way > fastest) {
+                            fastest = way;
+                            where = (d == 0 ? "hook" : "tool") + " in round " + progress / AircraftPlan.PAINT * plan.rounds() + " of " + plan.rounds();
+                        }
+                        Vector3f now = new Vector3f(drones.get(d)).sub(flight[b][d]);
+                        float push = speed[b][d] == null ? 0 : now.distance(speed[b][d]);
+                        speed[b][d] = now;
+                        if (push > HARDEST) {
+                            hard++;
+                        }
+                        if (push > hardest) {
+                            hardest = push;
+                            there2 = (d == 0 ? "hook" : "tool") + " in round " + progress / AircraftPlan.PAINT * plan.rounds();
+                        }
+                        assertTrue(drones.get(d).y > -0.05f, "underground at " + progress);
+                    }
+                    flight[b] = drones.toArray(Vector3f[]::new);
+                } else {
+                    assertTrue(bridge.hook().y <= ceiling - 1.5f, "hook at " + progress);
+                }
                 before = bridge.z();
+                for (int a = 0; a < 2; a++) {
+                    Vector3f at = bridge.arms()[a].at();
+                    boolean rests = bridge.arms()[a].work() == VehicleAssembly.Work.MOVE && tools[b][a] != null && at.distance(tools[b][a]) < 0.002f;
+                    still[b][a] = rests ? still[b][a] + 1 : 0;
+                    resting += rests ? 1 : 0;
+                    longest = Math.max(longest, still[b][a]);
+                    tools[b][a] = new Vector3f(at);
+                }
                 for (Arm arm : bridge.arms()) {
                     float reach = new Vector3f(arm.at()).fma(shop.tool(), arm.normal()).distance(arm.shoulder());
-                    assertTrue(reach <= REACH + 0.03f, "arm " + reach + " at " + progress);
-                    assertTrue(arm.shoulder().y <= rails - shop.hang() + 1e-3f, "mast shorter than none at " + progress);
+                    assertTrue(reach <= shop.reach() + 0.03f, "arm " + reach + " at " + progress);
+                    assertTrue(arm.shoulder().y <= ceiling - shop.hang() + 1e-3f, "mast shorter than none at " + progress);
                 }
                 if (t == 0) {
                     assertEquals(0, bridge.hook().distance(idle[b].hook()) + bridge.arms()[0].at().distance(idle[b].arms()[0].at()), 1e-3f);
                 }
             }
         }
+        if (!shop.flown()) {
+            System.out.printf("ARMS %s %d rounds %d parts %d at rest %.0f %%, longest %d%n", id, ticks, plan.rounds(), plan.parts.size(),
+                    100f * resting / ticks / bridges / 2, longest);
+            assertTrue(resting < 0.12f * ticks * bridges * 2, "arms at rest");
+        }
+        if (shop.flown()) {
+            System.out.println("FLOWN " + id + " " + ticks + "/" + bridges + " rounds " + plan.rounds() + " parts " + plan.parts.size() + " fastest " + fastest + " " + where + " hardest " + hardest + " " + there2 + " over " + 100f * hard / ticks / bridges / 3 + " %");
+        }
+        assertTrue(fastest < FASTEST, id + ": a drone at " + fastest + " blocks a tick, " + where);
         for (Part part : plan.parts) {
             assertFalse(motion.place(part, 0, place), "there at the start");
             assertTrue(motion.place(part, AircraftPlan.PAINT, place) && place.equals(new Matrix4f(), 1e-4f), "in its place once built");

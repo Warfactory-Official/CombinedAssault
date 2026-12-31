@@ -20,6 +20,8 @@ public final class ShipMotion {
     }
 
     private static final int SWEEPS = 5;
+    /** Ticks: an arm's way to its first weld, from one weld to the next, of these welding; a sweep of paint. */
+    private static final float COMING = 40, SPOT = 60, WELDED = 42, SWEEP = 100;
 
     private final ShipPlan plan;
     private final Dock dock;
@@ -92,14 +94,14 @@ public final class ShipMotion {
             out.translation(0, piece.root, 0).scale(1, Math.max(ease(t), 1e-3f), 1).translate(0, -piece.root, 0);
             return true;
         }
-        t *= ShipPlan.LOWERED;
-        if (t <= ShipPlan.FETCH) {
+        t *= plan.lowered;
+        if (t <= plan.fetch) {
             return false;
         }
         Vector3f at = load(piece, t, new Vector3f());
         Vector3f size = new Vector3f(piece.hi).sub(piece.lo);
         float fits = Math.min(1, Math.min(dock.wall() * 0.8f / Math.max(size.x, 0.01f), (dock.top() - dock.deck()) * 0.9f / Math.max(size.y, 0.01f)));
-        float grown = Mth.lerp(ease((t - ShipPlan.FETCH) / (ShipPlan.RAISED - ShipPlan.FETCH) * 1.4f - 0.4f), fits, 1);
+        float grown = Mth.lerp(ease((t - plan.fetch) / (plan.raised - plan.fetch) * 1.4f - 0.4f), fits, 1);
         out.translation(at).scale(grown).translate(-piece.grip.x, -piece.grip.y, -piece.grip.z);
         return true;
     }
@@ -120,9 +122,9 @@ public final class ShipMotion {
     /** Lifting point of a part {@code t} into its lift. */
     private Vector3f load(Piece piece, float t, Vector3f out) {
         store(piece, out);
-        float up = ease((t - ShipPlan.FETCH) / (ShipPlan.RAISED - ShipPlan.FETCH));
-        float across = (t - ShipPlan.RAISED) / (ShipPlan.ACROSS - ShipPlan.RAISED);
-        float down = ease((t - ShipPlan.ACROSS) / (ShipPlan.LOWERED - ShipPlan.ACROSS));
+        float up = ease((t - plan.fetch) / (plan.raised - plan.fetch));
+        float across = (t - plan.raised) / (plan.across - plan.raised);
+        float down = ease((t - plan.across) / (plan.lowered - plan.across));
         out.z = Mth.lerp(ease(across / 0.45f), out.z, piece.grip.z);
         out.x = Mth.lerp(ease((across - 0.45f) / 0.55f), out.x, piece.grip.x);
         out.y = Mth.lerp(down, Mth.lerp(up, out.y, height(piece)), piece.grip.y);
@@ -159,19 +161,19 @@ public final class ShipMotion {
             return out.set(parked).lerp(new Vector3f(0, dock.bridge() - 1, station(crane)), s);
         }
         float t = (progress - piece.start) / (piece.end - piece.start);
-        if (t < ShipPlan.FETCH) {
+        if (t < plan.fetch) {
             List<Piece> all = lifts.get(crane);
             int k = all.indexOf(piece);
             Vector3f from = k == 0 ? new Vector3f(0, dock.bridge() - 1, station(crane)) : left(all.get(k - 1), new Vector3f());
             Vector3f to = store(piece, new Vector3f());
-            float along = ease(t / ShipPlan.FETCH);
+            float along = ease(t / plan.fetch);
             out.set(from).lerp(to, along);
-            out.y = Mth.lerp(ease((t / ShipPlan.FETCH - 0.3f) / 0.7f), Math.max(from.y, Math.min(dock.bridge(), dock.top() + 1)), to.y);
+            out.y = Mth.lerp(ease((t / plan.fetch - 0.3f) / 0.7f), Math.max(from.y, Math.min(dock.bridge(), dock.top() + 1)), to.y);
             return out;
         }
         load(piece, t, out);
-        if (t > 0.88f) {
-            out.lerp(left(piece, new Vector3f()), ease((t - 0.88f) / 0.12f));
+        if (t > plan.freed) {
+            out.lerp(left(piece, new Vector3f()), ease((t - plan.freed) / (1 - plan.freed)));
         }
         if (progress > ShipPlan.BUILT) {
             out.set(left(piece, new Vector3f())).lerp(parked, ease((progress - ShipPlan.BUILT) / 0.07f));
@@ -223,13 +225,21 @@ public final class ShipMotion {
         if (seam.isEmpty() || t >= 1) {
             return Work.MOVE;
         }
-        float along = Math.clamp((t - 0.2f) / 0.6f, 0, 1) * (seam.size() - 1);
-        int k = Math.min((int) along, seam.size() - 1);
-        Vector3f tool = new Vector3f(seam.get(k)).lerp(seam.get(Math.min(k + 1, seam.size() - 1)), ease((along - k) * 1.5f));
-        float on = ease(t / 0.2f) * (1 - ease((t - 0.8f) / 0.2f));
+        float length = (until - piece.placed) * plan.ticks, come = Math.min(0.2f, COMING / length);
+        int spots = Math.max(seam.size(), Math.round(length * (1 - 2 * come) / SPOT));
+        float along = Math.clamp((t - come) / (1 - 2 * come), 0, 1) * (spots - 1);
+        int k = Math.min((int) along, spots - 1);
+        Vector3f tool = new Vector3f(spot(seam, k)).lerp(spot(seam, Math.min(k + 1, spots - 1)), ease(((along - k) * SPOT - WELDED) / (SPOT - WELDED)));
+        float on = ease(t / come) * (1 - ease((t - 1 + come) / come));
         at.lerp(tool, on);
         normal.lerp(new Vector3f(side, 0.35f, 0), on).normalize();
-        return on < 1 ? Work.MOVE : Work.WELD;
+        return on < 1 || (along - k) * SPOT > WELDED ? Work.MOVE : Work.WELD;
+    }
+
+    /** There and back. */
+    private static Vector3f spot(List<Vector3f> seam, int k) {
+        int n = seam.size(), at = n == 1 ? 0 : k % (2 * n - 2);
+        return seam.get(at < n ? at : 2 * n - 2 - at);
     }
 
     private boolean within(int side, Vector3f p) {
@@ -245,7 +255,7 @@ public final class ShipMotion {
         float z = edge(crane, s), length = plan.hi.z - plan.lo.z;
         float half = plan.breadth[Math.clamp((int) ((z - plan.lo.z) / length * plan.breadth.length), 0, plan.breadth.length - 1)];
         float reach = Math.min(dock.top() + armReach * 0.7f, plan.hi.y), low = plan.lo.y + 0.1f * (reach - plan.lo.y);
-        out.set(side * (half + 0.08f * armReach), Mth.lerp(0.5f + 0.5f * (float) Math.sin(s * SWEEPS * Mth.TWO_PI), low, reach), z);
+        out.set(side * (half + 0.08f * armReach), Mth.lerp(0.5f + 0.5f * (float) Math.sin(s * Math.max(SWEEPS, Math.round((ShipPlan.PAINTED - ShipPlan.BUILT) * plan.ticks / SWEEP)) * Mth.TWO_PI), low, reach), z);
         Vector3f shoulder = shoulder(side, z, new Vector3f());
         float over = out.distance(shoulder) - armReach * 0.92f;
         if (over > 0) {
@@ -266,7 +276,7 @@ public final class ShipMotion {
         for (List<Piece> own : lifts) {
             for (Piece piece : own) {
                 float t = (progress - piece.start) / (piece.end - piece.start);
-                if (t > ShipPlan.LOWERED && t < 1.6f) {
+                if (t > plan.lowered && t < 1.6f) {
                     out.addAll(piece.seam);
                 }
             }

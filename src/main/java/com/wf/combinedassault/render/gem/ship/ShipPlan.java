@@ -128,10 +128,14 @@ public final class ShipPlan {
     public final float[] breadth = new float[128];
 
     /** Share of a lift: hook on its way back, up out of the store, across, down; the rest = weld. */
-    public static final float FETCH = 0.24f;
-    public static final float RAISED = 0.42f;
-    public static final float ACROSS = 0.64f;
-    public static final float LOWERED = 0.82f;
+    public final float fetch, raised, across, lowered;
+    /** Hook lets go. */
+    public final float freed;
+    /** Whole build. */
+    public final int ticks;
+
+    /** The same where a lift has no time to spare. */
+    private static final float FETCH = 0.24f, RAISED = 0.42f, ACROSS = 0.64f, LOWERED = 0.82f, FREED = 0.88f;
 
     private static final Pattern INSIDE = Pattern.compile("interior|room|helm|screen|grip_|lever|pedal|yoke|seat|glazing");
     private static final Pattern BRIGHT = Pattern.compile("propeller|prop_|_prop|screw");
@@ -139,11 +143,11 @@ public final class ShipPlan {
     private static final Pattern HULL = Pattern.compile("(?<!inner_)hull|^body$");
 
     /** Ticks a lift should get, up to this length and per block over it; lifts of one stretch of hull. */
-    private static final float LIFT = 40;
+    private static final float LIFT = 180;
     private static final float SHORT = 40;
-    private static final float LIFT_A_BLOCK = 0.4f;
+    private static final float LIFT_A_BLOCK = 1.2f;
     private static final int LEAST_LIFTS = 8;
-    private static final float RISE = 40;
+    private static final float RISE = 200;
     private static final int LIFTS_A_BAY = 12;
 
     private final String[] path;
@@ -162,6 +166,7 @@ public final class ShipPlan {
      * @param ticks   the whole build takes
      */
     public ShipPlan(String[] names, int[] parents, List<Part> parts, int ticks) {
+        this.ticks = ticks;
         path = new String[names.length];
         for (int i = 0; i < names.length; i++) {
             StringBuilder all = new StringBuilder();
@@ -204,7 +209,7 @@ public final class ShipPlan {
         weld = Math.max(1e-3f, length * 2e-5f);
         cranes = ShipBerth.cranes(length);
         risen = Math.clamp(RISE / ticks, 0.03f, 0.12f);
-        float lifts = ticks * (BUILT - risen) / (LIFT + LIFT_A_BLOCK * Math.max(0, length - SHORT));
+        float lift = LIFT + LIFT_A_BLOCK * Math.max(0, length - SHORT), lifts = ticks * (BUILT - risen) / lift;
         bays = cranes * Math.clamp(Math.round(lifts / LIFTS_A_BAY), 1, 3);
         bay = length / bays;
         tiers = Math.clamp(Math.round((hullHigh - hullLow) / (0.9f + length / 45)), 1, 3);
@@ -212,6 +217,14 @@ public final class ShipPlan {
         List<Comp> comps = cut(parts, boxes);
         steel(parts);
         assemble(comps, Math.round(cranes * Math.max(lifts, LEAST_LIFTS)));
+        // A crane with little to lift has time to spare: spent on welding.
+        float queue = (float) pieces.stream().filter(p -> p.kind != Kind.FITTING).count() / cranes;
+        float real = Math.min(1, lift * queue / (ticks * (BUILT - risen)));
+        fetch = FETCH * real;
+        raised = RAISED * real;
+        across = ACROSS * real;
+        lowered = LOWERED * real;
+        freed = 1 - (1 - FREED) * real;
         float beam = 0;
         for (Piece piece : pieces) {
             beam = Math.max(beam, Math.max(piece.hi.x, -piece.lo.x));
@@ -638,12 +651,7 @@ public final class ShipPlan {
         ArrayDeque<Integer> open = new ArrayDeque<>();
         Set<Integer> roots = new HashSet<>(big);
         for (int i : big) {
-            Piece piece = new Piece(Kind.BLOCK);
-            piece.comps = new int[]{i};
-            comps.get(i).piece = piece;
-            take(piece, comps.get(i));
-            piece.id = pieces.size();
-            pieces.add(piece);
+            lift(comps, i);
             open.add(i);
         }
         // Everything smaller hangs on what it touches, through others if need be.
@@ -660,13 +668,18 @@ public final class ShipPlan {
                 }
             }
             int left = -1;
-            for (int i = 0; i < comps.size() && left < 0; i++) {
-                if (comps.get(i).piece == null) {
+            for (int i = 0; i < comps.size(); i++) {
+                if (comps.get(i).piece == null && (left < 0 || weight(comps.get(i)) > weight(comps.get(left)))) {
                     left = i;
                 }
             }
             if (left < 0) {
                 break;
+            }
+            if (comps.get(left).extent() >= large) {
+                lift(comps, left);
+                open.add(left);
+                continue;
             }
             boolean[] there = new boolean[points.size()];
             for (int i = 0; i < comps.size(); i++) {
@@ -676,6 +689,15 @@ public final class ShipPlan {
             fit(comps, left, (int) best[0], comps.get(left).lo.y, best[1], groups);
             open.add(left);
         }
+    }
+
+    private void lift(List<Comp> comps, int i) {
+        Piece piece = new Piece(Kind.BLOCK);
+        piece.comps = new int[]{i};
+        comps.get(i).piece = piece;
+        take(piece, comps.get(i));
+        piece.id = pieces.size();
+        pieces.add(piece);
     }
 
     /** Fittings on each piece. */
@@ -831,12 +853,12 @@ public final class ShipPlan {
                 for (Piece piece : queue.get(c)) {
                     float held = piece.grounded ? 0 : held(piece, of, there);
                     if (held < Float.MAX_VALUE) {
-                        float start = Math.max(free[c], held - LOWERED);
+                        float start = Math.max(free[c], held - lowered);
                         if (start < when) {
                             when = start;
                             next = piece;
                         }
-                        if (held - LOWERED <= free[c]) {
+                        if (held - lowered <= free[c]) {
                             break;
                         }
                     }
@@ -862,11 +884,11 @@ public final class ShipPlan {
                 if (next.gap > 0) {
                     posts(next);
                 }
-                when = Math.max(free[next.crane], on == null ? 0 : on.placed - LOWERED);
+                when = Math.max(free[next.crane], on == null ? 0 : on.placed - lowered);
             }
             queue.get(next.crane).remove(next);
             next.start = when;
-            next.placed = when + LOWERED;
+            next.placed = when + lowered;
             next.end = when + 1;
             free[next.crane] = next.end;
             hang(next);
