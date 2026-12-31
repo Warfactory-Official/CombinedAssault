@@ -82,7 +82,7 @@ public final class StationVisual<T extends BlockEntity & StationMachine> extends
     private final class Instances implements Stage {
 
         private final Map<Object, Shelf> shelves = new HashMap<>();
-        private final List<ParticlePool> pools = new ArrayList<>();
+        private final Map<ItemFall.Stream, ParticlePool> pools = new HashMap<>();
         private List<ItemFall.Stream> streams = List.of();
         private List<ItemFall.Stream> falling = List.of();
         private int lod;
@@ -108,10 +108,16 @@ public final class StationVisual<T extends BlockEntity & StationMachine> extends
                 shelf.used = 0;
             }
             if (falling != streams) {
-                pools.forEach(ParticlePool::delete);
-                pools.clear();
                 streams = falling;
-                streams.forEach(stream -> pools.add(new ParticlePool(visualizationContext, stream.emitter(), GemRenderParticleTypes.BODY, stream.model())));
+                pools.entrySet().removeIf(pool -> {
+                    boolean gone = !streams.contains(pool.getKey());
+                    if (gone) {
+                        pool.getValue().delete();
+                    }
+                    return gone;
+                });
+                streams.forEach(stream -> pools.computeIfAbsent(stream,
+                        made -> new ParticlePool(visualizationContext, made.emitter(), GemRenderParticleTypes.BODY, made.model())));
             }
             falling = List.of();
         }

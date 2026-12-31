@@ -103,15 +103,20 @@ public class MissileHolderUnit extends PartUnit<MissileHolderUnitData> {
         return true;
     }
 
+    /** First holder taking {@code stack} with no round racked, else the first taking it. */
     @Nullable
     public static MissileHolderUnit podHolder(AbstractVehicle vehicle, ItemStack stack) {
+        MissileHolderUnit first = null;
         for (PartUnit<?> part : vehicle.getPartUnits()) {
             if (part instanceof MissileHolderUnit holder && holder.data.takesPod(stack)
                     && ((PodItem) stack.getItem()).tubes().size() <= holder.slots.length) {
-                return holder;
+                if (holder.nextLoaded() < 0) {
+                    return holder;
+                }
+                first = first == null ? holder : first;
             }
         }
-        return null;
+        return first;
     }
 
     public boolean takesPods() {

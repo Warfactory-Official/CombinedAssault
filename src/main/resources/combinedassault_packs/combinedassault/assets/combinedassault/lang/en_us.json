@@ -223,6 +223,11 @@
   "part.combinedassault.walker_spider.driver_hatch": "Driver's hatch",
   "part.combinedassault.walker_spider.gunner_left_hatch": "Left gunner's hatch",
   "part.combinedassault.walker_spider.gunner_right_hatch": "Right gunner's hatch",
+  "combinedassault.walker_spider_rocket": "Rocket Spider Walker",
+  "entity.combinedassault.walker_spider_rocket": "Rocket Spider Walker",
+  "part.combinedassault.walker_spider_rocket.pod_left": "Left pod",
+  "part.combinedassault.walker_spider_rocket.pod_right": "Right pod",
+  "part.combinedassault.walker_spider_rocket.gunner_right_hatch": "Commander's hatch",
   "combinedassault.walker_spider": "Spider Walker",
   "entity.combinedassault.walker_spider": "Spider Walker",
   "part.combinedassault.walker_spider.leg_fl": "Front Left Leg",
@@ -675,5 +680,13 @@
   "part.combinedassault.t55.loader_out": "Loader (turned out)",
   "part.combinedassault.t55.mg": "Loader machine gun",
   "hardware.combinedassault.stinger_pod": "Stinger pod",
-  "part.combinedassault.walker_biped.arm": "Right arm"
+  "part.combinedassault.walker_biped.arm": "Right arm",
+  "combinedassault.jammer_trailer": "Jammer Trailer",
+  "entity.combinedassault.jammer_trailer": "Jammer Trailer",
+  "part.combinedassault.jammer_trailer.jammer": "Jammer",
+  "vehicle.weapon.jammer_flood": "Jammer: all round",
+  "vehicle.weapon.jammer_beam": "Jammer: directional",
+  "part.combinedassault.jammer_trailer.power": "Jammer power",
+  "part.combinedassault.jammer_trailer.mode": "Jammer mode",
+  "part.combinedassault.jammer_trailer.aim": "Antenna"
 }

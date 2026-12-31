@@ -33,7 +33,13 @@ public class ServerBroadcastEntities implements CustomPacketPayload {
     public List<BroadcastEntity> entities;
 
     /** @param reach share of a radar's range the target is seen at, countermeasures counted */
-    public record BroadcastEntity(int entityId, ResourceLocation entityType, Vec3 entityPosition, Vec3 entityVelocity, float reach, CompoundTag data) {}
+    public record BroadcastEntity(int entityId, ResourceLocation entityType, Vec3 entityPosition, Vec3 entityVelocity, float reach, CompoundTag data) {
+
+        /** For a viewer whose radar keeps {@code share} of its range. */
+        public BroadcastEntity reaching(float share) {
+            return new BroadcastEntity(entityId, entityType, entityPosition, entityVelocity, reach * share, data);
+        }
+    }
 
     public ServerBroadcastEntities() {}
 

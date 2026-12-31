@@ -28,7 +28,7 @@ import java.util.UUID;
  * With {@code switches}: a press toggles that part instead.
  * Never fires a round; no ammo; works only with the engine on; vehicle energy per working tick.
  */
-public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
+public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> implements SwitchedWeapon {
 
     /** Held key repeats every tick; a gap above this is a fresh press. */
     private static final int HELD_GAP = 2;
@@ -108,6 +108,11 @@ public class VehicleTool extends AbstractVehicleWeapon<VehicleToolWeaponData> {
     /** Client: the server's {@link #working()}, for the {@code tool_spin} binding. */
     public boolean spinning() {
         return vehicle.level().isClientSide() ? syncedWorking : working();
+    }
+
+    @Override
+    public boolean running() {
+        return spinning();
     }
 
     public boolean working() {

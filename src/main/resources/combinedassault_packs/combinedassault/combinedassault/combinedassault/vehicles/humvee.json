@@ -81,6 +81,7 @@
                     "hitch"
                 ],
                 "accepts": [
+                    "#light_trailer",
                     "#minelayer"
                 ],
                 "max_mass": 3000

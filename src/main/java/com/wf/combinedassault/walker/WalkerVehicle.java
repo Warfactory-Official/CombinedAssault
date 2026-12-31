@@ -49,6 +49,8 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private static final int HOLD_HEIGHT = 30;
     /** Shares of the way per tick: down with no driver, up with one. */
     private static final double PARK = 0.02, UNPARK = 0.025;
+    /** Share of {@link #parked} below which folded feet step out again. */
+    private static final double UNFOLD = 0.3;
     private static final double MIN_CENTRE = 0.5;
     /** Recoil kept off the body by a full brace; shares of the crouch where the brace starts and is full. */
     private static final double DUG_IN = 0.75, HALF_DOWN = 0.5, NEARLY_DOWN = 0.9;
@@ -93,6 +95,8 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private double sunk;
     /** 0 standing .. 1 folded down for boarding. */
     private double parked;
+    /** Has legs that park elsewhere than at rest. */
+    private boolean folds;
     private int falling;
     private IAnimationInstance<VehicleContext<AbstractVehicle>> animationInstance;
 
@@ -143,12 +147,17 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
     private GaitSpec spec() {
         List<SuspensionUnit<?>> units = getSuspensionUnits();
         int legs = units.size();
-        double[] x = new double[legs], z = new double[legs], jointX = new double[legs], jointZ = new double[legs];
+        double[] x = new double[legs], z = new double[legs], foldX = new double[legs], foldZ = new double[legs], jointX = new double[legs], jointZ = new double[legs];
         int[] walk = new int[legs], trot = new int[legs];
+        folds = false;
         for (int i = 0; i < legs; i++) {
             LegUnit leg = (LegUnit) units.get(i);
             x[i] = leg.getPivotOffset().x;
             z[i] = leg.getPivotOffset().z;
+            double[] folded = leg.leg().folded;
+            folds |= folded != null;
+            foldX[i] = folded == null ? x[i] : folded[0];
+            foldZ[i] = folded == null ? z[i] : folded[1];
             double[] joint = leg.leg().joint;
             jointX[i] = joint == null ? x[i] : joint[0];
             jointZ[i] = joint == null ? z[i] : joint[1];
@@ -157,7 +166,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         }
         LegData leg = ((LegUnit) units.getFirst()).leg();
         WalkerPojo.Attributes a = attributes;
-        return new GaitSpec(x, z, jointX, jointZ, walk, trot, a.trotSpeed, a.stride, a.extent, a.climb, a.clearance, a.footRadius,
+        return new GaitSpec(x, z, foldX, foldZ, jointX, jointZ, walk, trot, a.trotSpeed, a.stride, a.extent, a.climb, a.clearance, a.footRadius,
                 a.minStepTicks, a.maxStepTicks, leg.length, leg.hip - leg.ankle,
                 a.tuck > 0 ? a.tuck : a.park, a.park, a.bodySlope);
     }
@@ -181,6 +190,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         falling = physicsEngine.wheelsGrounded() || physicsEngine.bellyShare() > 0 ? 0 : falling + 1;
         if (gait == null) {
             gait = new Gait(spec());
+            gait.fold(folds && parked > UNFOLD);
             course = getYRot();
             falling = FALL_TICKS;
         } else if (isDestroyed()) {
@@ -223,7 +233,11 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         Vec3 heading = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 intent = heading.scale(speed);
         if (speed == 0 && turn == 0) {
-            parked = Math.clamp(parkedAt(), parked - UNPARK, parked + PARK);
+            double at = parkedAt();
+            if (folds) {
+                gait.fold(at == 1 ? gait.folded() || posture >= -attributes.crouch * CRAWL : parked > UNFOLD);
+            }
+            parked = Math.clamp(at, parked - UNPARK, !folds || gait.folded() && (parked > 0 || gait.settled()) ? parked + PARK : parked);
         }
         // Still rolling out counts: sinking takes the steps away and stops it dead.
         posture(power, wanted != 0 || turning != 0 || speed != 0 || turn != 0);
@@ -271,6 +285,11 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         }
     }
 
+    private double vigour(double height) {
+        return height >= 0 ? 1 - (1 - STRETCHED) * (attributes.raise == 0 ? 0 : height / attributes.raise)
+                : Math.clamp((SQUAT + height / attributes.crouch) / (SQUAT - CRAWL), 0, 1);
+    }
+
     private static double eased(double t) {
         return t * t * (3 - 2 * t);
     }
@@ -282,7 +301,8 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
 
     private void posture(boolean power, boolean driven) {
         adjust(power && driven);
-        double wanted = !power || controlUnit.up == controlUnit.down ? 0 : controlUnit.up ? POSTURE_RATE : -POSTURE_RATE;
+        double wanted = folds && !gait.folded() && parkedAt() == 1 && posture < 0 ? POSTURE_RATE
+                : !power || controlUnit.up == controlUnit.down ? 0 : controlUnit.up ? POSTURE_RATE : -POSTURE_RATE;
         // Slows into both ends: no bump on the stop.
         double room = wanted > 0 ? attributes.raise - posture : posture + attributes.crouch;
         wanted = Math.clamp(wanted, -room / 4, room / 4);
@@ -295,8 +315,7 @@ public class WalkerVehicle extends GroundVehicle implements IAnimationEntity<Abs
         double held = gait.legs() == Gait.CARRIERS && !isDestroyed() && sunk == 0 ? Math.min(was, Math.max(was - SINK, SPREAD_DROP * gait.spread() - FOLDED)) : height;
         boolean waits = held > height;
         height = Math.max(height, held);
-        double vigour = height >= 0 ? 1 - (1 - STRETCHED) * (attributes.raise == 0 ? 0 : height / attributes.raise)
-                : Math.clamp((SQUAT + height / attributes.crouch) / (SQUAT - CRAWL), 0, 1);
+        double vigour = vigour(height);
         if (waits) {
             vigour = Math.max(vigour, GATHERING);
         }

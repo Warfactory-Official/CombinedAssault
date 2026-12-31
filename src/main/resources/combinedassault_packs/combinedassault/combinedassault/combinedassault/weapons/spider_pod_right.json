@@ -1,0 +1,13 @@
+{
+  "type": "combinedassault:missile",
+  "name": "Right pod",
+  "recoil": 0,
+  "shoot_interval": 1500,
+  "max_capacity": 6,
+  "missile_holder": "pod_right",
+  "holder_only": true,
+  "x_rot_min": -55,
+  "x_rot_max": -20,
+  "y_rot_min": -180,
+  "y_rot_max": 180
+}

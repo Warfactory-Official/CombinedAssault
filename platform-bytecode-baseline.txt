@@ -2840,11 +2840,14 @@ com.wf.combinedassault.walker.WalkerVehicle -> net.minecraft.util.Mth#clamp
 com.wf.combinedassault.walker.WalkerVehicle -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.walker.WalkerVehicle -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.gametest.framework.GameTestHelper#makeMockPlayer
 com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.world.entity.Entity#load
 com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.world.entity.Entity#saveWithoutId
 com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.world.item.ItemStack#<init>
+com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.minecraft.world.item.ItemStack#set
 com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.walker.gametest.WalkerArmGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
 com.wf.combinedassault.walker.gametest.SpiderGunGameTest -> net.minecraft.world.entity.EntityType#create
@@ -2859,6 +2862,8 @@ com.wf.combinedassault.walker.gametest.WalkerDeckGameTest -> net.neoforged.neofo
 com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.core.BlockPos#getBottomCenter
 com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
+com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.nbt.CompoundTag#getDouble
 com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.world.entity.Entity#moveTo
 com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.world.entity.EntityType#create
 com.wf.combinedassault.walker.gametest.WalkerGameTest -> net.minecraft.world.entity.player.Player#<init>
@@ -2888,6 +2893,8 @@ com.wf.combinedassault.weapon.Backblast -> net.minecraft.world.level.ClipContext
 com.wf.combinedassault.weapon.CcipUtil -> net.minecraft.world.level.ClipContext#<init>
 com.wf.combinedassault.weapon.CcipUtil -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.weapon.RoundCount -> net.minecraft.world.item.ItemStack#isSameItemSameComponents
+com.wf.combinedassault.weapon.VehicleJammer -> net.minecraft.world.entity.player.Player#displayClientMessage
+com.wf.combinedassault.weapon.VehicleJammer -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.weapon.VehicleLaser -> net.minecraft.world.entity.projectile.ProjectileUtil#getEntityHitResult
 com.wf.combinedassault.weapon.VehicleLaser -> net.minecraft.world.item.ItemStack#is
 com.wf.combinedassault.weapon.VehicleLaser -> net.minecraft.world.level.ClipContext#<init>
@@ -3030,6 +3037,10 @@ com.wf.combinedassault.weapon.gametest.HumveeMountGameTest -> net.minecraft.worl
 com.wf.combinedassault.weapon.gametest.HumveeMountGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.weapon.gametest.HumveeMountGameTest -> net.neoforged.neoforge.gametest.GameTestHolder
 com.wf.combinedassault.weapon.gametest.HumveeMountGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.combinedassault.weapon.gametest.JammerGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.weapon.gametest.JammerGameTest -> net.minecraft.server.level.ServerPlayer#startRiding
+com.wf.combinedassault.weapon.gametest.JammerGameTest -> net.minecraft.world.entity.Entity#startRiding
+com.wf.combinedassault.weapon.gametest.JammerGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.weapon.gametest.LoadedRoundGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.combinedassault.weapon.gametest.LoadedRoundGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
 com.wf.combinedassault.weapon.gametest.LoadedRoundGameTest -> net.minecraft.world.item.ItemStack#<init>

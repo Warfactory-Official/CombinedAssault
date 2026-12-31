@@ -318,6 +318,7 @@
                     "hitch"
                 ],
                 "accepts": [
+                    "#light_trailer",
                     "#minelayer",
                     "#aa_gun",
                     "#gun_trailer"

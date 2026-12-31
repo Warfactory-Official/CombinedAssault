@@ -1,0 +1,9 @@
+{
+  "type": "combinedassault:jammer",
+  "name": "vehicle.weapon.jammer_flood",
+  "shoot_interval": 50,
+  "max_capacity": 1,
+  "range": 192,
+  "range_left": 0.15,
+  "energy_per_tick": 0.0008
+}

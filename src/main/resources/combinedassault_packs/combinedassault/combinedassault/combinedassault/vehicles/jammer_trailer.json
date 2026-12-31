@@ -1,0 +1,193 @@
+{
+  "type": "combinedassault:generic",
+  "attributes": {},
+  "max_health": 160,
+  "view_info": {
+    "third_person_distance": 8,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 40,
+    "energy_consumption_per_tick": 0.0
+  },
+  "physics_info": {
+    "mass": 1100
+  },
+  "storage": {
+    "slots": 9
+  },
+  "parts": [
+    {
+      "id": "wheel_l",
+      "name": "wheel_l",
+      "type": "combinedassault:suspension",
+      "max_health": 60,
+      "spring_stiffness": 150000,
+      "damping": 9000,
+      "rest_length": 0.3,
+      "max_compression": 0.12,
+      "max_droop": 0.06,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_r",
+      "name": "wheel_r",
+      "type": "combinedassault:suspension",
+      "max_health": 60,
+      "spring_stiffness": 150000,
+      "damping": 9000,
+      "rest_length": 0.3,
+      "max_compression": 0.12,
+      "max_droop": 0.06,
+      "max_extension": 0.2
+    },
+    {
+      "id": "leg_f",
+      "name": "leg_f",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 110000,
+      "damping": 8000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_l",
+      "name": "leg_l",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 110000,
+      "damping": 8000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_r",
+      "name": "leg_r",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 110000,
+      "damping": 8000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "jammer",
+      "name": "part.combinedassault.jammer_trailer.jammer",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 50,
+      "component": "sensor",
+      "detachable": false,
+      "is_seat": false,
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 2,
+        "y_rot_speed": 3,
+        "need_power": false
+      },
+      "weapons": [
+        "combinedassault:jammer_flood",
+        "combinedassault:jammer_beam"
+      ]
+    }
+  ],
+  "interactions": {
+    "power": {
+      "node": "handle_power",
+      "name": "part.combinedassault.jammer_trailer.power",
+      "actions": [
+        {
+          "type": "combinedassault:jammer",
+          "part": "jammer",
+          "control": "power"
+        }
+      ]
+    },
+    "mode": {
+      "node": "handle_mode",
+      "name": "part.combinedassault.jammer_trailer.mode",
+      "actions": [
+        {
+          "type": "combinedassault:jammer",
+          "part": "jammer",
+          "control": "mode"
+        }
+      ]
+    },
+    "aim": {
+      "node": "handle_aim",
+      "name": "part.combinedassault.jammer_trailer.aim",
+      "actions": [
+        {
+          "type": "combinedassault:jammer",
+          "part": "jammer",
+          "control": "aim"
+        }
+      ]
+    },
+    "fuel_cap": {
+      "node": "fuel_cap",
+      "actions": [
+        {
+          "type": "combinedassault:refuel"
+        }
+      ]
+    }
+  },
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "tags": [
+        "light_trailer",
+        "trailer"
+      ],
+      "modes": [
+        "hitch",
+        "cable",
+        "sling"
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/jammer_trailer/jammer_trailer.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/jammer_trailer.png",
+    "controller": "combinedassault:jammer_trailer_controller",
+    "tab_index": 219,
+    "variants": {
+      "jammer_trailer_black": {
+        "paint": "combinedassault:black"
+      },
+      "jammer_trailer_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "jammer_trailer_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "jammer_trailer_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "jammer_trailer_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "jammer_trailer_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "description": ""
+  }
+}

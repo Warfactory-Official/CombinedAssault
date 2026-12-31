@@ -889,6 +889,8 @@ src/main/java/com/wf/combinedassault/weapon/gametest/HeliDoorGunGameTest.java:ne
 src/main/java/com/wf/combinedassault/weapon/gametest/HumveeMountGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/weapon/gametest/HumveeMountGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/weapon/gametest/HumveeMountGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/weapon/gametest/JammerGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/weapon/gametest/JammerGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/weapon/gametest/LoadedRoundGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/weapon/gametest/LoadedRoundGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/weapon/gametest/LoadedRoundGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate

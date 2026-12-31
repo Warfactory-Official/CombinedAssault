@@ -93,6 +93,7 @@ public class SightlineGameTest {
             Map.entry("combinedassault:p51d pilot view", new Known(0, 0.153f)),
             Map.entry("combinedassault:mig21 sighting_system view", new Known(0, 0.200f)),
             Map.entry("combinedassault:f5a sighting_system view", new Known(0, 0.178f)),
+            Map.entry("combinedassault:walker_spider_rocket commander sight", new Known(0, 0.234f)),
             Map.entry("combinedassault:zu23 gun view", new Known(0, 0.385f)),
             Map.entry("combinedassault:zu23 gun sight", new Known(44, 0.320f)),
             Map.entry("combinedassault:bmp2 turret sight", new Known(88, 0.242f)),

@@ -4,6 +4,7 @@ import com.wf.combinedassault.rail.station.StationMachine;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
+import dev.engine_room.flywheel.api.model.Model;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -77,7 +78,7 @@ public abstract class StationLook<T extends BlockEntity & StationMachine> {
         int light = light(machine, 0);
         stage.model(model, clips, times, at(machine, stage, along(machine, partial)), light);
         ItemFall fall = fall(machine);
-        streams = fall == null ? List.of() : fall.streams();
+        streams = fall == null ? List.of() : fall.poured();
         if (fall != null) {
             stage.falling(fall);
         }
@@ -123,6 +124,10 @@ public abstract class StationLook<T extends BlockEntity & StationMachine> {
 
     /** Item of kind {@code k}. */
     protected final void item(Stage stage, int k, Matrix4f at, int light) {
-        stage.mesh(streams.get(k % streams.size()).model(), at, light);
+        stage.mesh(kind(k), at, light);
+    }
+
+    protected final Model kind(int k) {
+        return streams.get(k % streams.size()).model();
     }
 }

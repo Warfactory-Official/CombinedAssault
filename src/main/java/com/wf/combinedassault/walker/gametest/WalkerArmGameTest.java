@@ -6,9 +6,12 @@ import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
 import com.wf.combinedassault.weapon.kit.HardwareKit;
+import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.part.data.WeaponUnitData;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.wflib.magazine.api.MagazineItems;
+import com.wf.wflib.magazine.api.PodTubes;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.core.BlockPos;
@@ -17,12 +20,15 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Walker arm hardpoint: kits hung on {@code arm}, selected and fired by the pilot ({@code fired_by}). */
@@ -147,6 +153,47 @@ public class WalkerArmGameTest {
         walker.discard();
         helper.assertTrue(radar && left == 0 && places == 4, "radar lock " + radar + ", " + left + " left, launched from " + flown);
         helper.succeed();
+    }
+
+    /** Pods seated by hand: one in each cradle; six rockets out of each, along the laid tubes. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 300)
+    public static void aRocketSpiderEmptiesBothPods(GameTestHelper helper) {
+        AbstractVehicle walker = spawn(helper, CombinedAssault.modLocation("walker_spider_rocket"));
+        walker.setNoGravity(true);
+        WeaponUnit gunner = unit(walker, "turret");
+        MissileHolderUnit left = (MissileHolderUnit) walker.getPartUnit("pod_left").orElseThrow();
+        MissileHolderUnit right = (MissileHolderUnit) walker.getPartUnit("pod_right").orElseThrow();
+        gunner.setXAimRot(-50);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Math.abs(gunner.getXRot() + 50) < 0.5, "laid to " + gunner.getXRot()))
+                .thenExecute(() -> {
+                    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+                    ItemStack rocket = new ItemStack(BuiltInRegistries.ITEM.get(Ids.of("wflib", "missile_gmlrs")));
+                    for (int i = 0; i < 2; i++) {
+                        ItemStack pod = new ItemStack(MagazineItems.POD_GMLRS.get());
+                        pod.set(MagazineItems.POD_TUBES.get(), new PodTubes(Collections.nCopies(6, rocket)));
+                        MissileHolderUnit.trySeatPod(walker, player, pod);
+                    }
+                    helper.assertTrue(left.loaded() == 6 && right.loaded() == 6, "racked " + left.loaded() + " + " + right.loaded());
+                    List<Vec3> flown = new ArrayList<>();
+                    for (AbstractVehicleWeapon<?> pod : gunner.weapons.subList(0, 2)) {
+                        for (int i = 0; i < 6; i++) {
+                            AimContext aim = gunner.aimContext();
+                            aim.position = walker.position().add(0, 0, 300);
+                            pod.endCooldown();
+                            pod.tick();
+                            pod.shoot(new ArrayList<>(List.of(aim)), null);
+                            for (MissileEntity missile : helper.getLevel().getEntitiesOfClass(MissileEntity.class, walker.getBoundingBox().inflate(16))) {
+                                flown.add(missile.position().subtract(walker.position()));
+                                missile.discard();
+                            }
+                        }
+                    }
+                    long places = flown.stream().map(at -> Math.round(at.x * 10) + " " + Math.round(at.y * 10)).distinct().count();
+                    float up = (float) Math.toDegrees(Math.asin(right.station(0).forward().y));
+                    walker.discard();
+                    helper.assertTrue(left.loaded() + right.loaded() == 0 && flown.size() == 12 && places == 12 && Math.abs(up - 50) < 3,
+                            "left " + left.loaded() + ", right " + right.loaded() + ", up " + up + ", launched from " + flown);
+                }).thenSucceed();
     }
 
     private static AbstractVehicle spawn(GameTestHelper helper) {

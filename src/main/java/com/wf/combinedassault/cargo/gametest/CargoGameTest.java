@@ -101,6 +101,67 @@ public class CargoGameTest {
         stowAndUnload(helper, 13, "c5", "walker_quad", new Vec3(0, 2.28, -16));
     }
 
+    /** Steps over the deckhouses; without a driver its feet come in between them. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
+    public static void aSpiderBoardsAHovercraftAndFolds(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 18);
+        AbstractVehicle[] craft = new AbstractVehicle[1];
+        WalkerVehicle[] spider = new WalkerVehicle[1];
+        double[] worst = new double[1];
+        int[] tick = {0};
+        lane.ready()
+                .thenExecute(() -> craft[0] = lane.spawn("lcac", new Vec3(0, 0, -24)))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    for (PartUnit<?> part : craft[0].getPartUnits()) {
+                        if (part.getId().equals("ramp_bow")) {
+                            ((SwitchableUnit<?>) part).setOn(true);
+                        }
+                    }
+                    spider[0] = (WalkerVehicle) lane.spawn("walker_spider", new Vec3(0, 0.5, 5));
+                    spider[0].setYRot(180);
+                    spider[0].setEnergy(spider[0].energyInfo.capacityUnits());
+                    spider[0].toggleEngine(true);
+                    spider[0].setPower(100);
+                    spider[0].autopilotControl = true;
+                })
+                .thenIdle(80)
+                .thenExecuteFor(500, () -> {
+                    WalkerVehicle w = spider[0];
+                    boolean aboard = w.getZ() - craft[0].getZ() < 1;
+                    w.controlUnit.forward = !aboard && w.autopilotControl;
+                    if (aboard && w.getForwardSpeed() == 0) {
+                        w.autopilotControl = false;
+                    }
+                    worst[0] = Math.max(worst[0], Math.max(Math.abs(w.getXRot()), Math.abs(w.getZRot())));
+                    if (tick[0]++ % 25 == 0) {
+                        Vec3 at = w.position().subtract(craft[0].position());
+                        CombinedAssault.LOGGER.info(String.format(Locale.ROOT, "[cargo] spider t%d at %.2f %.2f %.2f tilt %.1f, craft y %.2f pitch %.1f roll %.1f",
+                                tick[0], at.x, at.y, at.z, worst[0], craft[0].getY() - lane.floorY, craft[0].getXRot(), craft[0].getZRot()));
+                    }
+                })
+                .thenExecute(() -> {
+                    WalkerVehicle w = spider[0];
+                    StringBuilder feet = new StringBuilder();
+                    boolean inside = true;
+                    for (PartUnit<?> part : w.getPartUnits()) {
+                        if (part instanceof LegUnit) {
+                            for (VehicleCubeOBB piece : part.getPartCubeOBBs()) {
+                                Vector3f at = piece.obb().centerVec().toVector3f();
+                                double x = at.x - craft[0].getX(), y = at.y - craft[0].getY(), z = at.z - craft[0].getZ();
+                                feet.append(String.format(Locale.ROOT, " %s %.1f %.1f %.1f", part.getId(), x, y, z));
+                                inside &= Math.abs(x) < 4.12 && y > 2 && y < 3.6;
+                            }
+                        }
+                    }
+                    Vec3 at = w.position().subtract(craft[0].position());
+                    CombinedAssault.LOGGER.info("[cargo] spider feet{}", feet);
+                    lane.check(at.z < 2 && inside && worst[0] < 20 && !w.isDestroyed(), "spider at " + at + " tilt " + worst[0] + feet);
+                })
+                .thenExecute(lane::close)
+                .thenSucceed();
+    }
+
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void aSurvivalChuteTakesTimeToFitAndRemoveCreativeIsAtOnce(GameTestHelper helper) {
         AbstractVehicle truck = TestLanes.spawn(helper, CombinedAssault.modLocation("humvee"), helper.absoluteVec(new Vec3(2.5, 2, 1.5)));

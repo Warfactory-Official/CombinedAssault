@@ -1,0 +1,901 @@
+{
+  "type": "combinedassault:walker",
+  "view_info": {
+    "third_person_distance": 10
+  },
+  "energy_info": {
+    "energy_capacity": 300,
+    "energy_consumption_per_tick": 0.004167
+  },
+  "display": {
+    "icon": "combinedassault:textures/slot/walker_spider_rocket.png",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              0.75,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0.3,
+              0.85
+            ],
+            [
+              0.6,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:truck_engine_run",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.6,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.6,
+              0.8
+            ],
+            [
+              1,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.75,
+    "tab_index": 107,
+    "variants": {
+      "walker_spider_rocket_black": {
+        "paint": "combinedassault:black"
+      },
+      "walker_spider_rocket_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "walker_spider_rocket_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "walker_spider_rocket_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "walker_spider_rocket_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "walker_spider_rocket_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "controller": "combinedassault:walker_spider_rocket_controller"
+  },
+  "attributes": {
+    "acceleration": 0.006,
+    "brake_acceleration": 0.008,
+    "max_speed_forward": 0.2,
+    "max_speed_backward": 0.08,
+    "turn_acceleration": 0.15,
+    "max_turn": 1.5,
+    "trot_speed": 0.08,
+    "stride": 3.2,
+    "extent": 3.5,
+    "climb": 3.5,
+    "clearance": 0.4,
+    "foot_radius": 0.4,
+    "min_step_ticks": 8,
+    "max_step_ticks": 16,
+    "raise": 0.8,
+    "crouch": 1.1,
+    "park": 1.6,
+    "tuck": 5.0
+  },
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "modes": [
+        "sling"
+      ]
+    }
+  },
+  "physics_info": {
+    "mass": 28000,
+    "can_destroy_block": false
+  },
+  "max_health": 900,
+  "armor": {
+    "front": 25,
+    "side": 17,
+    "rear": 14,
+    "top": 10,
+    "bottom": 10,
+    "plates": {
+      "leg": {
+        "curved": true,
+        "hull": 0,
+        "layers": [
+          {
+            "mm": 16,
+            "mat": "hha"
+          }
+        ]
+      },
+      "front": {
+        "facing": "front",
+        "layers": [
+          {
+            "mm": 25,
+            "mat": "hha"
+          }
+        ]
+      },
+      "side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 17,
+            "mat": "hha"
+          }
+        ]
+      },
+      "rear": {
+        "facing": "rear",
+        "layers": [
+          {
+            "mm": 14,
+            "mat": "hha"
+          }
+        ]
+      },
+      "roof": {
+        "facing": "top",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "belly": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "hatch": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "hha"
+          }
+        ]
+      },
+      "turret": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "hha"
+          }
+        ]
+      }
+    }
+  },
+  "model": "combinedassault:models/ground/walker_spider_rocket/walker_spider_rocket.glb",
+  "parts": [
+    {
+      "id": "driver",
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "hatch": "driver_hatch",
+      "dismount_offset": [
+        0,
+        -0.6,
+        4.0
+      ],
+      "pose": "recline"
+    },
+    {
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 500,
+      "rot_info": {
+        "x_rot_speed": 1.5,
+        "y_rot_speed": 1.5,
+        "x_rot": 0
+      },
+      "indirect_fire": {
+        "map": true,
+        "launch_elevation": 50
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "zoom_max": 4,
+      "weapons": [
+        "combinedassault:spider_pod_left",
+        "combinedassault:spider_pod_right",
+        {
+          "id": "combinedassault:launcher_smoke_grenade",
+          "part_unit_id": "turret_smoke_grenade"
+        }
+      ],
+      "id": "turret",
+      "name": "turret",
+      "render_bone": "turret",
+      "hatch": "gunner_left_hatch",
+      "dismount_offset": [
+        3.1,
+        -0.6,
+        0
+      ],
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "view_hide": [
+        "mast_l"
+      ],
+      "crosshair_style": "cross"
+    },
+    {
+      "id": "commander",
+      "name": "commander",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "commander"
+      ],
+      "max_health": 150,
+      "render_bone": "commander",
+      "rot_info": {
+        "x_rot_speed": 4,
+        "y_rot_speed": 4
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_thermal_imager": true,
+      "zoom_max": 10,
+      "weapons": [
+        "combinedassault:gun_12.7mm"
+      ],
+      "hatch": "gunner_right_hatch",
+      "dismount_offset": [
+        -3.1,
+        -0.6,
+        0
+      ],
+      "view_hide": [
+        "mast_l"
+      ]
+    },
+    {
+      "id": "pod_left",
+      "name": "part.combinedassault.walker_spider_rocket.pod_left",
+      "type": "combinedassault:missile_holder",
+      "is_seat": false,
+      "detachable": false,
+      "pods": "#wflib:pod",
+      "default_pod": "wflib:pod_gmlrs"
+    },
+    {
+      "id": "pod_right",
+      "name": "part.combinedassault.walker_spider_rocket.pod_right",
+      "type": "combinedassault:missile_holder",
+      "is_seat": false,
+      "detachable": false,
+      "pods": "#wflib:pod",
+      "default_pod": "wflib:pod_gmlrs"
+    },
+    {
+      "id": "turret_smoke_grenade",
+      "name": "turret_smoke_grenade",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "driver_hatch",
+      "name": "part.combinedassault.walker_spider.driver_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "gunner_left_hatch",
+      "name": "part.combinedassault.walker_spider.gunner_left_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "gunner_right_hatch",
+      "name": "part.combinedassault.walker_spider_rocket.gunner_right_hatch",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "leg_fl",
+      "name": "part.combinedassault.walker_spider.leg_fl",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_fl",
+        "femur_fl",
+        "tibia_fl",
+        "metatarsus_fl"
+      ],
+      "walk_group": 0,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_fl",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.5,
+        2.1
+      ],
+      "folded": [
+        1.6,
+        5.2
+      ]
+    },
+    {
+      "id": "leg_fr",
+      "name": "part.combinedassault.walker_spider.leg_fr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_fr",
+        "femur_fr",
+        "tibia_fr",
+        "metatarsus_fr"
+      ],
+      "walk_group": 2,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_fr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.5,
+        2.1
+      ],
+      "folded": [
+        -1.6,
+        5.2
+      ]
+    },
+    {
+      "id": "leg_ml",
+      "name": "part.combinedassault.walker_spider.leg_ml",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_ml",
+        "femur_ml",
+        "tibia_ml",
+        "metatarsus_ml"
+      ],
+      "walk_group": 1,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_ml",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.8,
+        0.75
+      ],
+      "folded": [
+        3.0,
+        3.2
+      ]
+    },
+    {
+      "id": "leg_mr",
+      "name": "part.combinedassault.walker_spider.leg_mr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_mr",
+        "femur_mr",
+        "tibia_mr",
+        "metatarsus_mr"
+      ],
+      "walk_group": 3,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_mr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.8,
+        0.75
+      ],
+      "folded": [
+        -3.0,
+        3.2
+      ]
+    },
+    {
+      "id": "leg_nl",
+      "name": "part.combinedassault.walker_spider.leg_nl",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_nl",
+        "femur_nl",
+        "tibia_nl",
+        "metatarsus_nl"
+      ],
+      "walk_group": 2,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_nl",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.8,
+        -0.75
+      ],
+      "folded": [
+        3.0,
+        -3.2
+      ]
+    },
+    {
+      "id": "leg_nr",
+      "name": "part.combinedassault.walker_spider.leg_nr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_nr",
+        "femur_nr",
+        "tibia_nr",
+        "metatarsus_nr"
+      ],
+      "walk_group": 0,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_nr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.8,
+        -0.75
+      ],
+      "folded": [
+        -3.0,
+        -3.2
+      ]
+    },
+    {
+      "id": "leg_rl",
+      "name": "part.combinedassault.walker_spider.leg_rl",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_rl",
+        "femur_rl",
+        "tibia_rl",
+        "metatarsus_rl"
+      ],
+      "walk_group": 3,
+      "trot_group": 1,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_rl",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        1.5,
+        -2.1
+      ],
+      "folded": [
+        1.6,
+        -5.2
+      ]
+    },
+    {
+      "id": "leg_rr",
+      "name": "part.combinedassault.walker_spider.leg_rr",
+      "type": "combinedassault:leg",
+      "max_health": 250,
+      "detachable": false,
+      "bones": [
+        "coxa_rr",
+        "femur_rr",
+        "tibia_rr",
+        "metatarsus_rr"
+      ],
+      "walk_group": 1,
+      "trot_group": 0,
+      "spring_stiffness": 343350,
+      "damping": 34335,
+      "rest_length": 0.4,
+      "max_compression": 0.4,
+      "max_extension": 0.4,
+      "hip": 2.75,
+      "max_droop": 3.15,
+      "render_bone": "foot_rr",
+      "length": 8.200000000000001,
+      "ankle": 0.45,
+      "joint": [
+        -1.5,
+        -2.1
+      ],
+      "folded": [
+        -1.6,
+        -5.2
+      ]
+    }
+  ],
+  "screens": {
+    "driver": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_systems",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "gunner_left": {
+      "pages": [
+        {
+          "layout": "combinedassault:tank_sight",
+          "kind": "sight",
+          "part": "turret",
+          "max_fps": 30,
+          "objective": 0
+        },
+        {
+          "layout": "combinedassault:walker_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "gunner_right": {
+      "pages": [
+        {
+          "layout": "combinedassault:walker_map",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:tank_sight",
+          "kind": "sight",
+          "part": "commander",
+          "max_fps": 30,
+          "objective": 0
+        },
+        {
+          "layout": "combinedassault:walker_stance",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    }
+  },
+  "entry": [
+    "driver_hatch",
+    "gunner_left_hatch",
+    "gunner_right_hatch"
+  ],
+  "interactions": {
+    "driver_hatch": {
+      "node": [
+        "handle_driver_hatch",
+        "handle_driver_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "driver_hatch"
+        }
+      ]
+    },
+    "driver_hatch_entrance": {
+      "node": "enter_driver_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "driver_hatch"
+        }
+      ]
+    },
+    "gunner_left_hatch": {
+      "node": [
+        "handle_gunner_left_hatch",
+        "handle_gunner_left_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "gunner_left_hatch"
+        }
+      ]
+    },
+    "gunner_left_hatch_entrance": {
+      "node": "enter_gunner_left_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "gunner_left_hatch"
+        }
+      ]
+    },
+    "gunner_right_hatch": {
+      "node": [
+        "handle_gunner_right_hatch",
+        "handle_gunner_right_hatch_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "gunner_right_hatch"
+        }
+      ]
+    },
+    "gunner_right_hatch_entrance": {
+      "node": "enter_gunner_right_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "gunner_right_hatch"
+        }
+      ]
+    }
+  },
+  "addon_armor": [
+    {
+      "id": "port_turret_side",
+      "kind": "era",
+      "bone": "turret",
+      "center": [
+        1.8,
+        3.7,
+        -0.4
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "width": 1.6,
+      "height": 0.4,
+      "surface": {
+        "center": [
+          1.8911,
+          3.7,
+          -0.4
+        ],
+        "normal": [
+          0.9845,
+          0.1748,
+          -0.0152
+        ],
+        "up": [
+          -0.1748,
+          0.9846,
+          0.0027
+        ],
+        "residual": 0.0549
+      }
+    },
+    {
+      "id": "starboard_turret_side",
+      "kind": "era",
+      "bone": "turret",
+      "center": [
+        -1.8,
+        3.7,
+        -0.4
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "width": 1.6,
+      "height": 0.4,
+      "surface": {
+        "center": [
+          -1.891,
+          3.7,
+          -0.4
+        ],
+        "normal": [
+          -0.9848,
+          0.1731,
+          -0.0159
+        ],
+        "up": [
+          0.1731,
+          0.9849,
+          0.0028
+        ],
+        "residual": 0.0574
+      }
+    },
+    {
+      "id": "nose",
+      "kind": "era",
+      "center": [
+        0,
+        2.35,
+        3.0
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "width": 1.0,
+      "height": 0.4,
+      "surface": {
+        "center": [
+          0.0,
+          2.35,
+          3.0469
+        ],
+        "normal": [
+          0.0003,
+          -0.0312,
+          0.9995
+        ],
+        "up": [
+          0.0,
+          0.9995,
+          0.0312
+        ],
+        "residual": 0.0355
+      }
+    },
+    {
+      "id": "rear_slat",
+      "kind": "slat",
+      "center": [
+        0,
+        2.5,
+        -3.0
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ],
+      "width": 1.6,
+      "height": 0.7,
+      "standoff": 0.18,
+      "surface": {
+        "center": [
+          0.0,
+          2.5,
+          -3.2353
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "residual": 0.0431
+      }
+    }
+  ],
+  "storage": {
+    "slots": 18,
+    "max_payload": 2500
+  }
+}

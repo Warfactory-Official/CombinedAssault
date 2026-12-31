@@ -32,6 +32,10 @@ public class VehicleWeaponTypes {
         );
 
         register(
+                "jammer", json -> GsonUtil.GSON.fromJson(json, VehicleJammerWeaponData.class), VehicleJammer::new
+        );
+
+        register(
                 "spray_pod", json -> GsonUtil.GSON.fromJson(json, VehicleSprayPodWeaponData.class), VehicleSprayPod::new
         );
 

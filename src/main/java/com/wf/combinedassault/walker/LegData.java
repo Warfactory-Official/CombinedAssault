@@ -9,6 +9,8 @@ public class LegData extends SuspensionUnitData {
     final double hip, length, ankle;
     @Nullable
     final double[] joint;
+    @Nullable
+    final double[] folded;
     final int walkGroup;
     final int trotGroup;
 
@@ -25,6 +27,7 @@ public class LegData extends SuspensionUnitData {
         length = pojo.length;
         ankle = pojo.ankle;
         joint = pojo.joint;
+        folded = pojo.folded;
         walkGroup = pojo.walkGroup;
         trotGroup = pojo.trotGroup;
     }

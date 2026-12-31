@@ -10,6 +10,9 @@ import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.naval.ShipVehicle;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
+import com.wf.combinedassault.weapon.VehicleJammer;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.recon.api.Signature;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -129,7 +132,7 @@ public final class VehicleSignature {
         } else {
             seen = target instanceof MissileEntity missile ? Math.clamp(missile.signature().getRcs(), 0.0, 1.0) : 1;
         }
-        return (float) (Math.sqrt(Math.sqrt(seen)) * Interference.radarReach(level, target.position()));
+        return (float) (Math.sqrt(Math.sqrt(seen)) * Interference.radarReach(level, target));
     }
 
     /**
@@ -194,17 +197,26 @@ public final class VehicleSignature {
     }
 
     /**
-     * @return EMCON active: any switched-on, powered, emitting-role radar. Receivers excluded by design;
+     * @return EMCON active: any switched-on, powered, emitting-role radar, or running jammer. Receivers excluded by design;
      * listening is never an emission.
      */
     static boolean radiating(AbstractVehicle vehicle) {
-        if (!vehicle.hasPower()) {
-            return false;
-        }
+        boolean power = vehicle.hasPower();
         for (PartUnit<?> part : vehicle.getPartUnits()) {
-            if (part instanceof RadarUnit radar && radar.isOn() && radar.getReconRole().emits()
+            if (jamming(part) || power && part instanceof RadarUnit radar && radar.isOn() && radar.getReconRole().emits()
                     && ReconBridge.inWater(vehicle.level(), radar.worldRadarPosition()) == ReconBridge.isSonar(radar)) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean jamming(PartUnit<?> part) {
+        if (part instanceof WeaponUnit station) {
+            for (AbstractVehicleWeapon<?> weapon : station.weapons) {
+                if (weapon instanceof VehicleJammer jammer && jammer.running()) {
+                    return true;
+                }
             }
         }
         return false;
@@ -213,7 +225,7 @@ public final class VehicleSignature {
     /** @return true if vehicle carries any emitting-role radar (pre-EMCON). Receiver-only hull => false. */
     private static boolean hasEmitter(AbstractVehicle vehicle) {
         for (PartUnit<?> part : vehicle.getPartUnits()) {
-            if (part instanceof RadarUnit radar && radar.getReconRole().emits()) {
+            if (part instanceof RadarUnit radar && radar.getReconRole().emits() || jamming(part)) {
                 return true;
             }
         }

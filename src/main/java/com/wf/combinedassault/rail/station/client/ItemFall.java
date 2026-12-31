@@ -22,7 +22,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Items falling out of a chute or a grab onto what is below; one emitter per kind, as each has its own mesh. */
 public final class ItemFall {
@@ -50,6 +52,8 @@ public final class ItemFall {
     private static final float REST = 2.2F;
     private static final double PILE = 0.35;
     private static final int CAPACITY = 256;
+    /** Ticks after which the last item of a kind is gone. */
+    private static final int GONE = (int) Math.ceil((REST + 1) * 20);
 
     /** Where Flywheel is off, and the particles with it. Bounces once. */
     private record Drop(Model model, Vec3 from, double driftX, double driftZ, double floor, double born, float life, float size,
@@ -74,11 +78,19 @@ public final class ItemFall {
     }
 
     private final List<Drop> drops = new ArrayList<>();
+    /** Falling or lying. */
     private volatile List<Stream> streams = List.of();
+    /** Of {@link #kinds}. */
+    private volatile List<Stream> poured = List.of();
+    private final Map<Stream, Long> ended = new HashMap<>();
     private List<ItemStack> kinds = List.of();
 
     List<Stream> streams() {
         return streams;
+    }
+
+    List<Stream> poured() {
+        return poured;
     }
 
     /** {@code pose}: world axes at {@code origin}. */
@@ -127,13 +139,34 @@ public final class ItemFall {
     }
 
     private void kinds(List<ItemStack> now, ClientLevel level, Vec3 at) {
-        if (ItemStack.listMatches(kinds, now)) {
-            return;
+        long time = level.getGameTime();
+        List<Stream> all = new ArrayList<>(streams);
+        if (!ItemStack.listMatches(kinds, now)) {
+            kinds = now;
+            List<Stream> next = new ArrayList<>();
+            for (Model mesh : kinds.stream().map(kind -> ItemMesh.of(kind, level)).distinct().toList()) {
+                Stream stream = all.stream().filter(old -> old.model == mesh).findFirst().orElse(null);
+                if (stream == null) {
+                    stream = new Stream(mesh, ParticleEmitter.create(STYLE, CAPACITY, at.x, at.y, at.z));
+                    all.add(stream);
+                }
+                next.add(stream);
+                ended.remove(stream);
+            }
+            poured.stream().filter(old -> !next.contains(old)).forEach(old -> ended.put(old, time));
+            poured = List.copyOf(next);
         }
-        close();
-        kinds = now;
-        List<Model> meshes = kinds.stream().map(kind -> ItemMesh.of(kind, level)).distinct().toList();
-        streams = meshes.stream().map(mesh -> new Stream(mesh, ParticleEmitter.create(STYLE, CAPACITY / meshes.size(), at.x, at.y, at.z))).toList();
+        all.removeIf(stream -> {
+            boolean gone = ended.containsKey(stream) && time - ended.get(stream) > GONE;
+            if (gone) {
+                ended.remove(stream);
+                stream.emitter.close();
+            }
+            return gone;
+        });
+        if (!all.equals(streams)) {
+            streams = List.copyOf(all);
+        }
     }
 
     /** {@code lit}: height the light is read at; the bin of a multiblock is solid blocks. */
@@ -144,7 +177,7 @@ public final class ItemFall {
         for (int i = 0; i < count; i++) {
             double height = random.nextDouble() * random.nextDouble();
             double floor = bottom + PILE * height;
-            Stream stream = streams.get(random.nextInt(streams.size()));
+            Stream stream = poured.get(random.nextInt(poured.size()));
             int grey = (int) (255 * (0.75 + 0.15 * height + 0.1 * random.nextDouble()));
             ParticleCollision.Probe cargo = (x0, y0, z0, x1, y1, z1, into) -> {
                 if (y0 < floor || y1 >= floor) {
@@ -169,7 +202,8 @@ public final class ItemFall {
 
     private void close() {
         streams.forEach(stream -> stream.emitter().close());
-        streams = List.of();
+        streams = poured = List.of();
+        ended.clear();
         drops.clear();
         kinds = List.of();
     }

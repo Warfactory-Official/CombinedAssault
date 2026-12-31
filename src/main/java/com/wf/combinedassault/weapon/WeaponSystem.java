@@ -1,5 +1,6 @@
 package com.wf.combinedassault.weapon;
 
+import com.wf.combinedassault.vehicle.interact.InteractionTypes;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.CombinedAssaultSystem;
 import com.wf.combinedassault.vehicle.VehicleTabs;
@@ -52,8 +53,9 @@ public final class WeaponSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.testsNeeding(modBus, Set.of("uav"), LoadoutGameTest.class, PylonGameTest.class, RadioGameTest.class, CountermeasureGameTest.class);
+        GameTestSetup.testsNeeding(modBus, Set.of("uav"), LoadoutGameTest.class, PylonGameTest.class, RadioGameTest.class, CountermeasureGameTest.class, JammerGameTest.class);
         GameTestSetup.tests(modBus, BombRoundsGameTest.class, MissileRoundsGameTest.class, PackMunitionsGameTest.class);
+        InteractionTypes.register(CombinedAssault.modLocation("jammer"), JammerAction::create);
         WeaponContent.ITEMS.register(modBus);
         WeaponContent.DATA_COMPONENTS.register(modBus);
         VehicleTabs.addMisc(WeaponContent.AMMO_CREATIVE);

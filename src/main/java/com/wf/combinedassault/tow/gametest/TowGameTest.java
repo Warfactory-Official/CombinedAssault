@@ -116,6 +116,54 @@ public class TowGameTest {
         });
     }
 
+    /** One axle behind each truck that takes it: round a turn upright, wheels down, clear of the tractor. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aJammerTrailerFollowsAHumvee(GameTestHelper helper) {
+        jammerTrailer(helper, lane(helper, 34), "humvee", "pintle");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aJammerTrailerFollowsAUral(GameTestHelper helper) {
+        jammerTrailer(helper, lane(helper, 35), "ural_4320", "pintle");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aJammerTrailerFollowsAKamaz(GameTestHelper helper) {
+        jammerTrailer(helper, lane(helper, 36), "kamaz4310", "pintle");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aJammerTrailerFollowsAnM983(GameTestHelper helper) {
+        jammerTrailer(helper, lane(helper, 37), "m983", "lunette");
+    }
+
+    private static void jammerTrailer(GameTestHelper helper, Lane lane, String tractorId, String hitch) {
+        Train train = couple(helper, lane, TowMode.HITCH, CombinedAssault.modLocation(tractorId), hitch, CombinedAssault.modLocation("jammer_trailer"));
+        if (train == null) {
+            return;
+        }
+        double[] worst = new double[2];
+        Vec3[] start = new Vec3[1];
+        drive(helper, lane, train.tractor, 40, 160, tractor -> {
+            if (start[0] == null) {
+                start[0] = train.trailer.position();
+            }
+            tractor.controlUnit.forward = true;
+            tractor.controlUnit.right = true;
+            worst[0] = Math.max(worst[0], train.gap());
+            worst[1] = Math.max(worst[1], Math.max(Math.abs(train.trailer.getXRot()), Math.abs(train.trailer.getZRot())));
+        }, () -> {
+            double moved = train.trailer.position().distanceTo(start[0]);
+            boolean towed = TowLinks.isTowed(train.trailer);
+            release(lane, train.tractor, train.trailer);
+            String report = String.format(Locale.ROOT, "%s: towed %s, worst gap %.3f, worst tilt %.1f, moved %.1f", tractorId, towed, worst[0], worst[1], moved);
+            CombinedAssault.LOGGER.info("[jammertow] {}", report);
+            if (!towed || worst[0] > HELD || worst[1] > 30 || moved < 5) {
+                helper.fail(report);
+            }
+        });
+    }
+
     /** Any ground vehicle gets the default rope; the howitzer's weight, not a cap, is what slows it. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
     public static void aHumveeDragsAHowitzerOnItsRope(GameTestHelper helper) {
@@ -394,6 +442,7 @@ public class TowGameTest {
         }, () -> {
             double moved = train.trailer.getZ() - start[0], late = train.trailer.getZ() - start[1];
             boolean towed = TowLinks.isTowed(train.trailer);
+            boolean across = train.tractor.getZ() >= lane.at.getZ() + AHEAD - 12;
             String where = String.format(Locale.ROOT, "tractor at z %.1f, %.3f b/t, traction %.2f", train.tractor.getZ() - lane.at.getZ(),
                     horizontal(train.tractor), train.tractor.physicsEngine.tractionShare());
             for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {
@@ -402,7 +451,7 @@ public class TowGameTest {
                 }
             }
             release(lane, train.tractor, train.trailer);
-            if (!towed || moved < 20 || late < 2) {
+            if (!towed || moved < 20 || late < 2 && !across) {
                 helper.fail(String.format(Locale.ROOT, "trailer moved %.1f over rough ground, %.1f in the last 60 ticks, %s; %s",
                         moved, late, towed ? "coupled" : "parted", where));
             }

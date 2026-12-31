@@ -127,15 +127,31 @@
         },
         {
             "crew_roles": [
-                "commander"
+                "commander",
+                "gunner"
             ],
             "id": "operator_r",
             "is_seat": true,
             "name": "part.combinedassault.ural_command.operator_r",
             "pose": "sit",
-            "type": "combinedassault:generic",
+            "type": "combinedassault:weapon",
             "doors": [
                 "door_cabin"
+            ],
+            "needs_on": "mast",
+            "operator_on_weapon_unit": false,
+            "enclosed": true,
+            "optical_sight_type": "crt",
+            "crosshair_style": "cross",
+            "zoom_max": 8,
+            "rot_info": {
+                "x_rot_speed": 1.5,
+                "y_rot_speed": 1.5,
+                "need_power": true
+            },
+            "weapons": [
+                "combinedassault:jammer_flood_large",
+                "combinedassault:jammer_beam_large"
             ]
         },
         {
@@ -446,12 +462,218 @@
             ]
         }
     },
-  "addon_armor": [
-    {"id": "grille_slat", "kind": "slat", "center": [0, 1.65, 3.4], "normal": [0, 0, 1], "width": 1.6, "height": 0.6, "standoff": 0.18, "surface": {"center": [0.0, 1.65, 3.8168], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0727}},
-    {"id": "port_box_slat_1", "kind": "slat", "center": [1.3, 2.0, -0.6], "normal": [1, 0, 0], "width": 1.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [1.6092, 2.0, -0.6], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0411}},
-    {"id": "port_box_slat_2", "kind": "slat", "center": [1.3, 2.0, -2.0], "normal": [1, 0, 0], "width": 1.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [1.6057, 2.0, -2.0], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0273}},
-    {"id": "starboard_box_slat", "kind": "slat", "center": [-1.3, 2.0, -2.0], "normal": [-1, 0, 0], "width": 1.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [-1.6051, 2.0, -2.0], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0169}},
-    {"id": "port_door_slat", "kind": "slat", "bone": "door_l", "center": [1.0, 1.55, 1.35], "normal": [1, 0, 0], "width": 0.7, "height": 0.6, "standoff": 0.35, "surface": {"center": [1.3276, 1.55, 1.35], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0285}},
-    {"id": "starboard_door_slat", "kind": "slat", "bone": "door_r", "center": [-1.0, 1.55, 1.35], "normal": [-1, 0, 0], "width": 0.7, "height": 0.6, "standoff": 0.35, "surface": {"center": [-1.3276, 1.55, 1.35], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0285}}
-  ]
+    "addon_armor": [
+        {
+            "id": "grille_slat",
+            "kind": "slat",
+            "center": [
+                0,
+                1.65,
+                3.4
+            ],
+            "normal": [
+                0,
+                0,
+                1
+            ],
+            "width": 1.6,
+            "height": 0.6,
+            "standoff": 0.18,
+            "surface": {
+                "center": [
+                    0.0,
+                    1.65,
+                    3.8168
+                ],
+                "normal": [
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0727
+            }
+        },
+        {
+            "id": "port_box_slat_1",
+            "kind": "slat",
+            "center": [
+                1.3,
+                2.0,
+                -0.6
+            ],
+            "normal": [
+                1,
+                0,
+                0
+            ],
+            "width": 1.4,
+            "height": 1.2,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    1.6092,
+                    2.0,
+                    -0.6
+                ],
+                "normal": [
+                    1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0411
+            }
+        },
+        {
+            "id": "port_box_slat_2",
+            "kind": "slat",
+            "center": [
+                1.3,
+                2.0,
+                -2.0
+            ],
+            "normal": [
+                1,
+                0,
+                0
+            ],
+            "width": 1.4,
+            "height": 1.2,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    1.6057,
+                    2.0,
+                    -2.0
+                ],
+                "normal": [
+                    1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0273
+            }
+        },
+        {
+            "id": "starboard_box_slat",
+            "kind": "slat",
+            "center": [
+                -1.3,
+                2.0,
+                -2.0
+            ],
+            "normal": [
+                -1,
+                0,
+                0
+            ],
+            "width": 1.4,
+            "height": 1.2,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    -1.6051,
+                    2.0,
+                    -2.0
+                ],
+                "normal": [
+                    -1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0169
+            }
+        },
+        {
+            "id": "port_door_slat",
+            "kind": "slat",
+            "bone": "door_l",
+            "center": [
+                1.0,
+                1.55,
+                1.35
+            ],
+            "normal": [
+                1,
+                0,
+                0
+            ],
+            "width": 0.7,
+            "height": 0.6,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    1.3276,
+                    1.55,
+                    1.35
+                ],
+                "normal": [
+                    1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0285
+            }
+        },
+        {
+            "id": "starboard_door_slat",
+            "kind": "slat",
+            "bone": "door_r",
+            "center": [
+                -1.0,
+                1.55,
+                1.35
+            ],
+            "normal": [
+                -1,
+                0,
+                0
+            ],
+            "width": 0.7,
+            "height": 0.6,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    -1.3276,
+                    1.55,
+                    1.35
+                ],
+                "normal": [
+                    -1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0285
+            }
+        }
+    ]
 }

@@ -97,6 +97,7 @@
                 ],
                 "accepts": [
                     "#artillery",
+                    "#light_trailer",
                     "#minelayer",
                     "#gun_trailer",
                     "#aa_gun"

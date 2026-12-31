@@ -43,7 +43,7 @@ public class SwitchableUnit<T extends PartUnitData> extends PartUnit<T> {
     }
 
     /** Its clip has run out. */
-    protected boolean settled() {
+    public boolean settled() {
         PartClipTracks tracks = vehicle.clipTracks();
         PartClipTracks.Track track = tracks == null ? null : tracks.track(getId());
         return track == null || track.progress(1) == (on ? 1 : 0);
