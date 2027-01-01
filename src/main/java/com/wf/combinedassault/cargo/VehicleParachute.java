@@ -33,6 +33,11 @@ public final class VehicleParachute {
     private boolean fitted;
     private int staticLine = -1;
 
+    /** Blocks a canopy needs to take {@code speed} (blocks/tick) off. */
+    public static double stopping(double speed) {
+        return speed * speed / (2 * (MAX_DRAG - PhysicsEngine.G));
+    }
+
     public static boolean accepts(AbstractVehicle vehicle) {
         return !(vehicle instanceof FixedWingVehicle) && !(vehicle instanceof RotaryWingVehicle) && !vehicle.isRemote();
     }

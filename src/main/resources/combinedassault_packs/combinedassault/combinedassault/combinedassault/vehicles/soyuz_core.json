@@ -1,0 +1,168 @@
+{
+  "type": "combinedassault:rocket",
+  "attributes": {
+    "fuel": 90100,
+    "length": 27.8,
+    "radius": 1.3,
+    "thrust": 792000,
+    "burn_rate": 901,
+    "gimbal": 5,
+    "drag_area": 2,
+    "ignite": 1,
+    "cutoff": 3,
+    "exhausts": [
+      {
+        "offset": [
+          -0.5,
+          -1,
+          -0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          -0.5,
+          -1,
+          0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          0.5,
+          -1,
+          -0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          0.5,
+          -1,
+          0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ]
+  },
+  "max_health": 1500,
+  "view_info": {
+    "third_person_distance": 40,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 6545
+  },
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "rocket"
+    ]
+  },
+  "parts": [
+    {
+      "type": "combinedassault:generic",
+      "id": "seat",
+      "name": "part.combinedassault.rocket_seat",
+      "max_health": 100,
+      "detachable": false,
+      "is_seat": true
+    }
+  ],
+  "mount_points": [
+    {
+      "id": "booster_0",
+      "offset": [
+        1.7324,
+        0,
+        1.7324
+      ],
+      "yaw": 45,
+      "roll": 3.4222,
+      "accepts": [
+        "combinedassault:soyuz_booster"
+      ]
+    },
+    {
+      "id": "booster_1",
+      "offset": [
+        -1.7324,
+        0,
+        1.7324
+      ],
+      "yaw": 135,
+      "roll": 3.4222,
+      "accepts": [
+        "combinedassault:soyuz_booster"
+      ]
+    },
+    {
+      "id": "booster_2",
+      "offset": [
+        -1.7324,
+        0,
+        -1.7324
+      ],
+      "yaw": 225,
+      "roll": 3.4222,
+      "accepts": [
+        "combinedassault:soyuz_booster"
+      ]
+    },
+    {
+      "id": "booster_3",
+      "offset": [
+        1.7324,
+        0,
+        -1.7324
+      ],
+      "yaw": 315,
+      "roll": 3.4222,
+      "accepts": [
+        "combinedassault:soyuz_booster"
+      ]
+    },
+    {
+      "id": "third_stage",
+      "offset": [
+        0,
+        27.8,
+        0
+      ],
+      "accepts": [
+        "combinedassault:soyuz_third_stage"
+      ]
+    }
+  ],
+  "model": "combinedassault:models/rocket/soyuz_core.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/soyuz_core.png",
+    "controller": "combinedassault:rocket_controller",
+    "tab_index": 400,
+    "description": ""
+  }
+}

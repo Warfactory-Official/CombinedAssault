@@ -1,0 +1,133 @@
+{
+  "type": "combinedassault:rocket",
+  "attributes": {
+    "fuel": 0,
+    "length": 7.45,
+    "radius": 1.34,
+    "separate": 5,
+    "separation_impulse": 5000,
+    "crewed": true
+  },
+  "max_health": 300,
+  "view_info": {
+    "third_person_distance": 40,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 7150
+  },
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "rocket"
+    ]
+  },
+  "parts": [
+    {
+      "type": "combinedassault:generic",
+      "id": "commander",
+      "name": "part.combinedassault.soyuz_ship.commander",
+      "max_health": 100,
+      "detachable": false,
+      "is_seat": true,
+      "pose": "recline",
+      "protect_passenger": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "enclosed": true
+    },
+    {
+      "type": "combinedassault:generic",
+      "id": "left",
+      "name": "part.combinedassault.soyuz_ship.left",
+      "max_health": 100,
+      "detachable": false,
+      "is_seat": true,
+      "pose": "recline",
+      "protect_passenger": true,
+      "enclosed": true
+    },
+    {
+      "type": "combinedassault:generic",
+      "id": "right",
+      "name": "part.combinedassault.soyuz_ship.right",
+      "max_health": 100,
+      "detachable": false,
+      "is_seat": true,
+      "pose": "recline",
+      "protect_passenger": true,
+      "enclosed": true
+    },
+    {
+      "id": "hatch_orbital",
+      "name": "part.combinedassault.hatch_orbital",
+      "type": "combinedassault:door",
+      "is_seat": false
+    }
+  ],
+  "mount_points": [
+    {
+      "id": "shroud",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "accepts": [
+        "combinedassault:soyuz_shroud"
+      ]
+    }
+  ],
+  "model": "combinedassault:models/rocket/soyuz_ship.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/soyuz_ship.png",
+    "controller": "combinedassault:soyuz_ship_controller",
+    "tab_index": 404,
+    "description": ""
+  },
+  "entry": [
+    "hatch_orbital"
+  ],
+  "interactions": {
+    "hatch": {
+      "node": "handle_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "hatch_orbital"
+        }
+      ]
+    },
+    "entrance": {
+      "node": "enter_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "hatch_orbital"
+        }
+      ]
+    }
+  },
+  "screens": {
+    "left": {
+      "layout": "combinedassault:soyuz_flight",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "right": {
+      "layout": "combinedassault:soyuz_stages",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "vzor": {
+      "layout": "combinedassault:soyuz_vzor",
+      "kind": "mfd",
+      "max_fps": 20
+    }
+  }
+}

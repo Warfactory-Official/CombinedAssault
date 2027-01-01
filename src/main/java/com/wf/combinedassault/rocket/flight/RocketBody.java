@@ -44,7 +44,19 @@ public final class RocketBody {
      * @param gravity  m/s^2 down
      */
     public void step(double throttle, Vector3dc turn, double air, double gravity, double dt) {
-        Vector3d com = centre(new Vector3d());
+        accelerate(throttle, turn, air, dt);
+        velocity.y -= gravity * dt;
+        Vector3d com = centre(new Vector3d()).fma(dt, velocity);
+        double angle = spin.length() * dt;
+        if (angle > 0) {
+            rotation.premul(new Quaterniond().rotationAxis(angle, spin.x, spin.y, spin.z)).normalize();
+        }
+        position.set(com).sub(rotation.transform(stack.centre(), new Vector3d()));
+        burn(throttle, dt);
+    }
+
+    /** Engines and air only: {@link #velocity} and {@link #spin} change, the pose does not. */
+    public void accelerate(double throttle, Vector3dc turn, double air, double dt) {
         Matrix3d inertia = stack.inertia(new Matrix3d());
         Vector3d own = rotation.transformInverse(spin, new Vector3d());
         Vector3d force = new Vector3d();
@@ -58,17 +70,13 @@ public final class RocketBody {
         rotation.transform(own, spin);
 
         velocity.fma(dt / stack.mass(), rotation.transform(force));
-        velocity.y -= gravity * dt;
-        com.fma(dt, velocity);
-        double angle = spin.length() * dt;
-        if (angle > 0) {
-            rotation.premul(new Quaterniond().rotationAxis(angle, spin.x, spin.y, spin.z)).normalize();
-        }
+    }
 
-        Vector3d before = new Vector3d(stack.centre());
-        position.set(com).sub(rotation.transform(before, new Vector3d()));
+    /** The centre of mass moves as fuel leaves: {@link #velocity} follows it. */
+    public void burn(double throttle, double dt) {
+        Vector3d shift = new Vector3d(stack.centre());
         stack.burn(throttle, dt);
-        Vector3d shift = rotation.transform(stack.centre().sub(before, before));
+        rotation.transform(stack.centre().sub(shift, shift));
         velocity.add(spin.cross(shift, new Vector3d()));
     }
 
@@ -138,11 +146,10 @@ public final class RocketBody {
     /**
      * Lets part {@code index} and what it holds go.
      *
-     * @param push N s between the two, along {@code way} (this rocket's frame) for the one let go
+     * @param push N s between the two through the centre of the one let go, along {@code way} (this rocket's frame)
      */
     public RocketBody split(int index, double push, Vector3dc way) {
         Vector3d was = centre(new Vector3d());
-        Vector3d joint = rotation.transform(stack.part(index).place, new Vector3d()).add(position);
         Vector3d place = new Vector3d();
         Quaterniond turn = new Quaterniond();
         RocketBody off = new RocketBody(stack.split(index, place, turn));
@@ -151,15 +158,16 @@ public final class RocketBody {
         off.velocity.set(velocity);
         off.spin.set(spin);
         Vector3d impulse = rotation.transform(way, new Vector3d()).normalize(push);
-        off.part(was, joint, impulse);
-        part(was, joint, impulse.negate());
+        Vector3d at = off.centre(new Vector3d());
+        off.part(was, at, impulse);
+        part(was, at, impulse.negate());
         return off;
     }
 
-    private void part(Vector3dc was, Vector3dc joint, Vector3dc impulse) {
+    private void part(Vector3dc was, Vector3dc at, Vector3dc impulse) {
         Vector3d c = centre(new Vector3d());
         velocity.add(spin.cross(c.sub(was, new Vector3d()), new Vector3d())).fma(1 / stack.mass(), impulse);
-        Vector3d kick = joint.sub(c, new Vector3d()).cross(impulse);
+        Vector3d kick = at.sub(c, new Vector3d()).cross(impulse);
         spin.add(rotation.transform(stack.inertia(new Matrix3d()).invert().transform(rotation.transformInverse(kick))));
     }
 }

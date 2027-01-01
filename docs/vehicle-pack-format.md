@@ -84,6 +84,7 @@ Every field the mod reads from a pack: unit, default. Defaults from the deserial
 | `combinedassault:ship` | surface ship or submarine; held up by the water, steered by a rudder. See [§13](#13-ships) |
 | `combinedassault:rail_car` | railway car, `rail` system; origin = rail head, bogie centres 0.35 x `length` from the middle. `attributes`: `track` (`rails` / `monorail`: hangs below a girder, origin = running surface, bogie centres 0.328 x `length`, `com_height` downwards), `length` (over couplers, m), `com_height` (m), `brake_force` (N), `start_traction` (N, 0 => wagon), `engine_power` (kW), `max_speed` (blocks/tick) |, `collector` (`overhead`, `third_rail`; absent = none: electric only, takes power from track with it), `steam` (burns furnace fuel from `storage`, boils water from `cargo_tank`; `energy_capacity` 16 = bar), `wire_elevation` (degrees; weapons rise no further on track with an overhead wire, 5.86 m; absent = no limit)
 | `combinedassault:walker` | legged vehicle, `walker` system; one `leg` part per foot. See [§3.10](#310-attributes-per-type) |
+| `combinedassault:satellite` | body of a WFLib satellite (`body` = this file's id); loose otherwise, no drivetrain. See [§3.10](#310-attributes-per-type) |
 | `combinedassault:vessel_vehicle` | upstream's small boat: buoyancy + forward/backward force in water. `density > 1` forced to `0.3` |
 
 ### 3.2 Common fields
@@ -621,6 +622,16 @@ Takeoff, gear down, full fuel (m = mass + fuel, v in m/s, k(θ) = k_min + (k_max
 | `tuck` | double, `park` | highest a foot folds up from standing |
 | `park` | double | drop below standing with no driver, for boarding; a driver with power => back up, no steps until then |
 | `body_slope` | double, `0.75` | share of the ground's slope the body takes |
+
+**`satellite`**
+
+| field | type | |
+| --- | --- | --- |
+| `panels` | part ids | each lost one takes its share of the solar charge; `switchable` ones open in orbit |
+| `dish` | part id | lost => contact only near overhead |
+| `instrument` | part id | lost => no payload |
+
+Hull health = the bus: 0 => destroyed, lost parts alone never are. Parts need a low `defense_stats.damage_threshold`.
 
 ---
 

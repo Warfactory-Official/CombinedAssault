@@ -82,6 +82,10 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
 
     public static int probeMax(AbstractVehicle vehicle, LightLayer layer, int centre) {
         VehicleCubeOBB hull = vehicle.getMainCubeOBB();
+        // Chunk missing on the client => 0 even in open sky.
+        if (layer == LightLayer.SKY && vehicle.getY() >= vehicle.level().getMaxBuildHeight()) {
+            return 15;
+        }
         if (centre >= 15 || hull == null) {
             return centre;
         }

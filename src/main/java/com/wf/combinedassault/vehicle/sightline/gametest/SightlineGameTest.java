@@ -36,6 +36,10 @@ public class SightlineGameTest {
             Map.entry("combinedassault:at_tripod_prone gun sight", new Known(5, 0.087f)),
             Map.entry("combinedassault:at_tripod_sit gun sight", new Known(0, 0.155f)),
             Map.entry("combinedassault:at_tripod_stand gun sight", new Known(0, 0.154f)),
+            Map.entry("combinedassault:soyuz_core seat view", new Known(0, 0.889f)),
+            Map.entry("combinedassault:soyuz_third_stage seat view", new Known(0, 0.858f)),
+            // Faces the panel; windows at the sides.
+            Map.entry("combinedassault:soyuz_ship commander view", new Known(0, 1.000f)),
             Map.entry("combinedassault:aardvark driver view", new Known(0, 0.499f)),
             Map.entry("combinedassault:beaver pilot view", new Known(0, 0.274f)),
             Map.entry("combinedassault:be12 pilot view", new Known(0, 0.418f)),

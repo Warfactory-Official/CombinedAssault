@@ -565,7 +565,8 @@ public final class VehicleHarness {
         double dy = target.y - child.getY();
         double dz = target.z - child.getZ();
         boolean jumped = dx * dx + dy * dy + dz * dz > MAX_CARRY_PER_TICK * MAX_CARRY_PER_TICK;
-        if (jumped && !locked) {
+        // Client frame = server's: re-capturing here pins a child that spawned out of place for good.
+        if (jumped && !locked && !child.level().isClientSide()) {
             capture(child, deck);
             setLastCarry(0, 0, 0);
             return;

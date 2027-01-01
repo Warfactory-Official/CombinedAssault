@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "combinedassault:block/control_desk"
+    },
+    "facing=east": {
+      "model": "combinedassault:block/control_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "combinedassault:block/control_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "combinedassault:block/control_desk",
+      "y": 270
+    }
+  }
+}

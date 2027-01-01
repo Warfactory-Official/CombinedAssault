@@ -23,6 +23,8 @@ NeoForge 1.21.1, Java 21, ModDevGradle. Deps: WFLib (all wflib access via `api`,
 | crane | mandatory | wflib:physics |
 | rail | switchable | wflib:physics |
 | walker | switchable | wflib:physics |
+| rocket | switchable | cargo, satellite, wflib:physics |
+| satellite | switchable | wflib:orbital, wflib:physics |
 | naval | mandatory | wflib:physics |
 | aircraft | mandatory | - |
 | deck | mandatory | wflib:physics |

@@ -1,0 +1,133 @@
+{
+  "type": "combinedassault:rocket",
+  "attributes": {
+    "fuel": 25400,
+    "length": 6.7,
+    "radius": 1.33,
+    "thrust": 150000,
+    "burn_rate": 1300,
+    "gimbal": 5,
+    "drag_area": 0,
+    "ignite": 3,
+    "cutoff": 5,
+    "separate": 3,
+    "separation_impulse": 10000,
+    "exhausts": [
+      {
+        "offset": [
+          -0.45,
+          -0.8,
+          -0.45
+        ],
+        "radius": 0.3,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          -0.45,
+          -0.8,
+          0.45
+        ],
+        "radius": 0.3,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          0.45,
+          -0.8,
+          -0.45
+        ],
+        "radius": 0.3,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          0.45,
+          -0.8,
+          0.45
+        ],
+        "radius": 0.3,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ]
+  },
+  "max_health": 500,
+  "view_info": {
+    "third_person_distance": 40,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 2355
+  },
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "rocket"
+    ]
+  },
+  "parts": [
+    {
+      "type": "combinedassault:generic",
+      "id": "seat",
+      "name": "part.combinedassault.rocket_seat",
+      "max_health": 100,
+      "detachable": false,
+      "is_seat": true
+    }
+  ],
+  "mount_points": [
+    {
+      "id": "payload",
+      "offset": [
+        0,
+        6.7,
+        0
+      ],
+      "accepts": [
+        "combinedassault:soyuz_payload",
+        "combinedassault:soyuz_ship"
+      ]
+    },
+    {
+      "id": "satellite",
+      "offset": [
+        0,
+        7.3,
+        0
+      ],
+      "accepts": [
+        "combinedassault:sat_lacrosse",
+        "combinedassault:sat_kh11",
+        "combinedassault:sat_molniya",
+        "combinedassault:sat_hunter"
+      ]
+    }
+  ],
+  "model": "combinedassault:models/rocket/soyuz_third_stage.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/soyuz_third_stage.png",
+    "controller": "combinedassault:rocket_controller",
+    "tab_index": 402,
+    "description": ""
+  }
+}

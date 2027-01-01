@@ -1,0 +1,13 @@
+{
+ "scaling": "absolute",
+ "size": [
+  120,
+  120
+ ],
+ "use": [
+  "combinedassault:hud"
+ ],
+ "root": {
+  "type": "combinedassault:rocket_periscope"
+ }
+}

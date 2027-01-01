@@ -1,0 +1,8 @@
+{
+  "name": "rocket_controller",
+  "parameters": {},
+  "graph": {
+    "type": "bone_binding",
+    "special_bindings": []
+  }
+}

@@ -1552,7 +1552,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     private int physicsRestTicks;
 
     /** A resting hull re-derives the same contacts and zero movement every tick; redundant. */
-    private boolean skipRestingSolve() {
+    protected boolean skipRestingSolve() {
         if (!atRest()) {
             physicsRestTicks = 0;
             return false;
@@ -1686,7 +1686,7 @@ public abstract class AbstractVehicle extends ContainerCraft
                 ProbeJobs.cancelOn(this, ProbeJobs.Reason.TARGET_HURT);
                 // Wreck: health is its own pool again (setDestroyed); alive: every system failed.
                 boolean ammunition = hullComponents().takeAmmoStruck() && VehicleExplosion.shellsAboard(this);
-                if (isDestroyed() ? this.getHealth() <= 0 : ammunition || VehicleSystems.allFailed(this)) {
+                if (isDestroyed() ? this.getHealth() <= 0 : ammunition || allSystemsLost()) {
                     if (isDestroyed()) {
                         this.discard();
                     } else {
@@ -1705,6 +1705,11 @@ public abstract class AbstractVehicle extends ContainerCraft
             this.markHurt();
             return true;
         }
+    }
+
+    /** Alive vehicle is destroyed by damage once this holds. */
+    protected boolean allSystemsLost() {
+        return VehicleSystems.allFailed(this);
     }
 
     public SoundEvent getHurtSound(@NotNull DamageSource pDamageSource) {
@@ -2420,6 +2425,16 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** Movement capability for autonomy; override per class. */
     public Mobility mobility() {
         return Mobility.NONE;
+    }
+
+    /** Boarding opens in the chase view, not the seat's. */
+    public boolean boardsInThirdPerson() {
+        return false;
+    }
+
+    /** First look pitch in a seat without a weapon, degrees. */
+    public float seatedPitch(float current) {
+        return current;
     }
 
     public void setRemote(RemoteRole role) {

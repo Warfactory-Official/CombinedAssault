@@ -1,4 +1,20 @@
 {
+  "rocket_roar": {
+    "sounds": ["combinedassault:rocket/roar_near_1", "combinedassault:rocket/roar_near_2", "combinedassault:rocket/roar_near_3"],
+    "subtitle": "subtitles.combinedassault.rocket_roar"
+  },
+  "rocket_roar_far": {
+    "sounds": ["combinedassault:rocket/roar_far"],
+    "subtitle": "subtitles.combinedassault.rocket_roar_far"
+  },
+  "rocket_ignition": {
+    "sounds": ["combinedassault:rocket/ignite_1", "combinedassault:rocket/ignite_2", "combinedassault:rocket/ignite_3"],
+    "subtitle": "subtitles.combinedassault.rocket_ignition"
+  },
+  "rocket_separation": {
+    "sounds": ["combinedassault:rocket/separate_1", "combinedassault:rocket/separate_2"],
+    "subtitle": "subtitles.combinedassault.rocket_separation"
+  },
   "vehicle_hurt": {
     "sounds": [
       "combinedassault:misc/vehicle_hurt_01",

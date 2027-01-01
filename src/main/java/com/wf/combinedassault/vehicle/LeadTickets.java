@@ -1,5 +1,6 @@
 package com.wf.combinedassault.vehicle;
 
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.WFLibAPI;
 import net.minecraft.core.BlockPos;
@@ -50,9 +51,18 @@ public final class LeadTickets {
         STAMPS.entrySet().removeIf(e -> e.getKey().isRemoved() || now - e.getValue().tick > REFRESH);
         for (ServerLevel level : server.getAllLevels()) {
             for (ServerPlayer player : level.players()) {
+                if (ownTerrain(player)) {
+                    continue;
+                }
                 stamp(level, player.getRootVehicle(), WFLibAPI.viewDistance(player), leadTicks, now);
             }
         }
+    }
+
+    /** The ridden vehicle asks for less than the view and tickets that itself. */
+    public static boolean ownTerrain(ServerPlayer player) {
+        int view = WFLibAPI.viewDistance(player);
+        return player.getVehicle() instanceof AbstractVehicle vehicle && vehicle.terrainRadius(view) < view;
     }
 
     private static void stamp(ServerLevel level, Entity root, int view, int leadTicks, long now) {

@@ -1,0 +1,96 @@
+{
+  "type": "combinedassault:rocket",
+  "attributes": {
+    "fuel": 39160,
+    "length": 19.6,
+    "radius": 1.1,
+    "thrust": 838500,
+    "burn_rate": 1305,
+    "gimbal": 5,
+    "drag_area": 1,
+    "ignite": 1,
+    "cutoff": 2,
+    "separate": 2,
+    "separation_impulse": 12000,
+    "exhausts": [
+      {
+        "offset": [
+          -0.5,
+          -1,
+          -0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          -0.5,
+          -1,
+          0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          0.5,
+          -1,
+          -0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "offset": [
+          0.5,
+          -1,
+          0.5
+        ],
+        "radius": 0.36,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ]
+  },
+  "max_health": 700,
+  "view_info": {
+    "third_person_distance": 40,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 3784
+  },
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "rocket"
+    ]
+  },
+  "parts": [],
+  "model": "combinedassault:models/rocket/soyuz_booster.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/soyuz_booster.png",
+    "controller": "combinedassault:rocket_controller",
+    "tab_index": 401,
+    "description": ""
+  }
+}

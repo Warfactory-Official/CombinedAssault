@@ -1,0 +1,36 @@
+{
+  "type": "combinedassault:rocket",
+  "attributes": {
+    "fuel": 0,
+    "length": 11.4,
+    "radius": 1.5,
+    "separate": 4,
+    "separation_impulse": 5000
+  },
+  "max_health": 300,
+  "view_info": {
+    "third_person_distance": 40,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 10000
+  },
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "rocket"
+    ]
+  },
+  "parts": [],
+  "model": "combinedassault:models/rocket/soyuz_payload.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/soyuz_payload.png",
+    "controller": "combinedassault:rocket_controller",
+    "tab_index": 403,
+    "description": ""
+  }
+}

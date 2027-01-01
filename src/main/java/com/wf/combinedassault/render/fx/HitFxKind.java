@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 import com.wf.wflib.platform.ids.Ids;
 
 /** Vehicle particle kinds (hits, wakes, spent cases) on GemRender. {@code ring} = emitter capacity per region (oldest overwritten). Units per second. */
-enum HitFxKind {
+public enum HitFxKind {
     FLASH(64, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .size(1, -0.3F)
             .tint(0xFFC870)
@@ -115,6 +115,14 @@ enum HitFxKind {
             .alpha(0.22F, 1.3F)
             .fadeIn(0.08F)
             .spin(0.4F)
+            .build(), "smoke", false),
+    ROCKET_SMOKE(2048, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
+            .drag(1.3F)
+            .gravity(-0.3F)
+            .size(1, 3)
+            .alpha(0.75F, 1.3F)
+            .fadeIn(0.05F)
+            .spin(0.2F)
             .build(), "smoke", false),
     /** Sand / snow kicked up by tracks; gravity bucket per kind (style is per kind, not per particle). */
     SAND_0(2048, GemRenderParticleTypes.BILLBOARD, () -> sand(0), HitFxKind.DUST_TEXTURE, false),

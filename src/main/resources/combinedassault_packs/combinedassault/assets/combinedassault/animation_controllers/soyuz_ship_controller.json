@@ -1,0 +1,47 @@
+{
+  "name": "soyuz_ship_controller",
+  "parameters": {},
+  "graph": {
+    "type": "bone_binding",
+    "special_bindings": [
+      {
+        "bones": [
+          "needle_g"
+        ],
+        "source": "felt_g",
+        "axis": "z",
+        "multiplier": -27,
+        "offset": 135,
+        "min": -135,
+        "max": 135
+      },
+      {
+        "bones": [
+          "needle_cabin_pressure"
+        ],
+        "source": "cabin_air",
+        "axis": "z",
+        "multiplier": -175,
+        "offset": 135
+      },
+      {
+        "bones": [
+          "needle_clock_min"
+        ],
+        "source": "flight_seconds",
+        "axis": "z",
+        "multiplier": -0.1,
+        "offset": 0
+      },
+      {
+        "bones": [
+          "needle_clock_sec"
+        ],
+        "source": "flight_seconds",
+        "axis": "z",
+        "multiplier": -6,
+        "offset": 0
+      }
+    ]
+  }
+}

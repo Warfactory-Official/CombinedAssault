@@ -1,0 +1,67 @@
+{
+  "type": "combinedassault:rocket",
+  "attributes": {
+    "fuel": 0,
+    "length": 9.0,
+    "radius": 1.5,
+    "separate": 4,
+    "separation_impulse": 5000
+  },
+  "max_health": 300,
+  "view_info": {
+    "third_person_distance": 40,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 1700
+  },
+  "mountable": {
+    "enabled": true,
+    "tags": [
+      "rocket"
+    ]
+  },
+  "parts": [
+    {
+      "id": "hatch_shroud",
+      "name": "part.combinedassault.hatch_shroud",
+      "type": "combinedassault:door",
+      "is_seat": false
+    }
+  ],
+  "mount_points": [
+    {
+      "id": "escape_tower",
+      "offset": [
+        0,
+        9.0,
+        0
+      ],
+      "accepts": [
+        "combinedassault:soyuz_escape_tower"
+      ]
+    }
+  ],
+  "model": "combinedassault:models/rocket/soyuz_shroud.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/soyuz_shroud.png",
+    "controller": "combinedassault:rocket_controller",
+    "tab_index": 405,
+    "description": ""
+  },
+  "interactions": {
+    "hatch": {
+      "node": "handle_hatch",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "hatch_shroud"
+        }
+      ]
+    }
+  }
+}

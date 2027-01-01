@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 
 /** One {@link ParticleRegion} of every {@link HitFxKind}. Client thread. */
-final class HitFxWorld {
+public final class HitFxWorld {
     static final int RECENTRE = 512;
     static final int REACH = 1024;
 
@@ -26,7 +26,7 @@ final class HitFxWorld {
 
     /** Null => no FX (no level, no Flywheel, out of reach). */
     @Nullable
-    static ParticleEmitter emitter(HitFxKind kind, double x, double y, double z) {
+    public static ParticleEmitter emitter(HitFxKind kind, double x, double y, double z) {
         return REGION.emitter(kind.ordinal(), x, y, z);
     }
 

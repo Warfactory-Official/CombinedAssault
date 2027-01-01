@@ -1,0 +1,87 @@
+{
+  "type": "combinedassault:satellite",
+  "attributes": {
+    "panels": [
+      "left_panel",
+      "right_panel"
+    ],
+    "dish": "dish",
+    "instrument": "instrument",
+    "payload": "wflib:imagery"
+  },
+  "max_health": 200,
+  "defense_stats": {
+    "damage_threshold": 1
+  },
+  "view_info": {
+    "third_person_distance": 12
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 1000
+  },
+  "parts": [
+    {
+      "type": "combinedassault:switchable",
+      "id": "left_panel",
+      "name": "part.combinedassault.sat_kh11_left_panel",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "left_panel",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:switchable",
+      "id": "right_panel",
+      "name": "part.combinedassault.sat_kh11_right_panel",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "right_panel",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:generic",
+      "id": "dish",
+      "name": "part.combinedassault.sat_kh11_dish",
+      "max_health": 40,
+      "component": "sensor",
+      "render_bone": "dish",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:generic",
+      "id": "instrument",
+      "name": "part.combinedassault.sat_kh11_instrument",
+      "max_health": 60,
+      "component": "optics",
+      "render_bone": "instrument",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    }
+  ],
+  "model": "combinedassault:models/satellite/sat_kh11.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/sat_kh11.png",
+    "controller": "combinedassault:satellite_controller",
+    "tab_index": 411,
+    "description": ""
+  }
+}

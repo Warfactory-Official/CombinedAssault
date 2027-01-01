@@ -1,0 +1,143 @@
+{
+  "type": "combinedassault:satellite",
+  "attributes": {
+    "panels": [
+      "panel_1",
+      "panel_2",
+      "panel_3",
+      "panel_4",
+      "panel_5",
+      "panel_6"
+    ],
+    "dish": "dish",
+    "instrument": "instrument",
+    "payload": "wflib:relay"
+  },
+  "max_health": 200,
+  "defense_stats": {
+    "damage_threshold": 1
+  },
+  "view_info": {
+    "third_person_distance": 12
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0
+  },
+  "physics_info": {
+    "mass": 1600
+  },
+  "parts": [
+    {
+      "type": "combinedassault:switchable",
+      "id": "panel_1",
+      "name": "part.combinedassault.sat_molniya_panel_1",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "panel_1",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:switchable",
+      "id": "panel_2",
+      "name": "part.combinedassault.sat_molniya_panel_2",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "panel_2",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:switchable",
+      "id": "panel_3",
+      "name": "part.combinedassault.sat_molniya_panel_3",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "panel_3",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:switchable",
+      "id": "panel_4",
+      "name": "part.combinedassault.sat_molniya_panel_4",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "panel_4",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:switchable",
+      "id": "panel_5",
+      "name": "part.combinedassault.sat_molniya_panel_5",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "panel_5",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:switchable",
+      "id": "panel_6",
+      "name": "part.combinedassault.sat_molniya_panel_6",
+      "max_health": 40,
+      "component": "electrical",
+      "render_bone": "panel_6",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:generic",
+      "id": "dish",
+      "name": "part.combinedassault.sat_molniya_dish",
+      "max_health": 40,
+      "component": "sensor",
+      "render_bone": "dish",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    },
+    {
+      "type": "combinedassault:generic",
+      "id": "instrument",
+      "name": "part.combinedassault.sat_molniya_instrument",
+      "max_health": 60,
+      "component": "optics",
+      "render_bone": "instrument",
+      "detachable": false,
+      "is_seat": false,
+      "defense_stats": {
+        "damage_threshold": 1
+      }
+    }
+  ],
+  "model": "combinedassault:models/satellite/sat_molniya.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/sat_molniya.png",
+    "controller": "combinedassault:satellite_controller",
+    "tab_index": 413,
+    "description": ""
+  }
+}

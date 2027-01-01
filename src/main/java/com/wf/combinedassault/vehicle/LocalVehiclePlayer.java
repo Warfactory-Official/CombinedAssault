@@ -413,11 +413,13 @@ public class LocalVehiclePlayer {
             }
             return;
         }
+        // Straight from one vehicle into another: the old one's passenger packet comes after the new seat.
+        toLeave = false;
         this.seat = seat;
         this.vehicle = vehicle;
         if (enter) {
             // First person on boarding; off a vehicle OPERATOR would steer the on-foot camera (FirstPersonHandler).
-            viewType = ViewType.OPERATOR;
+            viewType = vehicle.boardsInThirdPerson() && ThirdPersonRules.allows(vehicle) ? ViewType.THIRD_PERSON : ViewType.OPERATOR;
         }
         if (seat.partUnit instanceof WeaponUnit weaponUnit) {
             if (viewType == ViewType.SCOPE) {
@@ -438,7 +440,7 @@ public class LocalVehiclePlayer {
                 playerLerpSteps = 8;
             }
         } else {
-            playerLerpXRot = getPlayer().getXRot();
+            playerLerpXRot = vehicle.seatedPitch(getPlayer().getXRot());
             playerLerpYRot = seat.partUnit.getSeatRot();
             playerLerpSteps = 8;
         }

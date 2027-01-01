@@ -27,6 +27,8 @@
   "mixins": [
     "ballistics.ExplosionAccessor",
     "vehicle.ChunkMapViewMixin",
+    "vehicle.DistanceManagerAccessor",
+    "vehicle.EntityMixin",
     "vehicle.GameTestServerMixin",
     "vehicle.LevelMixin",
     "vehicle.LivingEntityMixin",
