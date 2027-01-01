@@ -4,6 +4,7 @@ import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.consist.Consist;
 import com.wf.combinedassault.rail.consist.Controls;
 import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.map.TrackKind;
 import com.wf.combinedassault.rail.net.Occupancy;
 import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.combinedassault.rail.net.TrackCursor;
@@ -12,6 +13,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,6 +46,19 @@ public final class Trains {
     /** What a buffer stop takes before it gives way, J: 200 t at 5 m/s. */
     public static final double BUFFER = 2.5e6;
 
+    /** Sine of the angle a bogie turns under its car at most. */
+    private static final double TURNS = Math.sin(Math.toRadians(15));
+    /** Bogies closer to the car's middle turn on every curve that can be laid. */
+    private static final double SHORT = TURNS * TrackKind.RAILS.minRadius;
+
+    /** Track under a point, facing {@code heading}; null when none runs there that way. */
+    public interface Ground {
+        TrackCursor at(double x, double y, double z, double heading);
+    }
+
+    /** Why a train cannot go on along laid track. */
+    public enum Refusal { TIGHT, NO_TRACK }
+
     private final RailNetwork net;
     private final Occupancy occupancy = new Occupancy();
     private final Map<Integer, Train> trains = new TreeMap<>();
@@ -53,6 +68,8 @@ public final class Trains {
     private final Map<UUID, Bump> bumps = new HashMap<>();
     private IntPredicate buffered = end -> false;
     private BiPredicate<UUID, Boolean> blocked = (car, front) -> false;
+    private Ground ground = (x, y, z, heading) -> null;
+    private final Map<UUID, Refusal> refused = new HashMap<>();
 
     public Trains(RailNetwork net) {
         this.net = net;
@@ -61,6 +78,22 @@ public final class Trains {
     /** Whether something on the track holds a car's front, or its rear. */
     public void blocked(BiPredicate<UUID, Boolean> end) {
         blocked = end;
+    }
+
+    /** Where the other tracks of a car on several are looked for. */
+    public void ground(Ground ground) {
+        this.ground = ground;
+        for (Train train : trains.values()) {
+            train.besideAt = Double.NaN;
+            settle(train);
+        }
+    }
+
+    /** Cars at which a train stopped before track they cannot take, since the last call. */
+    public Map<UUID, Refusal> refused() {
+        Map<UUID, Refusal> out = Map.copyOf(refused);
+        refused.clear();
+        return out;
     }
 
     /** Whether a buffer stop closes an edge end. */
@@ -95,34 +128,135 @@ public final class Trains {
     }
 
     public boolean holds(int edge) {
-        return trains.values().stream().anyMatch(t -> t.path.holds(edge));
+        return trains.values().stream().anyMatch(t -> t.path.holds(edge) || t.beside.stream().anyMatch(s -> s.edge == edge));
     }
 
     public void edgeCut(int edge, double cut, int rest) {
         for (Train train : trains.values()) {
             train.path.edgeCut(edge, cut, rest);
+            train.besideAt = Double.NaN;
             settle(train);
         }
     }
 
     public boolean room(CarSpec spec, TrackCursor middle) {
-        return free(new TrainPath(net, middle, 0), spec.length() / 2);
+        return spec.tracks() == 1 && free(new TrainPath(net, middle, 0), spec.length() / 2);
     }
 
     private boolean free(TrainPath path, double half) {
         return path.cover(-half, half) && path.taken(occupancy, -1, -half, half) == -1;
     }
 
-    /** A car alone, its middle at {@code middle}; null when the track there is too short or taken. */
+    /** A car alone, its middle at {@code middle}; null when the track there is too short, too tight or taken, or lacks one beside it that the car needs. */
     public Train place(UUID car, CarSpec spec, double load, TrackCursor middle) {
         double half = spec.length() / 2;
         TrainPath path = new TrainPath(net, middle, 0);
         if (!free(path, half)) {
             return null;
         }
+        Train.Car stands = null;
+        for (int lead = 0; lead < spec.tracks() && stands == null; lead++) {
+            Train.Car tried = new Train.Car(car, false, spec.bogies(), spec.tracks(), lead);
+            if (refusal(path, tried, spec.bogies()) == null && refusal(path, tried, -spec.bogies()) == null
+                    && beside(path, tried, 0, half).stream().noneMatch(s -> occupancy.occupant(s.edge, s.from, s.to, -1) != -1)) {
+                stands = tried;
+            }
+        }
+        if (stands == null) {
+            return null;
+        }
         Consist consist = new Consist(new CarSpec[] {spec}, half, 0);
         consist.setLoad(0, load);
-        return add(consist, path, List.of(new Train.Car(car, false)));
+        return add(consist, path, List.of(stands));
+    }
+
+    /** Null when a bogie at train chainage {@code s} runs there. */
+    private Refusal refusal(TrainPath path, Train.Car car, double s) {
+        if (car.bogies() <= SHORT && car.tracks() == 1) {
+            return null;
+        }
+        path.sample(s, sample);
+        if (Math.abs(sample.curvature) * car.bogies() > TURNS) {
+            return Refusal.TIGHT;
+        }
+        for (int track = 0; track < car.tracks(); track++) {
+            if (track != car.lead() && across(car.aside(track)) == null) {
+                return Refusal.NO_TRACK;
+            }
+        }
+        return null;
+    }
+
+    private final TrackSample sample = new TrackSample();
+
+    /** From {@link #sample}. */
+    private TrackCursor across(double aside) {
+        return ground.at(sample.x - Math.sin(sample.heading) * aside, sample.y, sample.z + Math.cos(sample.heading) * aside, sample.heading);
+    }
+
+    static final class Span {
+        final int edge;
+        double from, to;
+
+        Span(int edge, double at) {
+            this.edge = edge;
+            from = to = at;
+        }
+    }
+
+    /** What a car holds of its other tracks, its middle at train chainage {@code middle}. */
+    private List<Span> beside(TrainPath path, Train.Car car, double middle, double half) {
+        List<Span> out = new ArrayList<>();
+        for (int track = 0; track < car.tracks(); track++) {
+            if (track == car.lead()) {
+                continue;
+            }
+            Span last = null;
+            for (double at : new double[] {-half, -car.bogies(), 0, car.bogies(), half}) {
+                double s = middle + at;
+                if (s < path.from() || s > path.to()) {
+                    continue;
+                }
+                path.sample(s, sample);
+                TrackCursor on = across(car.aside(track));
+                if (on == null) {
+                    continue;
+                }
+                if (last == null || last.edge != on.edge) {
+                    Span next = new Span(on.edge, on.chainage);
+                    if (last != null) {
+                        toNearerEnd(last);
+                        toNearerEnd(next);
+                    }
+                    out.add(last = next);
+                } else {
+                    last.from = Math.min(last.from, on.chainage);
+                    last.to = Math.max(last.to, on.chainage);
+                }
+            }
+        }
+        out.removeIf(span -> !(span.from < span.to));
+        return out;
+    }
+
+    private void toNearerEnd(Span span) {
+        double length = net.shape(span.edge).length();
+        if (length - span.to < span.from) {
+            span.to = length;
+        } else {
+            span.from = 0;
+        }
+    }
+
+    private List<Span> beside(Train train) {
+        if (train.cars.getFirst().tracks() > 1 && train.besideAt != train.consist.head()) {
+            train.beside = new ArrayList<>();
+            for (int i = 0; i < train.cars.size(); i++) {
+                train.beside.addAll(beside(train.path, train.cars.get(i), train.consist.position(i), train.consist.length(i) / 2));
+            }
+            train.besideAt = train.consist.head();
+        }
+        return train.beside;
     }
 
     /** Takes a car out; what was on either side of it goes on as separate trains. */
@@ -166,6 +300,7 @@ public final class Trains {
         Consist behind = train.consist.splitAt(gap);
         List<Train.Car> cars = train.cars;
         train.cars = List.copyOf(cars.subList(0, gap + 1));
+        train.besideAt = Double.NaN;
         Train rest = add(behind, train.path.copy(), List.copyOf(cars.subList(gap + 1, cars.size())));
         settle(train);
         return rest;
@@ -178,6 +313,7 @@ public final class Trains {
 
     /** One tick; {@code controls} are in the train's own direction, null holds the train where it is. */
     public void tick(Function<Train, Controls> controls, double adhesion) {
+        Map<Train, double[]> before = new HashMap<>();
         for (Train train : List.copyOf(trains.values())) {
             Controls set = controls.apply(train);
             train.stepped = set != null;
@@ -188,12 +324,21 @@ public final class Trains {
             double tail = train.consist.tail();
             train.consist.step(train.path, set, adhesion, TICK);
             hold(train, head, tail);
+            before.put(train, new double[] {head, train.consist.head() - head});
             for (int gap = train.consist.partedAt(); gap != -1; gap = train.consist.partedAt()) {
                 split(train, gap);
             }
         }
         for (Train train : trains.values()) {
             settle(train);
+            double[] was = before.get(train);
+            if (was != null && was[1] != 0 && struck(train)) {
+                if (Math.abs(train.consist.speed(0)) > JOLT) {
+                    thrown.add((was[1] > 0 ? train.cars.getFirst() : train.cars.getLast()).id());
+                }
+                train.consist.stopShifted(was[0] - train.consist.head());
+                settle(train);
+            }
         }
         for (Train train : List.copyOf(trains.values())) {
             while (trains.get(train.id) == train && meet(train)) {
@@ -202,15 +347,100 @@ public final class Trains {
         }
     }
 
-    /** Undoes a step into something on the track. */
+    /** Whether it stands in a train that it cannot couple to. */
+    private boolean struck(Train train) {
+        int other = train.path.taken(occupancy, train.id, train.consist.tail(), train.consist.head());
+        if (other != -1 && !alike(train, trains.get(other))) {
+            return true;
+        }
+        for (Span s : beside(train)) {
+            other = occupancy.occupant(s.edge, s.from, s.to, train.id);
+            if (other != -1 && !alike(train, trains.get(other))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether two trains in contact run on the same tracks. */
+    private boolean alike(Train a, Train b) {
+        if (a.cars.getFirst().tracks() != b.cars.getFirst().tracks()) {
+            return false;
+        }
+        if (a.cars.getFirst().tracks() == 1) {
+            return true;
+        }
+        double closest = Double.POSITIVE_INFINITY, aside = 0;
+        for (double of : new double[] {a.consist.head(), a.consist.tail()}) {
+            middle(a, of);
+            double x = sample.x, z = sample.z, heading = sample.heading;
+            for (double to : new double[] {b.consist.head(), b.consist.tail()}) {
+                middle(b, to);
+                double away = Math.hypot(sample.x - x, sample.z - z);
+                if (away < closest) {
+                    closest = away;
+                    aside = (sample.z - z) * Math.cos(heading) - (sample.x - x) * Math.sin(heading);
+                }
+            }
+        }
+        return Math.abs(aside) < CarSpec.SPACING / 4;
+    }
+
+    /** {@link #sample} = the middle of a train's cars at its chainage {@code s}. */
+    private void middle(Train train, double s) {
+        train.path.sample(s, sample);
+        double aside = train.cars.getFirst().middle();
+        sample.x -= Math.sin(sample.heading) * aside;
+        sample.z += Math.cos(sample.heading) * aside;
+    }
+
+    /** {@code train}'s path goes over to that of its tracks that {@code onto} follows; false when none does. */
+    private boolean cross(Train train, Train onto) {
+        Train.Car first = train.cars.getFirst();
+        for (double s : new double[] {train.consist.head(), train.consist.tail()}) {
+            for (int track = 0; track < first.tracks(); track++) {
+                train.path.sample(s, sample);
+                TrackCursor on = track == first.lead() ? null : across(first.aside(track));
+                if (on == null || !onto.path.holds(on.edge)) {
+                    continue;
+                }
+                TrainPath path = new TrainPath(net, on, s);
+                if (!path.cover(train.consist.tail(), train.consist.head())) {
+                    continue;
+                }
+                int toRight = first.turned() ? first.lead() - track : track - first.lead();
+                train.path = path;
+                train.cars = train.cars.stream().map(car -> car.leadBy(car.lead() + (car.turned() ? -toRight : toRight))).toList();
+                train.revision++;
+                train.besideAt = Double.NaN;
+                settle(train);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Undoes a step into something on the track, or onto track a car cannot take. */
     private void hold(Train train, double head, double tail) {
         Consist c = train.consist;
-        Train.Car first = train.cars.getFirst();
-        Train.Car last = train.cars.getLast();
-        if (c.head() > head && blocked.test(first.id(), !first.turned())) {
-            c.stopShifted(head - c.head());
-        } else if (c.tail() < tail && blocked.test(last.id(), last.turned())) {
-            c.stopShifted(tail - c.tail());
+        boolean ahead = c.head() > head;
+        if (!ahead && !(c.tail() < tail)) {
+            return;
+        }
+        boolean covered = train.path.cover(c.tail(), c.head());
+        for (int i = 0; i < train.cars.size(); i++) {
+            Train.Car car = train.cars.get(i);
+            double leading = c.position(i) + (ahead ? car.bogies() : -car.bogies());
+            Refusal refusal = covered ? refusal(train.path, car, leading) : null;
+            if (refusal != null && Math.abs(c.speed(i)) > ROLLS_OVER_GAP) {
+                thrown.add(car.id());
+            } else if (refusal != null || blocked.test(car.id(), ahead != car.turned())) {
+                if (refusal != null) {
+                    refused.put(car.id(), refusal);
+                }
+                c.stopShifted(ahead ? head - c.head() : tail - c.tail());
+                return;
+            }
         }
     }
 
@@ -263,6 +493,9 @@ public final class Trains {
             }
         }
         train.path.occupy(occupancy, train.id, c.tail(), c.head());
+        for (Span s : beside(train)) {
+            occupancy.occupy(train.id, s.edge, s.from, s.to);
+        }
     }
 
     /** -1 where broken track stops the path. */
@@ -279,6 +512,13 @@ public final class Trains {
             return false;
         }
         Train b = trains.get(other);
+        if (!alike(a, b)) {
+            return false;
+        }
+        if (a.cars.getFirst().tracks() > 1 && Double.isNaN(a.path.locate(b.path.cursor(b.consist.head()))) && Double.isNaN(a.path.locate(b.path.cursor(b.consist.tail())))
+                && !cross(b, a)) {
+            return false;
+        }
         double front = a.path.locate(b.path.cursor(b.consist.head()));
         double back = a.path.locate(b.path.cursor(b.consist.tail()));
         boolean frontIn = front > tail + CONTACT && front < head - CONTACT;
@@ -291,9 +531,10 @@ public final class Trains {
         if (atHead == (at == front)) {
             b.consist.reverse();
             b.path.reverse();
+            b.besideAt = Double.NaN;
             List<Train.Car> cars = new ArrayList<>();
             for (Train.Car car : b.cars) {
-                cars.add(0, new Train.Car(car.id(), !car.turned()));
+                cars.add(0, car.turn());
             }
             b.cars = List.copyOf(cars);
             b.revision++;
@@ -307,6 +548,7 @@ public final class Trains {
         double shift = front.path.locate(behind.path.cursor(was)) - was;
         front.path.extendBack(behind.path, shift);
         front.revision++;
+        front.besideAt = Double.NaN;
         front.consist.couple(behind.consist);
         List<Train.Car> cars = new ArrayList<>(front.cars);
         cars.addAll(behind.cars);
@@ -334,6 +576,38 @@ public final class Trains {
         train.cars.forEach(car -> byCar.remove(car.id(), train));
     }
 
+    /** Track ahead that has been looked over for what a train cannot take. */
+    static final class Survey {
+        private final int way;
+        private final int revision;
+        private final long version;
+        private double seen;
+        private double barrier = Double.NaN;
+
+        private Survey(int way, int revision, long version, double seen) {
+            this.way = way;
+            this.revision = revision;
+            this.version = version;
+            this.seen = seen;
+        }
+    }
+
+    /** Train chainage of the first track it cannot take up to {@code end}, or NaN. */
+    private double survey(Train train, int way, TrainPath ahead, double end) {
+        Survey s = train.survey;
+        if (s == null || s.way != way || s.revision != train.revision || s.version != net.version()) {
+            s = train.survey = new Survey(way, train.revision, net.version(), way > 0 ? train.consist.head() : train.consist.tail());
+        }
+        Train.Car widest = Collections.max(train.cars, Comparator.comparingDouble(Train.Car::bogies));
+        while (Double.isNaN(s.barrier) && (end - s.seen) * way >= 4) {
+            s.seen += 4 * way;
+            if (refusal(ahead, widest, s.seen) != null) {
+                s.barrier = s.seen;
+            }
+        }
+        return s.barrier;
+    }
+
     /** Speed the curves within braking distance allow right now, m/s; infinite on clear track. */
     public double permitted(Train train) {
         return permitted(train, train.consist.speed(0) >= 0 ? 1 : -1);
@@ -353,6 +627,10 @@ public final class Trains {
         double allowed = CURVE_MARGIN * c.lateralLimit();
         double limit = open ? Double.POSITIVE_INFINITY : Math.sqrt(2 * WARNING_BRAKE * Math.max(0, end));
         TrackSample s = new TrackSample();
+        double barrier = survey(train, way, ahead, way > 0 ? to : from);
+        if (!Double.isNaN(barrier)) {
+            limit = Math.min(limit, Math.sqrt(2 * WARNING_BRAKE * Math.max(0, way > 0 ? barrier - c.head() : c.tail() - barrier)));
+        }
         for (double at = from; at <= to; at += 4) {
             ahead.sample(at, s);
             if (s.curvature != 0) {
@@ -369,11 +647,11 @@ public final class Trains {
         for (Train t : trains.values()) {
             byte[] consist = t.consist.toBytes();
             byte[] path = t.path.toBytes();
-            ByteBuffer b = ByteBuffer.allocate(12 + consist.length + path.length + 17 * t.cars.size());
+            ByteBuffer b = ByteBuffer.allocate(12 + consist.length + path.length + 33 * t.cars.size());
             b.putInt(consist.length).put(consist).putInt(path.length).put(path).putInt(t.cars.size());
             for (Train.Car car : t.cars) {
                 b.putLong(car.id().getMostSignificantBits()).putLong(car.id().getLeastSignificantBits());
-                b.put((byte) (car.turned() ? 1 : 0));
+                b.put((byte) (car.turned() ? 1 : 0)).putDouble(car.bogies()).putInt(car.tracks()).putInt(car.lead());
             }
             parts.add(b.array());
             size += b.capacity();
@@ -393,7 +671,7 @@ public final class Trains {
             in.get(path);
             List<Train.Car> cars = new ArrayList<>();
             for (int k = in.getInt(); k > 0; k--) {
-                cars.add(new Train.Car(new UUID(in.getLong(), in.getLong()), in.get() != 0));
+                cars.add(new Train.Car(new UUID(in.getLong(), in.getLong()), in.get() != 0, in.getDouble(), in.getInt(), in.getInt()));
             }
             trains.add(Consist.fromBytes(consist), TrainPath.fromBytes(path, net), List.copyOf(cars));
         }

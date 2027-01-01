@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
 import org.joml.Vector3d;
 
 import java.util.List;
@@ -173,6 +174,17 @@ public final class VehicleHarness {
             above = above instanceof AbstractVehicle carried ? carrierOf(carried) : null;
         }
         return false;
+    }
+
+    /** Server: moves a mount on its carrier; {@code offset}, {@code rotation} as a mount point states them. */
+    public static void repose(AbstractVehicle vehicle, Vec3 offset, Quaternionfc rotation) {
+        VehicleHarness harness = vehicle.harness();
+        if (harness == null || !harness.locked) {
+            throw new IllegalStateException(vehicle + " is not mounted");
+        }
+        Vec3 pivot = harness.carrier.carrierCenterOffset();
+        harness.localPos.set(offset.x - pivot.x, offset.y - pivot.y, offset.z - pivot.z);
+        harness.localRotation.set(rotation);
     }
 
     /**
@@ -385,7 +397,7 @@ public final class VehicleHarness {
                 return harness.mountPoint == null ? null : VehicleMounts.pendingFor(harness.carrier, harness.mountPoint);
             }
             return harness.localDirty || !(harness.carrier instanceof AbstractVehicle)
-                    ? null : VehicleMounts.pendingPark(harness.carrier, harness.localPos, harness.localRotation);
+                    ? null : VehicleMounts.pendingPark(harness.carrier, harness.localPos, harness.localRotation, true);
         }
         if (vehicle.deckCarrierId() < 0 || !(vehicle.carrierLink().carrier() instanceof AbstractVehicle hull) || hull.getId() != vehicle.deckCarrierId()) {
             return null;
@@ -401,7 +413,7 @@ public final class VehicleHarness {
         Quaternionf rotation = DeckFrame.toLocalRotation(deck.inverse(),
                 DeckFrame.fromEulerYXZ(vehicle.getYRot(), vehicle.getXRot(), vehicle.getZRot(), new Quaternionf()),
                 new Quaternionf());
-        return VehicleMounts.pendingPark(hull, local, rotation);
+        return VehicleMounts.pendingPark(hull, local, rotation, false);
     }
 
     /** Restores a saved park: same pose in the deck frame, asleep. */

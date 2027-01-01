@@ -77,32 +77,45 @@ public final class VehicleMounts {
         public final boolean parked;
         /** Carrier's chunk when last seen; timeout only runs while its entities are loaded. */
         final long chunk;
+        /** Stood on a railed car: the railway's save holds it, its chunk's does not. */
+        final boolean railway;
         public int ticks;
         int attempts;
 
-        Pending(UUID carrier, MountPointInfo point, boolean parked, long chunk) {
+        Pending(UUID carrier, MountPointInfo point, boolean parked, long chunk, boolean railway) {
             this.carrier = carrier;
             this.point = point;
             this.parked = parked;
             this.chunk = chunk;
+            this.railway = railway;
         }
 
     }
 
     /** A pending mount back onto carrier, for a vehicle whose carrier is leaving the level. */
     public static Pending pendingFor(HarnessCarrier carrier, MountPointInfo point) {
-        return new Pending(carrier.getUUID(), point, false, chunkOf(carrier));
+        return new Pending(carrier.getUUID(), point, false, chunkOf(carrier), railway(carrier));
+    }
+
+    /** Whether the railway's save holds this vehicle: it stands on a railed car, or did when one of the two left the level. */
+    public static boolean keptByRailway(AbstractVehicle vehicle) {
+        HarnessCarrier carrier = VehicleHarness.carrierOf(vehicle);
+        return carrier != null ? railway(carrier) : vehicle.pendingMount() != null && vehicle.pendingMount().railway;
+    }
+
+    private static boolean railway(HarnessCarrier carrier) {
+        return carrier instanceof AbstractVehicle hull && (hull.isRailed() || keptByRailway(hull));
     }
 
     /** A pending park at a pose in the carrier's deck frame. */
-    static Pending pendingPark(HarnessCarrier carrier, Vector3d local, Quaternionf rotation) {
+    static Pending pendingPark(HarnessCarrier carrier, Vector3d local, Quaternionf rotation, boolean harnessed) {
         MountPointInfo point = new MountPointInfo();
         point.offset = new Vec3(local.x, local.y, local.z);
         float[] euler = DeckFrame.toEulerYXZ(rotation, new Matrix3f(), new float[3]);
         point.yaw = euler[0];
         point.pitch = euler[1];
         point.roll = euler[2];
-        return new Pending(carrier.getUUID(), point, true, chunkOf(carrier));
+        return new Pending(carrier.getUUID(), point, true, chunkOf(carrier), harnessed && railway(carrier));
     }
 
     private static long chunkOf(HarnessCarrier carrier) {
@@ -395,7 +408,7 @@ public final class VehicleMounts {
             point.roll = Nbt.getFloat(pose, 2);
         }
         vehicle.setPendingMount(new Pending(Nbt.getUUID(compound, TAG_CARRIER), point, Nbt.getBoolean(compound, TAG_PARKED),
-                Nbt.contains(compound, TAG_CHUNK, Tag.TAG_LONG) ? Nbt.getLong(compound, TAG_CHUNK) : UNKNOWN_CHUNK));
+                Nbt.contains(compound, TAG_CHUNK, Tag.TAG_LONG) ? Nbt.getLong(compound, TAG_CHUNK) : UNKNOWN_CHUNK, false));
     }
 
     /** No chunk recorded => timeout always runs. */
@@ -450,8 +463,8 @@ public final class VehicleMounts {
             if (!(found instanceof AbstractVehicle hull) || hull.isRemoved() || hull.deckSnapshot().deckCount() == 0) {
                 return;
             }
-            VehicleHarness.repark(vehicle, hull, pending.point);
             vehicle.setPendingMount(null);
+            VehicleHarness.repark(vehicle, hull, pending.point);
             return;
         }
         MountPointInfo point = pending.point;
@@ -475,9 +488,11 @@ public final class VehicleMounts {
         if (carrier.deckSnapshot().count() == 0) {
             return;
         }
-        // Refused (slot taken, carrier wrecked) => keep the link; RELINK_TIMEOUT ends it.
-        if (VehicleHarness.mount(vehicle, carrier, point)) {
-            vehicle.setPendingMount(null);
+        // Cleared first: posing it into a section not yet tracked unloads it inside mount, which leaves a new link.
+        vehicle.setPendingMount(null);
+        if (!VehicleHarness.mount(vehicle, carrier, point)) {
+            // Slot taken, carrier wrecked: RELINK_TIMEOUT ends it.
+            vehicle.setPendingMount(pending);
         }
     }
 

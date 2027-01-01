@@ -5,6 +5,7 @@ import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
 import com.wf.combinedassault.rail.geom.TrackShape;
 import com.wf.combinedassault.rail.net.RailNetwork;
+import com.wf.combinedassault.rail.net.TrackCursor;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -33,6 +34,10 @@ public final class RailMap {
     public static final double MAX_LENGTH = 256;
     /** Half the width of the bed, blocks. */
     public static final double HALF_WIDTH = 1.25;
+
+    /** Most a track is off its place under a car on several, m, and the cosine of its turn. */
+    private static final double OFF_GAUGE = 0.25;
+    private static final double ALONG = Math.cos(0.03);
 
     /** A switch turning less leads straight on, rad. */
     public static final double STRAIGHT = 0.02;
@@ -583,6 +588,18 @@ public final class RailMap {
         net.shape(hit.edge()).sample(at, s);
         Pose along = Pose.of(s);
         return Math.cos(along.heading() - heading) >= 0 ? along : along.turned();
+    }
+
+    /** Track at a point that runs along {@code heading}, for a car on several; null when there is none. */
+    public TrackCursor beside(double x, double y, double z, double heading) {
+        Hit hit = nearest(x, y, z, OFF_GAUGE);
+        if (hit == null) {
+            return null;
+        }
+        TrackSample s = new TrackSample();
+        path(hit.edge()).sample(hit.chainage(), s);
+        double along = Math.cos(s.heading - heading);
+        return Math.abs(along) < ALONG ? null : new TrackCursor(hit.edge(), hit.chainage(), along > 0);
     }
 
     /** Closest point of any track within {@code reach}, or null. */

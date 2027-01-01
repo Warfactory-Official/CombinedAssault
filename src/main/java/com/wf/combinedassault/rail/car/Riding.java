@@ -55,7 +55,7 @@ final class Riding {
     /** {@link #LOOSE} | {@link #STRAPPED}. */
     byte tick(ServerLevel level) {
         for (AbstractVehicle vehicle : aboard) {
-            if (unloaded(vehicle)) {
+            if (unloaded(vehicle) && VehicleMounts.keptByRailway(vehicle)) {
                 waiting.add(snapshot(vehicle));
             }
         }
@@ -64,12 +64,16 @@ final class Riding {
             waiting.clear();
             back.forEach(tag -> bringBack(level, tag));
         }
-        aboard = collect();
+        aboard = held();
         int state = 0;
         for (AbstractVehicle vehicle : car.harnessedVehicles()) {
             state |= VehicleHarness.isMounted(vehicle) ? strapped(vehicle) ? STRAPPED : 0 : LOOSE;
         }
         return (byte) state;
+    }
+
+    List<AbstractVehicle> aboard() {
+        return aboard;
     }
 
     /** What is not strapped keeps its own motion once the car's exceeds its grip. */
@@ -203,6 +207,17 @@ final class Riding {
         return all;
     }
 
+    /** {@link #collect}, and what its own or the car's chunk parted from it and is still in the level. */
+    private List<AbstractVehicle> held() {
+        List<AbstractVehicle> all = collect();
+        for (AbstractVehicle vehicle : aboard) {
+            if (!vehicle.isRemoved() && VehicleMounts.keptByRailway(vehicle) && !all.contains(vehicle)) {
+                all.add(vehicle);
+            }
+        }
+        return all;
+    }
+
     static CompoundTag snapshot(Entity entity) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", EntityType.getKey(entity.getType()).toString());
@@ -213,18 +228,17 @@ final class Riding {
     void store(CompoundTag tag) {
         ListTag list = new ListTag();
         list.addAll(waiting);
-        List<AbstractVehicle> now = collect();
-        now.forEach(vehicle -> list.add(snapshot(vehicle)));
         for (AbstractVehicle vehicle : aboard) {
-            if (unloaded(vehicle)) {
+            if (unloaded(vehicle) && VehicleMounts.keptByRailway(vehicle)) {
                 list.add(snapshot(vehicle));
             }
         }
+        held().forEach(vehicle -> list.add(snapshot(vehicle)));
         tag.put("Aboard", list);
     }
 
     void discard() {
-        for (AbstractVehicle vehicle : collect()) {
+        for (AbstractVehicle vehicle : held()) {
             clear(vehicle);
             vehicle.discard();
         }

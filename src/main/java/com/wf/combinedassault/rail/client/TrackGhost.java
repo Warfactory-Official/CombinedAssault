@@ -20,10 +20,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /** The piece a player's click would lay, and why not if it would not. Others' from their held stack and look. */
 public final class TrackGhost {
@@ -41,7 +41,8 @@ public final class TrackGhost {
     private Vec3 target;
     private TrackKind kind;
     private long planned;
-    private TrackMesh mesh;
+    private final List<TrackMesh> meshes = new ArrayList<>();
+    private int tracks;
     private boolean valid;
 
     private TrackGhost() {
@@ -68,24 +69,25 @@ public final class TrackGhost {
             HitResult aim = from == null || player.distanceToSqr(camera) > SEEN * SEEN ? null
                     : player == minecraft.player ? minecraft.hitResult : player.pick(player.blockInteractionRange(), 1, false);
             if (aim instanceof BlockHitResult hit && hit.getType() != HitResult.Type.MISS) {
-                GHOSTS.computeIfAbsent(player, p -> new TrackGhost()).show(minecraft, player, map, ((TrackItem) stack.getItem()).kind, from, hit.getLocation(), camera);
+                GHOSTS.computeIfAbsent(player, p -> new TrackGhost()).show(minecraft, player, map, ((TrackItem) stack.getItem()).kind, TrackItem.tracks(stack), from, hit.getLocation(), camera);
             } else if (GHOSTS.containsKey(player)) {
                 GHOSTS.remove(player).drop();
             }
         }
     }
 
-    private void show(Minecraft minecraft, AbstractClientPlayer player, RailMap map, TrackKind with, Pose from, Vec3 at, Vec3 camera) {
+    private void show(Minecraft minecraft, AbstractClientPlayer player, RailMap map, TrackKind with, int count, Pose from, Vec3 at, Vec3 camera) {
         long now = minecraft.level.getGameTime();
-        if (with != kind || !from.equals(start) || target == null || target.distanceToSqr(at) > 1e-4 && now != planned || now - planned >= REFRESH) {
+        if (with != kind || count != tracks || !from.equals(start) || target == null || target.distanceToSqr(at) > 1e-4 && now != planned || now - planned >= REFRESH) {
             drop();
             kind = with;
+            tracks = count;
             start = from;
             target = at;
             planned = now;
             plan(minecraft, player, map);
         }
-        if (mesh != null) {
+        for (TrackMesh mesh : meshes) {
             TrackRenderer.submit(mesh, camera, TrackRenderer.IDENTITY, LightTexture.FULL_BRIGHT, valid ? VALID : INVALID, LOOK);
         }
     }
@@ -95,20 +97,24 @@ public final class TrackGhost {
             return;
         }
         boolean own = player == minecraft.player;
-        Optional<TrackPath> path = TrackItem.plan(kind, map, start, target);
-        if (path.isEmpty()) {
+        List<TrackPath> pieces = TrackItem.plan(kind, map, start, target, tracks);
+        if (pieces.isEmpty()) {
             if (own) {
                 player.displayClientMessage(Component.translatable("rail.combinedassault.no_curve"), true);
             }
             return;
         }
-        TrackPath piece = path.get();
-        Component refusal = RailLevel.refusal(minecraft.level, map, kind, piece, RailMap.bed(kind, piece));
+        Component refusal = null;
+        for (TrackPath piece : pieces) {
+            if (refusal == null) {
+                refusal = RailLevel.refusal(minecraft.level, map, kind, piece, RailMap.bed(kind, piece));
+            }
+            meshes.add(kind == TrackKind.RAILS ? TrackMesh.bake(piece, 0, piece.length(), s -> false, new double[4])
+                    : GirderMesh.bake(piece, 0, piece.length(), s -> false));
+        }
         valid = refusal == null;
-        mesh = kind == TrackKind.RAILS ? TrackMesh.bake(piece, 0, piece.length(), s -> false, new double[4])
-                : GirderMesh.bake(piece, 0, piece.length(), s -> false);
         if (own) {
-            player.displayClientMessage(valid ? describe(piece) : refusal, true);
+            player.displayClientMessage(valid ? describe(pieces.getFirst()) : refusal, true);
         }
     }
 
@@ -133,10 +139,8 @@ public final class TrackGhost {
     }
 
     private void drop() {
-        if (mesh != null) {
-            DirectRenderer.release(mesh.model);
-            mesh = null;
-        }
+        meshes.forEach(mesh -> DirectRenderer.release(mesh.model));
+        meshes.clear();
         start = null;
         target = null;
     }

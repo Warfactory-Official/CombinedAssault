@@ -332,6 +332,27 @@ public class VehicleMountGameTest {
         });
     }
 
+    /** Its place on the carrier is in an unloaded section: remounting unloads it, the link has to outlive that. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE)
+    public static void aMountPosedIntoAnUnloadedSectionKeepsItsLink(GameTestHelper helper) {
+        AbstractVehicle carrier = spawn(helper, CARRIER, 2);
+        AbstractVehicle mounted = spawn(helper, MOUNTED, 6);
+        if (carrier == null || mounted == null) {
+            return;
+        }
+        MountPointInfo point = bed();
+        point.offset = new Vec3(0, 2, 2000);
+        carrier.mountPoints = List.of(point);
+        carrier.updateOBBs();
+        mounted.setPendingMount(VehicleMounts.pendingFor(carrier, point));
+        VehicleMounts.relinkNow(mounted);
+        boolean waits = !VehicleHarness.isHarnessed(mounted) && mounted.pendingMount() != null;
+        Vec3 at = mounted.position();
+        discard(carrier, mounted);
+        helper.assertTrue(waits, "link lost at " + at);
+        helper.succeed();
+    }
+
     /** Carrier's chunk unloads first: the mount waits in place, and remounts when the carrier returns. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 300)
     public static void aCarrierUnloadingFirstLeavesTheMountWaiting(GameTestHelper helper) {

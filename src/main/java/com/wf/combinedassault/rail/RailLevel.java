@@ -156,6 +156,7 @@ public final class RailLevel extends SavedData {
             }
         });
         map.onCut(trains::edgeCut);
+        trains.ground(map::beside);
         trains.buffers(end -> map.buffer(end) != null || map.kind(RailNetwork.edgeOf(end)) == TrackKind.MONORAIL);
     }
 
@@ -274,6 +275,14 @@ public final class RailLevel extends SavedData {
         traffic.blocked.keySet().retainAll(traffic.live.keySet());
         trains.blocked((car, front) -> (traffic.blocked(car) & (front ? 1 : 2)) != 0);
         trains.tick(train -> waits(traffic, train) ? null : controls(traffic, train, automatic), level.isRaining() ? WET : 1);
+        trains.refused().forEach((id, why) -> {
+            for (Train.Car car : trains.of(id) == null ? List.<Train.Car>of() : trains.of(id).cars()) {
+                RailCar live = traffic.live.get(car.id());
+                if (live != null) {
+                    onOwner(level, live.blockPosition(), () -> live.refused(why));
+                }
+            }
+        });
         for (int end : trains.rammed()) {
             if (map.buffer(end) != null) {
                 change(RailChange.unmark(map.buffer(end).id()));
@@ -675,6 +684,11 @@ public final class RailLevel extends SavedData {
         return (float) Math.toDegrees(Math.IEEEremainder(bogie.heading - Math.atan2(z, x), 2 * Math.PI));
     }
 
+    private static void aside(TrackSample s, double by) {
+        s.x -= Math.sin(s.heading) * by;
+        s.z += Math.cos(s.heading) * by;
+    }
+
     private void places(RailTraffic traffic, Train train, Map<UUID, RailTraffic.Place> out) {
         Consist c = train.consist();
         List<Train.Car> cars = train.cars();
@@ -685,9 +699,11 @@ public final class RailLevel extends SavedData {
         for (int i = 0; i < cars.size(); i++) {
             Train.Car car = cars.get(i);
             TrackKind kind = kind(train, i);
-            double reach = c.length(i) * kind.bogies;
+            double reach = car.bogies();
             train.path().sample(c.position(i) + reach, front);
             train.path().sample(c.position(i) - reach, rear);
+            aside(front, car.middle());
+            aside(rear, car.middle());
             double sign = car.turned() ? -1 : 1;
             double dx = (front.x - rear.x) * sign;
             double dy = (front.y - rear.y) * sign;
@@ -843,6 +859,23 @@ public final class RailLevel extends SavedData {
             pillars(map.nearest(kind, end.x, end.y, end.z, GAP).edge(), path);
         }
         RailSounds.at(level, new Vec3(end.x, end.y, end.z), RailSounds.LAY);
+        return null;
+    }
+
+    /** All or none. */
+    public Component lay(TrackKind kind, List<TrackPath> paths) {
+        for (TrackPath path : paths) {
+            Component refusal = refusal(level, map, kind, path, RailMap.bed(kind, path));
+            if (refusal != null) {
+                return refusal;
+            }
+        }
+        for (TrackPath path : paths) {
+            Component refusal = lay(kind, path);
+            if (refusal != null) {
+                return refusal;
+            }
+        }
         return null;
     }
 

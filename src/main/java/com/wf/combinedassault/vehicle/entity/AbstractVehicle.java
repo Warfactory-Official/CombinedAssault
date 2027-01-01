@@ -1313,8 +1313,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         TrialProfile.stop(TrialProfile.Stage.UPKEEP, upkeepAt);
         boolean stepped = false;
         boolean railed = isRailed();
-        boolean harnessed = VehicleHarness.isHarnessed(this) || railed;
-        boolean mounted = VehicleHarness.isMounted(this) || railed;
+        boolean pinned = railed || pinned();
+        boolean harnessed = VehicleHarness.isHarnessed(this) || pinned;
+        boolean mounted = VehicleHarness.isMounted(this) || pinned;
         // A mount waiting for its carrier holds still rather than falling off where the carrier will be.
         boolean resting = !level().isClientSide() && (pendingMount != null || skipRestingSolve());
         if (level().isClientSide()) {
@@ -1365,6 +1366,11 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** A railway sets the pose: no solve, on either side. */
     public boolean isRailed() {
+        return false;
+    }
+
+    /** Held in place from outside: no solve, housekeeping runs, saved as usual. */
+    protected boolean pinned() {
         return false;
     }
 
@@ -2670,6 +2676,11 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     /** Share a rail car's current collector is raised. */
     public float collectorRaised(float partialTick) {
+        return 0;
+    }
+
+    /** Degrees a rail car's boom is raised. */
+    public float boomAngle(float partialTick) {
         return 0;
     }
 
@@ -4542,12 +4553,7 @@ public abstract class AbstractVehicle extends ContainerCraft
     /** On a car on the track: saved with it. */
     @Override
     public boolean shouldBeSaved() {
-        for (HarnessCarrier carrier = VehicleHarness.carrierOf(this); carrier instanceof AbstractVehicle hull; carrier = VehicleHarness.carrierOf(hull)) {
-            if (hull.isRailed()) {
-                return false;
-            }
-        }
-        return super.shouldBeSaved();
+        return !VehicleMounts.keptByRailway(this) && super.shouldBeSaved();
     }
 
     @Override

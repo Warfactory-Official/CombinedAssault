@@ -1,5 +1,10 @@
 package com.wf.combinedassault.rail.car;
 
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.geom.api.OBB;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import com.wf.combinedassault.dynamics.PhysicsEngine;
 import com.wf.combinedassault.dynamics.VehicleSettings;
 import com.wf.combinedassault.rail.RailContent;
@@ -36,17 +41,67 @@ final class Obstacles {
         for (int end = 1; end <= 2; end++) {
             boolean front = end == 1;
             double speed = Math.max(0, front ? place.speed() : -place.speed());
-            if ((front ? place.coupledFront() : place.coupledRear()) || speed < STANDS && (was & end) == 0) {
+            if (speed < STANDS && (was & end) == 0) {
                 continue;
             }
-            if (!clear(level, car, traffic, place, front, speed, moved)) {
+            if (!(front ? place.coupledFront() : place.coupledRear()) && !clear(level, car, traffic, place, front, speed, moved)) {
                 blocked |= end;
+            }
+            BlockPos hit = struck(level, car, place, front, speed);
+            if (hit != null) {
+                blocked |= end;
+                if (car.getDriver() instanceof ServerPlayer driver) {
+                    driver.displayClientMessage(Component.translatable("rail.combinedassault.load_strikes", level.getBlockState(hit).getBlock().getName(),
+                            hit.getX(), hit.getY(), hit.getZ()), true);
+                }
             }
         }
         traffic.blocked(car.getUUID(), blocked);
         if ((blocked & ~was) != 0 && car.getDriver() instanceof ServerPlayer driver) {
             driver.displayClientMessage(Component.translatable("rail.combinedassault.blocked"), true);
         }
+    }
+
+    /** A block in the way of what stands on the car and reaches out over it, or null. */
+    @Nullable
+    private static BlockPos struck(ServerLevel level, RailCar car, RailTraffic.Place place, boolean front, double speed) {
+        double yaw = Math.toRadians(place.yaw());
+        double ahead = (front ? 1 : -1) * (REACH + speed / 20);
+        Vec3 way = new Vec3(-Math.sin(yaw) * ahead, 0, Math.cos(yaw) * ahead);
+        for (AbstractVehicle load : car.aboard()) {
+            OBB box = load.getMainCubeOBB().obb();
+            if (within(car.getMainCubeOBB().obb(), box)) {
+                continue;
+            }
+            OBB next = box.copy();
+            next.translate(way.x, way.y, way.z);
+            AABB around = next.bounds();
+            for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(around.minX, around.minY, around.minZ),
+                    BlockPos.containing(around.maxX, around.maxY, around.maxZ))) {
+                if (!level.isLoaded(pos)) {
+                    continue;
+                }
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir() || state.is(RailContent.TRACK)) {
+                    continue;
+                }
+                VoxelShape shape = state.getCollisionShape(level, pos);
+                if (!shape.isEmpty() && OBB.isColliding(next, shape.bounds().move(pos))) {
+                    return pos.immutable();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Seen from above. */
+    private static boolean within(OBB car, OBB load) {
+        Quaternionf toCar = new Quaternionf(car.rotation()).conjugate();
+        Vector3f at = load.centerVec().subtract(car.centerVec()).toVector3f().rotate(toCar);
+        Vector3f x = new Vector3f(load.extents().x, 0, 0).rotate(load.rotation()).rotate(toCar).absolute();
+        Vector3f y = new Vector3f(0, load.extents().y, 0).rotate(load.rotation()).rotate(toCar).absolute();
+        Vector3f z = new Vector3f(0, 0, load.extents().z).rotate(load.rotation()).rotate(toCar).absolute();
+        return Math.abs(at.x) + x.x + y.x + z.x <= car.extents().x && Math.abs(at.z) + x.z + y.z + z.z <= car.extents().z;
     }
 
     /** False when something there holds the car. */

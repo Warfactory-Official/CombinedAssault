@@ -84,9 +84,9 @@ class TrainPathTest {
 
     private static Consist train(int wagons, double headAt) {
         CarSpec[] cars = new CarSpec[wagons + 1];
-        cars[0] = new CarSpec(CAR, 138_000, 1.8, 1.435, 140_000, 400_000, 4_000_000, 30, 138_000);
+        cars[0] = new CarSpec(CAR, 138_000, 1.8, 1.435, 140_000, 400_000, 4_000_000, 30, 138_000, 0.35 * CAR, 1);
         for (int i = 1; i <= wagons; i++) {
-            cars[i] = new CarSpec(CAR, 60_000, 1.5, 1.435, 60_000, 0, 0, 0, 0);
+            cars[i] = new CarSpec(CAR, 60_000, 1.5, 1.435, 60_000, 0, 0, 0, 0, 0.35 * CAR, 1);
         }
         return new Consist(cars, headAt, 0);
     }

@@ -19,6 +19,14 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         @SerializedName("length")
         public double length;
 
+        /** Bogie centres from the middle, m; null => a share of the length. */
+        @SerializedName("bogies")
+        public Double bogies;
+
+        /** Runs on this many side by side, {@code rails} only, 1..16. */
+        @SerializedName("tracks")
+        public int tracks = 1;
+
         /** Empty car, above the rails, m; hanging: below the running surface. */
         @SerializedName("com_height")
         public double comHeight;
@@ -66,6 +74,10 @@ public class RailCarDataPojo extends BaseVehicleDataPojo {
         /** Between the roof rails a charging station's arm lands on, vehicle frame. */
         @SerializedName("charge_contact")
         public double[] chargeContact;
+
+        /** Hinge of a boom that raises what is mounted at {@code rocket}, vehicle frame; null => none. */
+        @SerializedName("boom_hinge")
+        public double[] boomHinge;
 
         /** Blocks/tick. */
         @SerializedName("max_speed")

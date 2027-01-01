@@ -4,6 +4,9 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.DoubleStream;
+import java.util.stream.IntStream;
 
 /**
  * Track centreline from horizontal plan elements plus vertical and cant profiles.
@@ -36,6 +39,9 @@ public final class TrackPath implements TrackShape {
             }
         }
     }
+
+    /** Easements that stand in for one beside it. */
+    private static final int EASED = 16;
 
     // 12-point Gauss-Legendre on [-1, 1], built deterministically by Newton iteration.
     static final double[] GL_X = new double[12];
@@ -305,6 +311,63 @@ public final class TrackPath implements TrackShape {
         return new TrackPath(end.x, end.y, end.z,
                 Math.IEEEremainder(end.heading + Math.PI, 2 * Math.PI),
                 revGrade, revPlan, revProfile, revCant);
+    }
+
+    /** The track {@code aside} m to the right, as high as this one beside every point of it; empty where that would fold over itself. */
+    public Optional<TrackPath> parallel(double aside) {
+        List<PlanElement> out = new ArrayList<>();
+        List<GradePoint> grades = new ArrayList<>();
+        double at = 0;
+        for (int i = 0; i < plan.length; i++) {
+            double len = plan[i].length();
+            double from = plan[i] instanceof Easement e ? e.from() : plan[i] instanceof Arc a ? a.curvature() : 0;
+            double to = plan[i] instanceof Easement e ? e.to() : from;
+            double[] cuts = cuts(elemU[i], elemU[i] + len, from == to ? 1 : EASED);
+            for (int c = 1; c < cuts.length; c++) {
+                double du = cuts[c] - cuts[c - 1];
+                double k0 = from + (to - from) * (cuts[c - 1] - elemU[i]) / len;
+                double k1 = from + (to - from) * (cuts[c] - elemU[i]) / len;
+                double f0 = 1 - aside * k0;
+                double f1 = 1 - aside * k1;
+                if (!(f0 > 0.01 && f1 > 0.01)) {
+                    return Optional.empty();
+                }
+                double run = du;
+                if (k0 != k1) {
+                    run = du * (f0 + f1) / 2;
+                    // Turns by exactly as much as this one.
+                    double turn = du * (k0 + k1) / (run * (k0 / f0 + k1 / f1));
+                    out.add(new Easement(run, turn * k0 / f0, turn * k1 / f1));
+                } else if (k0 != 0) {
+                    run = du * f0;
+                    out.add(new Arc(run, k0 / f0));
+                } else {
+                    out.add(new Straight(run));
+                }
+                double grade = gradeAt(cuts[c - 1]) / f0;
+                if (grades.isEmpty()) {
+                    grades.add(new GradePoint(at, grade));
+                } else if (Math.abs(grades.getLast().grade() - grade) > 1e-12) {
+                    grades.add(new GradePoint(at + 1e-6, grade));
+                }
+                at += run;
+                grades.add(new GradePoint(at, gradeAt(cuts[c]) / f1));
+            }
+        }
+        double x = elemX[0] - Math.sin(elemH[0]) * aside;
+        double z = elemZ[0] + Math.cos(elemH[0]) * aside;
+        return Optional.of(new TrackPath(x, y0, z, elemH[0], grades.getFirst().grade(), out, grades, List.of()));
+    }
+
+    /** {@code from}, {@code to}, what parts them evenly and the bends of the profile between. */
+    private double[] cuts(double from, double to, int parts) {
+        return DoubleStream.concat(IntStream.rangeClosed(0, parts).mapToDouble(i -> i == parts ? to : from + (to - from) * i / parts),
+                Arrays.stream(profU).filter(u -> u > from + 1e-3 && u < to - 1e-3)).sorted().toArray();
+    }
+
+    private double gradeAt(double u) {
+        int segment = profileSegment(u);
+        return profG[segment] + profSlope[segment] * (u - profU[segment]);
     }
 
     /** The parts before and after {@code chainage}, same ground and direction. */

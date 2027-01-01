@@ -11,6 +11,7 @@ import com.wf.combinedassault.rail.car.RailCarData;
 import com.wf.combinedassault.rail.car.RailCarDataPojo;
 import com.wf.combinedassault.rail.car.BuildAction;
 import com.wf.combinedassault.rail.car.DoorAction;
+import com.wf.combinedassault.rail.car.ErectorAction;
 import com.wf.combinedassault.rail.car.Rerail;
 import com.wf.combinedassault.rail.car.ScheduleAction;
 import com.wf.combinedassault.rail.car.StrapAction;
@@ -25,6 +26,7 @@ import com.wf.combinedassault.rail.gametest.TrackGameTest;
 import com.wf.combinedassault.rail.station.StationContent;
 import com.wf.combinedassault.rail.station.client.StationClient;
 import com.wf.combinedassault.rail.gametest.CargoFillGameTest;
+import com.wf.combinedassault.rail.car.ManyTracksGameTest;
 import com.wf.combinedassault.rail.gametest.MonorailGameTest;
 import com.wf.combinedassault.rail.gametest.StationGameTest;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
@@ -90,6 +92,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         InteractionTypes.register(CombinedAssault.modLocation("train_schedule"), ScheduleAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("rail_doors"), DoorAction::create);
         InteractionTypes.register(CombinedAssault.modLocation("track_build"), BuildAction::create);
+        InteractionTypes.register(CombinedAssault.modLocation("erector"), ErectorAction::create);
         Rerail.register();
         Rounds.addImpactSite(RailLevel::awaited);
         ServerTicks.LEVEL_POST.register(CombinedAssault.modLocation("rail"), TickOrder.RAIL, RailLevel::tick);
@@ -109,7 +112,7 @@ public final class RailSystem implements CombinedAssaultSystem {
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> send(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> send(event.getEntity()));
         GameTestSetup.tests(modBus, TrackGameTest.class, TrainGameTest.class, StationGameTest.class,
-                CargoFillGameTest.class, MonorailGameTest.class);
+                CargoFillGameTest.class, MonorailGameTest.class, ManyTracksGameTest.class);
     }
 
     @Override

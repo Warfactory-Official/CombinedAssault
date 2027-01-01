@@ -51,7 +51,7 @@ class ConsistTest {
 
     private static CarSpec car(double length, double mass, double brake, double startTraction, double power,
                                double maxSpeed, double adhesiveMass) {
-        return new CarSpec(length, mass, 1.5, 1.435, brake, startTraction, power, maxSpeed, adhesiveMass);
+        return new CarSpec(length, mass, 1.5, 1.435, brake, startTraction, power, maxSpeed, adhesiveMass, 0.35 * length, 1);
     }
 
     private static Controls controls(double throttle, int reverser, double trainBrake, double locoBrake, boolean sand) {
@@ -634,7 +634,7 @@ class ConsistTest {
     @Test
     void invalidConstructionAndStateFailFast() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> new CarSpec(-1.0, 1000.0, 1.5, 1.435, 0.0, 0.0, 0.0, 0.0, 0.0));
+                () -> new CarSpec(-1.0, 1000.0, 1.5, 1.435, 0.0, 0.0, 0.0, 0.0, 0.0, 1, 1));
         assertTrue(e.getMessage().contains("-1.0"));
         e = assertThrows(IllegalArgumentException.class,
                 () -> new Consist(new CarSpec[0], 0.0, 0.0));
@@ -679,7 +679,7 @@ class ConsistTest {
 
     @Test
     void aSidePullTipsALightCarBeforeAHeavyOne() {
-        CarSpec spec = new CarSpec(14, 24000, 1.5, 1.435, 0, 0, 0, 50, 0);
+        CarSpec spec = new CarSpec(14, 24000, 1.5, 1.435, 0, 0, 0, 50, 0, 4.9, 1);
         Consist c = new Consist(new CarSpec[] {spec, spec}, 0, 0);
         c.setLoad(1, 40000);
         double tips = 24000 * G * 1.435 / 2 / 1.2;

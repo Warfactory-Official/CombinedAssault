@@ -31,6 +31,7 @@ public class RailCarData extends BaseVehicleData<RailCar> {
     private double @Nullable [] chargeContact;
     @Nullable
     private SoundSpec horn;
+    private double @Nullable [] boomHinge;
 
     public void build(RailCarDataPojo pojo) {
         super.build(pojo);
@@ -44,9 +45,11 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         wireElevation = a.wireElevation == null ? 90 : a.wireElevation;
         fluidPorts = a.fluidPorts;
         chargeContact = a.chargeContact;
+        boomHinge = a.boomHinge;
         horn = a.horn == null ? null : SoundSpec.fromJson(a.horn);
-        spec = new CarSpec(a.length, mass, a.comHeight, kind == TrackKind.RAILS ? GAUGE : a.comHeight * 2 * HANGS_ON, a.brakeForce, a.startTraction, a.enginePower * 1000,
-                a.maxSpeed * 20, a.startTraction > 0 ? mass : 0);
+        spec = new CarSpec(a.length, mass, a.comHeight, kind == TrackKind.RAILS ? GAUGE + (a.tracks - 1) * CarSpec.SPACING : a.comHeight * 2 * HANGS_ON, a.brakeForce, a.startTraction, a.enginePower * 1000,
+                a.maxSpeed * 20, a.startTraction > 0 ? mass : 0,
+                a.bogies != null ? a.bogies : a.length * kind.bogies, a.tracks);
     }
 
     public CarSpec spec() {
@@ -79,5 +82,6 @@ public class RailCarData extends BaseVehicleData<RailCar> {
         car.fluidPorts = Arrays.stream(fluidPorts).map(at -> new Vec3(at[0], at[1], at[2])).toList();
         car.chargeContact = chargeContact == null ? null : new Vec3(chargeContact[0], chargeContact[1], chargeContact[2]);
         car.boiler = steam ? new Boiler() : null;
+        car.erector = boomHinge == null ? null : new Erector(car, new Vec3(boomHinge[0], boomHinge[1], boomHinge[2]));
     }
 }

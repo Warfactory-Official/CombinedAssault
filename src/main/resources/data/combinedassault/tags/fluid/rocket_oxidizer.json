@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "combinedassault:liquid_oxygen", "required": false },
+    { "id": "#c:liquid_oxygen", "required": false },
+    { "id": "gtceu:liquid_oxygen", "required": false }
+  ]
+}

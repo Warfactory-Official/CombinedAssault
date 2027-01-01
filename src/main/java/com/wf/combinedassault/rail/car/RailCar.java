@@ -57,6 +57,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -101,6 +102,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     /** Degrees the front and the rear bogie are turned under the car. */
     private static final EntityDataAccessor<Vector3f> BOGIES = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Boolean> DOORS = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> BOOM = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     /** Ticks the doors take. */
     private static final int DOOR_TIME = 24;
     /** A hanging car swings about this, below the running surface (tools/internal/model_tram.py PIVOT). */
@@ -147,6 +149,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private float raisedBefore;
     private float doors;
     private float doorsBefore;
+    @Nullable
+    Erector erector;
+    private float boom;
+    private float boomBefore;
     private final Vector3f bogies = new Vector3f();
     private final Vector3f bogiesBefore = new Vector3f();
     private boolean atStop;
@@ -225,6 +231,17 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             }
         }
         entityData.set(UNDER_WIRE, under);
+    }
+
+    /** Null in a car without a boom. */
+    @Nullable
+    public Erector erector() {
+        return erector;
+    }
+
+    @Override
+    public float boomAngle(float partialTick) {
+        return Mth.lerp(partialTick, boomBefore, boom);
     }
 
     public boolean isLocomotive() {
@@ -315,6 +332,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(HORN, false);
         builder.define(BOGIES, new Vector3f());
         builder.define(DOORS, false);
+        builder.define(BOOM, 0F);
     }
 
     @Override
@@ -325,6 +343,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         if (boiler != null) {
             tag.put("Boiler", boiler.save());
         }
+        if (erector != null) {
+            erector.save(tag);
+        }
     }
 
     @Override
@@ -332,6 +353,10 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         super.readAdditionalSaveData(tag);
         entityData.set(REVERSER, Mth.clamp(Nbt.getInt(tag, "Reverser"), -1, 1));
         riding.load(tag);
+        if (erector != null) {
+            erector.load(tag);
+            entityData.set(BOOM, erector.angle());
+        }
         if (boiler != null) {
             CompoundTag saved = Nbt.getCompound(tag, "Boiler");
             boiler.load(saved);
@@ -406,12 +431,18 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             doors = Mth.approach(doors, doorsOpen() ? 1 : 0, 1F / DOOR_TIME);
             bogiesBefore.set(bogies);
             bogies.lerp(entityData.get(BOGIES), 0.4F);
+            boomBefore = boom;
+            boom = entityData.get(BOOM);
             return;
         }
         RailTraffic traffic = RailTraffic.of(level);
         tickedAt = level.getGameTime();
         entityData.set(RIDING, riding.tick(level));
         entityData.set(STRAPS, riding.straps());
+        if (erector != null) {
+            erector.tick();
+            entityData.set(BOOM, erector.angle());
+        }
         if (seekTrack && spec != null) {
             seekTrack = false;
             Vec3 at = position();
@@ -638,6 +669,9 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         }
         if (cradles.any()) {
             return cradles.fill();
+        }
+        if (erector != null) {
+            return erector.loaded() ? 1 : 0;
         }
         if (flat) {
             return decked();
@@ -905,11 +939,23 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return (entityData.get(RIDING) & flags) != 0;
     }
 
+    /** What stands on it, and on that. */
+    List<AbstractVehicle> aboard() {
+        return riding.aboard();
+    }
+
     public void strap(boolean on) {
         if (on) {
             riding.strap();
         } else {
             riding.release();
+        }
+    }
+
+    /** The train stands before track one of its cars cannot take. */
+    public void refused(Trains.Refusal why) {
+        if (getDriver() instanceof ServerPlayer driver) {
+            driver.displayClientMessage(Component.translatable("rail.combinedassault." + why.name().toLowerCase(Locale.ROOT)), true);
         }
     }
 

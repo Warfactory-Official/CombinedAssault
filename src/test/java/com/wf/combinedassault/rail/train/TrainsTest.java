@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TrainsTest {
-    private static final CarSpec LOCO = new CarSpec(18, 138_000, 1.8, 1.435, 300_000, 400_000, 2_000_000, 27, 138_000);
-    private static final CarSpec WAGON = new CarSpec(14, 24_000, 1.6, 1.435, 150_000, 0, 0, 33, 0);
+    private static final CarSpec LOCO = new CarSpec(18, 138_000, 1.8, 1.435, 300_000, 400_000, 2_000_000, 27, 138_000, 0.35 * 18, 1);
+    private static final CarSpec WAGON = new CarSpec(14, 24_000, 1.6, 1.435, 150_000, 0, 0, 33, 0, 0.35 * 14, 1);
 
     private final RailMap map = new RailMap();
     private final Trains trains = new Trains(map.net());

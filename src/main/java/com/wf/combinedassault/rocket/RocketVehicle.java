@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rocket;
 
+import com.wf.wflib.platform.nbt.Nbt;
 import com.wf.wflib.physics.api.DeckFrame;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.aircraft.pojo.Exhaust;
@@ -12,6 +13,7 @@ import com.wf.combinedassault.rocket.flight.Orbit;
 import com.wf.combinedassault.rocket.flight.RocketBody;
 import com.wf.combinedassault.rocket.flight.Stack;
 import com.wf.combinedassault.rocket.flight.Stage;
+import com.wf.combinedassault.rocket.ground.Pad;
 import com.wf.combinedassault.satellite.SatelliteVehicle;
 import com.wf.combinedassault.vehicle.message.VehicleCommand;
 import com.wf.combinedassault.vehicle.control.ControlUnit;
@@ -26,6 +28,7 @@ import com.wf.combinedassault.vehicle.remote.RemoteRole;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.physics.api.BodyState;
+import com.wf.wflib.physics.api.StepResult;
 import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -122,6 +125,21 @@ public class RocketVehicle extends NoneVehicle {
     private final Airfall airfall = new Airfall();
     private boolean burntOut;
 
+    /** Ticks between looks for the pad. */
+    private static final int PAD_CHECK = 20;
+    /** Blocks and degrees a tick a held rocket settles by. */
+    private static final double SETTLE = 0.1;
+    private static final float LEVEL = 0.2F;
+    private static final double GRAVITY = 9.81;
+
+    /** {@code stages}: joined when taken; fewer => it is not whole. */
+    private record Clamp(BlockPos pad, Vec3 base, int stages) {
+    }
+
+    /** Held by a pad; on the lowest stage only. */
+    @Nullable
+    private Clamp clamp;
+
     public RocketVehicle(EntityType<? extends AbstractVehicle> type, Level level) {
         super(type, level);
     }
@@ -180,6 +198,102 @@ public class RocketVehicle extends NoneVehicle {
             throw new IllegalStateException("could not add " + id);
         }
         return vehicle;
+    }
+
+    /** Every tank dry: how a hall puts a rocket up. */
+    public RocketVehicle empty() {
+        List<RocketVehicle> all = stages();
+        // Carried before carrier: a stage's mass holds its load's.
+        for (int i = all.size() - 1; i >= 0; i--) {
+            all.get(i).fuel = 0;
+            all.get(i).tanks();
+        }
+        return this;
+    }
+
+    /** kg this stage's tank still takes. */
+    public double room() {
+        return stage.fuelMass() - fuel;
+    }
+
+    /** Server: {@code kg} into this stage's tank, negative out of it. */
+    public void load(double kg) {
+        fuel = Math.clamp(fuel + kg, 0, stage.fuelMass());
+        tanks();
+    }
+
+    private void tanks() {
+        entityData.set(FUEL, hasTank() ? (int) Math.ceil(fuel / stage.fuelMass() * 100) : 0);
+        refreshMass();
+    }
+
+    /** Server: on a car or a pad, and not yet free to stage. */
+    public boolean clamped() {
+        RocketVehicle root = root();
+        return VehicleHarness.isMounted(root) || root.clamp != null && root.presses > 0;
+    }
+
+    public boolean clampedByPad() {
+        return root().clamp != null;
+    }
+
+    public boolean clampedBy(BlockPos pad) {
+        return clamp != null && clamp.pad().equals(pad);
+    }
+
+    /** Server, lowest stage: off whatever carries it, drawn down to {@code base} and held there. */
+    public void clamp(BlockPos pad, Vec3 base) {
+        VehicleHarness.detach(this, false);
+        clamp = new Clamp(pad.immutable(), base, stages().size());
+        setDeltaMovement(Vec3.ZERO);
+        physicsEngine.angularVelocity.set(0);
+    }
+
+    public void unclamp() {
+        clamp = null;
+        holdAwake();
+    }
+
+    /** Any engine of the stack is pushing. */
+    public boolean firing() {
+        return root().presses > 0 && stages().stream().anyMatch(part -> part.burn() > 0);
+    }
+
+    /** Server, lowest stage: every engine of the first press delivers and together they outweigh it. */
+    public boolean lifts() {
+        if (presses == 0) {
+            return false;
+        }
+        List<RocketVehicle> all = stages();
+        if (clamp != null && all.size() < clamp.stages()) {
+            return false;
+        }
+        for (RocketVehicle part : all) {
+            if (part.attributes.ignite == 1 && !(part.lit() && part.fuel > 0)) {
+                return false;
+            }
+        }
+        Stack stack = stack(all);
+        return stack.thrust() * throttle > stack.mass() * GRAVITY;
+    }
+
+    @Override
+    protected boolean pinned() {
+        return clamp != null;
+    }
+
+    @Override
+    public void setDestroyed() {
+        RocketVehicle root = root();
+        Clamp held = level().isClientSide() ? null : root.clamp;
+        boolean fuelled = held != null && root.stages().stream().anyMatch(part -> part.fuel > 0);
+        super.setDestroyed();
+        if (fuelled) {
+            root.clamp = null;
+            if (level().getBlockEntity(held.pad()) instanceof Pad.Machine machine) {
+                machine.pad().wreck();
+            }
+        }
     }
 
     @Override
@@ -360,6 +474,9 @@ public class RocketVehicle extends NoneVehicle {
      */
     public RocketVehicle stage() {
         RocketVehicle root = root();
+        if (!level().isClientSide() && root.clamped()) {
+            return root;
+        }
         int press = root.presses + 1;
         List<RocketVehicle> all = root.stages();
         int last = all.stream().mapToInt(part -> Math.max(part.attributes.ignite, part.attributes.separate)).max().orElse(0);
@@ -440,7 +557,7 @@ public class RocketVehicle extends NoneVehicle {
 
     /** The last stage has run dry: hand the satellite over if that buys an orbit. */
     private void cutoff() {
-        if (payload() == null || stages().stream().anyMatch(part -> part.attributes.ignite > presses) || orbit() == null) {
+        if (clamp != null || payload() == null || stages().stream().anyMatch(part -> part.attributes.ignite > presses) || orbit() == null) {
             return;
         }
         while (payload() != null) {
@@ -533,9 +650,14 @@ public class RocketVehicle extends NoneVehicle {
     @Override
     protected Vec3 tickMove() {
         flying = null;
-        if (level().isClientSide()) {
-            return Vec3.ZERO;
+        if (!level().isClientSide()) {
+            engines();
         }
+        return Vec3.ZERO;
+    }
+
+    /** The controls, then the engines of the whole rocket; clamped, fuel burns and nothing moves. */
+    private void engines() {
         RocketVehicle helm = helm();
         if (helm != null) {
             ControlUnit keys = helm.controlUnit;
@@ -547,15 +669,16 @@ public class RocketVehicle extends NoneVehicle {
         Stack stack = stack(all);
         flying = stack;
         boolean burning = stack.thrust() * throttle > 0;
-        if (burning || !onGround()) {
+        if (clamp != null) {
+            if (burning) {
+                stack.burn(throttle, DT);
+                burnt(all, stack);
+            }
+        } else if (burning || !onGround()) {
             RocketBody body = body(stack);
             body.accelerate(throttle, turn, air(), DT);
             body.burn(throttle, DT);
-            double before = fuel;
-            for (int i = 0; i < all.size(); i++) {
-                all.get(i).fuel = stack.part(i).fuel();
-            }
-            burntOut |= lit() && before > 0 && fuel <= 0;
+            burnt(all, stack);
             Vec3 way = new Vec3(body.velocity.x, body.velocity.y, body.velocity.z).scale(DT);
             setDeltaMovement(way);
             physicsEngine.angularVelocity.set(body.spin.x / 20, body.spin.y / 20, body.spin.z / 20);
@@ -574,7 +697,35 @@ public class RocketVehicle extends NoneVehicle {
             holdAwake();
         }
         physicsEngine.mass = (float) stack.mass();
-        return Vec3.ZERO;
+    }
+
+    private void burnt(List<RocketVehicle> all, Stack stack) {
+        double before = fuel;
+        for (int i = 0; i < all.size(); i++) {
+            all.get(i).fuel = stack.part(i).fuel();
+        }
+        burntOut |= lit() && before > 0 && fuel <= 0;
+    }
+
+    private void held(ServerLevel level) {
+        if (isDestroyed() || (level.getGameTime() + getId()) % PAD_CHECK == 0 && level.isLoaded(clamp.pad())
+                && !(level.getBlockEntity(clamp.pad()) instanceof Pad.Machine)) {
+            unclamp();
+            return;
+        }
+        Vec3 way = clamp.base().subtract(position());
+        double off = way.length();
+        if (off > 0) {
+            setPos(off <= SETTLE ? clamp.base() : position().add(way.scale(SETTLE / off)));
+        }
+        setXRot(Mth.approach(getXRot(), 0, LEVEL));
+        setZRot(Mth.approach(getZRot(), 0, LEVEL));
+        setDeltaMovement(Vec3.ZERO);
+        physicsEngine.angularVelocity.set(0);
+        flying = null;
+        if (presses > 0 || helm() != null) {
+            engines();
+        }
     }
 
     private static int axis(boolean plus, boolean minus) {
@@ -586,6 +737,9 @@ public class RocketVehicle extends NoneVehicle {
         super.tick();
         if (!(level() instanceof ServerLevel level) || isRemoved()) {
             return;
+        }
+        if (clamp != null) {
+            held(level);
         }
         if (burntOut) {
             burntOut = false;
@@ -599,7 +753,7 @@ public class RocketVehicle extends NoneVehicle {
                 && !VehicleHarness.isMounted(this) && harnessedVehicles().isEmpty()) {
             parachute().setFitted(true);
         }
-        if (launched() != 0 && !VehicleHarness.isMounted(this)) {
+        if (launched() != 0 && clamp == null && !VehicleHarness.isMounted(this)) {
             airfall.tick(this, level);
         } else {
             airfall.release(this, level);
@@ -676,6 +830,9 @@ public class RocketVehicle extends NoneVehicle {
     public void onCommand(VehicleCommand command, Player player) {
         if (command instanceof VehicleCommand.Engine) {
             if (player == pilot()) {
+                if (clamped()) {
+                    player.displayClientMessage(Component.translatable("tips.combinedassault.rocket.clamped"), true);
+                }
                 stage();
             }
             return;
@@ -694,6 +851,12 @@ public class RocketVehicle extends NoneVehicle {
     @Override
     public void capture(BodyState step, boolean async) {
         super.capture(step, async);
+        if (clamp != null) {
+            step.inverseMass = 0;
+            step.inverseInertia.zero();
+            step.acceleration.zero();
+            return;
+        }
         if (flying == null) {
             return;
         }
@@ -714,6 +877,13 @@ public class RocketVehicle extends NoneVehicle {
     }
 
     @Override
+    public void complete(StepResult step) {
+        if (clamp == null) {
+            super.complete(step);
+        }
+    }
+
+    @Override
     public float unladenMass() {
         return super.unladenMass() + (float) (Double.isNaN(fuel) ? 0 : fuel);
     }
@@ -726,6 +896,15 @@ public class RocketVehicle extends NoneVehicle {
         tag.putDouble("RocketThrottle", throttle);
         tag.putLong("RocketLaunched", launched());
         tag.put("RocketMission", mission.save());
+        if (clamp != null) {
+            CompoundTag held = Nbt.tag();
+            held.putLong("pad", clamp.pad().asLong());
+            held.putDouble("x", clamp.base().x);
+            held.putDouble("y", clamp.base().y);
+            held.putDouble("z", clamp.base().z);
+            held.putInt("stages", clamp.stages());
+            tag.put("RocketClamp", held);
+        }
     }
 
     @Override
@@ -738,6 +917,12 @@ public class RocketVehicle extends NoneVehicle {
             entityData.set(THROTTLE, (float) throttle);
             entityData.set(LAUNCHED, tag.getLong("RocketLaunched"));
             mission = Mission.load(tag.getCompound("RocketMission"));
+            tanks();
+        }
+        if (tag.contains("RocketClamp")) {
+            CompoundTag held = tag.getCompound("RocketClamp");
+            clamp = new Clamp(BlockPos.of(held.getLong("pad")), new Vec3(held.getDouble("x"), held.getDouble("y"), held.getDouble("z")),
+                    held.getInt("stages"));
         }
     }
 

@@ -327,6 +327,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().drillTurned(partialTick);
     }
 
+    /** Degrees a rail car's boom is raised. */
+    public float getBoomAngle() {
+        return getEntity().boomAngle(partialTick);
+    }
+
     /** Share a rail car's current collector is raised. */
     public float getCollectorRaised() {
         return getEntity().collectorRaised(partialTick);

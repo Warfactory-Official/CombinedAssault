@@ -16,6 +16,8 @@ import com.wf.combinedassault.rocket.desk.DeskContent;
 import com.wf.combinedassault.rocket.desk.DeskMessage;
 import com.wf.combinedassault.rocket.gametest.ControlDeskGameTest;
 import com.wf.combinedassault.rocket.gametest.RocketGameTest;
+import com.wf.combinedassault.rocket.ground.PadContent;
+import com.wf.combinedassault.rocket.ground.gametest.PadGameTest;
 import com.wf.combinedassault.vehicle.command.RootCommand;
 import com.wf.combinedassault.vehicle.gametest.GameTestSetup;
 import net.neoforged.bus.api.IEventBus;
@@ -41,6 +43,7 @@ public final class RocketSystem implements CombinedAssaultSystem {
     public void register(IEventBus modBus, ModContainer container) {
         RocketContent.ENTITIES.register(modBus);
         DeskContent.register(modBus);
+        PadContent.register(modBus);
         VehicleDataTypes.register("rocket", json -> {
             RocketData data = new RocketData();
             data.build(GsonUtil.GSON.fromJson(json, RocketPojo.class));
@@ -53,6 +56,7 @@ public final class RocketSystem implements CombinedAssaultSystem {
                 .playToServer(DeskMessage.Connect.TYPE, DeskMessage.Connect.STREAM_CODEC, DeskMessage.Connect::handle));
         RootCommand.SUBCOMMANDS.register(CombinedAssault.modLocation("rocket"), 0, RocketCommand::get);
         GameTestSetup.tests(modBus, RocketGameTest.class, ControlDeskGameTest.class);
+        GameTestSetup.testsNeeding(modBus, Set.of("rail"), PadGameTest.class);
     }
 
     @Override

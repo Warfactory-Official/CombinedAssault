@@ -34,6 +34,7 @@ public final class RailNetwork {
     private boolean[] passAlive = new boolean[0];
     private int passCount;
 
+    private long version;
     private int nextEdgeId;
     private TrackShape[] shapes = new TrackShape[0];
     private int[] edgeFrom = new int[0];
@@ -88,6 +89,11 @@ public final class RailNetwork {
         passAlive = Arrays.copyOf(passAlive, newCap);
     }
 
+    /** Changes whenever a path over the network may. */
+    public long version() {
+        return version;
+    }
+
     /** Allocates a node id; ids are never reused. */
     public int addNode() {
         int id = nextNodeId;
@@ -121,12 +127,14 @@ public final class RailNetwork {
         spanTo[id] = null;
         spanCount[id] = 0;
         nextEdgeId = id + 1;
+        version++;
         return id;
     }
 
     public void removeEdge(int edge) {
         requireEdge(edge);
         edgeLive[edge] = false;
+        version++;
         shapes[edge] = null;
         spanFrom[edge] = null;
         spanTo[edge] = null;
@@ -246,6 +254,7 @@ public final class RailNetwork {
      * Each node may have at most one end in more than one pass (its switch trunk).
      */
     public void connect(int node, int edgeEndA, int edgeEndB) {
+        version++;
         requireNode(node);
         requireEndAtNode(node, edgeEndA);
         requireEndAtNode(node, edgeEndB);
@@ -361,6 +370,7 @@ public final class RailNetwork {
             throw new IllegalArgumentException("leg " + legEnd + " is not connected to trunk " + trunkEnd);
         }
         nodeSelected[node] = legEnd;
+        version++;
     }
 
     /** The trunk end and then every leg of the switch at {@code node}; empty when there is none. */
