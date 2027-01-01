@@ -1,0 +1,34 @@
+{
+    "name": "rail_rocket_erector_controller",
+    "script": "combinedassault:rail_rocket_erector",
+    "parameters": {},
+    "graph": {
+        "type": "merge",
+        "inputs": [
+            {
+                "type": "script",
+                "function": "updateBones"
+            },
+            {
+                "type": "bone_binding",
+                "special_bindings": [
+                    {
+                        "bones": [
+                            "axle_0",
+                            "axle_1",
+                            "axle_2",
+                            "axle_3",
+                            "axle_4",
+                            "axle_5",
+                            "axle_6",
+                            "axle_7"
+                        ],
+                        "source": "wheel_rotation",
+                        "axis": "x",
+                        "param": 0.46
+                    }
+                ]
+            }
+        ]
+    }
+}

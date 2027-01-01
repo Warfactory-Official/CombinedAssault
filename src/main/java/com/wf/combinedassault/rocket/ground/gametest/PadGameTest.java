@@ -145,6 +145,23 @@ public class PadGameTest {
                 .thenSucceed();
     }
 
+    /** Track ends 5 m short of a launch pad's axis. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, batch = BATCH, timeoutTicks = 600)
+    public static void anErectorStopsInLineWithThePad(GameTestHelper helper) {
+        Site site = new Site(helper, 79);
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(site.level, site.chunks))
+                .thenExecute(() -> site.track(helper, 80, 62))
+                .thenWaitUntil(() -> helper.assertTrue(site.car.isRailed(), "not on the track"))
+                .thenExecuteFor(200, () -> RailLevel.get(site.level).trains().of(site.car.getUUID()).consist().push(0.4))
+                .thenExecute(() -> {
+                    double off = site.from.z + 80 + 5 - AXIS - site.car.getZ();
+                    helper.assertTrue(site.car.isRailed() && Math.abs(off) < 0.05, "off by " + off);
+                    site.clear();
+                })
+                .thenSucceed();
+    }
+
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, batch = BATCH, timeoutTicks = 1200)
     public static void aHalfRaisedRocketSurvivesBeingStowed(GameTestHelper helper) {
         Site site = new Site(helper, 71);

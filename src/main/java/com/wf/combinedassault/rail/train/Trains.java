@@ -51,6 +51,9 @@ public final class Trains {
     /** Bogies closer to the car's middle turn on every curve that can be laid. */
     private static final double SHORT = TURNS * TrackKind.RAILS.minRadius;
 
+    /** Track a bogie needs beyond its centre, m: the rocket erector at the end of a launch pad's track stands in line with the pad. */
+    private static final double WHEELS = 2.4;
+
     /** Track under a point, facing {@code heading}; null when none runs there that way. */
     public interface Ground {
         TrackCursor at(double x, double y, double z, double heading);
@@ -140,18 +143,21 @@ public final class Trains {
     }
 
     public boolean room(CarSpec spec, TrackCursor middle) {
-        return spec.tracks() == 1 && free(new TrainPath(net, middle, 0), spec.length() / 2);
+        return spec.tracks() == 1 && free(new TrainPath(net, middle, 0), spec);
     }
 
-    private boolean free(TrainPath path, double half) {
-        return path.cover(-half, half) && path.taken(occupancy, -1, -half, half) == -1;
+    private boolean free(TrainPath path, CarSpec spec) {
+        double half = spec.length() / 2;
+        path.cover(-half, half);
+        return half - path.to() <= over(path, spec.length(), spec.bogies(), true) && path.from() + half <= over(path, spec.length(), spec.bogies(), false)
+                && path.taken(occupancy, -1, -half, half) == -1;
     }
 
     /** A car alone, its middle at {@code middle}; null when the track there is too short, too tight or taken, or lacks one beside it that the car needs. */
     public Train place(UUID car, CarSpec spec, double load, TrackCursor middle) {
         double half = spec.length() / 2;
         TrainPath path = new TrainPath(net, middle, 0);
-        if (!free(path, half)) {
+        if (!free(path, spec)) {
             return null;
         }
         Train.Car stands = null;
@@ -168,6 +174,35 @@ public final class Trains {
         Consist consist = new Consist(new CarSpec[] {spec}, half, 0);
         consist.setLoad(0, load);
         return add(consist, path, List.of(stands));
+    }
+
+    /** How far an end of a long car may hang out past the end of its track: its wheels stay on. Not through a buffer stop. */
+    private double over(TrainPath path, double length, double bogies, boolean front) {
+        double over = length / 2 - bogies - WHEELS;
+        if (bogies <= SHORT || over <= 0) {
+            return 0;
+        }
+        int end = endOfTrack(path.cursor(front ? path.to() : path.from()));
+        return end == -1 || buffered.test(end) && !rammed.contains(end) ? 0 : over;
+    }
+
+    /** Extends a train's path under it; how far its front, or else its rear, is past where it can stand: 0 = on track, rear negative. */
+    private double past(Train train) {
+        Consist c = train.consist;
+        TrainPath path = train.path;
+        if (path.cover(c.tail(), c.head())) {
+            return 0;
+        }
+        int last = train.cars.size() - 1;
+        double front = c.head() - path.to();
+        if (front > 0) {
+            front = Math.max(0, front - over(path, c.length(0), train.cars.getFirst().bogies(), true));
+        }
+        if (front > 0) {
+            return front;
+        }
+        double rear = path.from() - c.tail();
+        return rear > 0 ? Math.min(0, over(path, c.length(last), train.cars.getLast().bogies(), false) - rear) : 0;
     }
 
     /** Null when a bogie at train chainage {@code s} runs there. */
@@ -427,7 +462,7 @@ public final class Trains {
         if (!ahead && !(c.tail() < tail)) {
             return;
         }
-        boolean covered = train.path.cover(c.tail(), c.head());
+        boolean covered = past(train) == 0;
         for (int i = 0; i < train.cars.size(); i++) {
             Train.Car car = train.cars.get(i);
             double leading = c.position(i) + (ahead ? car.bogies() : -car.bogies());
@@ -468,9 +503,10 @@ public final class Trains {
     /** Path and occupancy follow the consist; at the end of the track it stops, or its leading car leaves. */
     private void settle(Train train) {
         Consist c = train.consist;
-        if (!train.path.cover(c.tail(), c.head())) {
-            boolean ahead = c.head() > train.path.to();
-            double by = ahead ? train.path.to() - c.head() : train.path.from() - c.tail();
+        double past = past(train);
+        if (past != 0) {
+            boolean ahead = past > 0;
+            double by = -past;
             int leading = ahead ? 0 : train.cars.size() - 1;
             int end = endOfTrack(train.path.cursor(ahead ? train.path.to() : train.path.from()));
             if (end != -1 && !rammed.contains(end) && buffered.test(end)) {
@@ -621,7 +657,8 @@ public final class Trains {
         double from = way > 0 ? c.tail() : c.tail() - reach;
         double to = way > 0 ? c.head() + reach : c.head();
         boolean open = ahead.cover(from, to);
-        double end = way > 0 ? ahead.to() - c.head() : c.tail() - ahead.from();
+        int leading = way > 0 ? 0 : train.cars.size() - 1;
+        double end = (way > 0 ? ahead.to() - c.head() : c.tail() - ahead.from()) + over(ahead, c.length(leading), train.cars.get(leading).bogies(), way > 0);
         from = Math.max(from, ahead.from());
         to = Math.min(to, ahead.to());
         double allowed = CURVE_MARGIN * c.lateralLimit();

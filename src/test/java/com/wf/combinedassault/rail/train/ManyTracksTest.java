@@ -4,8 +4,10 @@ import com.wf.combinedassault.rail.consist.CarSpec;
 import com.wf.combinedassault.rail.consist.Controls;
 import com.wf.combinedassault.rail.geom.TrackPath;
 import com.wf.combinedassault.rail.geom.TrackSample;
+import com.wf.combinedassault.rail.map.Mark;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.combinedassault.rail.net.RailNetwork;
 import com.wf.combinedassault.rail.net.TrackCursor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -318,5 +320,49 @@ class ManyTracksTest {
         TrackPath bend = RailMap.toPose(new Pose(0, 64, 0, 0, 0), new Pose(50, 64, 50, Math.PI / 2, 0)).orElseThrow();
         assertTrue(bend.parallel(60).isEmpty());
         assertTrue(bend.parallel(-60).isPresent());
+    }
+
+    /** Bogies 12.6 out of 17.5: the pad's boom reaches over the pit. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aLongCarHangsOutPastOpenTrackOnItsWheels(boolean forward) {
+        straight(1, 120);
+        UUID id = place(car(35, 12.6, 1), 102, 0, forward);
+        for (int i = 0; i < 400; i++) {
+            trains.of(id).consist().push(forward ? 0.4 : -0.4);
+            drive(id, forward ? 1 : -1, 0, 1);
+        }
+        assertEquals(120 - 15, middle(id)[0], 1e-6);
+        assertTrue(trains.derailing().isEmpty());
+        assertEquals(0, trains.permitted(trains.of(id), forward ? 1 : -1), 1e-3);
+        trains.of(id).consist().push(forward ? -1.5 : 1.5);
+        drive(id, forward ? -1 : 1, 0, 100);
+        assertTrue(middle(id)[0] < 120 - 17.5, "does not come back: " + middle(id)[0]);
+        trains.remove(id);
+        assertNotNull(place(car(35, 12.6, 1), 104, 0, forward));
+        assertNull(place(car(35, 12.6, 1), 14.9, 0, forward));
+        assertNull(place(car(18, 6.3, 1), 8.9, 0, forward));
+    }
+
+    @Test
+    void aLongCarStaysShortOfABufferStop() {
+        straight(1, 120);
+        int end = map.openEnd(120, 64, 0, 1);
+        map.mark(Mark.buffer(end, map.path(RailNetwork.edgeOf(end)).length()));
+        trains.buffers(at -> map.buffer(at) != null);
+        UUID id = place(car(35, 12.6, 1), 90, 0, true);
+        trains.of(id).consist().push(1.5);
+        drive(id, 1, 0, 400);
+        assertEquals(120 - 17.5, middle(id)[0], 1e-6);
+        assertNull(place(car(35, 12.6, 1), 104, 0, true));
+    }
+
+    @Test
+    void aLongCarLeavesTheTrackAtSpeed() {
+        straight(1, 120);
+        UUID id = place(car(35, 12.6, 1), 90, 0, true);
+        trains.of(id).consist().push(12);
+        drive(id, 1, 0, 60);
+        assertTrue(trains.derailing().contains(id));
     }
 }

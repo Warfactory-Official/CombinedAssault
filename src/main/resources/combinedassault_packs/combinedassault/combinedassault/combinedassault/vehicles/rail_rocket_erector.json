@@ -2,6 +2,7 @@
   "type": "combinedassault:rail_car",
   "attributes": {
     "length": 35.0,
+    "bogies": 12.6,
     "com_height": 1.4,
     "brake_force": 600000,
     "start_traction": 0,
@@ -45,7 +46,7 @@
       ]
     },
     "boom_left": {
-      "node": "straps_left",
+      "node": "handle_boom_left",
       "actions": [
         {
           "type": "combinedassault:erector"
@@ -53,7 +54,7 @@
       ]
     },
     "boom_right": {
-      "node": "straps_right",
+      "node": "handle_boom_right",
       "actions": [
         {
           "type": "combinedassault:erector"
@@ -61,10 +62,10 @@
       ]
     }
   },
-  "model": "combinedassault:models/ground/rail_flatbed/rail_flatbed.glb",
+  "model": "combinedassault:models/ground/rail_rocket_erector/rail_rocket_erector.glb",
   "display": {
-    "icon": "combinedassault:textures/slot/rail_flatbed.png",
-    "controller": "combinedassault:rail_wheels_controller",
+    "icon": "combinedassault:textures/slot/rail_rocket_erector.png",
+    "controller": "combinedassault:rail_rocket_erector_controller",
     "tab_index": 960
   },
   "mount_points": [
