@@ -332,6 +332,11 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         return getEntity().boomAngle(partialTick);
     }
 
+    /** Share a rail car's boom clamps are forced open. */
+    public float getBoomJaws() {
+        return getEntity().erectorJaws(partialTick);
+    }
+
     /** Share a rail car's current collector is raised. */
     public float getCollectorRaised() {
         return getEntity().collectorRaised(partialTick);

@@ -19,7 +19,7 @@ function updateBones(context) {
     var z = EYE_Y * Math.sin(a) + EYE_Z * Math.cos(a) - BASE_Z;
     var turn = (Math.atan2(y, -z) - Math.atan2(ALONG_Y, -ALONG_Z)) * 180 / Math.PI;
     var out = (Math.sqrt(y * y + z * z) - REST) * 16;
-    var open = JAW_OPEN * clamp01((deg - JAW_FROM) / (JAW_TO - JAW_FROM));
+    var open = JAW_OPEN * Math.max(context.getBoomJaws(), clamp01((deg - JAW_FROM) / (JAW_TO - JAW_FROM)));
     var sides = ["l", "r"];
     for (var s = 0; s < 2; s++) {
         builder.setBone("ram_" + sides[s], turn, 0, 0, 0, 0, 0);

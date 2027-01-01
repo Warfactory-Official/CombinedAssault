@@ -2684,6 +2684,11 @@ public abstract class AbstractVehicle extends ContainerCraft
         return 0;
     }
 
+    /** Share a rail car's boom clamps are forced open. */
+    public float erectorJaws(float partialTick) {
+        return 0;
+    }
+
     /** Share a rail car's passenger doors are open. */
     public float doorsOpened(float partialTick) {
         return 0;

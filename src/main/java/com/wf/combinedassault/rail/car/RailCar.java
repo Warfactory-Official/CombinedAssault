@@ -103,6 +103,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     private static final EntityDataAccessor<Vector3f> BOGIES = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Boolean> DOORS = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> BOOM = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> JAWS = SynchedEntityData.defineId(RailCar.class, EntityDataSerializers.FLOAT);
     /** Ticks the doors take. */
     private static final int DOOR_TIME = 24;
     /** A hanging car swings about this, below the running surface (tools/internal/model_tram.py PIVOT). */
@@ -153,6 +154,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
     Erector erector;
     private float boom;
     private float boomBefore;
+    private float jaws;
+    private float jawsBefore;
     private final Vector3f bogies = new Vector3f();
     private final Vector3f bogiesBefore = new Vector3f();
     private boolean atStop;
@@ -244,6 +247,12 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         return Mth.lerp(partialTick, boomBefore, boom);
     }
 
+    /** Client: {@link Erector#jaws}. */
+    @Override
+    public float erectorJaws(float partialTick) {
+        return Mth.lerp(partialTick, jawsBefore, jaws);
+    }
+
     public boolean isLocomotive() {
         return spec != null && spec.startTraction() > 0;
     }
@@ -333,6 +342,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         builder.define(BOGIES, new Vector3f());
         builder.define(DOORS, false);
         builder.define(BOOM, 0F);
+        builder.define(JAWS, 0F);
     }
 
     @Override
@@ -356,6 +366,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         if (erector != null) {
             erector.load(tag);
             entityData.set(BOOM, erector.angle());
+            entityData.set(JAWS, erector.jaws());
         }
         if (boiler != null) {
             CompoundTag saved = Nbt.getCompound(tag, "Boiler");
@@ -433,6 +444,8 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
             bogies.lerp(entityData.get(BOGIES), 0.4F);
             boomBefore = boom;
             boom = entityData.get(BOOM);
+            jawsBefore = jaws;
+            jaws = entityData.get(JAWS);
             return;
         }
         RailTraffic traffic = RailTraffic.of(level);
@@ -442,6 +455,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
         if (erector != null) {
             erector.tick();
             entityData.set(BOOM, erector.angle());
+            entityData.set(JAWS, erector.jaws());
         }
         if (seekTrack && spec != null) {
             seekTrack = false;

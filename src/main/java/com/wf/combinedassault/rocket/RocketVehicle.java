@@ -46,6 +46,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionfc;
+import org.joml.Matrix3f;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
@@ -136,6 +138,16 @@ public class RocketVehicle extends NoneVehicle {
     private record Clamp(BlockPos pad, Vec3 base, int stages) {
     }
 
+    /** A block that sets a rocket's part down and moves it: an assembly hall's stands and cranes. */
+    public interface Holder {
+
+        boolean holds(RocketVehicle part);
+    }
+
+    /** Server. */
+    @Nullable
+    private BlockPos holder;
+
     /** Held by a pad; on the lowest stage only. */
     @Nullable
     private Clamp clamp;
@@ -185,6 +197,15 @@ public class RocketVehicle extends NoneVehicle {
     private static boolean crewed(@Nullable ResourceLocation id) {
         return id != null && CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElse(null) instanceof RocketData data
                 && data.crewed();
+    }
+
+    /** One stage alone, nothing on its joints. */
+    public static RocketVehicle bare(ServerLevel level, ResourceLocation id, Vec3 at, float yaw) {
+        if (!(add(level, id, at, yaw) instanceof RocketVehicle rocket)) {
+            throw new IllegalArgumentException("no rocket stage " + id);
+        }
+        rocket.updateOBBs();
+        return rocket;
     }
 
     private static AbstractVehicle add(ServerLevel level, ResourceLocation id, Vec3 at, float yaw) {
@@ -277,9 +298,35 @@ public class RocketVehicle extends NoneVehicle {
         return stack.thrust() * throttle > stack.mass() * GRAVITY;
     }
 
+    /**
+     * Server: taken by {@code by}, which poses it from now on; call again to move it. No physics until
+     * {@link #free}, or until the block there no longer {@link Holder#holds} it.
+     */
+    public void hold(BlockPos by, Vec3 at, Quaternionfc rotation) {
+        float[] euler = new float[3];
+        DeckFrame.toEulerYXZ(new Quaternionf(rotation), new Matrix3f(), euler);
+        holder = by.immutable();
+        setPos(at.x, at.y, at.z);
+        setYRot(euler[0]);
+        setXRot(euler[1]);
+        setZRot(euler[2]);
+        setDeltaMovement(Vec3.ZERO);
+        physicsEngine.angularVelocity.set(0);
+        updateOBBs();
+    }
+
+    public void free() {
+        holder = null;
+        holdAwake();
+    }
+
+    public boolean held() {
+        return holder != null;
+    }
+
     @Override
     protected boolean pinned() {
-        return clamp != null;
+        return clamp != null || holder != null;
     }
 
     @Override
@@ -741,6 +788,10 @@ public class RocketVehicle extends NoneVehicle {
         if (clamp != null) {
             held(level);
         }
+        if (holder != null && (level.getGameTime() + getId()) % PAD_CHECK == 0 && level.isLoaded(holder)
+                && !(level.getBlockEntity(holder) instanceof Holder by && by.holds(this))) {
+            free();
+        }
         if (burntOut) {
             burntOut = false;
             cutoff();
@@ -905,11 +956,15 @@ public class RocketVehicle extends NoneVehicle {
             held.putInt("stages", clamp.stages());
             tag.put("RocketClamp", held);
         }
+        if (holder != null) {
+            tag.putLong("RocketHolder", holder.asLong());
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        holder = tag.contains("RocketHolder") ? BlockPos.of(tag.getLong("RocketHolder")) : null;
         if (tag.contains("RocketFuel")) {
             fuel = tag.getDouble("RocketFuel");
             presses(tag.getInt("RocketPresses"));

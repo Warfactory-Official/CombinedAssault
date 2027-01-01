@@ -29,6 +29,7 @@ public final class Erector {
     private final Vec3 hinge;
     private float angle;
     private float target;
+    private float jaws;
 
     Erector(RailCar car, Vec3 hinge) {
         this.car = car;
@@ -47,6 +48,15 @@ public final class Erector {
 
     public void raise(boolean up) {
         target = up ? RAISED : 0;
+    }
+
+    /** 0..1: the clamps' jaws forced open with the boom down, to take a load from above. */
+    public float jaws() {
+        return jaws;
+    }
+
+    public void jaws(float open) {
+        jaws = Math.clamp(open, 0F, 1F);
     }
 
     public boolean loaded() {
@@ -85,10 +95,12 @@ public final class Erector {
     void save(CompoundTag tag) {
         tag.putFloat("Boom", angle);
         tag.putFloat("BoomTarget", target);
+        tag.putFloat("Jaws", jaws);
     }
 
     void load(CompoundTag tag) {
         angle = Nbt.getFloat(tag, "Boom");
         target = Nbt.getFloat(tag, "BoomTarget");
+        jaws = Nbt.getFloat(tag, "Jaws");
     }
 }
