@@ -123,8 +123,10 @@ public class VehicleWeaponSelectScreen extends OreScreen {
             return;
         }
         for (int i = 0; i < selection.unit.weapons.size(); i++) {
-            weapons.add(new WeaponRow(i, selection.unit.proxyWeapon(selection.unit.weapons.get(i))
-                    .getDisplayName().getString()));
+            if (selection.unit.carries(selection.unit.weapons.get(i))) {
+                weapons.add(new WeaponRow(i, selection.unit.proxyWeapon(selection.unit.weapons.get(i))
+                        .getDisplayName().getString()));
+            }
         }
         selectedWeapon = selection.unit.getCurrentWeaponIndex();
         partName = selection.name;

@@ -62,11 +62,20 @@ public final class AircraftAssembly {
      * @param tool    wrist to contact
      * @param hang    shoulder at its highest, below the rails
      * @param hook    lifting point at its highest, below the rails
+     * @param flown   no rails: a bridge = one drone at the hook, one at each tool; loads come off the ground beside the aircraft
      */
-    public record Shop(Vector3f lo, Vector3f hi, float from, float to, int bridges, float mouth, float reach, float tool, float hang, float hook) {
+    public record Shop(Vector3f lo, Vector3f hi, float from, float to, int bridges, float mouth, float reach, float tool, float hang, float hook,
+                       boolean flown) {
+
+        /** Open ground around an aircraft of this size. */
+        static Shop around(Vector3f lo, Vector3f hi, int crews) {
+            float side = Math.max(hi.x, -lo.x) + CLEAR;
+            return new Shop(new Vector3f(-side, STACK, lo.z), new Vector3f(side, hi.y + CEILING, hi.z), lo.z + 1, hi.z - 1, crews, side, 1000, 0.65f,
+                    0.5f, 1.5f, true);
+        }
 
         public Shop moved(Vector3f by) {
-            return new Shop(new Vector3f(lo).add(by), new Vector3f(hi).add(by), from + by.z, to + by.z, bridges, mouth, reach, tool, hang, hook);
+            return new Shop(new Vector3f(lo).add(by), new Vector3f(hi).add(by), from + by.z, to + by.z, bridges, mouth, reach, tool, hang, hook, flown);
         }
 
         /** Distance of the rail from the aircraft's middle; 0 left, 1 right. */
@@ -97,21 +106,26 @@ public final class AircraftAssembly {
      * @param cart both parts carts, along the rails
      * @param arms left, right
      * @param hook lifting point
+     * @param loaded a section hangs from it
      */
-    public record Bridge(float z, float cart, Arm[] arms, Vector3f hook) {
+    public record Bridge(float z, float cart, Arm[] arms, Vector3f hook, boolean loaded) {
 
         private Bridge moved(Vector3f by) {
-            return new Bridge(z + by.z, cart + by.z, new Arm[]{arms[0].moved(by), arms[1].moved(by)}, new Vector3f(hook).add(by));
+            return new Bridge(z + by.z, cart + by.z, new Arm[]{arms[0].moved(by), arms[1].moved(by)}, new Vector3f(hook).add(by), loaded);
         }
 
         /** On the way to {@code next}, {@code s} 0..1. */
         public Bridge to(Bridge next, float s) {
             return new Bridge(Mth.lerp(s, z, next.z), Mth.lerp(s, cart, next.cart), new Arm[]{arms[0].to(next.arms[0], s), arms[1].to(next.arms[1], s)},
-                    new Vector3f(hook).lerp(next.hook, s));
+                    new Vector3f(hook).lerp(next.hook, s), false);
         }
     }
 
     private static final int REVERSE = 0xFF8C8C8C;
+    /** {@link Shop#flown}: loads beside the wing tips, airspace above the aircraft; blocks. */
+    public static final float CLEAR = 2, CEILING = 3;
+    /** Small loads are taken at this height. */
+    private static final float STACK = 1.1f;
     /** Thickness of a slice painted at once: least, share of the length. */
     private static final float SLICE = 0.1f, SLICES = 1 / 200f;
 
@@ -137,7 +151,8 @@ public final class AircraftAssembly {
     private final AbstractVehicle ghost;
     private final int ticks;
     /** Vehicle axes: +x left, +z nose. */
-    private final Shop shop;
+    private @Nullable Shop shop;
+    private final int crews;
     private final Vector3f aside;
     private final Matrix4f frame = new Matrix4f();
 
@@ -158,13 +173,14 @@ public final class AircraftAssembly {
     private boolean ready;
     private boolean released;
 
-    private AircraftAssembly(AbstractVehicle ghost, int ticks, Shop hall, Vector3f middle) {
+    private AircraftAssembly(AbstractVehicle ghost, int ticks, @Nullable Shop hall, int crews, Vector3f middle) {
         this.ghost = ghost;
         this.ticks = ticks;
+        this.crews = crews;
         Vec3 c = ghost.centerOffset;
         frame.translate((float) c.x, (float) c.y, (float) c.z).rotate(ghost.rotYXZ(1)).translate((float) -c.x, (float) -c.y, (float) -c.z);
         aside = frame.invert(new Matrix4f()).transformPosition(new Vector3f(middle)).negate();
-        shop = hall.moved(new Vector3f(aside).negate());
+        shop = hall == null ? null : hall.moved(new Vector3f(aside).negate());
     }
 
     /**
@@ -174,9 +190,20 @@ public final class AircraftAssembly {
      * @param middle of the hall's floor, world axes from {@code origin}
      * @return null for an unknown vehicle
      */
-    @SuppressWarnings("rawtypes")
     public static @Nullable AircraftAssembly open(ResourceLocation vehicle, ClientLevel level, Vec3 origin, float yaw, int ticks,
                                                   Shop hall, Vector3f middle) {
+        AbstractVehicle ghost = ghost(vehicle, level, origin, yaw);
+        return ghost == null ? null : new AircraftAssembly(ghost, ticks, hall, hall.bridges, middle);
+    }
+
+    /** Built by drones in the open; {@link #bridges} relative to {@code origin}, one per crew. */
+    public static @Nullable AircraftAssembly flown(ResourceLocation vehicle, ClientLevel level, Vec3 origin, float yaw, int ticks, int crews) {
+        AbstractVehicle ghost = ghost(vehicle, level, origin, yaw);
+        return ghost == null ? null : new AircraftAssembly(ghost, ticks, null, crews, new Vector3f());
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static @Nullable AbstractVehicle ghost(ResourceLocation vehicle, ClientLevel level, Vec3 origin, float yaw) {
         Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(vehicle);
         if (data.isEmpty()) {
             return null;
@@ -186,7 +213,7 @@ public final class AircraftAssembly {
         ghost.initData();
         ghost.initDisplayData();
         VehicleAssembly.unlist(ghost);
-        return new AircraftAssembly(ghost, ticks, hall, middle);
+        return ghost;
     }
 
     /** Machinery at rest, axes of {@code hall}; every build starts from it. */
@@ -226,6 +253,7 @@ public final class AircraftAssembly {
                 return false;
             }
             plan = prepared.plan;
+            shop = plan.shop;
             motion = new AircraftMotion(plan);
             placed = plan.parts.stream().map(p -> new Matrix4f()).toArray(Matrix4f[]::new);
             cuts = new ShardCut[]{prepared.plates, prepared.plates.reskinned(this::primed), prepared.slices, prepared.slices.reskinned(this::primed)};
@@ -248,9 +276,25 @@ public final class AircraftAssembly {
         if (plates == null) {
             return null;
         }
-        AircraftPlan plan = AircraftPlan.of(plates, nodes, shop, ticks);
+        AircraftPlan plan = AircraftPlan.of(plates, nodes, shop != null ? shop : around(plates), ticks);
         float slice = Math.max(SLICE, (plan.hi.z - plan.lo.z) * SLICES);
         return new Prepared(plan, nodes, plates, ShardCut.slices(model, pose, rest, slice, 2));
+    }
+
+    private Shop around(ShardCut plates) {
+        Vector3f lo = new Vector3f(Float.MAX_VALUE), hi = new Vector3f(-Float.MAX_VALUE);
+        for (Vector3f[] plate : plates.touch.points) {
+            for (Vector3f p : plate) {
+                lo.min(p);
+                hi.max(p);
+            }
+        }
+        return Shop.around(lo, hi, crews);
+    }
+
+    /** {@link #ready} only: both ends of the near edge of the ground the loads are taken from, left of the aircraft; mirrored right. */
+    public Vector3f[] yard() {
+        return new Vector3f[]{new Vector3f(shop.hi.x, 0, shop.from).add(aside), new Vector3f(shop.hi.x, 0, shop.to).add(aside)};
     }
 
     private Material primed(Material material) {

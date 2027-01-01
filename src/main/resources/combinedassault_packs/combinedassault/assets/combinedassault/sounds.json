@@ -272,5 +272,6 @@
     "rail_electric_idle": {"sounds": ["combinedassault:vehicle/rail/rail_electric_idle"]},
     "rail_electric_run": {"sounds": ["combinedassault:vehicle/rail/rail_electric_run"]},
     "rail_battery_run": {"sounds": ["combinedassault:vehicle/rail/rail_battery_run"]},
-    "rail_steam_idle": {"sounds": ["combinedassault:vehicle/rail/rail_steam_idle"]}
+    "rail_steam_idle": {"sounds": ["combinedassault:vehicle/rail/rail_steam_idle"]},
+    "dive_siren": {"sounds": ["combinedassault:vehicle/piston/dive_siren"], "subtitle": "combinedassault.sounds.dive_siren"}
 }

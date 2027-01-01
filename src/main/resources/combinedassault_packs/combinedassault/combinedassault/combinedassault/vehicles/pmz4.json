@@ -1,0 +1,136 @@
+{
+  "type": "combinedassault:generic",
+  "attributes": {},
+  "max_health": 200,
+  "view_info": {
+    "third_person_distance": 8,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 1000,
+    "energy_consumption_per_tick": 0.01
+  },
+  "physics_info": {
+    "mass": 1800
+  },
+  "storage": {
+    "slots": 27
+  },
+  "interactions": {
+    "plough": {
+      "node": "handle_plough",
+      "name": "part.combinedassault.pmz4.plough",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "plough"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "operator",
+      "name": "part.combinedassault.pmz4.operator",
+      "type": "combinedassault:generic",
+      "max_health": 40,
+      "component": "crew",
+      "detachable": false,
+      "pose": "sit",
+      "protect_passenger": false,
+      "crew_roles": [
+        "loader"
+      ]
+    },
+    {
+      "id": "plough",
+      "name": "part.combinedassault.pmz4.plough",
+      "type": "combinedassault:mine_plough",
+      "is_seat": false,
+      "mine": "wflib:mine_heat",
+      "spacing": 4,
+      "chute": [
+        0,
+        0.06,
+        -2.35
+      ]
+    },
+    {
+      "id": "wheel_l",
+      "name": "wheel_l",
+      "type": "combinedassault:suspension",
+      "max_health": 60,
+      "spring_stiffness": 75600,
+      "damping": 6800,
+      "rest_length": 0.3,
+      "max_compression": 0.25,
+      "max_droop": 0.1,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_r",
+      "name": "wheel_r",
+      "type": "combinedassault:suspension",
+      "max_health": 60,
+      "spring_stiffness": 75600,
+      "damping": 6800,
+      "rest_length": 0.3,
+      "max_compression": 0.25,
+      "max_droop": 0.1,
+      "max_extension": 0.2
+    },
+    {
+      "id": "landing_leg",
+      "name": "landing_leg",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 60000,
+      "damping": 3000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "stow_when_towed": true
+    }
+  ],
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "tags": [
+        "minelayer",
+        "trailer"
+      ],
+      "modes": [
+        "hitch",
+        "cable"
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/pmz4/pmz4.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/pmz4.png",
+    "controller": "combinedassault:pmz4_controller",
+    "tab_index": 216,
+    "variants": {
+      "pmz4_black": {
+        "paint": "combinedassault:black"
+      },
+      "pmz4_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "pmz4_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "pmz4_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "pmz4_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "pmz4_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "description": ""
+  }
+}

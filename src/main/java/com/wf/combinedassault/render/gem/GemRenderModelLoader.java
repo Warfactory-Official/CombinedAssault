@@ -20,12 +20,29 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.platform.ids.Ids;
 
 @OnlyIn(Dist.CLIENT)
 public final class GemRenderModelLoader {
 
+    /** {@link #images} per model, current reload; absent => read on demand. */
+    private static volatile Map<ResourceLocation, List<ResourceLocation>> ahead = Map.of();
+
     private GemRenderModelLoader() {
+    }
+
+    /** Off the render thread, before {@link #load}. Broken model left out => {@link #load} throws for its vehicle alone. */
+    public static void readAhead(ResourceManager resources, Set<ResourceLocation> assets) {
+        Map<ResourceLocation, List<ResourceLocation>> out = new ConcurrentHashMap<>();
+        assets.parallelStream().forEach(asset -> {
+            try {
+                out.put(asset, images(resources, asset));
+            } catch (RuntimeException ignored) {
+            }
+        });
+        ahead = out;
     }
 
     public static VehicleModel load(ResourceLocation asset) {
@@ -47,7 +64,8 @@ public final class GemRenderModelLoader {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         Map<ResourceLocation, ResourceLocation> damaged = new HashMap<>();
         Map<ResourceLocation, ResourceLocation> wrecked = new HashMap<>();
-        List<ResourceLocation> images = images(resources, asset);
+        List<ResourceLocation> known = ahead.get(asset);
+        List<ResourceLocation> images = known != null ? known : images(resources, asset);
         reskin.forEach((from, to) -> {
             if (!images.contains(from)) {
                 throw new IllegalArgumentException(asset + " has no texture " + from + " to reskin; has " + images);

@@ -196,6 +196,11 @@ public class PartUnit<T extends PartUnitData> implements INBTSerializable<Compou
         return needsOn == null || needsOn.isOn();
     }
 
+    /** {@link #supported()} and its motion over. */
+    public boolean supportSettled() {
+        return needsOn == null || needsOn.isOn() && needsOn.settled();
+    }
+
     /** Seat {@code hatch} part, or null. */
     @Nullable
     public SwitchableUnit<?> hatch() {

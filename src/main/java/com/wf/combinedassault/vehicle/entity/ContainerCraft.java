@@ -3,6 +3,7 @@ package com.wf.combinedassault.vehicle.entity;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.ballistics.hit.ModelMounts;
 import com.wf.combinedassault.cargo.fill.CargoSummary;
+import com.wf.combinedassault.cargo.HoldRules;
 import com.wf.combinedassault.cargo.VehicleStorageMenu;
 import com.wf.combinedassault.cargo.pojo.StorageInfo;
 import com.wf.wflib.core.api.WFSystems;
@@ -243,6 +244,11 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
             return hold == null ? 0 : hold.getContainerSize();
         }
         return this.items.size();
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, @NotNull ItemStack stack) {
+        return HoldRules.accepts(stack);
     }
 
     /** Own stacks only: a vehicle sharing its carrier's hold holds nothing. */

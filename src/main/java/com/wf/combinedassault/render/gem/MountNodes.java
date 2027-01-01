@@ -65,7 +65,7 @@ final class MountNodes {
     }
 
     void apply(NodeTable table, float[] state, PartUnit<?> part) {
-        AbstractVehicleWeapon<?> weapon = part instanceof WeaponUnit unit ? unit.getCurrentWeapon().orElse(null) : null;
+        AbstractVehicleWeapon<?> weapon = part instanceof WeaponUnit unit ? unit.mountedWeapon() : null;
         int remain = weapon == null ? 0 : weapon.getRemainAmmo();
         if (can >= 0 && remain <= 0 && (weapon == null || !weapon.isReloading())) {
             table.setScale(state, can, 0, 0, 0);

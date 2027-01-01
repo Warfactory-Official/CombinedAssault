@@ -1,5 +1,6 @@
 package com.wf.combinedassault.walker.gametest;
 
+import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.mojang.authlib.GameProfile;
@@ -29,6 +30,7 @@ import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +39,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -553,6 +556,109 @@ public class WalkerGameTest {
         return pig;
     }
 
+    /** Narrow enough for the 8.2 of an LCAC's lane. */
+    private static final double FOLDED_WIDTH = 7.6;
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 900)
+    public static void spiderFoldsWithoutADriver(GameTestHelper helper) {
+        folds(helper, "spiderFold", 105, (x, z) -> 0, false);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 900)
+    public static void spiderFoldsFromASquat(GameTestHelper helper) {
+        folds(helper, "spiderFoldSquat", 106, (x, z) -> 0, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 900)
+    public static void spiderFoldsOnUnevenGround(GameTestHelper helper) {
+        folds(helper, "spiderFoldUneven", 107, (x, z) -> z < 14 ? Math.floorMod(x / 2 + z / 3, 2) : 0, false);
+    }
+
+    /** Feet across, blocks, soles included. */
+    private static double width(WalkerVehicle w) {
+        double cos = Math.cos(Math.toRadians(w.getYRot())), sin = Math.sin(Math.toRadians(w.getYRot())), low = Double.MAX_VALUE, high = -Double.MAX_VALUE;
+        for (PartUnit<?> part : w.getPartUnits()) {
+            if (part instanceof LegUnit) {
+                for (var piece : part.getPartCubeOBBs()) {
+                    for (var corner : piece.obb().getVertices()) {
+                        double x = (corner.x - w.getX()) * cos + (corner.z - w.getZ()) * sin;
+                        low = Math.min(low, x);
+                        high = Math.max(high, x);
+                    }
+                }
+            }
+        }
+        return high - low;
+    }
+
+    /** Left alone: folds, goes down, sleeps folded; boarded: up, feet out, walks off. */
+    private static void folds(GameTestHelper helper, String name, int lane, IntBinaryOperator height, boolean squat) {
+        ServerLevel level = helper.getLevel();
+        BlockPos start = new BlockPos(LANE_X - lane * 48, helper.absolutePos(BlockPos.ZERO).getY(), 0);
+        ResourceLocation id = CombinedAssault.modLocation("walker_spider");
+        chunks(level, start, HALF, true);
+        build(level, start, HALF, height, true);
+        double floor = start.getY() + 1;
+        WalkerVehicle[] walker = new WalkerVehicle[1];
+        ArmorStand[] driver = new ArmorStand[1];
+        double[] seen = new double[4];
+        int[] tick = {0, -1};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(start), "lane not ticking yet"))
+                .thenExecute(() -> {
+                    walker[0] = (WalkerVehicle) CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
+                            .construct(level, new Vec3(start.getX() + 0.5, floor + 1.5, start.getZ() + 8.5), 0, 0);
+                    walker[0].setDisplayId(id);
+                    level.addFreshEntity(walker[0]);
+                    driver[0] = new ArmorStand(level, start.getX(), floor, start.getZ());
+                    driver[0].setNoGravity(true);
+                    level.addFreshEntity(driver[0]);
+                    walker[0].setEnergy(walker[0].energyInfo.energyCapacity);
+                    walker[0].toggleEngine(true);
+                    walker[0].operatorChannel.set(driver[0]);
+                })
+                .thenIdle(SETTLE)
+                .thenExecute(() -> {
+                    seen[0] = width(walker[0]);
+                    walker[0].controlUnit.down = squat;
+                })
+                .thenIdle(80)
+                .thenExecute(() -> walker[0].operatorChannel.set(null))
+                .thenExecuteFor(320, () -> {
+                    WalkerVehicle w = walker[0];
+                    seen[2] = Math.max(seen[2], Math.max(Math.abs(w.getXRot()), Math.abs(w.getZRot())));
+                    CompoundTag tag = new CompoundTag();
+                    w.addAdditionalSaveData(tag);
+                    if (tick[1] < 0 && tag.getDouble("Parked") == 1) {
+                        tick[1] = tick[0];
+                    }
+                    if (tick[0]++ % 20 == 0) {
+                        CombinedAssault.LOGGER.info(String.format(Locale.ROOT, "[walker] %s t%d y %.2f width %.2f parked %.2f posture %.2f tilt %.1f feet %s",
+                                name, tick[0], w.getY() - floor, width(w), tag.getDouble("Parked"), w.posture(), seen[2], feet(w.gait(), floor)));
+                    }
+                })
+                .thenExecute(() -> {
+                    seen[1] = width(walker[0]);
+                    seen[3] = walker[0].getZ();
+                    walker[0].operatorChannel.set(driver[0]);
+                    walker[0].controlUnit.forward = true;
+                })
+                .thenExecuteFor(260, () -> seen[2] = Math.max(seen[2], Math.max(Math.abs(walker[0].getXRot()), Math.abs(walker[0].getZRot()))))
+                .thenExecute(() -> {
+                    WalkerVehicle w = walker[0];
+                    double again = width(w), z = w.getZ() - seen[3];
+                    driver[0].discard();
+                    w.discard();
+                    build(level, start, HALF, height, false);
+                    chunks(level, start, HALF, false);
+                    String row = String.format(Locale.ROOT, "%s width %.2f -> %.2f -> %.2f down after %d ticks, walked %.1f, tilt %.1f",
+                            name, seen[0], seen[1], again, tick[1], z, seen[2]);
+                    CombinedAssault.LOGGER.info("[walker] result {}", row);
+                    helper.assertTrue(seen[1] < FOLDED_WIDTH && seen[0] > 9 && again > 8.5 && tick[1] > 0 && z > 20 && seen[2] < (name.endsWith("Uneven") ? 12 : 5), row);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 500)
     public static void spiderStands(GameTestHelper helper) {
         run(helper, "spiderStand", 70, z -> 0, input -> { }, 100, r -> r.maxTilt < 3 && Math.abs(r.y) < 0.3);
@@ -780,6 +886,81 @@ public class WalkerGameTest {
         climb(helper, "bipedHill3", 45, 2);
     }
 
+    private static AbstractVehicle gunOn(WalkerVehicle mule) {
+        ResourceLocation id = CombinedAssault.modLocation("zu23");
+        AbstractVehicle gun = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
+                .construct(mule.level(), mule.position().add(0, 5, 0), 0, 0);
+        gun.setDisplayId(id);
+        mule.level().addFreshEntity(gun);
+        if (!VehicleHarness.mount(gun, mule, mule.mountPoints.getFirst())) {
+            throw new IllegalStateException("zu23 not taken by the bed");
+        }
+        return gun;
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 600)
+    public static void aLoadedCargoQuadTrots(GameTestHelper helper) {
+        run(helper, "muleFlat", 100, z -> 0, input -> input.forward = true, 200, r -> r.z > 25 && r.maxTilt < 10 && !r.wreck);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 900)
+    public static void aLoadedCargoQuadClimbsStairs(GameTestHelper helper) {
+        run(helper, "muleStairs", 101, z -> Math.clamp(z - 16, 0, 8), input -> input.forward = true, 500, r -> r.y > 7.5 && r.maxTilt < 50 && !r.wreck);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aLoadedCargoQuadClimbsARaggedHill(GameTestHelper helper) {
+        climb(helper, "muleHill1", 102, 0);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aLoadedCargoQuadClimbsALedgedHill(GameTestHelper helper) {
+        climb(helper, "muleHill3", 103, 2);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 700)
+    public static void aCargoQuadIsBoardedFromTheGround(GameTestHelper helper) {
+        boards(helper, "walker_quad_cargo", 104, new Access("driver", "driver_hatch", false, new double[][]{{2.6, 0.4}, {0.4, 3.2}}));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 900)
+    public static void aSamQuadClimbsStairs(GameTestHelper helper) {
+        run(helper, "samStairs", 97, z -> Math.clamp(z - 16, 0, 8), input -> input.forward = true, 500, r -> r.y > 7.5 && r.maxTilt < 50 && !r.wreck);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aSamQuadClimbsARaggedHill(GameTestHelper helper) {
+        climb(helper, "samHill1", 98, 0);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 700)
+    public static void aSamQuadIsBoardedFromTheGround(GameTestHelper helper) {
+        boards(helper, "walker_quad_sam", 99,
+                new Access("driver", "driver_hatch", false, new double[][]{{2.6, 0.4}, {0.4, 3.2}}),
+                new Access("turret", "gunner_hatch", false, new double[][]{{-2.5, -0.5}}));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1300)
+    public static void aRocketSpiderClimbsARaggedHill(GameTestHelper helper) {
+        climb(helper, "rocketSpiderHill1", 108, 0);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1500)
+    public static void aSpiderIsBoardedFromTheGround(GameTestHelper helper) {
+        boards(helper, "walker_spider", 110,
+                new Access("driver", "driver_hatch", false, new double[][]{{0, 4.0}}),
+                new Access("turret", "gunner_left_hatch", false, new double[][]{{3.1, 0}}),
+                new Access("gun_right", "gunner_right_hatch", false, new double[][]{{-3.1, 0}}));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1500)
+    public static void aRocketSpiderIsBoardedFromTheGround(GameTestHelper helper) {
+        boards(helper, "walker_spider_rocket", 109,
+                new Access("driver", "driver_hatch", false, new double[][]{{0, 4.0}}),
+                new Access("turret", "gunner_left_hatch", false, new double[][]{{3.1, 0}}),
+                new Access("commander", "gunner_right_hatch", false, new double[][]{{-3.1, 0}}));
+    }
+
     /** A parked truck across the lane: up, over or stopped, never tipped over. */
     @GameTest(template = TEMPLATE, timeoutTicks = 900)
     public static void aWalkerMeetsAParkedVehicle(GameTestHelper helper) {
@@ -805,6 +986,12 @@ public class WalkerGameTest {
         crewFits(helper, "walker_spider", new Cabin("driver", "driver_hatch", 1.99, 3.12, 2.42),
                 new Cabin("turret", "gunner_left_hatch", 2.40, 4.19, 9), new Cabin("gun_right", "gunner_right_hatch", 2.40, 4.19, 9),
                 new Cabin("commander", "gunner_left_hatch", 2.40, 4.12, 9));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aRocketSpiderCrewFitsInside(GameTestHelper helper) {
+        crewFits(helper, "walker_spider_rocket", new Cabin("driver", "driver_hatch", 1.99, 3.12, 2.42),
+                new Cabin("turret", "gunner_left_hatch", 2.40, 4.19, 9), new Cabin("commander", "gunner_right_hatch", 2.40, 4.19, 9));
     }
 
     private static void crewFits(GameTestHelper helper, String vehicle, Cabin... cabins) {
@@ -897,6 +1084,8 @@ public class WalkerGameTest {
         var sequence = helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(start), "lane not ticking yet"))
                 .thenExecute(() -> {
+                    // left in the saved world by a run that timed out
+                    level.getEntitiesOfClass(WalkerVehicle.class, new AABB(start).inflate(HALF * 2)).forEach(WalkerVehicle::discard);
                     walker[0] = (WalkerVehicle) CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                             .construct(level, new Vec3(start.getX() + 0.5, floor + 0.5, start.getZ() + 8.5), 0, 0);
                     walker[0].setDisplayId(id);
@@ -974,7 +1163,9 @@ public class WalkerGameTest {
                             Consumer<WalkerVehicle> hit, int ticks, Check check) {
         ServerLevel level = helper.getLevel();
         BlockPos start = new BlockPos(LANE_X - lane * 48, helper.absolutePos(BlockPos.ZERO).getY(), 0);
-        ResourceLocation id = CombinedAssault.modLocation(name.startsWith("biped") ? "walker_biped" : name.startsWith("spider") ? "walker_spider" : "walker_quad");
+        ResourceLocation id = CombinedAssault.modLocation(name.startsWith("biped") ? "walker_biped" : name.startsWith("spider") ? "walker_spider"
+                : name.startsWith("rocketSpider") ? "walker_spider_rocket"
+                : name.startsWith("mule") ? "walker_quad_cargo" : name.startsWith("sam") ? "walker_quad_sam" : "walker_quad");
         boolean back = name.contains("Back");
         int half = back || name.contains("Down") ? WIDE : HALF;
         chunks(level, start, half, true);
@@ -1004,6 +1195,9 @@ public class WalkerGameTest {
                         parked.setDisplayId(truck);
                         level.addFreshEntity(parked);
                         others.add(parked);
+                    }
+                    if (name.startsWith("mule")) {
+                        others.add(gunOn(walker[0]));
                     }
                     walker[0].setEnergy(walker[0].energyInfo.energyCapacity);
                     walker[0].toggleEngine(true);
@@ -1068,7 +1262,7 @@ public class WalkerGameTest {
                     r.tilt = Math.max(Math.abs(w.getXRot()), Math.abs(w.getZRot()));
                     r.speed = w.getDeltaMovement().horizontalDistance();
                     r.bob = range[1] - range[0];
-                    r.wreck = w.isDestroyed();
+                    r.wreck = w.isDestroyed() || name.startsWith("mule") && !VehicleHarness.isMounted(others.getFirst());
                     r.leg = w.getSuspensionUnits().stream().mapToDouble(u -> u.getHealth() / u.getMaxHealth()).min().orElseThrow();
                     r.low = range[0] - floor;
                     driver[0].discard();

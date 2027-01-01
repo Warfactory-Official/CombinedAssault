@@ -50,6 +50,11 @@ public interface RemoteRole {
         return false;
     }
 
+    /** Server: electronics dead, engine cannot run. */
+    default boolean stunned() {
+        return false;
+    }
+
     @Nullable
     default Telemetry telemetry() {
         return null;

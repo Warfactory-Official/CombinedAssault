@@ -1,0 +1,14 @@
+{
+  "type": "ballistic",
+  "threat": "he",
+  "caliber": 2250,
+  "damage": 1000,
+  "blast": 64,
+  "mass": 80000,
+  "thrust": 6400000,
+  "burn": 600,
+  "cda": 400,
+  "max_g": 8,
+  "ref_speed": 100,
+  "cruise_altitude": 512
+}

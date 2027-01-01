@@ -35,6 +35,11 @@ public class LegPojo extends SuspensionUnitPojo {
     @SerializedName("joint")
     public double[] joint;
 
+    /** Foot x, z while parked; none: at rest position. */
+    @Nullable
+    @SerializedName("folded")
+    public double[] folded;
+
     @SerializedName("walk_group")
     public int walkGroup;
 

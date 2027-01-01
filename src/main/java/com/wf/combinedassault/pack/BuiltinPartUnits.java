@@ -10,6 +10,8 @@ public class BuiltinPartUnits {
         add(PartUnitTypes.SENSOR);
         add(PartUnitTypes.SWITCHABLE);
         add(PartUnitTypes.BLADE);
+        add(PartUnitTypes.MINE_FLAIL);
+        add(PartUnitTypes.MINE_PLOUGH);
         add(PartUnitTypes.ROTATABLE);
         add(PartUnitTypes.DOOR);
         add(PartUnitTypes.LANDING_GEAR);

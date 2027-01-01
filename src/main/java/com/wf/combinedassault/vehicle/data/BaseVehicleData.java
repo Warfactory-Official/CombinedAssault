@@ -102,6 +102,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
     protected double structureLength;
     /** Local XZ extents of body + part cubes: minX, maxX, minZ, maxZ. */
     protected final double[] extentsXZ = new double[4];
+    private AABB restBox;
     /** Z extent of the solid body colliders; turn geometry. Main cube = one convex piece, not the hull. */
     protected float bodyDepth;
     protected List<PartUnitEntry<?, ?>> parts;
@@ -255,6 +256,8 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         double maxX = Double.NEGATIVE_INFINITY;
         double minZ = Double.POSITIVE_INFINITY;
         double maxZ = Double.NEGATIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
         List<VehicleCubeOBB> vehicleOBBs = new ArrayList<>(vehicleBodyOBBs);
         for (PartUnitEntry<?, ?> partUnitEntry : parts) {
             vehicleOBBs.addAll(partUnitEntry.data().getRawPartCubeOBBs());
@@ -268,6 +271,8 @@ public class BaseVehicleData<T extends AbstractVehicle> {
             if (minX > x2) {
                 minX = x2;
             }
+            minY = Math.min(minY, vehicleOBB.offset().y - vehicleOBB.getHeight() / 2);
+            maxY = Math.max(maxY, vehicleOBB.offset().y + vehicleOBB.getHeight() / 2);
             double z1 = vehicleOBB.offset().z + vehicleOBB.getDepth() / 2;
             double z2 = vehicleOBB.offset().z - vehicleOBB.getDepth() / 2;
             if (maxZ < z1) {
@@ -282,6 +287,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         extentsXZ[1] = maxX;
         extentsXZ[2] = minZ;
         extentsXZ[3] = maxZ;
+        restBox = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     public void inject(T vehicle) {}
@@ -506,6 +512,11 @@ public class BaseVehicleData<T extends AbstractVehicle> {
         return structureLength;
     }
 
+    /** Body + part cubes at rest, vehicle frame. */
+    public AABB restBox() {
+        return restBox;
+    }
+
     /** World box of body + part cubes spawned at {@code pos} facing {@code yRot}; y = [pos.y, pos.y + height]. */
     public AABB footprint(Vec3 pos, float yRot, double height) {
         double minX = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY;
@@ -575,6 +586,13 @@ public class BaseVehicleData<T extends AbstractVehicle> {
                 }
             }
         }
+        if (model.hits() != null) {
+            for (VehicleCubeGroup group : frameGroups) {
+                if (!group.name.isEmpty()) {
+                    groups.putIfAbsent(group.name, group);
+                }
+            }
+        }
         List<AddonMount> mounts = new ArrayList<>(infos.size());
         Set<String> ids = new HashSet<>();
         for (AddonMountInfo info : infos) {
@@ -586,7 +604,7 @@ public class BaseVehicleData<T extends AbstractVehicle> {
             if (!info.bone.isEmpty()) {
                 group = groups.get(info.bone);
                 if (group == null) {
-                    CombinedAssault.LOGGER.warn("{}: addon_armor '{}' names bone '{}', which carries no collision geometry; dropped",
+                    CombinedAssault.LOGGER.warn("{}: addon_armor '{}' names bone '{}', which is no model frame; dropped",
                             getName(), info.id, info.bone);
                     continue;
                 }

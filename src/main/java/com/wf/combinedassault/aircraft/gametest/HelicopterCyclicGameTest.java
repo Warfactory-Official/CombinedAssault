@@ -21,7 +21,7 @@ public class HelicopterCyclicGameTest {
 
     private static final int LANE_X = -4600;
     private static final int SPACING = 48;
-    private static final String[] HELIS = {"ah64d", "ah_6", "ch47", "ka52", "mh60l", "mi24", "uh1d", "w3"};
+    private static final String[] HELIS = {"ah64d", "ah_6", "ch47", "ka52", "kmax", "mh60l", "mi24", "uh1d", "w3"};
     /** Vanilla turn units per degree. */
     private static final double UNITS = 1 / 0.15;
     /** Flick: deg in {@link #FLICK_TICKS} ticks, then a still mouse. */

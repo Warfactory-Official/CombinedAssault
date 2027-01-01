@@ -1,0 +1,6 @@
+{
+  "type": "guided_bomb",
+  "mass": 230,
+  "cda": 1.15,
+  "blast": 16
+}

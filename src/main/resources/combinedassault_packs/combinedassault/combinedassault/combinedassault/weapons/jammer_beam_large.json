@@ -1,0 +1,10 @@
+{
+  "type": "combinedassault:jammer",
+  "name": "vehicle.weapon.jammer_beam",
+  "shoot_interval": 50,
+  "max_capacity": 1,
+  "range": 576,
+  "angle": 30,
+  "range_left": 0.1,
+  "energy_per_tick": 0.0008
+}

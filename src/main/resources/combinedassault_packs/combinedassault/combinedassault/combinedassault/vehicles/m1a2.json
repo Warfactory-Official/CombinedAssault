@@ -90,7 +90,7 @@
     },
     "energy_info": {
         "energy_capacity": 1525,
-        "energy_consumption_per_tick": 0.004166667
+        "energy_consumption_per_tick": 0.0084
     },
     "addon_armor": [
         {

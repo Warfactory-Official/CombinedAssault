@@ -4,6 +4,7 @@ package com.wf.combinedassault.walker;
  * Leg layout and step limits, blocks and ticks. Vehicle frame: +x left, +z forward.
  *
  * @param homeX      rest foot position per leg
+ * @param foldX      foot position per leg, parked
  * @param hipX       hip joint per leg
  * @param walk       step group per leg, slow gait: groups swing one at a time
  * @param trot       step group per leg above {@code trotSpeed}
@@ -20,13 +21,21 @@ package com.wf.combinedassault.walker;
  * @param belly      belly over the ground, standing
  * @param level      share of the ground's slope the body takes
  */
-public record GaitSpec(double[] homeX, double[] homeZ, double[] hipX, double[] hipZ, int[] walk, int[] trot, double trotSpeed, double stride,
+public record GaitSpec(double[] homeX, double[] homeZ, double[] foldX, double[] foldZ, double[] hipX, double[] hipZ, int[] walk, int[] trot, double trotSpeed, double stride,
                        double extent, double climb, double clearance, double footRadius, double minTicks,
                        double maxTicks, double leg, double hip, double fold, double belly, double level) {
 
+    /** Parks on its rest positions. */
+    public GaitSpec(double[] homeX, double[] homeZ, double[] hipX, double[] hipZ, int[] walk, int[] trot, double trotSpeed, double stride,
+                    double extent, double climb, double clearance, double footRadius, double minTicks,
+                    double maxTicks, double leg, double hip, double fold, double belly, double level) {
+        this(homeX, homeZ, homeX, homeZ, hipX, hipZ, walk, trot, trotSpeed, stride, extent, climb, clearance, footRadius,
+                minTicks, maxTicks, leg, hip, fold, belly, level);
+    }
+
     public GaitSpec {
         int legs = homeX.length;
-        if (legs < 2 || homeZ.length != legs || hipX.length != legs || hipZ.length != legs || walk.length != legs || trot.length != legs) {
+        if (legs < 2 || homeZ.length != legs || foldX.length != legs || foldZ.length != legs || hipX.length != legs || hipZ.length != legs || walk.length != legs || trot.length != legs) {
             throw new IllegalArgumentException("gait: needs 2+ legs, one home and one group per gait each");
         }
         if (groups(walk) < 2 || groups(trot) < 2) {

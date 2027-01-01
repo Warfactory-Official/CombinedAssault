@@ -62,12 +62,31 @@
     },
     "energy_info": {
         "energy_capacity": 400,
-        "energy_consumption_per_tick": 0.005
+        "energy_consumption_per_tick": 0.00105
     },
     "physics_info": {
         "mass": 1300
     },
     "towing": {
+        "hitches": [
+            {
+                "id": "pintle",
+                "name": "hitch.combinedassault.pintle",
+                "offset": [
+                    0,
+                    0.68,
+                    -2.36
+                ],
+                "modes": [
+                    "hitch"
+                ],
+                "accepts": [
+                    "#light_trailer",
+                    "#minelayer"
+                ],
+                "max_mass": 3000
+            }
+        ],
         "towable": {
             "lift_eye": [0, 0.56, 2.68],
             "enabled": true,

@@ -6,6 +6,7 @@ import com.wf.combinedassault.vehicle.entity.RemoteTickEntity;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.SeekerDecoy;
+import com.wf.wflib.recon.api.Interference;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -57,6 +58,7 @@ public final class RadarBroadcast {
             for (ServerPlayer player : riders) {
                 AbstractVehicle vehicle = (AbstractVehicle) player.getVehicle();
                 double range = radarRange(vehicle);
+                float sight = range > 0 ? (float) Interference.radarSight(level, vehicle.position()) : 1;
                 double own = vehicle.getDeltaMovement().length();
                 ServerBroadcastEntities message = new ServerBroadcastEntities();
                 message.entities = new ArrayList<>();
@@ -64,7 +66,7 @@ public final class RadarBroadcast {
                     double reach = range * c.rcs + (own + c.speed) * interval + SLACK;
                     if (c.entity != vehicle && (range > 0 && c.entity.distanceToSqr(vehicle) <= reach * reach
                             || RadarAudience.granted(player, c.entity.getId(), now))) {
-                        message.entities.add(c.row);
+                        message.entities.add(sight < 1 ? c.row.reaching(sight) : c.row);
                     }
                 }
                 if (!message.entities.isEmpty()) {

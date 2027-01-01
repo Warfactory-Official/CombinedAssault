@@ -54,7 +54,7 @@ public abstract class CameraMixin {
         if (pEntity != player && pEntity.getVehicle() instanceof AbstractVehicle vehicle) {
             Vec3 pos = vehicle.thirdPersonPosition(pPartialTick);
             this.setPosition(pos.x, pos.y, pos.z);
-            zoomThirdPerson(vehicle);
+            move(-getMaxZoom((float) vehicle.thirdPersonDistance(getXRot())), 0, 0);
             return;
         }
         AbstractVehicle vehicle = instance.vehicle;
@@ -72,13 +72,9 @@ public abstract class CameraMixin {
                     (float) Math.toDegrees(euler.x) + (float) FirstPersonHandler.getCurrentPitchShake() + jolt[1],
                     (float) Math.toDegrees(euler.z) + (float) FirstPersonHandler.getCurrentRollShake() + jolt[2]);
             if (instance.viewType == LocalVehiclePlayer.ViewType.THIRD_PERSON) {
-                zoomThirdPerson(vehicle);
+                move(-instance.chase.distance((float) vehicle.thirdPersonDistance(getXRot()), this::getMaxZoom, System.nanoTime()), 0, 0);
             }
         }
-    }
-
-    private void zoomThirdPerson(AbstractVehicle vehicle) {
-        move(-getMaxZoom((float) vehicle.thirdPersonDistance(getXRot())), 0, 0);
     }
 
     /** Remote operator: lens away from the parked body => body drawn in every view. */

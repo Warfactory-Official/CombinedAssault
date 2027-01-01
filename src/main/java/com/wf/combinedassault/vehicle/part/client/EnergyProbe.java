@@ -2,7 +2,6 @@ package com.wf.combinedassault.vehicle.part.client;
 
 import com.wf.combinedassault.energy.EnergyConfig;
 import com.wf.combinedassault.energy.EnergySystem;
-import com.wf.combinedassault.energy.pojo.EnergyInfo;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.wflib.probe.api.ProbeInfo;
 import net.minecraft.network.chat.Component;
@@ -38,7 +37,7 @@ final class EnergyProbe {
                     Component.literal(compact(stored * fe) + " / " + compact(capacity * fe) + " FE (" + percent + ")"));
             return;
         }
-        float mb = stored * EnergyInfo.MB_PER_UNIT;
+        float mb = stored * vehicle.energyInfo.mbPerUnit;
         Component fluid = stored <= 0 ? Component.translatable(PROBE + "fuel_empty")
                 : vehicle.fuelFluid().getFluidType().getDescription();
         info.entry(Component.translatable(PROBE + "fuel"), Component.empty().append(fluid)

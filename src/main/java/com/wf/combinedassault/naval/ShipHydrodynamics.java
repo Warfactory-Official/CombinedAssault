@@ -90,6 +90,8 @@ public final class ShipHydrodynamics {
         public boolean ahead, astern, port, starboard, dive, rise;
         /** Hull not moving through water regardless of thrust: aground or against a bank. */
         public boolean blocked;
+        /** Bow lifted onto ground by its own thrust: no more of it that way. */
+        public boolean riding;
         /** Engine output, 0..1. */
         public double power = 1.0;
         /** Component-damage scales from {@code VehicleMobility}. */
@@ -225,7 +227,7 @@ public final class ShipHydrodynamics {
         // Surge: thrust vs quadratic+linear drag, scaled so full throttle settles at exactly v_max.
         double vRef = Math.max(1.0e-4, throttle >= 0 ? vMaxAhead : vMaxAstern);
         double accel = vRef / tauAcc * massRatio;
-        double thrust = throttle * c.power * accel * (1.0 + LINEAR_DRAG);
+        double thrust = c.riding ? 0 : throttle * c.power * accel * (1.0 + LINEAR_DRAG);
         double dragRef = Math.max(1.0e-4, u >= 0 ? vMaxAhead : vMaxAstern);
         double x = u / dragRef;
         double drag = (dragRef / tauAcc) * massRatio * dragMul * (x * Math.abs(x) + LINEAR_DRAG * x);

@@ -1,0 +1,27 @@
+{
+  "type": "combinedassault:cannon",
+  "name": "100mm Cannon",
+  "recoil": 1,
+  "inaccuracy": 0.05,
+  "shoot_interval": 400,
+  "max_capacity": 1,
+  "reload": {
+    "time": 100,
+    "ammo": "combinedassault:cartridge_100x695r"
+  },
+  "sounds": {
+    "fire": {
+      "event": "combinedassault:cannon_125mm_shot",
+      "range": 1000,
+      "pitch_random": 0.1
+    },
+    "shell": {
+      "event": "combinedassault:cannon_shell_drop",
+      "range": 24
+    },
+    "reload": {
+      "event": "combinedassault:artillery_reload",
+      "range": 24
+    }
+  }
+}

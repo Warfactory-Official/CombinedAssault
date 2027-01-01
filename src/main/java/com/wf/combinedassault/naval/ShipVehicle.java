@@ -19,12 +19,14 @@ import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.remote.Mobility;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.weapon.pojo.AimContext;
+import com.wf.combinedassault.weapon.ordnance.DepthCharges;
 import com.wf.wflib.audio.api.AudioCategory;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -78,6 +80,8 @@ public class ShipVehicle extends AbstractVehicle
     private static final double STUCK_FRACTION = 0.25;
     /** Ticks a block reading persists after the last tick that showed it. */
     private static final int BLOCKED_HOLD = 10;
+    /** Blocks ground contact may lift the hull off its floating line before thrust that way stops. */
+    private static final double RIDE_LIFT = 0.1;
 
     private ShipHydrodynamics.Params params = new ShipHydrodynamics.Params();
     private List<Propeller> propellers = List.of();
@@ -101,6 +105,11 @@ public class ShipVehicle extends AbstractVehicle
     private boolean blocked;
     /** Throttle sign when blocking last began. */
     private double pinnedThrottle;
+    /** Lowest height over the floating line since ground contact began; NaN = no contact. */
+    private double rideBase = Double.NaN;
+    private int rideTicks;
+    /** Throttle sign that lifted the hull; 0 = not riding up. */
+    private double rideThrottle;
 
     public ShipVehicle(EntityType<? extends AbstractVehicle> type, Level level) {
         super(type, level);
@@ -188,6 +197,9 @@ public class ShipVehicle extends AbstractVehicle
         if (server) {
             airEnclosedSeats();
             groan();
+            if (params.submarine && !isDestroyed() && level() instanceof ServerLevel water) {
+                DepthCharges.sweep(water, this);
+            }
             lastTickNanos = System.nanoTime() - start;
             tickCostNanos += (lastTickNanos - tickCostNanos) * COST_SMOOTHING;
         }
@@ -279,14 +291,15 @@ public class ShipVehicle extends AbstractVehicle
         // Reversal releases; held => astern surge 0, grounded bow never backs off.
         boolean stillPinned = blockedTicks > 0 && Math.abs(model.throttle) > 0.05
                 && Math.signum(model.throttle) == pinnedThrottle && realisedSpeed < STUCK_MIN_SPEED * 0.25;
-        if (stuck) {
+        if (stuck && (blockedTicks == 0 || pinnedThrottle == 0)) {
             pinnedThrottle = Math.signum(model.throttle);
         }
         blockedTicks = stuck || stillPinned ? BLOCKED_HOLD : Math.max(0, blockedTicks - 1);
         blocked = blockedTicks > 0;
 
         VehicleMobility mobility = VehicleMobility.of(this);
-        controls.blocked = blocked;
+        controls.riding = ridingUp(waterlineY);
+        controls.blocked = blocked || controls.riding;
         controls.ahead = controlUnit.forward;
         controls.astern = controlUnit.backward;
         controls.port = controlUnit.left;
@@ -341,6 +354,25 @@ public class ShipVehicle extends AbstractVehicle
         return Vec3.ZERO;
     }
 
+    /** Ground under the bow reads as support, not as a block => thrust would walk the hull up any low bank. */
+    private boolean ridingUp(double waterlineY) {
+        rideTicks = onGround() ? BLOCKED_HOLD : Math.max(0, rideTicks - 1);
+        if (rideTicks == 0 || !environment.afloat || params.airCushion > 0) {
+            rideBase = Double.NaN;
+            rideThrottle = 0;
+            return false;
+        }
+        double line = waterlineY - environment.surfaceY;
+        rideBase = Double.isNaN(rideBase) ? line : Math.min(rideBase, line);
+        double sign = Math.abs(model.throttle) > 0.05 ? Math.signum(model.throttle) : 0;
+        if (line <= RIDE_LIFT || line - rideBase <= RIDE_LIFT) {
+            rideThrottle = 0;
+        } else if (rideThrottle == 0) {
+            rideThrottle = sign;
+        }
+        return rideThrottle != 0 && sign == rideThrottle;
+    }
+
     /**
      * Kinematic set FORBIDDEN: levelling into the bed => push-out lifted the hull, and a grounded hull never took
      * the bed's tilt. Contact yaw spin kept.
@@ -391,6 +423,9 @@ public class ShipVehicle extends AbstractVehicle
         buf.writeInt(blockedTicks);
         buf.writeBoolean(blocked);
         buf.writeDouble(pinnedThrottle);
+        buf.writeDouble(rideBase);
+        buf.writeInt(rideTicks);
+        buf.writeDouble(rideThrottle);
         buf.writeInt(groundedTicks);
     }
 
@@ -428,6 +463,9 @@ public class ShipVehicle extends AbstractVehicle
         blockedTicks = buf.readInt();
         blocked = buf.readBoolean();
         pinnedThrottle = buf.readDouble();
+        rideBase = buf.readDouble();
+        rideTicks = buf.readInt();
+        rideThrottle = buf.readDouble();
         groundedTicks = buf.readInt();
         entityData.set(THROTTLE, (float) model.throttle);
         entityData.set(RUDDER, (float) model.rudder);

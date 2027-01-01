@@ -1,12 +1,13 @@
 package com.wf.combinedassault.weapon.gametest;
 
+
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.VehicleSprayPod;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
-import com.wf.wflib.mist.api.MistEntity;
+import com.wf.wflib.gas.api.VolatileApi;
 import com.wf.wflib.mist.api.WFFluids;
 import com.wf.wflib.mist.api.spray.SprayCurtainEntity;
 import com.wf.wflib.warhead.api.AgentOrangeWarhead;
@@ -97,7 +98,8 @@ public class SprayPodGameTest {
         boolean again = pod.shoot(List.of(unit(heli).aimContext()), null);
         heli.discard();
         helper.runAfterDelay(2, () -> {
-            int cells = helper.getLevel().getEntitiesOfClass(MistEntity.class, new AABB(BlockPos.containing(muzzle)).inflate(12)).size();
+            BlockPos at = BlockPos.containing(muzzle);
+            int cells = VolatileApi.gasIn(helper.getLevel(), at.offset(-12, -12, -12), at.offset(12, 12, 12)).size();
             helper.assertTrue(fired && emptied && !again, "fired " + fired + " emptied " + emptied + " again " + again);
             helper.assertTrue(cells > 0, "no gas cells");
             helper.succeed();

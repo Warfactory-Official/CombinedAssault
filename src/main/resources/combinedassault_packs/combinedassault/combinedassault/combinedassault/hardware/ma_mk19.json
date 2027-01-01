@@ -3,7 +3,7 @@
   "item": "ma_crew:mk19",
   "replaces": "combinedassault:mk19",
   "weapons": ["combinedassault:mk19"],
-  "fits": ["pintle", "tripod"],
+  "fits": ["pintle", "tripod", "arm"],
   "install_ticks": 120,
   "station": {"optical_sight_type": "operator", "zoom_max": 2}
 }

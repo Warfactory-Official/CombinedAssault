@@ -94,6 +94,7 @@ public final class Gait {
     private final boolean[] lost;
     private int standingLegs;
     private boolean trotting;
+    private boolean folded;
     private int swinging = -1;
     private int next;
     private double stepTicks;
@@ -194,6 +195,7 @@ public final class Gait {
             buf.writeDouble(v);
         }
         buf.writeBoolean(trotting);
+        buf.writeBoolean(folded);
         buf.writeByte(swinging);
         buf.writeByte(next);
         for (int i = 0; i < legs; i++) {
@@ -221,6 +223,7 @@ public final class Gait {
         leanX = buf.readDouble();
         leanZ = buf.readDouble();
         trotting = buf.readBoolean();
+        folded = buf.readBoolean();
         swinging = buf.readByte();
         next = buf.readByte();
         standingLegs = legs;
@@ -268,6 +271,9 @@ public final class Gait {
     }
 
     private double drawn(double[] homes, int leg) {
+        if (folded) {
+            return (homes == spec.homeX() ? spec.foldX() : spec.foldZ())[leg];
+        }
         double hip = (homes == spec.homeX() ? spec.hipX() : spec.hipZ())[leg], out = homes[leg] - hip, wide = Math.abs(out) - HIP_OUT;
         return wide <= 0 ? homes[leg] : hip + Math.copySign(HIP_OUT + wide * (1 - DRAW * Math.clamp(grade - DRAW_FROM, 0, 1)), out);
     }
@@ -374,6 +380,32 @@ public final class Gait {
             foot.follow();
         }
         standing += height() - was;
+    }
+
+    /** Feet step to their parked places, or back. */
+    void fold(boolean folded) {
+        if (this.folded != folded) {
+            this.folded = folded;
+            Arrays.fill(retry, 0);
+        }
+    }
+
+    boolean folded() {
+        return folded;
+    }
+
+    /** Every foot at its home, or nowhere to stand there. */
+    boolean settled() {
+        if (stepping()) {
+            return false;
+        }
+        for (int i = 0; i < legs; i++) {
+            home(i, bodyX, bodyZ, yaw);
+            if (!lost[i] && retry[i] == 0 && (feet[i].hanging || Math.hypot(homeX - feet[i].x, homeZ - feet[i].z) > MIN_STEP)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Fraction (0..1) of the wanted motion the feet allow, eased: a mech stops at a missing foothold, no jolt. */

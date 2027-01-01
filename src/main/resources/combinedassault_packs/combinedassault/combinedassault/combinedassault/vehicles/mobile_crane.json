@@ -55,7 +55,7 @@
     },
     "energy_info": {
         "energy_capacity": 400,
-        "energy_consumption_per_tick": 0.003472222222222222
+        "energy_consumption_per_tick": 0.00525
     },
     "screens": {
         "dash": {

@@ -3,7 +3,7 @@
   "item": "ma_crew:kord",
   "replaces": "combinedassault:kord",
   "weapons": ["combinedassault:kord"],
-  "fits": ["pintle", "tripod", "door"],
+  "fits": ["pintle", "tripod", "door", "arm"],
   "install_ticks": 120,
   "station": {"optical_sight_type": "operator", "zoom_max": 2}
 }

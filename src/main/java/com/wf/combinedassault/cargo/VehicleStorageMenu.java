@@ -167,6 +167,11 @@ public class VehicleStorageMenu extends AbstractContainerMenu {
         }
 
         @Override
+        public boolean mayPlace(@NotNull ItemStack stack) {
+            return HoldRules.accepts(stack);
+        }
+
+        @Override
         public boolean isActive() {
             int row = row();
             return row >= scrollRow && row < scrollRow + grid.windowRows();

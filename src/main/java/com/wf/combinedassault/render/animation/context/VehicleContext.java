@@ -3,6 +3,7 @@ package com.wf.combinedassault.render.animation.context;
 import com.wf.combinedassault.cargo.CargoHold;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
+import com.wf.combinedassault.mine.MineFlailUnit;
 import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.render.model.VehicleRenderState;
@@ -55,6 +56,9 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         if (spins) {
             advanceSpin(frameSeconds());
         }
+        if (flail != null) {
+            flail.advance(entity.getPartUnits().stream().anyMatch(part -> part instanceof MineFlailUnit unit && unit.spinning()), frameSeconds());
+        }
     }
 
     /** From drawn position, not drivetrain: covers trailers on a hitch, hulls on a deck, cable-towed vehicles. */
@@ -89,6 +93,7 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     private float spinDegrees;
     /** Degrees per second at full speed: the binding's param. */
     private float spinRate = 360f;
+    private FlailSpin flail;
 
     private void advanceSpin(float seconds) {
         boolean on = false;
@@ -110,6 +115,12 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
                 spinRate = param;
             }
             return spinDegrees;
+        }
+        if ("flail_drum".equals(source) || "flail_chain".equals(source)) {
+            if (flail == null) {
+                flail = new FlailSpin();
+            }
+            return "flail_drum".equals(source) ? flail.drum() : flail.chain(param != null ? param : 0f);
         }
         if ("wheel_rotation".equals(source)) {
             rolls = true;

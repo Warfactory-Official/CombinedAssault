@@ -6,6 +6,7 @@ import com.wf.combinedassault.aircraft.part.AirbrakeUnit;
 import com.wf.combinedassault.aircraft.part.FlapUnit;
 import com.wf.combinedassault.aircraft.part.ThrustUnit;
 import com.wf.combinedassault.aircraft.pojo.Exhaust;
+import com.wf.combinedassault.aircraft.pojo.FloatHullInfo;
 import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
@@ -47,6 +48,7 @@ public class FixedWingVehicleData extends BaseVehicleData<FixedWingVehicle> {
     public List<Vec3> vortexOffsets;
     public List<Vec3> aerobaticSmokeOffsets;
     public List<Exhaust> exhausts;
+    public FloatHullInfo floatHull;
     public String landingGearPartId;
     public String airbrakePartId;
     public String thrustPartId;
@@ -108,6 +110,10 @@ public class FixedWingVehicleData extends BaseVehicleData<FixedWingVehicle> {
         this.directionalStability = pojo.attributes.directionalStability;
         this.propellerWash = pojo.attributes.propellerWash;
         this.vortexOffsets = pojo.attributes.vortexOffsets;
+        this.floatHull = pojo.attributes.floatHull;
+        if (floatHull != null) {
+            floatHull.validate();
+        }
         this.exhausts = List.copyOf(pojo.attributes.exhausts);
         for (int i = 0; i < exhausts.size(); i++) {
             Exhaust e = exhausts.get(i);
@@ -160,6 +166,7 @@ public class FixedWingVehicleData extends BaseVehicleData<FixedWingVehicle> {
         vehicle.vortexOffsets = this.vortexOffsets;
         vehicle.aerobaticSmokeOffsets = this.aerobaticSmokeOffsets;
         vehicle.exhausts = this.exhausts;
+        vehicle.floatHull = this.floatHull;
     }
 
 }

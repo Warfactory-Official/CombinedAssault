@@ -8,6 +8,12 @@ import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
 import com.wf.combinedassault.dynamics.part.TrackUnit;
 import com.wf.combinedassault.dynamics.part.data.*;
+import com.wf.combinedassault.mine.MineFlailData;
+import com.wf.combinedassault.mine.MineFlailPojo;
+import com.wf.combinedassault.mine.MineFlailUnit;
+import com.wf.combinedassault.mine.MinePloughData;
+import com.wf.combinedassault.mine.MinePloughPojo;
+import com.wf.combinedassault.mine.MinePloughUnit;
 import com.wf.combinedassault.pack.serialize.GsonUtil;
 import com.wf.combinedassault.vehicle.part.*;
 import com.wf.combinedassault.vehicle.part.data.*;
@@ -47,6 +53,18 @@ public class PartUnitTypes {
             PartUnitType.Builder.<BladeUnit, BladeUnitData>of(CombinedAssault.modLocation("blade"))
                     .setFactory(BladeUnit::new)
                     .setDataSerializer((json) -> new BladeUnitData(GsonUtil.GSON.fromJson(json, BladeUnitPojo.class)))
+                    .build();
+
+    public static final PartUnitType<MineFlailUnit, MineFlailData> MINE_FLAIL =
+            PartUnitType.Builder.<MineFlailUnit, MineFlailData>of(CombinedAssault.modLocation("mine_flail"))
+                    .setFactory(MineFlailUnit::new)
+                    .setDataSerializer((json) -> new MineFlailData(GsonUtil.GSON.fromJson(json, MineFlailPojo.class)))
+                    .build();
+
+    public static final PartUnitType<MinePloughUnit, MinePloughData> MINE_PLOUGH =
+            PartUnitType.Builder.<MinePloughUnit, MinePloughData>of(CombinedAssault.modLocation("mine_plough"))
+                    .setFactory(MinePloughUnit::new)
+                    .setDataSerializer((json) -> new MinePloughData(GsonUtil.GSON.fromJson(json, MinePloughPojo.class)))
                     .build();
 
     public static final PartUnitType<RotatableUnit<RotatableUnitData>, RotatableUnitData> ROTATABLE =

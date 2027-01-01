@@ -1,0 +1,97 @@
+{
+  "name": "t55_controller",
+  "parameters": {},
+  "graph": {
+    "type": "bone_binding",
+    "special_bindings": [
+      {
+        "bones": [
+          "wheelL0",
+          "wheelL1",
+          "wheelL2",
+          "wheelL3",
+          "wheelL4"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.405
+      },
+      {
+        "bones": [
+          "wheelL5"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.3
+      },
+      {
+        "bones": [
+          "wheelL6"
+        ],
+        "source": "left_wheel_rotation",
+        "axis": "x",
+        "param": 0.268
+      },
+      {
+        "bones": [
+          "wheelR0",
+          "wheelR1",
+          "wheelR2",
+          "wheelR3",
+          "wheelR4"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.405
+      },
+      {
+        "bones": [
+          "wheelR5"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.3
+      },
+      {
+        "bones": [
+          "wheelR6"
+        ],
+        "source": "right_wheel_rotation",
+        "axis": "x",
+        "param": 0.268
+      },
+      {
+        "bones": [
+          "steer_left"
+        ],
+        "source": "steering_angle",
+        "axis": "x",
+        "multiplier": 0.3
+      },
+      {
+        "bones": [
+          "steer_right"
+        ],
+        "source": "steering_angle",
+        "axis": "x",
+        "multiplier": -0.3
+      },
+      {
+        "bones": [
+          "pedal_throttle"
+        ],
+        "source": "throttle_pedal",
+        "axis": "x",
+        "multiplier": -10.0
+      },
+      {
+        "bones": [
+          "pedal_brake"
+        ],
+        "source": "brake_pedal",
+        "axis": "x",
+        "multiplier": -10.0
+      }
+    ]
+  }
+}

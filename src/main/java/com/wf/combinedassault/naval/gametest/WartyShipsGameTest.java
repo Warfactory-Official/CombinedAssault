@@ -43,6 +43,9 @@ public class WartyShipsGameTest {
     private static final Expect NARCOSUB = new Expect("narcosub", 0.45, 25.0, Map.of(
             ComponentKind.COMPARTMENT, 6, ComponentKind.ENGINE, 1, ComponentKind.FUEL, 2, ComponentKind.BALLAST, 2,
             ComponentKind.PROPELLER, 1, ComponentKind.RUDDER, 1, ComponentKind.OPTICS, 1));
+    private static final Expect GHADIR = new Expect("ghadir", 0.5, 22.0, Map.of(
+            ComponentKind.COMPARTMENT, 6, ComponentKind.ENGINE, 2, ComponentKind.FUEL, 2, ComponentKind.BALLAST, 2, ComponentKind.AMMO, 1,
+            ComponentKind.PROPELLER, 1, ComponentKind.RUDDER, 1, ComponentKind.OPTICS, 1));
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval_meko", template = POOL, timeoutTicks = 900)
     public static void wartyShipMekoSystems(GameTestHelper helper) {
@@ -62,6 +65,11 @@ public class WartyShipsGameTest {
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 900)
     public static void wartyShipNarcosubSystems(GameTestHelper helper) {
         systems(helper, NARCOSUB);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval_coastal", template = POOL, timeoutTicks = 900)
+    public static void wartyShipGhadirSystems(GameTestHelper helper) {
+        systems(helper, GHADIR);
     }
 
     private static void systems(GameTestHelper helper, Expect expect) {

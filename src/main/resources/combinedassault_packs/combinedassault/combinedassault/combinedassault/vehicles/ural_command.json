@@ -1,0 +1,679 @@
+{
+    "network_node": {
+        "link_range": 4000,
+        "mast": 10,
+        "needs_on": "mast"
+    },
+    "armor": {
+        "plates": {
+            "window": {
+                "curved": true,
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 4,
+                        "mat": "glass"
+                    }
+                ]
+            },
+            "windshield": {
+                "hull": 0.15,
+                "layers": [
+                    {
+                        "mm": 6,
+                        "mat": "laminated"
+                    }
+                ]
+            }
+        }
+    },
+    "attributes": {
+        "backward_force": 31027,
+        "brake_force": 75600,
+        "engine_power": 177,
+        "forward_force": 62053,
+        "max_speed_backward": 0.2,
+        "max_speed_forward": 1.1400000000000001,
+        "max_turn": 2.5,
+        "steer_fade_speed": 0.49,
+        "transmission": {
+            "shift": "manual",
+            "gears": [
+                4.0,
+                2.83,
+                2.0,
+                1.41,
+                1.0
+            ],
+            "idle_rpm": 600,
+            "max_rpm": 2600,
+            "lever": [
+                [
+                    9,
+                    -8
+                ],
+                [
+                    0,
+                    0
+                ],
+                [
+                    -9,
+                    -8
+                ],
+                [
+                    9,
+                    0
+                ],
+                [
+                    -9,
+                    0
+                ],
+                [
+                    9,
+                    8
+                ],
+                [
+                    -9,
+                    8
+                ]
+            ]
+        },
+        "turn_step": 0.25,
+        "wheelspin": {
+            "drive_grip": 0.7,
+            "kinetic_ratio": 0.7,
+            "handbrake_hold": 0.9
+        }
+    },
+    "energy_info": {
+        "energy_capacity": 300,
+        "energy_consumption_per_tick": 0.001328
+    },
+    "max_health": 420,
+    "model": "combinedassault:models/ground/ural_command/ural_command.glb",
+    "parts": [
+        {
+            "crew_roles": [
+                "driver"
+            ],
+            "id": "driver",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_command.driver",
+            "pose": "drive",
+            "type": "combinedassault:generic"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "passenger",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_command.passenger",
+            "pose": "sit",
+            "type": "combinedassault:generic"
+        },
+        {
+            "crew_roles": [
+                "commander"
+            ],
+            "id": "operator_l",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_command.operator_l",
+            "pose": "sit",
+            "type": "combinedassault:generic",
+            "doors": [
+                "door_cabin"
+            ]
+        },
+        {
+            "crew_roles": [
+                "commander",
+                "gunner"
+            ],
+            "id": "operator_r",
+            "is_seat": true,
+            "name": "part.combinedassault.ural_command.operator_r",
+            "pose": "sit",
+            "type": "combinedassault:weapon",
+            "doors": [
+                "door_cabin"
+            ],
+            "needs_on": "mast",
+            "operator_on_weapon_unit": false,
+            "enclosed": true,
+            "optical_sight_type": "crt",
+            "crosshair_style": "cross",
+            "zoom_max": 8,
+            "rot_info": {
+                "x_rot_speed": 1.5,
+                "y_rot_speed": 1.5,
+                "need_power": true
+            },
+            "weapons": [
+                "combinedassault:jammer_flood_large",
+                "combinedassault:jammer_beam_large"
+            ]
+        },
+        {
+            "id": "wheel_0_l",
+            "name": "wheel_0_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 166533,
+            "damping": 14107,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_0_r",
+            "name": "wheel_0_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 166533,
+            "damping": 14107,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_l",
+            "name": "wheel_1_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 166533,
+            "damping": 14107,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_1_r",
+            "name": "wheel_1_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 166533,
+            "damping": 14107,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_l",
+            "name": "wheel_2_l",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 166533,
+            "damping": 14107,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "id": "wheel_2_r",
+            "name": "wheel_2_r",
+            "type": "combinedassault:suspension",
+            "max_health": 60,
+            "is_seat": false,
+            "spring_stiffness": 166533,
+            "damping": 14107,
+            "rest_length": 0.3,
+            "max_compression": 0.3,
+            "max_extension": 0.2
+        },
+        {
+            "door_for_seat_id": "driver",
+            "id": "door_l",
+            "is_seat": false,
+            "name": "part.combinedassault.ural_command.door_l",
+            "type": "combinedassault:door"
+        },
+        {
+            "door_for_seat_id": "passenger",
+            "id": "door_r",
+            "is_seat": false,
+            "name": "part.combinedassault.ural_command.door_r",
+            "type": "combinedassault:door"
+        },
+        {
+            "id": "door_cabin",
+            "is_seat": false,
+            "name": "part.combinedassault.ural_command.door_cabin",
+            "type": "combinedassault:switchable"
+        },
+        {
+            "id": "mast",
+            "is_seat": false,
+            "name": "part.combinedassault.ural_command.mast",
+            "type": "combinedassault:switchable"
+        }
+    ],
+    "physics_info": {
+        "mass": 11200
+    },
+    "towing": {
+        "towable": {
+            "lift_eye": [
+                0,
+                0.75,
+                4.12
+            ],
+            "offset": [
+                0,
+                0.75,
+                3.77
+            ],
+            "stowed_by": "mast"
+        }
+    },
+    "type": "combinedassault:wheeled_vehicle",
+    "view_info": {
+        "third_person_distance": 13
+    },
+    "display": {
+        "icon": "combinedassault:textures/slot/ural_command.png",
+        "controller": "combinedassault:ural_command_controller",
+        "engine": {
+            "start": {
+                "event": "combinedassault:lav150_engine_start",
+                "range": 96
+            },
+            "loops": [
+                {
+                    "sound": {
+                        "event": "combinedassault:heavy_truck_idle",
+                        "range": 96
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.05,
+                            0
+                        ],
+                        [
+                            0.3,
+                            1
+                        ],
+                        [
+                            0.6,
+                            1
+                        ],
+                        [
+                            0.75,
+                            0
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.3,
+                            0.85
+                        ],
+                        [
+                            0.6,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "sound": {
+                        "event": "combinedassault:heavy_truck_run",
+                        "range": 160
+                    },
+                    "input": "rpm",
+                    "volume": [
+                        [
+                            0.6,
+                            0
+                        ],
+                        [
+                            0.7,
+                            1
+                        ]
+                    ],
+                    "pitch": [
+                        [
+                            0.6,
+                            0.8
+                        ],
+                        [
+                            1,
+                            1.1
+                        ]
+                    ]
+                }
+            ]
+        },
+        "cabin_muffle": 0.55,
+        "tab_index": 212,
+        "variants": {
+            "ural_command_black": {
+                "paint": "combinedassault:black"
+            },
+            "ural_command_olive_drab": {
+                "paint": "combinedassault:olive_drab"
+            },
+            "ural_command_sand": {
+                "paint": "combinedassault:sand"
+            },
+            "ural_command_urban": {
+                "paint": "combinedassault:urban"
+            },
+            "ural_command_winter": {
+                "paint": "combinedassault:winter"
+            },
+            "ural_command_woodland": {
+                "paint": "combinedassault:woodland"
+            }
+        }
+    },
+    "screens": {
+        "dash": {
+            "layout": "combinedassault:ural_dash",
+            "kind": "dash"
+        },
+        "radar": {
+            "layout": "combinedassault:gepard_radar",
+            "kind": "mfd",
+            "max_fps": 10
+        },
+        "map": {
+            "layout": "combinedassault:m142_map",
+            "kind": "mfd",
+            "max_fps": 10
+        }
+    },
+    "interactions": {
+        "door_l": {
+            "node": [
+                "handle_door_l",
+                "handle_door_l_in"
+            ],
+            "name": "part.combinedassault.ural_command.door_l",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_l"
+                }
+            ]
+        },
+        "door_r": {
+            "node": [
+                "handle_door_r",
+                "handle_door_r_in"
+            ],
+            "name": "part.combinedassault.ural_command.door_r",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_r"
+                }
+            ]
+        },
+        "fuel_cap": {
+            "node": "fuel_cap",
+            "actions": [
+                {
+                    "type": "combinedassault:refuel"
+                }
+            ]
+        },
+        "door_cabin": {
+            "node": [
+                "handle_door_cabin",
+                "handle_door_cabin_in"
+            ],
+            "name": "part.combinedassault.ural_command.door_cabin",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "door_cabin"
+                }
+            ]
+        },
+        "mast": {
+            "node": [
+                "handle_mast",
+                "handle_mast_in"
+            ],
+            "name": "part.combinedassault.ural_command.mast",
+            "actions": [
+                {
+                    "type": "combinedassault:toggle",
+                    "part": "mast"
+                }
+            ]
+        },
+        "cabin": {
+            "node": "enter_cabin",
+            "name": "part.combinedassault.ural_command.cabin",
+            "actions": [
+                {
+                    "type": "combinedassault:board",
+                    "seats": [
+                        "operator_l",
+                        "operator_r"
+                    ]
+                }
+            ]
+        }
+    },
+    "addon_armor": [
+        {
+            "id": "grille_slat",
+            "kind": "slat",
+            "center": [
+                0,
+                1.65,
+                3.4
+            ],
+            "normal": [
+                0,
+                0,
+                1
+            ],
+            "width": 1.6,
+            "height": 0.6,
+            "standoff": 0.18,
+            "surface": {
+                "center": [
+                    0.0,
+                    1.65,
+                    3.8168
+                ],
+                "normal": [
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0727
+            }
+        },
+        {
+            "id": "port_box_slat_1",
+            "kind": "slat",
+            "center": [
+                1.3,
+                2.0,
+                -0.6
+            ],
+            "normal": [
+                1,
+                0,
+                0
+            ],
+            "width": 1.4,
+            "height": 1.2,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    1.6092,
+                    2.0,
+                    -0.6
+                ],
+                "normal": [
+                    1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0411
+            }
+        },
+        {
+            "id": "port_box_slat_2",
+            "kind": "slat",
+            "center": [
+                1.3,
+                2.0,
+                -2.0
+            ],
+            "normal": [
+                1,
+                0,
+                0
+            ],
+            "width": 1.4,
+            "height": 1.2,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    1.6057,
+                    2.0,
+                    -2.0
+                ],
+                "normal": [
+                    1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0273
+            }
+        },
+        {
+            "id": "starboard_box_slat",
+            "kind": "slat",
+            "center": [
+                -1.3,
+                2.0,
+                -2.0
+            ],
+            "normal": [
+                -1,
+                0,
+                0
+            ],
+            "width": 1.4,
+            "height": 1.2,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    -1.6051,
+                    2.0,
+                    -2.0
+                ],
+                "normal": [
+                    -1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0169
+            }
+        },
+        {
+            "id": "port_door_slat",
+            "kind": "slat",
+            "bone": "door_l",
+            "center": [
+                1.0,
+                1.55,
+                1.35
+            ],
+            "normal": [
+                1,
+                0,
+                0
+            ],
+            "width": 0.7,
+            "height": 0.6,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    1.3276,
+                    1.55,
+                    1.35
+                ],
+                "normal": [
+                    1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0285
+            }
+        },
+        {
+            "id": "starboard_door_slat",
+            "kind": "slat",
+            "bone": "door_r",
+            "center": [
+                -1.0,
+                1.55,
+                1.35
+            ],
+            "normal": [
+                -1,
+                0,
+                0
+            ],
+            "width": 0.7,
+            "height": 0.6,
+            "standoff": 0.35,
+            "surface": {
+                "center": [
+                    -1.3276,
+                    1.55,
+                    1.35
+                ],
+                "normal": [
+                    -1.0,
+                    0.0,
+                    0.0
+                ],
+                "up": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "residual": 0.0285
+            }
+        }
+    ]
+}

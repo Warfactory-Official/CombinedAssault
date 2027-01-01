@@ -1,0 +1,9 @@
+{
+  "name": "walker_quad_sam_controller",
+  "script": "combinedassault:sa8",
+  "parameters": {},
+  "graph": {
+    "type": "script",
+    "function": "updateBones"
+  }
+}

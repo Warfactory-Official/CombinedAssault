@@ -10,10 +10,13 @@ import com.wf.combinedassault.ballistics.hit.HitModel;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -23,9 +26,12 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /** MQ-9 ({@code Rebuilt LEFT/RIGHT main wing}, sided wing pools). */
 @PrefixGameTestTemplate(false)
@@ -33,6 +39,8 @@ public class WingLossGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation MQ9 = CombinedAssault.modLocation("mq9");
+    /** Stores hung on wing nodes. */
+    private static final List<String> LADEN = List.of("a29", "p51d", "a10", "av8b", "be12", "mig21", "f5a");
     /** Clear of FlapsGameTest (-1700) and AircraftPartsGameTest (-1300 + 64 i). */
     private static final int LANE_X = -2100;
     private static final int LANE_PITCH = 96;
@@ -49,8 +57,8 @@ public class WingLossGameTest {
         BlockPos laneB = laneA.offset(LANE_PITCH, 0, 0);
         force(level, laneA, true);
         force(level, laneB, true);
-        FixedWingVehicle whole = spawn(helper, laneA);
-        FixedWingVehicle hit = spawn(helper, laneB);
+        FixedWingVehicle whole = spawn(helper, MQ9, laneA);
+        FixedWingVehicle hit = spawn(helper, MQ9, laneB);
         if (whole == null || hit == null) {
             force(level, laneA, false);
             force(level, laneB, false);
@@ -108,7 +116,7 @@ public class WingLossGameTest {
         ServerLevel level = helper.getLevel();
         BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(LANE_X + 2 * LANE_PITCH, 120, 0);
         force(level, lane, true);
-        FixedWingVehicle mq9 = spawn(helper, lane);
+        FixedWingVehicle mq9 = spawn(helper, MQ9, lane);
         if (mq9 == null) {
             force(level, lane, false);
             return;
@@ -182,24 +190,67 @@ public class WingLossGameTest {
         return v.position().add(sum.x, sum.y, sum.z);
     }
 
+    /** Visibility set for a wing must not reach the stores under it: a fired round would be drawn again. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+    public static void storesUnderAWingKeepTheirOwnVisibility(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(LANE_X - 2 * LANE_PITCH, 120, 0);
+        force(level, at, true);
+        List<String> wrong = new ArrayList<>();
+        GameTestSequence sequence = helper.startSequence();
+        FixedWingVehicle[] plane = new FixedWingVehicle[1];
+        for (String name : LADEN) {
+            sequence.thenExecute(() -> plane[0] = spawn(helper, CombinedAssault.modLocation(name), at))
+                    .thenWaitUntil(() -> helper.assertTrue(plane[0].hits() != null, name + " hit model not built"))
+                    .thenExecute(() -> {
+                        List<HitModel.Node> nodes = plane[0].hits().model().nodes();
+                        Set<String> stores = new HashSet<>();
+                        for (PartUnit<?> part : plane[0].getPartUnits()) {
+                            if (part instanceof WeaponUnit unit) {
+                                unit.getIndexedWeapons().forEach(weapon -> stores.addAll(weapon.getRoundBones()));
+                            }
+                        }
+                        int hung = 0;
+                        for (HitModel.Node node : nodes) {
+                            if (node.kind() == ComponentKind.WING && stores.contains(node.mesh().name())) {
+                                hung++;
+                                if (WingLoss.root(nodes, node)) {
+                                    wrong.add(name + " " + node.mesh().name());
+                                }
+                            }
+                        }
+                        if (hung == 0) {
+                            wrong.add(name + " has no store on a wing");
+                        }
+                        plane[0].discard();
+                    });
+        }
+        sequence.thenExecute(() -> {
+            force(level, at, false);
+            if (!wrong.isEmpty()) {
+                helper.fail(String.join(", ", wrong));
+            }
+        }).thenSucceed();
+    }
+
     @Nullable
-    private static FixedWingVehicle spawn(GameTestHelper helper, BlockPos at) {
-        Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(MQ9);
+    private static FixedWingVehicle spawn(GameTestHelper helper, ResourceLocation id, BlockPos at) {
+        Optional<BaseVehicleData> data = CommonAssetsManager.vehicleDataManager().getVehicleData(id);
         if (data.isEmpty()) {
-            helper.fail(MQ9 + " is not in the roster");
+            helper.fail(id + " is not in the roster");
             return null;
         }
         if (!(data.get().construct(helper.getLevel(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), 0, 0)
-                instanceof FixedWingVehicle mq9)) {
-            helper.fail(MQ9 + " is not a fixed-wing vehicle");
+                instanceof FixedWingVehicle plane)) {
+            helper.fail(id + " is not a fixed-wing vehicle");
             return null;
         }
-        mq9.setDisplayId(MQ9);
-        if (!helper.getLevel().addFreshEntity(mq9)) {
-            helper.fail(MQ9 + " could not be added to the world");
+        plane.setDisplayId(id);
+        if (!helper.getLevel().addFreshEntity(plane)) {
+            helper.fail(id + " could not be added to the world");
             return null;
         }
-        return mq9;
+        return plane;
     }
 
     private static void force(ServerLevel level, BlockPos at, boolean forced) {

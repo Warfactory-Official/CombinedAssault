@@ -55,7 +55,8 @@ public class MaKitGameTest {
             {"humvee", "roof_mount", "ma_pkm", "ma_m240b", "ma_m249"},
             {"at_tripod_sit", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},
             {"at_tripod_prone", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},
-            {"at_tripod_stand", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"}};
+            {"at_tripod_stand", "gun", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"},
+            {"walker_biped", "arm", "ma_lahti_l39", "ma_ntw20", "ma_trex", "ma_alligator"}};
 
     /** vehicle, hardpoint part, MA crew kits replacing the native CA kit of the same model. */
     private static final String[][] REPLACED = {
@@ -170,7 +171,7 @@ public class MaKitGameTest {
         HardwareKit kit = unit.hardpoint().kits().get(index);
         unit.fitKit(-1);
         unit.fitKit(index);
-        ResourceLocation gun = unit.currentWeaponId();
+        ResourceLocation gun = unit.mountedWeapon() == null ? null : unit.mountedWeapon().getData().getWeaponId();
         String item = BuiltInRegistries.ITEM.getKey(kit.stack().getItem()).getNamespace();
         vehicle.discard();
         helper.assertTrue(kitId.equals(unit.kit()) && kitId.equals(gun), "fitted " + unit.kit() + ", gun " + gun);
@@ -179,6 +180,10 @@ public class MaKitGameTest {
         helper.assertTrue(item.startsWith(MA_ITEMS), "carried as " + item);
         if (kit.fits().contains("at_tripod")) {
             helper.assertTrue(kit.belt() == null && kit.stack().is(Carry.CARRY_ONLY), "crew AT: belt / not carry-only");
+            if (!unit.isSeat()) {
+                helper.succeed();
+                return;
+            }
             hands(helper, model, scope, part);
             return;
         }

@@ -1,6 +1,7 @@
 package com.wf.combinedassault.vehicle.api;
 
 import com.google.gson.JsonObject;
+import com.wf.combinedassault.dynamics.structure.VehicleStructOBBs;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.data.BaseVehicleData;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
@@ -15,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 /** CombinedAssault's vehicle roster for other mods: ids, names, footprints, summon, def patches. Vehicles are pack data, not entity types. */
 public final class VehicleCatalogue {
@@ -45,6 +47,16 @@ public final class VehicleCatalogue {
     /** Volume the vehicle occupies at {@code at} facing {@code yRot}; vertical extent = {@code height}. */
     public static Optional<AABB> footprint(ResourceLocation id, Vec3 at, float yRot, double height) {
         return data(id).map(d -> d.footprint(at, yRot, height));
+    }
+
+    /** {@link #footprint} with the vehicle's own height: {@code at} to the top of its highest box. */
+    public static Optional<AABB> bounds(ResourceLocation id, Vec3 at, float yRot) {
+        return data(id).map(d -> {
+            VehicleStructOBBs boxes = d.getVehicleStructObbs();
+            double top = Stream.concat(boxes.obbs().stream(), Stream.of(boxes.mainCubeOBB()))
+                    .mapToDouble(box -> box.offset().y + box.getHeight() / 2).max().orElse(0);
+            return d.footprint(at, yRot, top);
+        });
     }
 
     /** Spawned display id = vehicle id; legs stand on {@code at}; false = unknown vehicle or not added. */

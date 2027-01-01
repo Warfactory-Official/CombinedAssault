@@ -1,0 +1,194 @@
+{
+  "type": "combinedassault:rotary_wing_vehicle",
+  "attributes": {
+    "main_rotor_force": 74000,
+    "ceiling": 256,
+    "x_rot_speed_acceleration": 1.1,
+    "x_rot_speed_max": 3.8,
+    "y_rot_speed_acceleration": 1.1,
+    "y_rot_speed_max": 3.8,
+    "z_rot_speed_acceleration": 1.1,
+    "z_rot_speed_max": 3.8,
+    "max_air_speed": 2.57,
+    "exhausts": [
+      {
+        "offset": [
+          0,
+          2.72,
+          -2.4
+        ],
+        "radius": 0.16,
+        "smoke": 0.25,
+        "heat": 0
+      }
+    ]
+  },
+  "physics_info": {
+    "mass": 2600,
+    "friction": 5200
+  },
+  "max_health": 350,
+  "storage": {
+    "max_payload": 2722
+  },
+  "view_info": {
+    "third_person_distance": 14,
+    "third_person_distance_zoomed": 6
+  },
+  "energy_info": {
+    "energy_capacity": 860,
+    "energy_consumption_per_tick": 0.005,
+    "engine_particle_offsets": []
+  },
+  "defense_stats": {
+    "damage_threshold": 8,
+    "impact_multiplier": 2
+  },
+  "towing": {
+    "hitches": [
+      {
+        "id": "cargo_hook",
+        "name": "hitch.combinedassault.cargo_hook",
+        "modes": [
+          "sling"
+        ],
+        "max_mass": 2722,
+        "cable_length": 8
+      }
+    ]
+  },
+  "remote": {
+    "link_range": 4000,
+    "autonomy": {
+      "tasks": [
+        "moveto",
+        "loiter",
+        "collect",
+        "deliver",
+        "exfil"
+      ],
+      "cruise_speed": 1.0,
+      "cruise_altitude": 30
+    }
+  },
+  "parts": [
+    {
+      "id": "sighting_system",
+      "name": "sighting_system",
+      "type": "combinedassault:weapon",
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 6,
+        "y_rot_speed": 6
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "zoom_max": 8,
+      "weapons": []
+    }
+  ],
+  "model": "combinedassault:models/aircraft/kmax/kmax.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/kmax.png",
+    "controller": "combinedassault:kmax_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:z10_engine_start",
+        "range": 360
+      },
+      "stop": {
+        "event": "combinedassault:z10_engine_stop",
+        "range": 360
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:huey_run",
+            "range": 600
+          },
+          "input": "power",
+          "volume": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.5,
+              0.8
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "tab_index": 529,
+    "variants": {
+      "kmax_olive_drab": {
+        "paint": "combinedassault:olive_drab",
+        "reskin": {
+          "combinedassault:textures/aircraft/kmax/kmax.png": "combinedassault:textures/aircraft/kmax/kmax_neutral.png"
+        }
+      },
+      "kmax_sand": {
+        "paint": "combinedassault:sand",
+        "reskin": {
+          "combinedassault:textures/aircraft/kmax/kmax.png": "combinedassault:textures/aircraft/kmax/kmax_neutral.png"
+        }
+      },
+      "kmax_winter": {
+        "paint": "combinedassault:winter",
+        "reskin": {
+          "combinedassault:textures/aircraft/kmax/kmax.png": "combinedassault:textures/aircraft/kmax/kmax_neutral.png"
+        }
+      },
+      "kmax_woodland": {
+        "paint": "combinedassault:woodland",
+        "reskin": {
+          "combinedassault:textures/aircraft/kmax/kmax.png": "combinedassault:textures/aircraft/kmax/kmax_neutral.png"
+        }
+      },
+      "kmax_black": {
+        "paint": "combinedassault:black",
+        "reskin": {
+          "combinedassault:textures/aircraft/kmax/kmax.png": "combinedassault:textures/aircraft/kmax/kmax_neutral.png"
+        }
+      },
+      "kmax_urban": {
+        "paint": "combinedassault:urban",
+        "reskin": {
+          "combinedassault:textures/aircraft/kmax/kmax.png": "combinedassault:textures/aircraft/kmax/kmax_neutral.png"
+        }
+      }
+    }
+  },
+  "armor": {
+    "front": 1,
+    "side": 1,
+    "rear": 1,
+    "top": 1,
+    "bottom": 1,
+    "plates": {
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  }
+}

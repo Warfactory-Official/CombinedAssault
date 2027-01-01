@@ -292,7 +292,32 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
     /** {@code weapon} is the part's own or the fitted kit's. */
     public boolean carries(AbstractVehicleWeapon<?> weapon) {
         ResourceLocation from = weaponKits.get(weapon);
-        return from == null || from.equals(kit());
+        return from == null || from.equals(weapon.getWeaponUnit().kit());
+    }
+
+    /** Fitted kit's weapon, also when another station fires it; no hardpoint => {@link #currentWeapon()}. */
+    @Nullable
+    public AbstractVehicleWeapon<?> mountedWeapon() {
+        if (!isHardpoint() || hardpoint().firedBy() == null) {
+            return currentWeapon();
+        }
+        List<AbstractVehicleWeapon<?>> all = parentWeaponUnit.weapons;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).getWeaponUnit() == this && parentWeaponUnit.carries(all.get(i))) {
+                return all.get(i);
+            }
+        }
+        return null;
+    }
+
+    /** Index into {@link #weapons} of the first one on the vehicle hung on {@code part} (null = any); -1 = none. */
+    private int firstCarried(@Nullable WeaponUnit part) {
+        for (int i = 0; i < weapons.size(); i++) {
+            if ((part == null || weapons.get(i).getWeaponUnit() == part) && carries(weapons.get(i))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** Both sides (sync setter): {@code index} fitted, -1 = none; its station bound. */
@@ -305,16 +330,14 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         bindStation();
     }
 
-    /** Server: {@code index} fitted (-1 = taken off); its first weapon selected. */
+    /** Server: {@code index} fitted (-1 = taken off); its first weapon selected, else the station's next one left. */
     public void fitKit(int index) {
         applyKit(index);
         kitStack = ItemStack.EMPTY;
-        ResourceLocation fitted = kit();
-        for (int i = 0; fitted != null && i < weapons.size(); i++) {
-            if (fitted.equals(weaponKits.get(weapons.get(i)))) {
-                selectWeaponIndex(false, i, true);
-                return;
-            }
+        WeaponUnit station = hardpoint().firedBy() == null ? this : parentWeaponUnit;
+        int pick = station.firstCarried(kit() == null ? null : this);
+        if (pick >= 0 && (kit() != null || station.currentWeaponId() == null)) {
+            station.selectWeaponIndex(false, pick, true);
         }
     }
 
@@ -334,7 +357,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             if (salvo(candidate).getFirst() != candidate) {
                 continue;
             }
-            if (secondary || !isHardpoint() || kit() != null && kit().equals(weaponKits.get(weapons.get(index)))) {
+            if (secondary || carries(candidate)) {
                 selectWeaponIndex(secondary, index, modding);
                 return;
             }
@@ -485,6 +508,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                     } else {
                         weapon = vehicleWeaponIndex.create(vehicle, parentWeaponUnit, index, weaponInfo.saveId);
                     }
+                    weapon.bindParts(partUnitsView);
                     weapon.defineSyncData(this.getSyncData());
                     weapon.setRoundBones(weaponInfo.roundBones);
                     if (vehicleWeaponIndex.data().independent) {
@@ -531,12 +555,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
             }
         }
         // Spawn-fitted kit: its first weapon, not index 0 (another kit's => nothing fires).
-        for (int i = 0; kit() != null && i < weapons.size(); i++) {
-            if (kit().equals(weaponKits.get(weapons.get(i)))) {
-                currentWeaponIndex = i;
-                break;
-            }
-        }
+        currentWeaponIndex = Math.max(0, firstCarried(null));
     }
 
     @Override
@@ -1201,7 +1220,7 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
                     AimContext aimContext = currentWeaponUnit.aimContext();
                     Vec3 aimDir = VectorUtil.rotToVec(aimContext.direction.x, aimContext.direction.y).normalize();
                     aimHitPosition = CcipUtil.computeCcip(vehicle.level(), vehicle, releasePos,
-                            aimDir.scale(round.muzzleSpeed()).add(vehicle.getDeltaMovement()), aimDir, round);
+                            aimDir.scale(round.muzzleSpeed() * vehicleWeapon.launchSpeed()).add(vehicle.getDeltaMovement()), aimDir, round);
                 }
             }
             if (aimHitPosition == null) {
@@ -1480,11 +1499,11 @@ public class WeaponUnit extends RotatableUnit<WeaponUnitData> {
         return bolts != null ? bolts : PIVOT_BOLT;
     }
 
-    /** Null on a hardpoint without a kit, or whose selected weapon is another kit's: nothing fires. */
+    /** Null = the selected weapon's kit is not fitted: nothing fires. */
     @Nullable
     public ResourceLocation currentWeaponId() {
         Optional<AbstractVehicleWeapon<?>> current = getCurrentWeapon();
-        if (current.isEmpty() || isHardpoint() && (kit() == null || !kit().equals(weaponKits.get(current.get())))) {
+        if (current.isEmpty() || !carries(current.get())) {
             return null;
         }
         return current.get().getData().getWeaponId();

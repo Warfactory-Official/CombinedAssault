@@ -1,0 +1,6 @@
+{
+  "type": "bomb",
+  "mass": 320,
+  "cda": 1.6,
+  "blast": 64
+}

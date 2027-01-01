@@ -6,18 +6,13 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.weapon.pojo.MissileSize;
+import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.core.api.WFLibContent;
-import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.drone.api.StrappedExplosive;
 import com.wf.wflib.missile.api.MissileItem;
-import com.wf.wflib.missile.api.MissileModels;
-import com.wf.wflib.missile.api.MissilePresets;
-import com.wf.wflib.missile.api.SeekerMode;
 import com.wf.wflib.packs.api.Pack;
-import com.wf.wflib.round.api.KineticPreset;
-import com.wf.wflib.round.api.KineticPresets;
-import com.wf.wflib.round.api.VehicleOrdnance;
-import com.wf.wflib.warhead.api.Warheads;
+import com.wf.wflib.packs.api.PackHost;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -25,23 +20,27 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import com.wf.wflib.platform.ids.Ids;
 
 /**
- * Own vehicle rockets, bombs and missiles ({@code combinedassault:} presets, WFLib items) + WFLib catalogue requests:
+ * Pack-defined munitions, calibres and rounds (WFLib presets + items) + WFLib catalogue requests:
  * every {@code wflib:} item / {@code #wflib:} tag a pack def names, every size tag a missile holder accepts, and what
  * the game tests fire. Mod construction, after {@code PackHosts.register}.
  */
 public final class Ordnance {
+    private static final Set<ResourceLocation> OWN = ConcurrentHashMap.newKeySet();
 
     private Ordnance() {
     }
 
     public static void register() {
-        rockets();
-        missiles();
+        registerPacks();
         // drone_explosive's #c:ammo/rockets/explosive member isn't reachable via requestTag (foreign namespace,
         // not recursed into); request its calibres directly so this doesn't depend on a gun elsewhere wanting them.
         WFLibContent.requestTag(CombinedAssault.MOD_ID + " drone payload", StrappedExplosive.TAG.location());
@@ -60,85 +59,42 @@ public final class Ordnance {
         return round.getItem() instanceof MissileItem missile && missile.preset().isInterceptor();
     }
 
-    private static ResourceLocation rl(String path) {
-        return CombinedAssault.modLocation(path);
-    }
-
-    private static void rockets() {
-        for (String id : new String[]{"hydra_70", "crv7"}) {
-            KineticPresets.register(VehicleOrdnance.rocket(rl(id), 70, 11.3, 4520, 10, 0.0565, 100, 3));
-        }
-        KineticPresets.register(VehicleOrdnance.rocket(rl("s8"), 80, 11.3, 4520, 10, 0.0565, 100, 3));
-        KineticPresets.register(KineticPreset.builder(rl("mo_1_01_04"), MissileModels.rl("micro"),
-                        Warheads.rl("thermobaric"))
-                .item("rocket_mo_1_01_04")
-                .threat(ThreatKind.HE)
-                .blast(8, true)
-                .speed(2.0)
-                .drag(0.0)
-                .quadraticDrag(0.0081 / 217)
-                .motor(33500.0 / 217 / 400, 30)
-                .gravity(0.0245)
-                .life(1200)
-                .mass(217)
-                .impactDamage(200)
-                .headshot(1.5)
-                .caliber(220)
-                .stackSize(4)
-                .build());
-        for (String id : new String[]{"mk_82", "fab_250", "cbu_87"}) {
-            KineticPresets.register(VehicleOrdnance.bomb(rl(id), 227, 1.135, 2, 0));
-        }
-        KineticPresets.register(VehicleOrdnance.bomb(rl("b61"), 320, 1.6, 64, 0));
-    }
-
-    private static void missiles() {
-        ThreatKind tandem = ThreatKind.TANDEM_HEAT;
-        // SACLOS: rides the launcher's beam.
-        for (String id : new String[]{"agm_114", "agm_65", "akd_10", "kh_31", "shturm", "vikhr"}) {
-            missile(id, tandem, 178, 1000, 5, 0, 49, 11760, 600, 0.245, 18, 3,
-                    SeekerMode.BEAM_RIDING);
-        }
-        missile("tow", tandem, 152, 1000, 4, 0, 21.5, 3440, 600, 0.1075, 18, 2,
-                SeekerMode.OPTICAL);
-        missile("fb_10", ThreatKind.HE, 120, 99, 8, 2, 30, 4800, 600, 0.15, 18, 6,
-                SeekerMode.SEMI_ACTIVE_RADAR);
-        for (String id : new String[]{"aim_9", "aim_132", "magic"}) {
-            missile(id, ThreatKind.HE, 127, 100, 8, 4, 85, 53400, 40, 0.445, 30, 1,
-                    SeekerMode.INFRARED);
-        }
-        for (String id : new String[]{"r_73", "pl_8"}) {
-            missile(id, ThreatKind.HE, 170, 100, 8, 4, 115, 46000, 60, 0.575, 30,
-                    1, SeekerMode.INFRARED);
-        }
-        for (String id : new String[]{"aim_120", "mica"}) {
-            missile(id, ThreatKind.HE, 178, 100, 8, 4, 112, 44800, 300, 0.56, 30,
-                    0.5, SeekerMode.ACTIVE_RADAR);
-        }
-        for (String id : new String[]{"r_77", "pl_12"}) {
-            missile(id, ThreatKind.HE, 200, 100, 8, 4, 180, 72000, 300, 0.9, 30, 1,
-                    SeekerMode.ACTIVE_RADAR);
-        }
-        MissilePresets.register(VehicleOrdnance.base(rl("df_41"), airframe("df_41"), ThreatKind.HE,
-                        2250, 1000, 64, 0, 80000, 6400000, 12000, 400, 8, 5, false)
-                .highAltitude(512.0)
-                .build());
-        for (String id : new String[]{"gbu_12", "gbu_39"}) {
-            MissilePresets.register(VehicleOrdnance.guidedBomb(rl(id), 230, 1.15, 16));
+    /** Pack-defined munitions, then calibres, then rounds; every problem => one exception. */
+    private static void registerPacks() {
+        List<String> problems = new ArrayList<>();
+        each("munitions", problems, (def, source) -> {
+            MunitionDefs.register(def.id(), def.json());
+            OWN.add(def.id());
+        });
+        each("calibres", problems, (def, source) -> {
+            Ammo.register(CartridgeDefs.calibre(def.id(), def.json()), source);
+            OWN.add(def.id());
+        });
+        each("rounds", problems, (def, source) -> {
+            AmmoVariant round = CartridgeDefs.round(def.id(), def.json());
+            if (WFLibContent.defined(WFLibContent.Kind.CALIBRE, round.calibre())) {
+                WFLibContent.request(WFLibContent.Kind.CALIBRE, source, round.calibre());
+            }
+            Ammo.register(round, source);
+        });
+        if (!problems.isEmpty()) {
+            throw CombinedAssault.packs().failure(problems);
         }
     }
 
-    private static ResourceLocation airframe(String id) {
-        ResourceLocation model = rl(id);
-        MissileModels.register(model, rl("entity/missiles/missile_" + id), 1.0f);
-        return model;
+    private static void each(String type, List<String> problems, BiConsumer<PackHost.Def, String> register) {
+        CombinedAssault.packs().defs(type).forEach((id, def) -> {
+            try {
+                register.accept(def, CombinedAssault.MOD_ID + " pack " + def.pack().id());
+            } catch (RuntimeException e) {
+                problems.add(def.pack().id() + ": " + type + " " + id + ": " + e.getMessage());
+            }
+        });
     }
 
-    private static void missile(String id, ThreatKind threat, float calibre, float damage,
-                                float blast, float proximity, double mass, double thrust, int burnTicks, double cdA,
-                                double maxG, double refSpeed, SeekerMode seeker) {
-        MissilePresets.register(VehicleOrdnance.missile(rl(id), airframe(id), threat, calibre, damage, blast,
-                proximity, mass, thrust, burnTicks, cdA, maxG, refSpeed, seeker, 30));
+    /** Preset or calibre a CA pack defined. */
+    public static boolean owns(ResourceLocation id) {
+        return OWN.contains(id);
     }
 
     private static void requestPack(Pack pack) {

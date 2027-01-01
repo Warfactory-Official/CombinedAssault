@@ -18,12 +18,14 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import com.wf.wflib.platform.ids.Ids;
@@ -40,12 +42,16 @@ public class AircraftHitModelGameTest {
     /** id -> engine pools. */
     private static final Map<String, Integer> ENGINES = Map.ofEntries(
             Map.entry("a10", 2), Map.entry("av8b", 1), Map.entry("f22a", 2), Map.entry("f35a", 1),
-            Map.entry("su33", 2), Map.entry("rafale", 2), Map.entry("f16c", 1), Map.entry("su47", 2), Map.entry("tornado", 2), Map.entry("c5", 4), Map.entry("tu95ms", 4), Map.entry("c130j", 4),
+            Map.entry("su33", 2), Map.entry("rafale", 2), Map.entry("f16c", 1), Map.entry("mig21", 1), Map.entry("f5a", 2), Map.entry("su47", 2), Map.entry("tornado", 2), Map.entry("a29", 1), Map.entry("ju87", 1), Map.entry("p51d", 1), Map.entry("c47", 2), Map.entry("c5", 4), Map.entry("beaver", 1), Map.entry("be12", 2), Map.entry("tu95ms", 4), Map.entry("c130j", 4),
             Map.entry("b2a", 4), Map.entry("mq9", 1), Map.entry("mv22", 2), Map.entry("ah64d", 2),
-            Map.entry("mi24", 2), Map.entry("ka52", 2), Map.entry("ah_6", 1), Map.entry("w3", 2), Map.entry("uh1d", 1),
+            Map.entry("mi24", 2), Map.entry("ka52", 2), Map.entry("ah_6", 1), Map.entry("w3", 2), Map.entry("uh1d", 1), Map.entry("kmax", 1),
             Map.entry("mh60l", 2), Map.entry("ch47", 2));
-    private static final List<String> WINGED = List.of("a10", "av8b", "f22a", "f35a", "su33", "rafale", "f16c", "su47", "tornado", "c5", "tu95ms", "c130j", "tu95ms",
+    private static final List<String> WINGED = List.of("a10", "av8b", "f22a", "f35a", "su33", "rafale", "f16c", "mig21", "f5a", "su47", "tornado", "a29", "ju87", "p51d", "c47", "c5", "beaver", "be12", "tu95ms", "c130j", "tu95ms",
             "b2a", "mq9", "mv22");
+    /** Tyre radii: main, tail. */
+    private static final Map<String, float[]> TAIL_WHEELS = Map.of("ju87", new float[]{0.41f, 0.15f}, "p51d", new float[]{0.343f, 0.158f},
+            "c47", new float[]{0.52f, 0.22f});
+    private static final int STAND_LANE = -6;
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
     public static void everyAircraftBuildsEnginePoolsAndSidedWings(GameTestHelper helper) {
@@ -93,6 +99,49 @@ public class AircraftHitModelGameTest {
                     if (!bad.isEmpty()) {
                         helper.fail(String.join("; ", bad));
                     }
+                })
+                .thenSucceed();
+    }
+
+    /** Parked at ground_pitch: main wheels and tail wheel all touch the floor, none held up by a gear box. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 300)
+    public static void parkedTaildraggersStandOnTheirWheels(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> ids = List.copyOf(TAIL_WHEELS.keySet());
+        List<AbstractVehicle> planes = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            BlockPos at = lane(helper, STAND_LANE + i);
+            force(level, at, true);
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-9, -1, -13), at.offset(9, -1, 9))) {
+                level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+            }
+            AbstractVehicle v = spawn(helper, ids.get(i), at);
+            if (v == null) {
+                return;
+            }
+            planes.add(v);
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> planes.forEach(v -> helper.assertTrue(v.hits() != null, v.getDisplayId() + " hit model not built")))
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    List<String> log = new ArrayList<>();
+                    boolean ok = true;
+                    for (int i = 0; i < ids.size(); i++) {
+                        AbstractVehicle v = planes.get(i);
+                        double floor = lane(helper, STAND_LANE + i).getY();
+                        float[] radii = TAIL_WHEELS.get(ids.get(i));
+                        for (String wheel : List.of("gear_l_wheel0", "gear_r_wheel0", "gear_tail_wheel0")) {
+                            double gap = v.hits().origin(v.hits().model().indexOf(wheel)).y
+                                    - radii[wheel.contains("tail") ? 1 : 0] - floor;
+                            log.add(String.format(Locale.ROOT, "%s %s %.3f", ids.get(i), wheel, gap));
+                            ok &= Math.abs(gap) < 0.06;
+                        }
+                        v.discard();
+                        force(level, lane(helper, STAND_LANE + i), false);
+                    }
+                    CombinedAssault.LOGGER.info("[taildragger] wheel to floor: {}", log);
+                    helper.assertTrue(ok, "wheels off the floor: " + log);
                 })
                 .thenSucceed();
     }

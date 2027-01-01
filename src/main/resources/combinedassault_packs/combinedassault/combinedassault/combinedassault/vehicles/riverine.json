@@ -105,7 +105,7 @@
                 "y_rot_speed": 4,
                 "need_power": false
             },
-            "hardpoint": {"node": "ATTACH_MOUNT_BOW_PORT", "accepts": ["pintle"], "fitted": "combinedassault:m2"},
+            "hardpoint": {"node": "ATTACH_MOUNT_BOW_PORT", "accepts": ["pintle", "deck"], "fitted": "combinedassault:m2"},
             "pose": "stand",
             "protect_passenger": false
         },
@@ -125,7 +125,7 @@
                 "y_rot_speed": 4,
                 "need_power": false
             },
-            "hardpoint": {"node": "ATTACH_MOUNT_BOW_STARBOARD", "accepts": ["pintle"], "fitted": "combinedassault:m2"},
+            "hardpoint": {"node": "ATTACH_MOUNT_BOW_STARBOARD", "accepts": ["pintle", "deck"], "fitted": "combinedassault:m2"},
             "pose": "stand",
             "protect_passenger": false
         },
@@ -145,7 +145,7 @@
                 "y_rot_speed": 4,
                 "need_power": false
             },
-            "hardpoint": {"node": "ATTACH_MOUNT_STERN", "accepts": ["pintle"], "fitted": "combinedassault:mk19"},
+            "hardpoint": {"node": "ATTACH_MOUNT_STERN", "accepts": ["pintle", "deck"], "fitted": "combinedassault:mk19"},
             "pose": "stand",
             "protect_passenger": false
         },

@@ -558,6 +558,9 @@ public final class VehicleNodes {
         ProbeElement icon = new ProbeElement.Icon(new ItemStack(VehicleContent.MODDING_TOOL.get()), 10, false);
         int current = unit.getCurrentWeaponIndex();
         for (int i = 0; i < unit.weapons.size(); i++) {
+            if (!unit.carries(unit.weapons.get(i))) {
+                continue;
+            }
             Component name = unit.proxyWeapon(unit.weapons.get(i)).getDisplayName();
             if (i == current) {
                 info.entry(Component.translatable(PROBE + "weapon"), name);

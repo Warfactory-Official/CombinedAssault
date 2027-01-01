@@ -1,0 +1,478 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 2,
+    "rear": 2,
+    "top": 2,
+    "bottom": 2,
+    "plates": {
+      "tub": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 10,
+            "mat": "rha"
+          }
+        ]
+      },
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:fixed_wing_vehicle",
+  "attributes": {
+    "thrust": 30000,
+    "thrust_k": 1.0,
+    "exhausts": [
+      {
+        "offset": [
+          0.5,
+          1.62,
+          2.68
+        ],
+        "radius": 0.1,
+        "smoke": 0.35,
+        "heat": 0
+      },
+      {
+        "offset": [
+          -0.5,
+          1.62,
+          2.68
+        ],
+        "radius": 0.1,
+        "smoke": 0.35,
+        "heat": 0
+      }
+    ],
+    "ceiling": 600,
+    "ceiling_hard": 900,
+    "x_rot_input_step": 0.25,
+    "y_rot_input_step": 0.5,
+    "z_rot_input_step": 0.2,
+    "air_drag_k_min": 6.2,
+    "air_drag_k_max": 25,
+    "autopilot": true,
+    "lift_to_drag_k": 6.6,
+    "x_rot_input_drag_k": 1.0,
+    "y_rot_input_drag_k": 0.25,
+    "z_rot_input_drag_k": 0.125,
+    "turn_rate_by_speed": 0.4,
+    "x_turn_rate": 2.0,
+    "y_turn_rate": 2.4,
+    "z_turn_rate": 5.5,
+    "propeller_speed": 40
+  },
+  "physics_info": {
+    "mass": 4000,
+    "friction": 8000
+  },
+  "landing_gear_part_id": "landing_gear",
+  "max_health": 380,
+  "view_info": {
+    "third_person_distance": 14,
+    "third_person_distance_zoomed": 4
+  },
+  "energy_info": {
+    "energy_capacity": 800,
+    "energy_consumption_per_tick": 0.006
+  },
+  "defense_stats": {
+    "damage_threshold": 5,
+    "impact_multiplier": 3
+  },
+  "with_warning_receiver": true,
+  "parts": [
+    {
+      "id": "right_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": -15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 25,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "flaps",
+      "name": "part.combinedassault.flaps",
+      "type": "combinedassault:flaps",
+      "is_seat": false,
+      "stages": [
+        0.0,
+        15.0,
+        30.0
+      ],
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "sighting_system",
+      "doors": [
+        "canopy"
+      ],
+      "name": "sighting_system",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "driver",
+        "gunner"
+      ],
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 5,
+        "y_rot_speed": 5
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_focus_locker": true,
+      "with_thermal_imager": true,
+      "with_night_vision": true,
+      "with_ir": true,
+      "zoom_max": 12,
+      "weapons": [
+        {
+          "id": "combinedassault:m3p",
+          "part_unit_id": "machine_gun"
+        },
+        {
+          "id": "combinedassault:hydra_70",
+          "part_unit_id": "rocket_l",
+          "salvo": "rocket"
+        },
+        {
+          "id": "combinedassault:hydra_70",
+          "part_unit_id": "rocket_r",
+          "salvo": "rocket"
+        },
+        {
+          "id": "combinedassault:gbu_12",
+          "part_unit_id": "guided_bomb_l",
+          "salvo": "gbu_12",
+          "round_bones": [
+            "store_bomb_0"
+          ]
+        },
+        {
+          "id": "combinedassault:gbu_12",
+          "part_unit_id": "guided_bomb_r",
+          "salvo": "gbu_12",
+          "round_bones": [
+            "store_bomb_1"
+          ]
+        },
+        {
+          "id": "combinedassault:decoy_flare",
+          "part_unit_id": "decoy_flare"
+        }
+      ]
+    },
+    {
+      "id": "machine_gun",
+      "name": "machine_gun",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 400,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "rocket_l",
+      "name": "rocket_l",
+      "type": "combinedassault:weapon",
+      "on_system": "left wing",
+      "is_seat": false,
+      "ammo_capacity": 7,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "rocket_r",
+      "name": "rocket_r",
+      "type": "combinedassault:weapon",
+      "on_system": "right wing",
+      "is_seat": false,
+      "ammo_capacity": 7,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "guided_bomb_l",
+      "name": "guided_bomb_l",
+      "type": "combinedassault:weapon",
+      "on_system": "left wing",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "lock_sensor_type": "eo",
+      "parent_weapon_unit_aim": true,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "guided_bomb_r",
+      "name": "guided_bomb_r",
+      "type": "combinedassault:weapon",
+      "on_system": "right wing",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "lock_sensor_type": "eo",
+      "parent_weapon_unit_aim": true,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "decoy_flare",
+      "name": "decoy_flare",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "crosshair_style": "none",
+      "firing_mode": "salvo",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "canopy",
+      "name": "canopy",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "landing_gear",
+      "name": "landing_gear",
+      "type": "combinedassault:landing_gear",
+      "is_seat": false,
+      "drag_k": 0.5
+    },
+    {
+      "id": "wso",
+      "doors": [
+        "canopy"
+      ],
+      "name": "wso",
+      "type": "combinedassault:generic",
+      "sensor": "sighting_system",
+      "is_seat": true,
+      "crew_roles": [
+        "gunner"
+      ]
+    }
+  ],
+  "screens": {
+    "flight": {
+      "layout": "combinedassault:hmfd_flight",
+      "kind": "mfd",
+      "max_fps": 30
+    },
+    "centre": {
+      "layout": "combinedassault:hmfd_sa",
+      "kind": "mfd",
+      "max_fps": 30
+    },
+    "engine": {
+      "pages": [
+        {
+          "layout": "combinedassault:hmfd_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:hmfd_caution",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "wso_flight": {
+      "layout": "combinedassault:hmfd_tgp",
+      "kind": "sight",
+      "part": "sighting_system",
+      "max_fps": 30,
+      "scope_toggle": false,
+      "objective": 4.0
+    },
+    "wso_centre": {
+      "layout": "combinedassault:hmfd_sa",
+      "kind": "mfd",
+      "max_fps": 30
+    },
+    "wso_engine": {
+      "pages": [
+        {
+          "layout": "combinedassault:hmfd_stores",
+          "kind": "mfd",
+          "max_fps": 30
+        },
+        {
+          "layout": "combinedassault:hmfd_flight",
+          "kind": "mfd",
+          "max_fps": 30
+        }
+      ]
+    },
+    "hud": {
+      "layout": "combinedassault:hud_a29",
+      "kind": "mfd",
+      "max_fps": 30,
+      "overlay": true
+    }
+  },
+  "model": "combinedassault:models/aircraft/a29/a29.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/a29.png",
+    "controller": "combinedassault:a29_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:ah_6_engine_start",
+        "range": 180
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:drone_prop_run",
+            "range": 300
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.85
+            ],
+            [
+              1,
+              1.05
+            ],
+            [
+              1.5,
+              1.15
+            ]
+          ],
+          "aspect": [
+            [
+              0,
+              0.55
+            ],
+            [
+              120,
+              1
+            ]
+          ],
+          "gate": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.85,
+    "tab_index": 515,
+    "variants": {
+      "a29_black": {
+        "paint": "combinedassault:black"
+      },
+      "a29_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "a29_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "a29_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "a29_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "a29_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  }
+}

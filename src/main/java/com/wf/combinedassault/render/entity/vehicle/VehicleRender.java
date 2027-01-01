@@ -133,7 +133,7 @@ public class VehicleRender<T extends AbstractVehicle> extends EntityRenderer<T> 
             DirectHull.draw(vehicle, modelInstance, pPoseStack.last().pose(), modelLight, pPartialTick);
             GemScreens.draw(vehicle, modelInstance, pPoseStack.last().pose(), modelLight, pPartialTick);
             KitBelts.draw(vehicle, pPoseStack.last().pose(), modelLight, pPartialTick);
-            CargoRenderer.render(vehicle, pPoseStack, modelLight);
+            CargoRenderer.render(vehicle, pPoseStack, modelLight, pPartialTick);
             VehicleCamoRenderer.enqueue(vehicle, pPoseStack, bufferSource, pPackedLight, pPartialTick);
             AddonArmorRenderer.enqueue(vehicle, pPoseStack, bufferSource, pPackedLight, pPartialTick);
             for (BulletHoleParticle bulletHoleParticle : vehicle.getBulletHoleParticles()) {

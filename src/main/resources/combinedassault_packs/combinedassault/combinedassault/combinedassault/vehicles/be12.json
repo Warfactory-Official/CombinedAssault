@@ -1,0 +1,517 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 2,
+    "rear": 2,
+    "top": 2,
+    "bottom": 2,
+    "plates": {
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:fixed_wing_vehicle",
+  "attributes": {
+    "thrust": 145000,
+    "thrust_k": 1.0,
+    "exhausts": [
+      {
+        "offset": [
+          3.97,
+          5.45,
+          -3.4
+        ],
+        "radius": 0.28,
+        "smoke": 0.35,
+        "heat": 0
+      },
+      {
+        "offset": [
+          -3.97,
+          5.45,
+          -3.4
+        ],
+        "radius": 0.28,
+        "smoke": 0.35,
+        "heat": 0
+      }
+    ],
+    "ceiling": 480,
+    "ceiling_hard": 800,
+    "x_rot_input_step": 0.2,
+    "y_rot_input_step": 0.5,
+    "z_rot_input_step": 0.2,
+    "air_drag_k_min": 48,
+    "air_drag_k_max": 192,
+    "autopilot": true,
+    "lift_to_drag_k": 7.4,
+    "x_rot_input_drag_k": 1.0,
+    "y_rot_input_drag_k": 0.25,
+    "z_rot_input_drag_k": 0.125,
+    "turn_rate_by_speed": 0.4,
+    "x_turn_rate": 1.1,
+    "y_turn_rate": 1.4,
+    "z_turn_rate": 2.6,
+    "propeller_speed": 30,
+    "float_hull": {
+      "waterline": 1.5,
+      "draft": 0.95,
+      "length": 16,
+      "beam": 3.4,
+      "hull_beam": 0
+    }
+  },
+  "physics_info": {
+    "mass": 24500,
+    "friction": 30000
+  },
+  "landing_gear_part_id": "landing_gear",
+  "max_health": 850,
+  "view_info": {
+    "third_person_distance": 30,
+    "third_person_distance_zoomed": 16
+  },
+  "energy_info": {
+    "energy_capacity": 9000,
+    "energy_consumption_per_tick": 0.029167
+  },
+  "defense_stats": {
+    "damage_threshold": 6,
+    "impact_multiplier": 3
+  },
+  "storage": {
+    "slots": 27,
+    "max_payload": 3000
+  },
+  "screens": {
+    "flight": {
+      "layout": "combinedassault:be12_flight",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "engine": {
+      "layout": "combinedassault:be12_engine",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "systems": {
+      "layout": "combinedassault:be12_systems",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "flight_r": {
+      "layout": "combinedassault:be12_flight",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "nav_scope": {
+      "layout": "combinedassault:be12_scope",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "sensor_scope": {
+      "layout": "combinedassault:be12_scope",
+      "kind": "mfd",
+      "max_fps": 20
+    }
+  },
+  "parts": [
+    {
+      "id": "right_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": -15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 25,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 25,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "flaps",
+      "name": "part.combinedassault.flaps",
+      "type": "combinedassault:flaps",
+      "is_seat": false,
+      "stages": [
+        0.0,
+        20.0,
+        35.0
+      ],
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "pilot",
+      "name": "pilot",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ],
+      "doors": [
+        "fore_door"
+      ]
+    },
+    {
+      "id": "copilot",
+      "name": "copilot",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ],
+      "doors": [
+        "fore_door"
+      ]
+    },
+    {
+      "id": "sighting_system",
+      "name": "part.combinedassault.gunner",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "operator_on_weapon_unit": false,
+      "rot_info": {
+        "x_rot_speed": 5,
+        "y_rot_speed": 5
+      },
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_focus_locker": true,
+      "with_thermal_imager": false,
+      "with_night_vision": false,
+      "zoom_max": 8,
+      "weapons": [
+        {
+          "id": "combinedassault:torpedo_bay",
+          "part_unit_id": "bay_launcher",
+          "weapon_bay_unit_id": "bay_doors"
+        },
+        {
+          "id": "combinedassault:aerial_bomb",
+          "part_unit_id": "bomb",
+          "round_bones": [
+            "store_bomb_0",
+            "store_bomb_1",
+            "store_bomb_2",
+            "store_bomb_3"
+          ]
+        }
+      ],
+      "doors": [
+        "fore_door"
+      ]
+    },
+    {
+      "id": "sensor",
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "doors": [
+        "aft_door"
+      ]
+    },
+    {
+      "id": "radio",
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "doors": [
+        "aft_door"
+      ]
+    },
+    {
+      "id": "bomb",
+      "name": "bomb",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 4,
+      "parent_weapon_unit_aim": true,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "bay_launcher",
+      "name": "bay_launcher",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "parent_weapon_unit_aim": true,
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "lock_sensor_type": "eo",
+      "crosshair_style": "circle"
+    },
+    {
+      "id": "bay_rack",
+      "name": "bay_rack",
+      "type": "combinedassault:missile_holder",
+      "is_seat": false,
+      "accepts": [
+        "MEDIUM"
+      ]
+    },
+    {
+      "id": "bay_doors",
+      "name": "bay_doors",
+      "type": "combinedassault:weapon_bay",
+      "is_seat": false
+    },
+    {
+      "id": "fore_door",
+      "name": "part.combinedassault.be12.fore_door",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "opens_on_dismount": true
+    },
+    {
+      "id": "aft_door",
+      "name": "part.combinedassault.be12.aft_door",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "opens_on_dismount": true
+    },
+    {
+      "id": "landing_gear",
+      "name": "landing_gear",
+      "type": "combinedassault:landing_gear",
+      "is_seat": false,
+      "drag_k": 0.5
+    }
+  ],
+  "interactions": {
+    "fore_door": {
+      "node": [
+        "handle_fore_door",
+        "handle_fore_door_in"
+      ],
+      "name": "part.combinedassault.be12.fore_door",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "fore_door"
+        }
+      ]
+    },
+    "enter_fore_door": {
+      "node": "enter_fore_door",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "seats": [
+            "pilot",
+            "copilot",
+            "sighting_system"
+          ]
+        }
+      ]
+    },
+    "aft_door": {
+      "node": [
+        "handle_aft_door",
+        "handle_aft_door_in"
+      ],
+      "name": "part.combinedassault.be12.aft_door",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "aft_door"
+        }
+      ]
+    },
+    "enter_aft_door": {
+      "node": "enter_aft_door",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "seats": [
+            "sensor",
+            "radio"
+          ]
+        }
+      ]
+    }
+  },
+  "model": "combinedassault:models/aircraft/be12/be12.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/be12.png",
+    "controller": "combinedassault:be12_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:ah_6_engine_start",
+        "range": 360
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:turboprop_run",
+            "range": 600
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.62
+            ],
+            [
+              1,
+              0.78
+            ],
+            [
+              1.5,
+              0.85
+            ]
+          ],
+          "aspect": [
+            [
+              0,
+              0.55
+            ],
+            [
+              120,
+              1
+            ]
+          ],
+          "gate": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.8,
+    "tab_index": 528,
+    "variants": {
+      "be12_black": {
+        "paint": "combinedassault:black",
+        "reskin": {
+          "combinedassault:textures/aircraft/be12/be12.png": "combinedassault:textures/aircraft/be12/be12_neutral.png"
+        }
+      },
+      "be12_olive_drab": {
+        "paint": "combinedassault:olive_drab",
+        "reskin": {
+          "combinedassault:textures/aircraft/be12/be12.png": "combinedassault:textures/aircraft/be12/be12_neutral.png"
+        }
+      },
+      "be12_sand": {
+        "paint": "combinedassault:sand",
+        "reskin": {
+          "combinedassault:textures/aircraft/be12/be12.png": "combinedassault:textures/aircraft/be12/be12_neutral.png"
+        }
+      },
+      "be12_urban": {
+        "paint": "combinedassault:urban",
+        "reskin": {
+          "combinedassault:textures/aircraft/be12/be12.png": "combinedassault:textures/aircraft/be12/be12_neutral.png"
+        }
+      },
+      "be12_winter": {
+        "paint": "combinedassault:winter",
+        "reskin": {
+          "combinedassault:textures/aircraft/be12/be12.png": "combinedassault:textures/aircraft/be12/be12_neutral.png"
+        }
+      },
+      "be12_woodland": {
+        "paint": "combinedassault:woodland",
+        "reskin": {
+          "combinedassault:textures/aircraft/be12/be12.png": "combinedassault:textures/aircraft/be12/be12_neutral.png"
+        }
+      }
+    }
+  },
+  "entry": [
+    "fore_door",
+    "aft_door"
+  ]
+}

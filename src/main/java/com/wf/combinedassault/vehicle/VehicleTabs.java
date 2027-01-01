@@ -6,6 +6,9 @@ import com.wf.combinedassault.pack.client.ClientAssetsManager;
 import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
 import com.wf.combinedassault.props.PropsContent;
 import com.wf.combinedassault.weapon.kit.HardwareKits;
+import com.wf.combinedassault.weapon.ordnance.Ordnance;
+import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.missile.api.MissileContent;
 import com.wf.wflib.round.api.RoundContent;
@@ -54,11 +57,14 @@ public class VehicleTabs {
                         CommonAssetsManager.ensureLoaded();
                         HardwareKits.all().stream().filter(kit -> kit.item() == null).forEach(kit -> output.accept(kit.stack()));
                         MissileContent.missileItems().stream().map(DeferredHolder::get)
-                                .filter(i -> i.preset().id().getNamespace().equals(CombinedAssault.MOD_ID))
+                                .filter(i -> Ordnance.owns(i.preset().id()))
                                 .forEach(output::accept);
                         RoundContent.shellItems().stream().map(DeferredHolder::get)
-                                .filter(i -> i.preset().id().getNamespace().equals(CombinedAssault.MOD_ID))
+                                .filter(i -> Ordnance.owns(i.preset().id()))
                                 .forEach(output::accept);
+                        Ammo.calibres().stream().filter(c -> Ordnance.owns(c.id()))
+                                .flatMap(c -> Ammo.variantsOf(c.id()).stream())
+                                .forEach(v -> output.accept(AmmoItems.stack(v.id(), 1)));
                     })
                     .build());
 

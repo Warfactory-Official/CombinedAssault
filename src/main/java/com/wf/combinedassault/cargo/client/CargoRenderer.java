@@ -2,6 +2,7 @@ package com.wf.combinedassault.cargo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.cargo.CargoWinch;
 import com.wf.combinedassault.render.gem.GemModels;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import net.minecraft.nbt.CompoundTag;
@@ -30,7 +31,7 @@ public final class CargoRenderer {
     private CargoRenderer() {
     }
 
-    public static void render(AbstractVehicle vehicle, PoseStack pose, int light) {
+    public static void render(AbstractVehicle vehicle, PoseStack pose, int light, float partial) {
         CompoundTag view = vehicle.cargoView();
         if (!view.isEmpty()) {
             ListTag stowed = Nbt.getList(view, "v", Tag.TAG_COMPOUND);
@@ -40,11 +41,10 @@ public final class CargoRenderer {
                 if (model == null) {
                     continue;
                 }
-                ListTag p = Nbt.getList(entry, "p", Tag.TAG_FLOAT);
-                ListTag q = Nbt.getList(entry, "q", Tag.TAG_FLOAT);
+                CargoWinch.Pose at = CargoWinch.drawn(entry, vehicle.level().getGameTime(), partial);
                 pose.pushPose();
-                pose.translate(Nbt.getFloat(p, 0), Nbt.getFloat(p, 1), Nbt.getFloat(p, 2));
-                pose.mulPose(new Quaternionf(Nbt.getFloat(q, 0), Nbt.getFloat(q, 1), Nbt.getFloat(q, 2), Nbt.getFloat(q, 3)));
+                pose.translate(at.at().x, at.at().y, at.at().z);
+                pose.mulPose(at.rotation());
                 GemModels.draw(model, pose, light);
                 pose.popPose();
             }

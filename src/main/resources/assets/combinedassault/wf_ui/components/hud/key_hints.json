@@ -40,6 +40,13 @@
         "icon": "combinedassault:vector/hud/free_look.svg"
       },
       {
+        "type": "combinedassault:binding_hint",
+        "if": "local.third_person",
+        "label": "{tr:hud.combinedassault.hint.camera_distance}",
+        "modifier": "key.combinedassault.free_camera.desc",
+        "icon": "combinedassault:vector/hud/view.svg"
+      },
+      {
         "type": "key_hint",
         "if": "!local.scope",
         "label": "{tr:hud.combinedassault.hint.inspect}",

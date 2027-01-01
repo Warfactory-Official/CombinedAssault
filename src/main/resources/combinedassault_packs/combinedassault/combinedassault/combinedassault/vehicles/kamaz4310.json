@@ -47,7 +47,7 @@
     },
     "energy_info": {
         "energy_capacity": 250,
-        "energy_consumption_per_tick": 0.003472222222222222
+        "energy_consumption_per_tick": 0.00123
     },
     "screens": {
         "dash": {"layout": "combinedassault:kamaz_dash", "kind": "dash"}
@@ -306,6 +306,25 @@
         "mass": 8500
     },
     "towing": {
+        "hitches": [
+            {
+                "id": "pintle",
+                "name": "hitch.combinedassault.pintle",
+                "offset": [
+                    0,
+                    1.0,
+                    -3.95
+                ],
+                "modes": [
+                    "hitch"
+                ],
+                "accepts": [
+                    "#light_trailer",
+                    "#minelayer"
+                ],
+                "max_mass": 3000
+            }
+        ],
         "towable": {
             "lift_eye": [0, 0.97, 4.1],
             "offset": [0, 0.97, 3.75]
@@ -370,5 +389,12 @@
                 }
             ]
         }
-    }
+    },
+  "addon_armor": [
+    {"id": "grille_slat", "kind": "slat", "center": [0, 1.75, 3.6], "normal": [0, 0, 1], "width": 2.2, "height": 0.6, "standoff": 0.18, "surface": {"center": [0.0, 1.75, 3.8867], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0417}},
+    {"id": "port_bed_slat_1", "kind": "slat", "center": [1.3, 2.1, -0.3], "normal": [1, 0, 0], "width": 2.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [1.6861, 2.1, -0.3], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0361}},
+    {"id": "starboard_bed_slat_1", "kind": "slat", "center": [-1.3, 2.1, -0.3], "normal": [-1, 0, 0], "width": 2.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [-1.6861, 2.1, -0.3], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0361}},
+    {"id": "port_bed_slat_2", "kind": "slat", "center": [1.3, 2.1, -2.8], "normal": [1, 0, 0], "width": 2.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [1.6873, 2.1, -2.8], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0373}},
+    {"id": "starboard_bed_slat_2", "kind": "slat", "center": [-1.3, 2.1, -2.8], "normal": [-1, 0, 0], "width": 2.4, "height": 1.2, "standoff": 0.35, "surface": {"center": [-1.6873, 2.1, -2.8], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0373}}
+  ]
 }

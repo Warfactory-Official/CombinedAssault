@@ -2,13 +2,18 @@ package com.wf.combinedassault.vehicle;
 
 import com.wf.combinedassault.radar.RadarConfig;
 import com.wf.combinedassault.radar.ReconBridge;
+import com.wf.combinedassault.dynamics.part.PartClipTracks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.pojo.NetworkNodeInfo;
 import com.wf.wflib.recon.api.ReconLink;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,6 +41,8 @@ public final class VehicleNetwork {
     @Nullable
     private NetworkNodeInfo info;
     @Nullable
+    private SwitchableUnit<?> mast;
+    @Nullable
     private Node node;
     private long netId;
     private boolean linked;
@@ -54,6 +61,13 @@ public final class VehicleNetwork {
 
     public void configure(@Nullable NetworkNodeInfo info) {
         this.info = info;
+        this.mast = null;
+        if (info != null && info.needsOn != null) {
+            if (!(vehicle.getPartUnit(info.needsOn).orElse(null) instanceof SwitchableUnit<?> part)) {
+                throw new IllegalArgumentException(vehicle.getVehicleId() + ": network_node.needs_on " + info.needsOn + " is not a switchable part");
+            }
+            this.mast = part;
+        }
     }
 
     /** Network this vehicle's sensors feed and its crew reads. */
@@ -70,6 +84,34 @@ public final class VehicleNetwork {
 
     public boolean relaying() {
         return node != null;
+    }
+
+    /** 0 folded .. 1 up. */
+    private float raised() {
+        PartClipTracks clips = vehicle.clipTracks();
+        PartClipTracks.Track track = clips == null ? null : clips.track(mast.getId());
+        return track == null ? mast.isOn() ? 1 : 0 : track.progress(1);
+    }
+
+    private boolean up() {
+        return mast == null || mast.isOn() && !mast.isDestroyed() && raised() == 1;
+    }
+
+    /** Most the vehicle may drive now, blocks per tick; 0: antenna not folded. Shot-up antenna: free, it folds no more. */
+    public float speedLimit() {
+        return mast == null || mast.isDestroyed() || !mast.isOn() && raised() == 0 ? Float.MAX_VALUE : 0;
+    }
+
+    /** Why {@code part} may not be switched now; null: it may, or is not the antenna. */
+    @Nullable
+    public Component refusal(PartUnit<?> part) {
+        if (mast == null || part != mast) {
+            return null;
+        }
+        if (vehicle.getDeltaMovement().horizontalDistanceSqr() > STILL_SQR) {
+            return Component.translatable("vehicle.combinedassault.mast.moving");
+        }
+        return mast.isOn() || vehicle.hasPower() ? null : Component.translatable("vehicle.combinedassault.mast.no_power");
     }
 
     private void look() {
@@ -92,6 +134,10 @@ public final class VehicleNetwork {
     }
 
     public void tick(ServerLevel level) {
+        if (speedLimit() == 0 && (vehicle.controlUnit.forward || vehicle.controlUnit.backward)
+                && level.getLevelData().getGameTime() % REFRESH == 0 && vehicle.getDriver() instanceof Player driver) {
+            driver.displayClientMessage(Component.translatable("vehicle.combinedassault.mast.raised"), true);
+        }
         if (info == null) {
             return;
         }
@@ -103,7 +149,7 @@ public final class VehicleNetwork {
             node = left;
             still = RadarConfig.get().relayParkedTicks();
         }
-        if (still < RadarConfig.get().relayParkedTicks() || !vehicle.hasPower() || vehicle.isDestroyed()
+        if (still < RadarConfig.get().relayParkedTicks() || !up() || !vehicle.hasPower() || vehicle.isDestroyed()
                 || ReconBridge.inWater(level, antenna())) {
             drop(level);
             return;

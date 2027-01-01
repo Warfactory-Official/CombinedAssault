@@ -14,6 +14,8 @@ src/main/java/com/wf/combinedassault/aircraft/gametest/CrashGameTest.java:net.mi
 src/main/java/com/wf/combinedassault/aircraft/gametest/CrashGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/aircraft/gametest/FlapsGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/aircraft/gametest/FlapsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/aircraft/gametest/FloatHullGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/aircraft/gametest/FloatHullGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterCyclicGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterCyclicGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/aircraft/gametest/HelicopterLiftGameTest.java:net.minecraft.gametest.framework.GameTest
@@ -330,8 +332,14 @@ src/main/java/com/wf/combinedassault/naval/ShipVehicle.java:net.neoforged.neofor
 src/main/java/com/wf/combinedassault/naval/client/DryCabinMask.java:net.minecraft.client.renderer.RenderType
 src/main/java/com/wf/combinedassault/naval/client/DryCabinMask.java:net.neoforged.fml.common.EventBusSubscriber
 src/main/java/com/wf/combinedassault/naval/client/EnclosedSeatView.java:net.neoforged.fml.common.EventBusSubscriber
+src/main/java/com/wf/combinedassault/naval/gametest/CoastalSubmarineGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/naval/gametest/CoastalSubmarineGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/naval/gametest/DepthChargeGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/naval/gametest/DepthChargeGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/naval/gametest/KiloSystemsGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/naval/gametest/KiloSystemsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/naval/gametest/LandingCraftGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/naval/gametest/LandingCraftGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/naval/gametest/NavalAutopilotGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/naval/gametest/NavalAutopilotGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/naval/gametest/NimitzSystemsGameTest.java:net.minecraft.gametest.framework.GameTest
@@ -825,6 +833,8 @@ src/main/java/com/wf/combinedassault/walker/ClientFootholds.java:net.minecraft.n
 src/main/java/com/wf/combinedassault/walker/ClientFootholds.java:net.neoforged.neoforge.network.handling.IPayloadContext
 src/main/java/com/wf/combinedassault/walker/WalkerContent.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/combinedassault/walker/WalkerSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+src/main/java/com/wf/combinedassault/walker/gametest/WalkerArmGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/walker/gametest/WalkerArmGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/walker/gametest/SpiderGunGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/walker/gametest/SpiderGunGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/walker/gametest/SpiderGunGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
@@ -884,6 +894,8 @@ src/main/java/com/wf/combinedassault/weapon/gametest/HeliDoorGunGameTest.java:ne
 src/main/java/com/wf/combinedassault/weapon/gametest/HumveeMountGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/weapon/gametest/HumveeMountGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/weapon/gametest/HumveeMountGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/weapon/gametest/JammerGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/weapon/gametest/JammerGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/weapon/gametest/LoadedRoundGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/weapon/gametest/LoadedRoundGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
 src/main/java/com/wf/combinedassault/weapon/gametest/LoadedRoundGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
@@ -903,6 +915,8 @@ src/main/java/com/wf/combinedassault/weapon/gametest/MagazineFeedGameTest.java:n
 src/main/java/com/wf/combinedassault/weapon/gametest/MagazineFeedGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/weapon/gametest/MissileRoundsGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/weapon/gametest/MissileRoundsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/weapon/gametest/PackMunitionsGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/weapon/gametest/PackMunitionsGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/weapon/gametest/PylonGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/combinedassault/weapon/gametest/PylonGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/combinedassault/weapon/gametest/RadioGameTest.java:net.minecraft.gametest.framework.GameTest
@@ -948,3 +962,12 @@ src/main/java/com/wf/combinedassault/weapon/message/ServerVehicleFire.java:net.n
 src/main/java/com/wf/combinedassault/weapon/message/ServerVehicleFire.java:net.neoforged.neoforge.network.handling.IPayloadContext
 src/main/java/com/wf/combinedassault/weapon/part/BarrelCharge.java:net.neoforged.neoforge.event.tick.ServerTickEvent
 src/main/java/com/wf/combinedassault/weapon/part/WeaponUnit.java:net.neoforged.neoforge.common.NeoForge
+src/main/java/com/wf/combinedassault/labs/LabStrike.java:net.neoforged.neoforge.common.NeoForge
+src/main/java/com/wf/combinedassault/mine/gametest/MineFlailGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/mine/gametest/MineFlailGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
+src/main/java/com/wf/combinedassault/mine/gametest/MineFlailGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/mine/gametest/MinePloughGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/mine/gametest/MinePloughGameTest.java:net.neoforged.neoforge.gametest.GameTestHolder
+src/main/java/com/wf/combinedassault/mine/gametest/MinePloughGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/combinedassault/uav/autonomy/gametest/SlungDeliveryGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/combinedassault/uav/autonomy/gametest/SlungDeliveryGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate

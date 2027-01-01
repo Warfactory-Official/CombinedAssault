@@ -1,0 +1,9 @@
+{
+  "name": "walker_spider_rocket_controller",
+  "script": "combinedassault:walker_spider_rocket",
+  "parameters": {},
+  "graph": {
+    "type": "script",
+    "function": "updateBones"
+  }
+}

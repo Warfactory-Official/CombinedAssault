@@ -8,7 +8,11 @@ import com.wf.combinedassault.ballistics.gametest.SmallArmsArmorGameTest.Aim;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.gametest.TestLanes;
+import com.wf.wflib.armor.api.hull.HullProfile;
 import com.wf.wflib.armor.api.hull.HullResult;
+import com.wf.wflib.armor.api.hull.PlateLayer;
+import com.wf.wflib.armor.api.hull.PlateSpec;
 import com.wf.wflib.damage.api.Threat;
 import com.wf.wflib.damage.api.ThreatKind;
 import net.minecraft.gametest.framework.GameTest;
@@ -22,7 +26,10 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import com.wf.wflib.platform.ids.Ids;
 
-/** Integral ERA arrays on the T-90 plates ({@code ufp}: 28 Kontakt-5 bricks): walked, spent once, saved, stripped by HE. */
+import java.util.ArrayList;
+import java.util.HashMap;
+
+/** Integral ERA arrays, fitted here to a T-90 (no shipped vehicle carries any): walked, spent once, saved, stripped by HE. */
 @GameTestHolder(CombinedAssault.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class ArmorEraGameTest {
@@ -42,6 +49,40 @@ public class ArmorEraGameTest {
     private static final Threat JET = new Threat(ThreatKind.HEAT, 85, 1200);
     private static final Threat TANDEM = new Threat(ThreatKind.TANDEM_HEAT, 85, 900);
     private static final Threat ROD = new Threat(ThreatKind.KINETIC, 120, 2000, 1.0f, 90, 1.0f, 0, 0);
+
+    private static void onLane(GameTestHelper helper, int lane, ResourceLocation id, TestLanes.Body body) {
+        SmallArmsArmorGameTest.onLane(helper, lane, id, (seq, v) -> body.run(seq.thenExecute(() -> fitArrays(v.get())), v));
+    }
+
+    private static void fitArrays(AbstractVehicle vehicle) {
+        HullProfile bare = vehicle.armorProfile;
+        HullProfile fitted = new HullProfile();
+        fitted.front = bare.front;
+        fitted.side = bare.side;
+        fitted.rear = bare.rear;
+        fitted.top = bare.top;
+        fitted.bottom = bare.bottom;
+        fitted.ce = bare.ce;
+        fitted.parts = bare.parts;
+        fitted.zones = bare.zones;
+        fitted.wearFloor = bare.wearFloor;
+        fitted.plates = new HashMap<>(bare.plates);
+        fitted.plates.put(UFP, withArray(bare.plates.get(UFP), UFP_CELLS));
+        fitted.validate();
+        vehicle.armorProfile = fitted;
+    }
+
+    private static PlateSpec withArray(PlateSpec bare, int cells) {
+        PlateSpec spec = new PlateSpec();
+        spec.slope = bare.slope;
+        spec.facing = bare.facing;
+        spec.curved = bare.curved;
+        spec.los = bare.los;
+        spec.hull = bare.hull;
+        spec.layers = new ArrayList<>(bare.layers);
+        spec.layers.addFirst(new PlateLayer(0, null, 0, "combinedassault:kontakt_5", cells));
+        return spec;
+    }
 
     /** Shot at {@code aim} {@code incidence} deg off its normal, tilted horizontally, from 3 m. */
     private static Vec3 direction(Aim aim, double incidence) {
@@ -78,7 +119,7 @@ public class ArmorEraGameTest {
     /** A 60 deg jet gets the full obliquity effect: Kontakt-5 keeps half of it. The spent brick is a hole. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void aJetSpendsTheIntegralBrickItHitsAndTheNextOneGoesThroughMore(GameTestHelper helper) {
-        SmallArmsArmorGameTest.onLane(helper, LANE, T90, (seq, v) -> seq.thenExecute(() -> {
+        onLane(helper, LANE, T90, (seq, v) -> seq.thenExecute(() -> {
             Aim plate = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
             Vec3 dir = direction(plate, 60);
             Aim aim = brick(v.get(), plate, dir);
@@ -103,7 +144,7 @@ public class ArmorEraGameTest {
     /** Kontakt class: the precursor spends the brick, the main jet passes untouched. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void aTandemPrecursorSpendsTheBrickAndTheMainJetIsUncut(GameTestHelper helper) {
-        SmallArmsArmorGameTest.onLane(helper, LANE + 1, T90, (seq, v) -> seq.thenExecute(() -> {
+        onLane(helper, LANE + 1, T90, (seq, v) -> seq.thenExecute(() -> {
             Aim plate = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
             Vec3 dir = direction(plate, 60);
             Aim aim = brick(v.get(), plate, dir);
@@ -119,7 +160,7 @@ public class ArmorEraGameTest {
     /** Fully live the plate needs 1 / (1 - 0.3) of what the bare one does against a rod at the declared slope. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void theKontaktShareLivesInTheBricksNotInTheFace(GameTestHelper helper) {
-        SmallArmsArmorGameTest.onLane(helper, LANE + 2, T90, (seq, v) -> seq.thenExecute(() -> {
+        onLane(helper, LANE + 2, T90, (seq, v) -> seq.thenExecute(() -> {
             Aim plate = SmallArmsArmorGameTest.aimPlate(helper, v.get(), UFP);
             Vector3f forward = new Quaternionf(v.get().rotYXZ()).transform(new Vector3f(0, 0, -1));
             Vec3 dir = new Vec3(forward.x, forward.y, forward.z);
@@ -140,7 +181,7 @@ public class ArmorEraGameTest {
     /** A real round through the strike event and {@code DamageSystem}: the dart's hit is final, the brick goes once. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void aDartOnTheUfpSpendsBricksThroughTheRealStrikePath(GameTestHelper helper) {
-        SmallArmsArmorGameTest.onLane(helper, LANE + 3, T90, (seq, v) -> seq
+        onLane(helper, LANE + 3, T90, (seq, v) -> seq
                 .thenExecute(() -> SmallArmsArmorGameTest.firePlate(helper, v.get(), DART_120, UFP))
                 .thenIdle(6).thenExecute(() -> {
                     int live = v.get().addonArmor().arrayLiveCells(UFP, UFP_CELLS);
@@ -153,7 +194,7 @@ public class ArmorEraGameTest {
     /** HE strips an array from its type's HE initiation up: 30 mm leaves Kontakt-5 alone, a 120 mm shell takes a brick. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 400)
     public static void aBigHeShellStripsAnIntegralBrickAndAnAutocannonShellDoesNot(GameTestHelper helper) {
-        SmallArmsArmorGameTest.onLane(helper, LANE + 4, T90, (seq, v) -> seq
+        onLane(helper, LANE + 4, T90, (seq, v) -> seq
                 .thenExecute(() -> SmallArmsArmorGameTest.firePlate(helper, v.get(), HE_30, UFP))
                 .thenIdle(8).thenExecute(() -> helper.assertTrue(
                         v.get().addonArmor().arrayLiveCells(UFP, UFP_CELLS) == UFP_CELLS,
@@ -167,7 +208,7 @@ public class ArmorEraGameTest {
     /** Spent bricks are saved with the vehicle and ride the sync tag. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
     public static void spentIntegralBricksSurviveSaveAndLoad(GameTestHelper helper) {
-        SmallArmsArmorGameTest.onLane(helper, LANE + 5, T90, (seq, v) -> seq.thenExecute(() -> {
+        onLane(helper, LANE + 5, T90, (seq, v) -> seq.thenExecute(() -> {
             AbstractVehicle vehicle = v.get();
             vehicle.addonArmor().markClean();
             vehicle.addonArmor().spendArrayCell(UFP, 3);

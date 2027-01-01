@@ -1,0 +1,11 @@
+{
+  "type": "rocket",
+  "caliber": 70,
+  "mass": 11.3,
+  "speed": 200,
+  "thrust": 4520,
+  "burn": 0.5,
+  "cda": 0.0565,
+  "damage": 100,
+  "blast": 3
+}

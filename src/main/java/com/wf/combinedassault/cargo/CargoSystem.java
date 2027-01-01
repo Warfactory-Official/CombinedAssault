@@ -43,6 +43,7 @@ public final class CargoSystem implements CombinedAssaultSystem {
         container.registerConfig(ModConfig.Type.SERVER, CargoConfig.SPEC, "combinedassault/cargo-server.toml");
         CargoTransfer.register();
         CargoParachuteItem.register();
+        CargoWinch.register();
         CargoContent.ITEMS.register(modBus);
         CargoContent.ENTITIES.register(modBus);
         CargoContent.MENUS.register(modBus);

@@ -1,0 +1,772 @@
+{
+  "type": "combinedassault:wheeled_vehicle",
+  "attributes": {
+    "brake_force": 26400,
+    "forward_force": 20500,
+    "backward_force": 10800,
+    "engine_power": 100,
+    "max_speed_forward": 1.2,
+    "max_speed_backward": 0.2,
+    "steer_fade_speed": 0.6,
+    "turn_step": 0.25,
+    "max_turn": 2.5,
+    "transmission": {
+      "gears": [
+        2.48,
+        1.65,
+        1.25,
+        1.0
+      ],
+      "idle_rpm": 700,
+      "max_rpm": 3400,
+      "shift_ticks": 6,
+      "lever": [
+        [
+          12,
+          -16
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          -8
+        ],
+        [
+          -12,
+          -8
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          -12,
+          8
+        ]
+      ]
+    },
+    "wheelspin": {
+      "drive_grip": 0.65,
+      "kinetic_ratio": 0.7,
+      "handbrake_hold": 0.9
+    }
+  },
+  "screens": {
+    "dash": {
+      "layout": "combinedassault:dash",
+      "kind": "dash"
+    },
+    "gunner_sight": {
+      "layout": "combinedassault:tank_sight",
+      "kind": "sight",
+      "part": "turret",
+      "max_fps": 30
+    }
+  },
+  "max_health": 260,
+  "armor": {
+    "front": 12,
+    "side": 13,
+    "rear": 8,
+    "top": 6,
+    "bottom": 8,
+    "plates": {
+      "grille": {
+        "facing": "front",
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "rha"
+          }
+        ]
+      },
+      "windshield": {
+        "facing": "front",
+        "slope": 10,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 40,
+            "mat": "laminated"
+          }
+        ]
+      },
+      "window": {
+        "facing": "side",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 40,
+            "mat": "laminated"
+          }
+        ]
+      },
+      "hood": {
+        "facing": "front",
+        "slope": 75,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "roof": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "rha"
+          }
+        ]
+      },
+      "roof_rail": {
+        "facing": "side",
+        "slope": 38,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "rha"
+          }
+        ]
+      },
+      "roof_chamfer": {
+        "facing": "side",
+        "slope": 71,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "rha"
+          }
+        ]
+      },
+      "fender": {
+        "facing": "top",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "floor": {
+        "facing": "bottom",
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "floor_rear": {
+        "facing": "rear",
+        "slope": -77,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "floor_kick": {
+        "facing": "rear",
+        "slope": -47,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "floor_front": {
+        "facing": "front",
+        "slope": -66,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "floor_nose": {
+        "facing": "front",
+        "slope": -25,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "door": {
+        "facing": "side",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 13,
+            "mat": "rha"
+          }
+        ]
+      },
+      "side": {
+        "facing": "side",
+        "layers": [
+          {
+            "mm": 13,
+            "mat": "rha"
+          }
+        ]
+      },
+      "rear": {
+        "facing": "rear",
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "cab_rear": {
+        "facing": "rear",
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "rha"
+          }
+        ]
+      },
+      "turret": {
+        "curved": true,
+        "layers": [
+          {
+            "mm": 12,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "turret_fittings": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "canopy_frame": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "pod": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 4,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "gun": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 6,
+            "mat": "aluminium"
+          }
+        ]
+      },
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 20,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "view_info": {
+    "third_person_distance": 7,
+    "passenger_view_rot": {
+      "rot_by_vehicle_in_third_person": false,
+      "rot_by_vehicle_in_operator": true
+    }
+  },
+  "energy_info": {
+    "energy_capacity": 400,
+    "energy_consumption_per_tick": 0.00105
+  },
+  "physics_info": {
+    "mass": 3900
+  },
+  "towing": {
+    "towable": {
+      "lift_eye": [
+        0,
+        0.56,
+        2.68
+      ],
+      "enabled": true,
+      "tags": [],
+      "modes": [
+        "sling"
+      ]
+    }
+  },
+  "storage": {
+    "slots": 9,
+    "max_payload": 400
+  },
+  "entry": [
+    "door_fl",
+    "door_fr",
+    "canopy"
+  ],
+  "interactions": {
+    "door_fl": {
+      "node": [
+        "handle_door_fl",
+        "handle_door_fl_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fl"
+        }
+      ]
+    },
+    "door_fr": {
+      "node": [
+        "handle_door_fr",
+        "handle_door_fr_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "door_fr"
+        }
+      ]
+    },
+    "tailgate": {
+      "node": "handle_tailgate",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "tailgate"
+        }
+      ]
+    },
+    "front_left_seat": {
+      "node": "enter_door_fl",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "door_fl",
+          "seats": [
+            "driver"
+          ]
+        }
+      ]
+    },
+    "front_right_seat": {
+      "node": "enter_door_fr",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "door_fr",
+          "seats": [
+            "passenger"
+          ]
+        }
+      ]
+    },
+    "canopy": {
+      "node": [
+        "handle_canopy",
+        "handle_canopy_in"
+      ],
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "canopy"
+        }
+      ]
+    },
+    "gunner_seat": {
+      "node": "enter_canopy",
+      "actions": [
+        {
+          "type": "combinedassault:board",
+          "via": "canopy",
+          "seats": [
+            "turret"
+          ]
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "turret",
+      "name": "part.combinedassault.avenger.turret",
+      "type": "combinedassault:weapon",
+      "crew_roles": [
+        "gunner"
+      ],
+      "max_health": 160,
+      "render_bone": "turret",
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 3.5
+      },
+      "lock_sensor_type": "ir",
+      "crosshair_style": "circle",
+      "optical_sight_type": "crt",
+      "with_stabilizer": true,
+      "with_thermal_imager": true,
+      "with_night_vision": false,
+      "with_ir": true,
+      "zoom_max": 8,
+      "rangefinder": {
+        "mode": "zero",
+        "max_range": 5000
+      },
+      "loading": "autoloader",
+      "pose": "sit",
+      "weapons": [
+        {
+          "id": "combinedassault:fim_92",
+          "round_bones": [
+            "round_0",
+            "round_1",
+            "round_2",
+            "round_3",
+            "round_4",
+            "round_5",
+            "round_6",
+            "round_7"
+          ]
+        },
+        {
+          "id": "combinedassault:m3p",
+          "part_unit_id": "machine_gun",
+          "secondary": true
+        }
+      ]
+    },
+    {
+      "id": "machine_gun",
+      "name": "part.combinedassault.avenger.machine_gun",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "rot_info": {
+        "x_rot_speed": 3,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "driver",
+      "name": "driver",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "driver"
+      ]
+    },
+    {
+      "id": "passenger",
+      "name": "passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "crew_roles": [
+        "commander"
+      ]
+    },
+    {
+      "id": "door_fl",
+      "name": "door_fl",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "driver"
+    },
+    {
+      "id": "door_fr",
+      "name": "door_fr",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "passenger"
+    },
+    {
+      "id": "tailgate",
+      "name": "tailgate",
+      "type": "combinedassault:switchable",
+      "is_seat": false
+    },
+    {
+      "id": "canopy",
+      "name": "part.combinedassault.avenger.canopy",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "door_for_seat_id": "turret"
+    },
+    {
+      "id": "wheel_fl",
+      "name": "wheel_fl",
+      "type": "combinedassault:suspension",
+      "max_health": 40,
+      "is_seat": false,
+      "spring_stiffness": 86700,
+      "damping": 7350,
+      "rest_length": 0.25,
+      "max_compression": 0.25,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_fr",
+      "name": "wheel_fr",
+      "type": "combinedassault:suspension",
+      "max_health": 40,
+      "is_seat": false,
+      "spring_stiffness": 86700,
+      "damping": 7350,
+      "rest_length": 0.25,
+      "max_compression": 0.25,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_rl",
+      "name": "wheel_rl",
+      "type": "combinedassault:suspension",
+      "max_health": 40,
+      "is_seat": false,
+      "spring_stiffness": 86700,
+      "damping": 7350,
+      "rest_length": 0.25,
+      "max_compression": 0.25,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_rr",
+      "name": "wheel_rr",
+      "type": "combinedassault:suspension",
+      "max_health": 40,
+      "is_seat": false,
+      "spring_stiffness": 86700,
+      "damping": 7350,
+      "rest_length": 0.25,
+      "max_compression": 0.25,
+      "max_extension": 0.2
+    }
+  ],
+  "model": "combinedassault:models/ground/avenger/avenger.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/avenger.png",
+    "controller": "combinedassault:avenger_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:lav150_engine_start",
+        "range": 96
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:humvee_engine_idle",
+            "range": 96
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.05,
+              0.0
+            ],
+            [
+              0.075,
+              0.172
+            ],
+            [
+              0.1,
+              0.318
+            ],
+            [
+              0.125,
+              0.416
+            ],
+            [
+              0.15,
+              0.45
+            ],
+            [
+              0.25,
+              0.45
+            ],
+            [
+              0.275,
+              0.416
+            ],
+            [
+              0.3,
+              0.318
+            ],
+            [
+              0.325,
+              0.172
+            ],
+            [
+              0.35,
+              0.0
+            ]
+          ],
+          "pitch": [
+            [
+              0.103,
+              0.5
+            ],
+            [
+              0.412,
+              2.0
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:humvee_engine_mid",
+            "range": 128
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.25,
+              0.0
+            ],
+            [
+              0.275,
+              0.287
+            ],
+            [
+              0.3,
+              0.53
+            ],
+            [
+              0.325,
+              0.693
+            ],
+            [
+              0.35,
+              0.75
+            ],
+            [
+              0.55,
+              0.75
+            ],
+            [
+              0.582,
+              0.693
+            ],
+            [
+              0.615,
+              0.53
+            ],
+            [
+              0.648,
+              0.287
+            ],
+            [
+              0.68,
+              0.0
+            ]
+          ],
+          "pitch": [
+            [
+              0.206,
+              0.5
+            ],
+            [
+              0.824,
+              2.0
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:humvee_engine_high",
+            "range": 160
+          },
+          "input": "rpm",
+          "volume": [
+            [
+              0.55,
+              0.0
+            ],
+            [
+              0.582,
+              0.383
+            ],
+            [
+              0.615,
+              0.707
+            ],
+            [
+              0.648,
+              0.924
+            ],
+            [
+              0.68,
+              1.0
+            ]
+          ],
+          "pitch": [
+            [
+              0.382,
+              0.5
+            ],
+            [
+              1.529,
+              2.0
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.5,
+    "tab_index": 207,
+    "variants": {
+      "avenger_black": {
+        "paint": "combinedassault:black"
+      },
+      "avenger_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "avenger_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "avenger_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "avenger_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "avenger_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    }
+  }
+}

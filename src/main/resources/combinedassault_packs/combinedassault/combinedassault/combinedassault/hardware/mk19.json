@@ -1,7 +1,7 @@
 {
   "model": "combinedassault:models/weapon/mk19/mk19.glb",
   "weapons": ["combinedassault:mk19"],
-  "fits": ["pintle", "tripod"],
+  "fits": ["pintle", "tripod", "arm"],
   "install_ticks": 120,
   "station": {"optical_sight_type": "operator", "zoom_max": 2}
 }

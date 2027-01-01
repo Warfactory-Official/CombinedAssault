@@ -33,7 +33,11 @@ import java.util.stream.IntStream;
 final class AircraftPlan {
 
     enum Stage {
-        KEEL, GEAR, INTERIOR, SHELL, WINGS, POWER, SURFACES, OPENING, STORES
+        KEEL, GEAR, INTERIOR, SHELL, WINGS, POWER, SURFACES, OPENING, STORES;
+
+        VehicleAssembly.Work join() {
+            return this == KEEL || this == SHELL || this == WINGS ? VehicleAssembly.Work.WELD : VehicleAssembly.Work.BOLT;
+        }
     }
 
     static final class Part {
@@ -70,7 +74,9 @@ final class AircraftPlan {
     /** Partner's distance along the aircraft. */
     private static final float ABREAST = 3;
     /** Ticks a round should last, and per block between carts and centre line; share of it that will do. */
-    private static final float ROUND = 34, WAY = 2.6f, LEAST = 0.82f;
+    private static final float ROUND = 150, WAY = 3, LEAST = 0.82f;
+    /** {@link Shop#flown}: ticks a block, least, most. */
+    private static final float FLIGHT = 15, SHORTEST = 170, LONGEST = 476;
     /** Named parts of one stage; more => those next to each other go on together. */
     private static final int NAMED = 12;
     /** Largest side of a named node carried in one piece; rotors always are. */
@@ -90,6 +96,7 @@ final class AircraftPlan {
     private static final float ELBOW = 0.95f;
     private static final int SETTLE = 12;
     private static final float CELL = 0.5f;
+    private static final float SLOPE = 2;
     private static final int SMOOTH = 3;
 
     private static final Pattern BLADE = Pattern.compile("blade|rotor_arm");
@@ -118,6 +125,7 @@ final class AircraftPlan {
     /** Per round, per bridge: where it stands. */
     final List<float[]> stations = new ArrayList<>();
     final float[] home;
+    final int ticks;
     /** Round after which nothing rests on the jacks. */
     int standing;
     final Vector3f lo = new Vector3f(Float.MAX_VALUE), hi = new Vector3f(-Float.MAX_VALUE);
@@ -128,6 +136,8 @@ final class AircraftPlan {
     /** Highest skin by {@link #CELL}: rows along, right to left across. */
     private float[][] tops;
     private final float[][][] strokes;
+    /** {@link Shop#flown}: by side, row, cell; the skin's height without steps. */
+    private final float @Nullable [][][] slopes;
 
     /** Per joint: its stage, null = hull; node its part hangs on, -1 = none, cut into plates. */
     record Nodes(Stage[] stage, int[] root, int[] whole, boolean[] wing, boolean[] bare) {
@@ -233,12 +243,16 @@ final class AircraftPlan {
     }
 
     private static float round(Shop shop) {
-        return Math.clamp(WAY * (shop.hi().x - shop.lo().x) / 2, ROUND, 2 * ROUND);
+        if (shop.flown()) {
+            return Math.clamp(FLIGHT * shop.hi().x, SHORTEST, LONGEST);
+        }
+        return ROUND + WAY * (shop.hi().x - shop.lo().x) / 2;
     }
 
     private AircraftPlan(ShardCut cut, Nodes nodes, Shop shop, int ticks, float fill) {
         this.cut = cut;
         this.shop = shop;
+        this.ticks = ticks;
         touch = cut.touch;
         int n = cut.shards.length;
         partOf = new Part[n];
@@ -278,6 +292,7 @@ final class AircraftPlan {
         named.values().forEach(this::measure);
         roofs();
         strokes = strokes();
+        slopes = shop.flown() ? new float[][][]{slope(0), slope(1)} : null;
         List<Part> bundled = new ArrayList<>();
         for (Stage stage : Stage.values()) {
             bundled.addAll(bundle(named.values().stream().filter(p -> p.stage == stage).toList()));
@@ -1006,6 +1021,28 @@ final class AircraftPlan {
         return out;
     }
 
+    private float[][] slope(int side) {
+        int rows = tops.length, cells = tops[0].length / 2;
+        float[][] out = new float[rows][cells];
+        for (int row = 0; row < rows; row++) {
+            for (int x = 0; x < cells; x++) {
+                out[row][x] = high(row, side, x);
+            }
+        }
+        float drop = CELL * SLOPE;
+        for (int row = 0; row < rows; row++) {
+            for (int x = 0; x < cells; x++) {
+                out[row][x] = Math.max(out[row][x], Math.max(row > 0 ? out[row - 1][x] - drop : lo.y, x > 0 ? out[row][x - 1] - drop : lo.y));
+            }
+        }
+        for (int row = rows - 1; row >= 0; row--) {
+            for (int x = cells - 1; x >= 0; x--) {
+                out[row][x] = Math.max(out[row][x], Math.max(row < rows - 1 ? out[row + 1][x] - drop : lo.y, x < cells - 1 ? out[row][x + 1] - drop : lo.y));
+            }
+        }
+        return out;
+    }
+
     private float ceiling() {
         return shop.hi().y - shop.hang() - shop.tool() - 0.6f;
     }
@@ -1018,7 +1055,7 @@ final class AircraftPlan {
         float x = Math.clamp(Mth.lerp(sweep, ends[0], ends[1]), 0, half - 1.001f), y = 0;
         for (int k = 0; k < 4; k++) {
             float share = ((k & 1) == 0 ? 1 - x + (int) x : x - (int) x) * (k < 2 ? 1 - at + row : at - row);
-            y += share * high(row + k / 2, side, (int) x + (k & 1));
+            y += share * (slopes == null ? high(row + k / 2, side, (int) x + (k & 1)) : slopes[side][row + k / 2][(int) x + (k & 1)]);
         }
         return new Vector3f((side == 0 ? 1 : -1) * x * CELL, Math.min(ceiling(), y), z);
     }

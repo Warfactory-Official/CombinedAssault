@@ -1,9 +1,15 @@
 package com.wf.combinedassault.cargo.gametest;
 
+import org.joml.Vector3f;
+import com.wf.combinedassault.walker.LegUnit;
+import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
+import com.wf.combinedassault.walker.WalkerVehicle;
 import com.mojang.authlib.GameProfile;
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.aircraft.FixedWingVehicle;
 import com.wf.combinedassault.cargo.CargoContent;
 import com.wf.combinedassault.cargo.CargoParachuteItem;
+import com.wf.combinedassault.cargo.CargoWinch;
 import com.wf.combinedassault.cargo.VehicleParachute;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.tow.CraneHook;
@@ -11,9 +17,11 @@ import com.wf.combinedassault.tow.HitchInfo;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.tow.TowMode;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.lock.VehicleLock;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
 import com.wf.combinedassault.vehicle.gametest.TestLanes;
+import com.wf.wflib.probe.api.ProbeActions;
 import com.wf.wflib.probe.api.ProbeJobs;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
@@ -25,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -82,6 +91,77 @@ public class CargoGameTest {
         stowAndUnload(helper, 8, "c130j", "humvee", new Vec3(0, 0.3, -15), -1.5);
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aLowLoaderStowsAFoldedBiped(GameTestHelper helper) {
+        stowAndUnload(helper, 12, "m172", "walker_biped", new Vec3(0, 1.1, -5.5));
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aGalaxyStowsAFoldedQuad(GameTestHelper helper) {
+        stowAndUnload(helper, 13, "c5", "walker_quad", new Vec3(0, 2.28, -16));
+    }
+
+    /** Steps over the deckhouses; without a driver its feet come in between them. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
+    public static void aSpiderBoardsAHovercraftAndFolds(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 18);
+        AbstractVehicle[] craft = new AbstractVehicle[1];
+        WalkerVehicle[] spider = new WalkerVehicle[1];
+        double[] worst = new double[1];
+        int[] tick = {0};
+        lane.ready()
+                .thenExecute(() -> craft[0] = lane.spawn("lcac", new Vec3(0, 0, -24)))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    for (PartUnit<?> part : craft[0].getPartUnits()) {
+                        if (part.getId().equals("ramp_bow")) {
+                            ((SwitchableUnit<?>) part).setOn(true);
+                        }
+                    }
+                    spider[0] = (WalkerVehicle) lane.spawn("walker_spider", new Vec3(0, 0.5, 5));
+                    spider[0].setYRot(180);
+                    spider[0].setEnergy(spider[0].energyInfo.capacityUnits());
+                    spider[0].toggleEngine(true);
+                    spider[0].setPower(100);
+                    spider[0].autopilotControl = true;
+                })
+                .thenIdle(80)
+                .thenExecuteFor(500, () -> {
+                    WalkerVehicle w = spider[0];
+                    boolean aboard = w.getZ() - craft[0].getZ() < 1;
+                    w.controlUnit.forward = !aboard && w.autopilotControl;
+                    if (aboard && w.getForwardSpeed() == 0) {
+                        w.autopilotControl = false;
+                    }
+                    worst[0] = Math.max(worst[0], Math.max(Math.abs(w.getXRot()), Math.abs(w.getZRot())));
+                    if (tick[0]++ % 25 == 0) {
+                        Vec3 at = w.position().subtract(craft[0].position());
+                        CombinedAssault.LOGGER.info(String.format(Locale.ROOT, "[cargo] spider t%d at %.2f %.2f %.2f tilt %.1f, craft y %.2f pitch %.1f roll %.1f",
+                                tick[0], at.x, at.y, at.z, worst[0], craft[0].getY() - lane.floorY, craft[0].getXRot(), craft[0].getZRot()));
+                    }
+                })
+                .thenExecute(() -> {
+                    WalkerVehicle w = spider[0];
+                    StringBuilder feet = new StringBuilder();
+                    boolean inside = true;
+                    for (PartUnit<?> part : w.getPartUnits()) {
+                        if (part instanceof LegUnit) {
+                            for (VehicleCubeOBB piece : part.getPartCubeOBBs()) {
+                                Vector3f at = piece.obb().centerVec().toVector3f();
+                                double x = at.x - craft[0].getX(), y = at.y - craft[0].getY(), z = at.z - craft[0].getZ();
+                                feet.append(String.format(Locale.ROOT, " %s %.1f %.1f %.1f", part.getId(), x, y, z));
+                                inside &= Math.abs(x) < 4.12 && y > 2 && y < 3.6;
+                            }
+                        }
+                    }
+                    Vec3 at = w.position().subtract(craft[0].position());
+                    CombinedAssault.LOGGER.info("[cargo] spider feet{}", feet);
+                    lane.check(at.z < 2 && inside && worst[0] < 20 && !w.isDestroyed(), "spider at " + at + " tilt " + worst[0] + feet);
+                })
+                .thenExecute(lane::close)
+                .thenSucceed();
+    }
+
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
     public static void aSurvivalChuteTakesTimeToFitAndRemoveCreativeIsAtOnce(GameTestHelper helper) {
         AbstractVehicle truck = TestLanes.spawn(helper, CombinedAssault.modLocation("humvee"), helper.absoluteVec(new Vec3(2.5, 2, 1.5)));
@@ -121,6 +201,22 @@ public class CargoGameTest {
     private static void finish(FakePlayer player) {
         for (int i = 0; i < 200 && ProbeJobs.busy(player); i++) {
             ProbeJobs.tickAll();
+        }
+    }
+
+    /** Not through the floor, onto the ground under the carrier. */
+    private static void checkSoles(Lane lane, AbstractVehicle carrier, AbstractVehicle cargo, double floor) {
+        for (PartUnit<?> part : cargo.getPartUnits()) {
+            if (!(part instanceof LegUnit)) {
+                continue;
+            }
+            for (VehicleCubeOBB piece : part.getPartCubeOBBs()) {
+                double sole = Double.MAX_VALUE;
+                for (Vector3f corner : piece.obb().getVertices()) {
+                    sole = Math.min(sole, corner.y - carrier.getY());
+                }
+                lane.check(Math.abs(sole - floor) < 0.2, String.format(Locale.ROOT, "%s sole at %.2f, floor %.2f", part.getId(), sole, floor));
+            }
         }
     }
 
@@ -167,15 +263,16 @@ public class CargoGameTest {
                     id[0] = cargo[0].getUUID();
                     local[0] = cargo[0].position().subtract(carrier[0].position());
                     lane.check(!driven || local[0].z > driveTo - 1, cargoId + " did not get up the ramp: " + local[0]);
+                    checkSoles(lane, carrier[0], cargo[0], from.y);
                     before[0] = cargo[0].getHealth();
                     before[1] = carrier[0].physicsEngine.mass;
                     before[2] = cargo[0].physicsEngine.mass;
-                    lane.check(carrier[0].cargoHold().mayClose(doors(carrier[0]), null), "closing refused with a parked " + cargoId + " in the bay");
+                    lane.check(carrier[0].cargoHold().mayClose(doors(carrier[0]), null), "closing refused with a parked " + cargoId + " in the bay at " + local[0]);
                     doors(carrier[0]).setOn(false);
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    lane.check(cargo[0].isRemoved() && lane.level.getEntity(id[0]) == null, cargoId + " still in the world after stowing");
+                    lane.check(cargo[0].isRemoved() && lane.level.getEntity(id[0]) == null, cargoId + " still in the world after stowing at " + local[0]);
                     lane.check(Math.abs(carrier[0].physicsEngine.mass - before[1] - before[2]) < 1, String.format(Locale.ROOT,
                             "carrier mass %.0f, expected %.0f + %.0f", carrier[0].physicsEngine.mass, before[1], before[2]));
                     CompoundTag saved = new CompoundTag();
@@ -192,7 +289,9 @@ public class CargoGameTest {
                     AbstractVehicle back = lane.level.getEntity(id[0]) instanceof AbstractVehicle v ? v : null;
                     lane.check(back != null, cargoId + " not unloaded with the doors open on the ground");
                     Vec3 drift = back.position().subtract(carrier[0].position()).subtract(local[0]);
-                    lane.check(drift.length() < 0.1, "unloaded " + drift.length() + " from its stowed pose");
+                    // Legs stand up, then fold again.
+                    double rise = back instanceof WalkerVehicle ? 0.5 : 0.1;
+                    lane.check(drift.horizontalDistance() < 0.1 && Math.abs(drift.y) < rise, "unloaded " + drift.length() + " from its stowed pose");
                     lane.check(back.getHealth() == before[0], "health " + back.getHealth() + " != " + before[0]);
                     lane.check(carrier[0].cargoHold().isEmpty(), "hold not empty after unloading");
                 })
@@ -390,23 +489,42 @@ public class CargoGameTest {
         }).thenExecute(lane::close).thenSucceed();
     }
 
-    /** Pinned MH-60L hook: humvee lifted clear, hangs within the sling, carried sideways, swing damps; released => falls. */
+    /** Pinned hook: load lifted clear, hangs within the sling, carried sideways, swing damps; released => falls. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
     public static void aHelicopterLiftsASlungHumvee(GameTestHelper helper) {
-        Lane lane = new Lane(helper, 4);
+        sling(helper, 4, "mh60l", new Vec3(0, 8, 0), "humvee");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void aChinookLiftsASlungBiped(GameTestHelper helper) {
+        sling(helper, 15, "ch47", new Vec3(0, 10, 5.9), "walker_biped");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void aChinookLiftsASlungQuad(GameTestHelper helper) {
+        sling(helper, 16, "ch47", new Vec3(0, 9, 6), "walker_quad");
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+    public static void aHueyLiftsASlungZodiac(GameTestHelper helper) {
+        sling(helper, 17, "uh1d", new Vec3(0, 6, 0), "zodiac");
+    }
+
+    private static void sling(GameTestHelper helper, int index, String aircraft, Vec3 above, String load) {
+        Lane lane = new Lane(helper, index);
         AbstractVehicle[] pair = new AbstractVehicle[2];
         Vec3[] hover = new Vec3[1];
         double[] hung = new double[3];
         lane.ready()
                 .thenExecute(() -> {
-                    pair[1] = lane.spawn("humvee", Vec3.ZERO);
-                    pair[0] = lane.spawn("mh60l", new Vec3(0, 8, 0));
+                    pair[1] = lane.spawn(load, Vec3.ZERO);
+                    pair[0] = lane.spawn(aircraft, above);
                     hover[0] = pair[0].position();
                 })
                 .thenExecuteFor(40, () -> pin(pair[0], hover[0]))
                 .thenExecute(() -> {
                     HitchInfo hook = pair[0].towing.hitch("cargo_hook");
-                    lane.check(hook != null, "mh60l has no cargo hook");
+                    lane.check(hook != null, aircraft + " has no cargo hook");
                     TowLinks.Refusal refusal = TowLinks.check(pair[0], pair[1], hook, TowMode.SLING, true);
                     lane.check(refusal == TowLinks.Refusal.NONE, "sling refused: " + refusal + ", hook "
                             + TowLinks.hitchPoint(pair[0], hook).subtract(lane.centre.getX(), lane.floorY, lane.centre.getZ())
@@ -434,7 +552,7 @@ public class CargoGameTest {
                 })
                 .thenExecute(() -> {
                     double settled = Math.abs(pair[1].getX() - pair[0].getX());
-                    String report = String.format(Locale.ROOT, "[sling] lifted to %.2f above the pad, rope %.2f (8), swing after stop %.2f, settled %.2f",
+                    String report = String.format(Locale.ROOT, "[sling] " + load + " lifted to %.2f above the pad, rope %.2f (8), swing after stop %.2f, settled %.2f",
                             hung[0], hung[1], hung[2], settled);
                     CombinedAssault.LOGGER.info(report);
                     lane.check(hung[0] > 3 && !pair[1].onGround(), "not lifted; " + report);
@@ -522,6 +640,214 @@ public class CargoGameTest {
                 })
                 .thenExecute(lane::close)
                 .thenSucceed();
+    }
+
+    /** Ground beside the C-47's cargo door, tail down. */
+    private static final Vec3 AT_THE_DOOR = new Vec3(3.6, 0, -5.9);
+
+    /** ZU-23: refused past a shut door, winched in, saved, held back by a blocked spot, winched out. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aWinchTakesAGunThroughASideDoor(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 9);
+        FakePlayer player = new FakePlayer(lane.level, new GameProfile(UUID.randomUUID(), "loadmaster"));
+        AbstractVehicle[] pair = new AbstractVehicle[2];
+        UUID[] id = new UUID[1];
+        float[] mass = new float[2];
+        BlockPos[] block = new BlockPos[1];
+        lane.ready()
+                .thenExecute(() -> {
+                    pair[0] = lane.spawn("c47", Vec3.ZERO);
+                    player.setPos(pair[0].position().add(4.5, 0, -10));
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    pair[1] = lane.spawn("zu23", AT_THE_DOOR);
+                    id[0] = pair[1].getUUID();
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    mass[0] = pair[0].physicsEngine.mass;
+                    mass[1] = pair[1].physicsEngine.mass;
+                    lane.check(pair[0].cargoHold().winch().waiting() == pair[1], "gun at " + pair[1].position().subtract(pair[0].position()) + " not found at the door");
+                    lane.check(!winch(player, pair[0], pair[1]), "winched through a shut door");
+                    doors(pair[0]).setOn(true);
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    lane.check(winch(player, pair[0], pair[1]), "winch would not start: " + pair[0].cargoHold().winch().loadRefusal(player, pair[1]));
+                    lane.check(!pair[1].isRemoved(), "loaded at once in survival");
+                    finish(player);
+                    lane.check(pair[1].isRemoved(), "gun still outside after winching");
+                    lane.check(pair[0].carriesStowed(), "hold not shown as taken");
+                    lane.check(!pair[0].cargoHold().isEmpty() && Math.abs(pair[0].cargoHold().mass() - mass[1]) < 1, "hold carries " + pair[0].cargoHold().mass() + " kg");
+                })
+                .thenIdle(CargoWinch.SLIDE + 5)
+                .thenExecute(() -> {
+                    lane.check(Math.abs(pair[0].physicsEngine.mass - mass[0] - mass[1]) < 1, "aircraft weighs " + pair[0].physicsEngine.mass);
+                    CompoundTag saved = new CompoundTag();
+                    pair[0].saveWithoutId(saved);
+                    AbstractVehicle copy = (AbstractVehicle) pair[0].getType().create(lane.level);
+                    copy.load(saved);
+                    lane.check(Math.abs(copy.cargoHold().mass() - mass[1]) < 1, "gun lost in a save round trip");
+                    copy.discard();
+                    block[0] = BlockPos.containing(pair[0].position().add(AT_THE_DOOR).add(0, 0.5, 0));
+                    pillar(lane.level, block[0], Blocks.STONE);
+                    lane.check(!winch(player, pair[0], null), "winched out into a wall");
+                    pillar(lane.level, block[0], Blocks.AIR);
+                    lane.check(winch(player, pair[0], null), "winch out would not start");
+                    finish(player);
+                    lane.check(!pair[0].cargoHold().mayClose(doors(pair[0]), null), "door closable while the gun is on its way");
+                })
+                .thenIdle(20)
+                .thenExecute(() -> pillar(lane.level, block[0], Blocks.STONE))
+                .thenIdle(CargoWinch.SLIDE)
+                .thenExecute(() -> {
+                    lane.check(lane.level.getEntity(id[0]) == null && !pair[0].cargoHold().isEmpty(), "gun set down inside a wall");
+                    pillar(lane.level, block[0], Blocks.AIR);
+                    lane.check(winch(player, pair[0], null), "winch out would not start again");
+                    finish(player);
+                })
+                .thenIdle(CargoWinch.SLIDE + 40)
+                .thenExecute(() -> {
+                    AbstractVehicle back = lane.level.getEntity(id[0]) instanceof AbstractVehicle v ? v : null;
+                    lane.check(back != null, "gun not set down");
+                    Vec3 at = back.position().subtract(pair[0].position());
+                    lane.check(at.multiply(1, 0, 1).distanceTo(AT_THE_DOOR.multiply(1, 0, 1)) < 0.6 && Math.abs(back.getY() - lane.floorY) < 0.3, "set down at " + at);
+                    lane.check(pair[0].cargoHold().isEmpty() && !pair[0].carriesStowed(), "hold not empty");
+                    lane.check(Math.abs(pair[0].physicsEngine.mass - mass[0]) < 1, "aircraft weighs " + pair[0].physicsEngine.mass);
+                })
+                .thenExecute(lane::close)
+                .thenSucceed();
+    }
+
+    /** Too big, occupied and locked loads stay outside; a lost aircraft leaves its load beside it. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void aWinchRefusesWhatDoesNotFitOrIsNotYours(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 10);
+        FakePlayer player = new FakePlayer(lane.level, new GameProfile(UUID.randomUUID(), "loadmaster"));
+        FakePlayer owner = new FakePlayer(lane.level, new GameProfile(UUID.randomUUID(), "owner"));
+        AbstractVehicle[] set = new AbstractVehicle[3];
+        UUID[] id = new UUID[1];
+        lane.ready()
+                .thenExecute(() -> {
+                    set[0] = lane.spawn("c47", Vec3.ZERO);
+                    player.setPos(set[0].position().add(4.5, 0, -10));
+                    owner.setPos(player.position());
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    doors(set[0]).setOn(true);
+                    set[1] = lane.spawn("humvee", AT_THE_DOOR);
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    lane.check(set[0].cargoHold().winch().waiting() == set[1], "humvee not found at the door");
+                    lane.check("too_big".equals(set[0].cargoHold().winch().loadRefusal(player, set[1])) && !winch(player, set[0], set[1]), "humvee taken");
+                    set[1].discard();
+                    set[2] = lane.spawn("zu23", AT_THE_DOOR);
+                    id[0] = set[2].getUUID();
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    ArmorStand rider = new ArmorStand(EntityType.ARMOR_STAND, lane.level);
+                    rider.setPos(set[2].position());
+                    lane.level.addFreshEntity(rider);
+                    lane.check(rider.startRiding(set[2], true), "armour stand would not board");
+                    lane.check(!winch(player, set[0], set[2]), "occupied gun taken");
+                    rider.stopRiding();
+                    rider.discard();
+                    VehicleLock.set(owner, set[2], VehicleLock.PLAYER);
+                    lane.check(!winch(player, set[0], set[2]), "another player's locked gun taken");
+                    lane.check(winch(owner, set[0], set[2]), "owner refused");
+                    finish(owner);
+                    lane.check(set[2].isRemoved(), "gun not loaded");
+                })
+                .thenIdle(CargoWinch.SLIDE + 5)
+                .thenExecute(() -> {
+                    set[0].cargoHold().releaseAll();
+                    AbstractVehicle back = lane.level.getEntity(id[0]) instanceof AbstractVehicle v ? v : null;
+                    lane.check(back != null && back.getX() - set[0].getX() > 2, "load of a lost aircraft not beside it");
+                })
+                .thenExecute(lane::close)
+                .thenSucceed();
+    }
+
+    /** Full throttle from rest with the gun in the hold: airborne and climbing before the runway ends. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 900)
+    public static void aWinchedGunFliesOffAShortField(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 11);
+        lane.runway(true);
+        FakePlayer player = new FakePlayer(lane.level, new GameProfile(UUID.randomUUID(), "loadmaster"));
+        player.getAbilities().instabuild = true;
+        FixedWingVehicle[] plane = new FixedWingVehicle[1];
+        AbstractVehicle[] gun = new AbstractVehicle[1];
+        double[] run = new double[4];
+        List<String> trace = new ArrayList<>();
+        Vec3 start = new Vec3(0, 0, 20 - PAD_BACK);
+        lane.ready()
+                .thenExecute(() -> {
+                    plane[0] = (FixedWingVehicle) lane.spawn("c47", start);
+                    player.setPos(plane[0].position().add(4.5, 0, -10));
+                    doors(plane[0]).setOn(true);
+                })
+                .thenIdle(100)
+                .thenExecute(() -> gun[0] = lane.spawn("zu23", start.add(AT_THE_DOOR)))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    winch(player, plane[0], gun[0]);
+                    lane.check(gun[0].isRemoved(), "creative winch must load at once");
+                })
+                .thenIdle(CargoWinch.SLIDE + 5)
+                .thenExecute(() -> {
+                    doors(plane[0]).setOn(false);
+                    plane[0].setEnergy(plane[0].energyInfo.capacityUnits());
+                    plane[0].toggleEngine(true);
+                    plane[0].setPower(100);
+                    plane[0].setThrottleLevel(100);
+                    plane[0].autopilotControl = true;
+                    run[0] = plane[0].getZ();
+                })
+                .thenExecuteFor(400, () -> {
+                    FixedWingVehicle v = plane[0];
+                    if (v.isRemoved()) {
+                        return;
+                    }
+                    double speed = v.getDeltaMovement().horizontalDistance();
+                    v.controlUnit.xRot = speed > 0.8 ? -10 : 0;
+                    v.controlUnit.yRot = 0;
+                    if (run[1] == 0 && !v.onGround() && v.getY() - lane.floorY > 1.5) {
+                        run[1] = v.getZ() - run[0];
+                        run[2] = speed;
+                    }
+                    run[3] = Math.max(run[3], v.getY() - lane.floorY);
+                    if (v.tickCount % 10 == 0) {
+                        trace.add(String.format(Locale.ROOT, "z%.0f y%.1f v%.2f p%.0f", v.getZ() - run[0], v.getY() - lane.floorY, speed, -v.getXRot()));
+                    }
+                    if (v.getZ() > lane.centre.getZ() + RUNWAY - 10) {
+                        v.discard();
+                    }
+                })
+                .thenExecute(() -> {
+                    String report = String.format(Locale.ROOT, "[takeoff] off after %.0f blocks at %.0f km/h, %.0f up at the end; %s", run[1], run[2] * 72, run[3], String.join(" ", trace));
+                    CombinedAssault.LOGGER.info(report);
+                    lane.runway(false);
+                    lane.check(run[1] > 0 && run[3] > 10, report);
+                })
+                .thenExecute(lane::close)
+                .thenSucceed();
+    }
+
+    /** Taller than the ground may rise beside the door. */
+    private static void pillar(ServerLevel level, BlockPos foot, Block block) {
+        for (int y = 0; y < 3; y++) {
+            level.setBlockAndUpdate(foot.above(y), block.defaultBlockState());
+        }
+    }
+
+    /** Whether the winch starts; {@code load} null = out. */
+    private static boolean winch(FakePlayer player, AbstractVehicle carrier, AbstractVehicle load) {
+        ProbeActions.performEntity(player, carrier, CargoWinch.WINCH, load == null ? CargoWinch.OUT : load.getId() + 1);
+        return ProbeJobs.busy(player);
     }
 
     // ---------------------------------------------------------------- lane

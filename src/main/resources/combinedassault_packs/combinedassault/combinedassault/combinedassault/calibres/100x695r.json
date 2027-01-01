@@ -1,0 +1,12 @@
+{
+  "name": "100mm D-10",
+  "kind": "tank",
+  "bulletMm": 100,
+  "caseLengthMm": 695,
+  "caseMm": 131,
+  "neckMm": 112,
+  "rimMm": 147,
+  "overallMm": 1100,
+  "projectileLengthMm": 390,
+  "massKg": 30
+}

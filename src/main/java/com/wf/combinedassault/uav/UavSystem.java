@@ -5,6 +5,7 @@ import com.wf.combinedassault.aircraft.gametest.AcroFlightGameTest;
 import com.wf.combinedassault.pack.BuiltinPartUnits;
 import com.wf.combinedassault.uav.autonomy.gametest.AutopilotClassesGameTest;
 import com.wf.combinedassault.uav.autonomy.gametest.AutopilotGameTest;
+import com.wf.combinedassault.uav.autonomy.gametest.SlungDeliveryGameTest;
 import com.wf.combinedassault.uav.gametest.CounterplayGameTest;
 import com.wf.combinedassault.uav.gametest.DatalinkGameTest;
 import com.wf.combinedassault.uav.gametest.PdaUavGameTest;
@@ -41,13 +42,14 @@ public final class UavSystem implements CombinedAssaultSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.tests(modBus, AutopilotGameTest.class, AutopilotClassesGameTest.class, DroneRideGameTest.class, AcroFlightGameTest.class, AmazogGameTest.class, RotorDamageGameTest.class, MultirotorGameTest.class, CounterplayGameTest.class, DatalinkGameTest.class, PdaUavGameTest.class);
+        GameTestSetup.tests(modBus, AutopilotGameTest.class, AutopilotClassesGameTest.class, SlungDeliveryGameTest.class, DroneRideGameTest.class, AcroFlightGameTest.class, AmazogGameTest.class, RotorDamageGameTest.class, MultirotorGameTest.class, CounterplayGameTest.class, DatalinkGameTest.class, PdaUavGameTest.class);
         BuiltinPartUnits.add(PayloadUnitType.PAYLOAD);
         PayloadTypes.registerTypes();
         RemoteRoles.register(UavRole::new);
         container.registerConfig(ModConfig.Type.COMMON, UavConfig.SPEC, "combinedassault/uav.toml");
         modBus.addListener(ModConfigEvent.Loading.class, UavConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, UavConfig::onLoad);
+        EmpBurst.register();
         UavCamera.register();
         UavTablet.register();
         NeoForge.EVENT_BUS.register(UavEvents.class);

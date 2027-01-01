@@ -1,0 +1,14 @@
+{
+  "calibre": "combinedassault:100x695r",
+  "name": "3BK5 HEAT",
+  "speed": 900,
+  "projectileMassKg": 12.2,
+  "quadraticDrag": 0.0001183,
+  "damagePerKJ": 0.06,
+  "armorPenMm": 380,
+  "explosive": {
+    "warhead": "wflib:shaped_charge",
+    "size": 2.5
+  },
+  "tip": "#d8c23a"
+}

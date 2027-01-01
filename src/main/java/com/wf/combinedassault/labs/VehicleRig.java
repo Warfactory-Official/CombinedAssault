@@ -1,5 +1,6 @@
 package com.wf.combinedassault.labs;
 
+import com.wf.combinedassault.dynamics.part.JointedLeg;
 import com.wf.combinedassault.ballistics.hit.HitMesh;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.pack.CommonAssetsManager;
@@ -62,6 +63,21 @@ public final class VehicleRig {
         return of(id, vehicle, parts);
     }
 
+    /** Centre of the part's biggest node: the middle of a bent leg is air. */
+    private static Vec3 limb(VehicleHits hits, PartUnit<?> part) {
+        int best = -1;
+        double most = 0;
+        for (int i = 0; i < hits.model().nodes().size(); i++) {
+            float[] b = hits.model().nodes().get(i).mesh().bounds();
+            double size = b[0] > b[3] ? 0 : (double) (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+            if (hits.part(i) == part && size > most) {
+                most = size;
+                best = i;
+            }
+        }
+        return best < 0 ? VehicleHits.anchor(hits, part) : hits.centre(best);
+    }
+
     static VehicleRig of(ResourceLocation id, AbstractVehicle vehicle, boolean parts) {
         VehicleHits hits = vehicle.hits();
         double[] box = bounds(vehicle, hits);
@@ -73,7 +89,7 @@ public final class VehicleRig {
                 if (part.isSeat() || hits.centre(part) == null) {
                     continue;
                 }
-                aims.add(new Aim(part.getId(), VehicleHits.anchor(hits, part)));
+                aims.add(new Aim(part.getId(), part instanceof JointedLeg ? limb(hits, part) : VehicleHits.anchor(hits, part)));
             }
         }
         double reach = 0.5 * Math.sqrt(Math.pow(box[3] - box[0], 2) + Math.pow(box[4] - box[1], 2)

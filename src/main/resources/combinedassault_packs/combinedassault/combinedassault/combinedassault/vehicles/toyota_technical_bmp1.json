@@ -199,7 +199,7 @@
     },
     "energy_info": {
         "energy_capacity": 80,
-        "energy_consumption_per_tick": 0.0011111111111111111
+        "energy_consumption_per_tick": 0.000825
     },
     "display": {
         "icon": "combinedassault:textures/slot/toyota_technical_bmp1.png",
@@ -286,5 +286,12 @@
                 }
             ]
         }
-    }
+    },
+  "addon_armor": [
+    {"id": "grille_slat", "kind": "slat", "center": [0, 1.15, 3.3], "normal": [0, 0, 1], "width": 1.7, "height": 0.6, "standoff": 0.18, "surface": {"center": [0.0, 1.15, 3.587], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0769}},
+    {"id": "port_bed_slat", "kind": "slat", "center": [1.25, 1.45, -2.8], "normal": [1, 0, 0], "width": 1.9, "height": 0.6, "standoff": 0.35, "surface": {"center": [1.5989, 1.45, -2.8], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0663}},
+    {"id": "starboard_bed_slat", "kind": "slat", "center": [-1.25, 1.45, -2.8], "normal": [-1, 0, 0], "width": 1.9, "height": 0.6, "standoff": 0.35, "surface": {"center": [-1.599, 1.45, -2.8], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0662}},
+    {"id": "port_door_slat", "kind": "slat", "bone": "door_fl", "center": [1.2, 1.15, 0.7], "normal": [1, 0, 0], "width": 1.2, "height": 0.8, "standoff": 0.35, "surface": {"center": [1.5885, 1.15, 0.7], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0398}},
+    {"id": "starboard_door_slat", "kind": "slat", "bone": "door_fr", "center": [-1.2, 1.15, 0.7], "normal": [-1, 0, 0], "width": 1.2, "height": 0.8, "standoff": 0.35, "surface": {"center": [-1.5885, 1.15, 0.7], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0398}}
+  ]
 }

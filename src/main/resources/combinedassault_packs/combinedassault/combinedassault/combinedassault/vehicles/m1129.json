@@ -1,10 +1,10 @@
 {
     "type": "combinedassault:wheeled_vehicle",
     "attributes": {
-        "brake_force": 13500,
-        "forward_force": 11000,
-        "backward_force": 6000,
-        "engine_power": 29,
+        "brake_force": 120820,
+        "forward_force": 98450,
+        "backward_force": 53700,
+        "engine_power": 260,
         "max_speed_forward": 0.6,
         "max_speed_backward": 0.2,
         "turn_step": 0.2,
@@ -50,10 +50,10 @@
     },
     "energy_info": {
         "energy_capacity": 1000,
-        "energy_consumption_per_tick": 0.01
+        "energy_consumption_per_tick": 0.00195
     },
     "physics_info": {
-        "mass": 2000
+        "mass": 17900
     },
     "towing": {
         "towable": {
@@ -62,7 +62,7 @@
     },
     "storage": {
         "slots": 18,
-        "max_payload": 400
+        "max_payload": 3600
     },
     "entry": [
         "ramp",
@@ -281,8 +281,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -293,8 +293,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -305,8 +305,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -317,8 +317,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -329,8 +329,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -341,8 +341,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -353,8 +353,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -365,8 +365,8 @@
             "type": "combinedassault:suspension",
             "max_health": 80,
             "is_seat": false,
-            "spring_stiffness": 22200,
-            "damping": 1880,
+            "spring_stiffness": 139900,
+            "damping": 11840,
             "rest_length": 0.3,
             "max_compression": 0.3,
             "max_extension": 0.2
@@ -406,5 +406,18 @@
             }
         }
     },
-    "screens": {"dash": {"layout": "combinedassault:m1129_dash", "kind": "dash", "max_fps": 20}}
+    "screens": {"dash": {"layout": "combinedassault:m1129_dash", "kind": "dash", "max_fps": 20}},
+  "addon_armor": [
+    {"id": "port_side_1", "kind": "era", "center": [1.3, 1.7, 1.1], "normal": [1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [1.2576, 1.7, 1.1], "normal": [0.9922, 0.1244, -0.0002], "up": [-0.1244, 0.9922, 0.0], "residual": 0.0004}},
+    {"id": "starboard_side_1", "kind": "era", "center": [-1.3, 1.7, 1.1], "normal": [-1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [-1.2576, 1.7, 1.1], "normal": [-0.9922, 0.1244, -0.0002], "up": [0.1244, 0.9922, 0.0], "residual": 0.0004}},
+    {"id": "port_side_2", "kind": "era", "center": [1.3, 1.7, -0.2], "normal": [1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [1.2575, 1.7, -0.2], "normal": [0.9923, 0.124, 0.0], "up": [-0.124, 0.9923, -0.0], "residual": 0.0}},
+    {"id": "starboard_side_2", "kind": "era", "center": [-1.3, 1.7, -0.2], "normal": [-1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [-1.2575, 1.7, -0.2], "normal": [-0.9923, 0.124, 0.0], "up": [0.124, 0.9923, -0.0], "residual": 0.0}},
+    {"id": "port_side_3", "kind": "era", "center": [1.3, 1.7, -1.5], "normal": [1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [1.2575, 1.7, -1.5], "normal": [0.9923, 0.124, -0.0], "up": [-0.124, 0.9923, 0.0], "residual": 0.0}},
+    {"id": "starboard_side_3", "kind": "era", "center": [-1.3, 1.7, -1.5], "normal": [-1, 0, 0], "width": 1.2, "height": 0.5, "surface": {"center": [-1.2575, 1.7, -1.5], "normal": [-0.9923, 0.124, -0.0], "up": [0.124, 0.9923, 0.0], "residual": 0.0}},
+    {"id": "port_front_slat", "kind": "slat", "center": [1.3, 1.5, 1.2], "normal": [1, 0, 0], "width": 2.2, "height": 1.2, "standoff": 0.35, "surface": {"center": [1.6225, 1.5, 1.2], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0575}},
+    {"id": "starboard_front_slat", "kind": "slat", "center": [-1.3, 1.5, 1.2], "normal": [-1, 0, 0], "width": 2.2, "height": 1.2, "standoff": 0.35, "surface": {"center": [-1.6225, 1.5, 1.2], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0575}},
+    {"id": "port_rear_slat", "kind": "slat", "center": [1.3, 1.5, -1.6], "normal": [1, 0, 0], "width": 2.8, "height": 1.2, "standoff": 0.35, "surface": {"center": [1.6084, 1.5, -1.6], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0466}},
+    {"id": "starboard_rear_slat", "kind": "slat", "center": [-1.3, 1.5, -1.6], "normal": [-1, 0, 0], "width": 2.8, "height": 1.2, "standoff": 0.35, "surface": {"center": [-1.6084, 1.5, -1.6], "normal": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "residual": 0.0466}},
+    {"id": "nose_slat", "kind": "slat", "center": [0, 1.25, 3.3], "normal": [0, 0, 1], "width": 2.2, "height": 0.9, "standoff": 0.18, "surface": {"center": [0.0, 1.25, 3.705], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "residual": 0.0}}
+  ]
 }

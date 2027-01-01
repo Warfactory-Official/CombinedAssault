@@ -99,7 +99,8 @@ public final class KitBelts {
                 }
             }
         }
-        int rounds = unit.getCurrentWeapon().map(AbstractVehicleWeapon::getRemainAmmo).orElse(0);
+        AbstractVehicleWeapon<?> weapon = unit.mountedWeapon();
+        int rounds = weapon == null ? 0 : weapon.getRemainAmmo();
         GemRenderGltfModel link = LINKS.computeIfAbsent(kit.belt().link(), GemRenderModels::handle).get();
         if (link == null || feed < 0 || spawn < 0 || rounds == 0) {
             state.chain = null;
@@ -121,7 +122,7 @@ public final class KitBelts {
             state.rounds = rounds;
         }
         float dt = now - state.at;
-        float rpm = unit.getCurrentWeapon().map(w -> 60000F / w.getShootInterval()).orElse(0F);
+        float rpm = 60000F / weapon.getShootInterval();
         state.shift = rounds < state.rounds && seated ? Math.min(state.shift + state.rounds - rounds, LAG)
                 : rounds > state.rounds ? 0 : Math.max(state.shift - dt * rpm / (60 * STROKE), 0);
         state.rounds = rounds;

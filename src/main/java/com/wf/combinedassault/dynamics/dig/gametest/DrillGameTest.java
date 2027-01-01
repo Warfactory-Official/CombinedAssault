@@ -6,14 +6,21 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.weapon.VehicleTool;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.testkit.api.ForcedChunks;
+import com.wf.wflib.world.api.Deeprock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -42,6 +49,30 @@ public class DrillGameTest {
     @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
     public static void aDrillBoresThroughADeepslateWall(GameTestHelper helper) {
         run(helper, 3, Blocks.DEEPSLATE, true);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
+    public static void aDrillBoresThroughDeeprock(GameTestHelper helper) {
+        if (absent(helper)) {
+            return;
+        }
+        run(helper, 4, Deeprock.BLOCK.get(), true);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void aPlayerCannotDrillDeeprockByHand(GameTestHelper helper) {
+        if (absent(helper)) {
+            return;
+        }
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockState rock = Deeprock.BLOCK.get().defaultBlockState();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
+        helper.getLevel().setBlockAndUpdate(at, rock);
+        helper.assertTrue(rock.getDestroyProgress(player, helper.getLevel(), at) <= 0, "deeprock yields to a pickaxe");
+        helper.assertTrue(Blocks.DEEPSLATE.defaultBlockState().getDestroyProgress(player, helper.getLevel(), at) > 0, "the player mines nothing");
+        helper.getLevel().removeBlock(at, false);
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
@@ -84,6 +115,16 @@ public class DrillGameTest {
                     bore.discard();
                 })
                 .thenSucceed();
+    }
+
+    /** Deeprock exists only with WFLib's {@code world} system on (needs lithostitched, mr_lithosphere). */
+    private static boolean absent(GameTestHelper helper) {
+        if (Deeprock.BLOCK.isBound()) {
+            return false;
+        }
+        CombinedAssault.LOGGER.warn("[drill] no deeprock registered: not tested");
+        helper.succeed();
+        return true;
     }
 
     private static void run(GameTestHelper helper, int lane, Block wall, boolean bores) {

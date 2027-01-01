@@ -2,6 +2,9 @@
     "type": "combinedassault:generic",
     "attributes": {},
     "max_health": 300,
+    "physics_info": {
+        "mass": 6000
+    },
     "view_info": {
         "third_person_distance": 6,
         "third_person_distance_zoomed": 0

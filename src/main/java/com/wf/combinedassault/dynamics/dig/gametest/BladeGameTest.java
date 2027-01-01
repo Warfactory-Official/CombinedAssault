@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Armoured bulldozer against a wall across its lane: lower half one block, upper half another. */
+/** Dozer or recovery tank against a wall across its lane: lower half one block, upper half another. */
 @GameTestHolder(CombinedAssault.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class BladeGameTest {
@@ -37,20 +37,25 @@ public class BladeGameTest {
 
     @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
     public static void aLoweredBladeGoesThroughPlanksAndGlass(GameTestHelper helper) {
-        run(helper, 0, Blocks.OAK_PLANKS, Blocks.GLASS, false, true);
+        run(helper, 0, "armored_dozer", WALL_HEIGHT, Blocks.OAK_PLANKS, Blocks.GLASS, false, true);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
     public static void aLoweredBladeStopsAtStone(GameTestHelper helper) {
-        run(helper, 1, Blocks.STONE, Blocks.STONE, false, false);
+        run(helper, 1, "armored_dozer", WALL_HEIGHT, Blocks.STONE, Blocks.STONE, false, false);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
     public static void aRaisedBladeBreaksNothing(GameTestHelper helper) {
-        run(helper, 2, Blocks.OAK_PLANKS, Blocks.GLASS, true, false);
+        run(helper, 2, "armored_dozer", WALL_HEIGHT, Blocks.OAK_PLANKS, Blocks.GLASS, true, false);
     }
 
-    private static void run(GameTestHelper helper, int lane, Block low, Block high, boolean raised, boolean through) {
+    @GameTest(template = TEMPLATE, timeoutTicks = SETTLE + RUN + 100)
+    public static void aRecoveryTanksBladeGoesThroughPlanksAndGlass(GameTestHelper helper) {
+        run(helper, 3, "bueffel", 4, Blocks.OAK_PLANKS, Blocks.GLASS, false, true);
+    }
+
+    private static void run(GameTestHelper helper, int lane, String name, int opening, Block low, Block high, boolean raised, boolean through) {
         ServerLevel level = helper.getLevel();
         BlockPos start = helper.absolutePos(BlockPos.ZERO).offset(0, 0, LANE_Z + lane * LANE_PITCH);
         for (int cx = (start.getX() - 16) >> 4; cx <= (start.getX() + 16) >> 4; cx++) {
@@ -64,7 +69,7 @@ public class BladeGameTest {
         double[] speed = {0, Double.MAX_VALUE};
         helper.startSequence()
                 .thenExecute(() -> {
-                    ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, "armored_dozer");
+                    ResourceLocation id = Ids.of(CombinedAssault.MOD_ID, name);
                     dozer[0] = CommonAssetsManager.vehicleDataManager().getVehicleData(id).orElseThrow()
                             .construct(level, new Vec3(start.getX() + 0.5, start.getY() + 1.2, start.getZ() + 0.5), 0, 0);
                     dozer[0].setDisplayId(id);
@@ -98,7 +103,7 @@ public class BladeGameTest {
                         for (int d = 0; d < WALL_DEPTH; d++) {
                             for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {
                                 boolean stands = !level.getBlockState(start.offset(x, y, WALL_AT + d)).isAir();
-                                if (Math.abs(x) <= 1) {
+                                if (Math.abs(x) <= 1 && y <= opening) {
                                     left += stands ? 1 : 0;
                                 } else if (Math.abs(x) >= 4) {
                                     beside += stands ? 1 : 0;
@@ -107,11 +112,11 @@ public class BladeGameTest {
                         }
                     }
                     boolean floor = !level.getBlockState(start.offset(0, 0, WALL_AT)).isAir();
-                    int lane3 = 3 * WALL_HEIGHT * WALL_DEPTH;
+                    int lane3 = 3 * opening * WALL_DEPTH;
                     int sides = 2 * (HALF_WIDTH - 3) * WALL_HEIGHT * WALL_DEPTH;
                     String report = String.format("z %.2f, left %d of %d, beside %d of %d, floor %s, speed %.3f -> %.3f",
                             z, left, lane3, beside, sides, floor, speed[0], speed[1]);
-                    CombinedAssault.LOGGER.info("[blade] {} raised {}: {}", low, raised, report);
+                    CombinedAssault.LOGGER.info("[blade] {} {} raised {}: {}", name, low, raised, report);
                     driver[0].discard();
                     dozer[0].discard();
                     build(level, start, low, high, false);

@@ -3,6 +3,7 @@ package com.wf.combinedassault.ballistics.component;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
+import com.wf.combinedassault.vehicle.remote.RemoteRole;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -175,9 +176,9 @@ public final class VehicleSystems {
         return true;
     }
 
-    /** No ENGINE cell (emplacement, trailer) => true; false only when every engine member failed. Cells kept per pool set ({@link #cells}: 5 us a call). */
+    /** No ENGINE cell (emplacement, trailer) => true; false when every engine member failed or {@link RemoteRole#stunned}. Cells kept per pool set ({@link #cells}: 5 us a call). */
     public static boolean engineWorks(AbstractVehicle vehicle) {
-        if (vehicle.getY() > vehicle.flameoutY()) {
+        if (vehicle.getY() > vehicle.flameoutY() || vehicle.remote().stunned()) {
             return false;
         }
         HullComponents pools = vehicle.hullComponents();

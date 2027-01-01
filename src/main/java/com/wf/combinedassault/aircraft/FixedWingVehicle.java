@@ -7,6 +7,7 @@ import com.wf.combinedassault.aircraft.part.FlapUnit;
 import com.wf.combinedassault.aircraft.part.ThrustUnit;
 import com.wf.combinedassault.aircraft.part.data.FlapUnitData;
 import com.wf.combinedassault.aircraft.pojo.Exhaust;
+import com.wf.combinedassault.aircraft.pojo.FloatHullInfo;
 import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.ComponentLoss;
@@ -19,6 +20,7 @@ import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.pack.IAnimationEntity;
 import com.wf.combinedassault.pack.IAnimationInstance;
+import com.wf.combinedassault.naval.WaterColumn;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.vehicle.VehicleDamageTypes;
 import com.wf.combinedassault.vehicle.audio.HullLoop;
@@ -114,6 +116,11 @@ public class FixedWingVehicle extends AbstractVehicle
     public List<Vec3> vortexOffsets;
     public List<Vec3> aerobaticSmokeOffsets;
     public List<Exhaust> exhausts = List.of();
+    @Nullable
+    public FloatHullInfo floatHull;
+    private final WaterColumn waterColumn = new WaterColumn();
+    /** Mean keel depth / draft this tick; 0 = clear of the water. */
+    private double immersion;
     public float throttleLevelO;
     public float throttleLevel;
     public float pitchInput;
@@ -221,7 +228,7 @@ public class FixedWingVehicle extends AbstractVehicle
                     player.displayClientMessage(Component.translatable("tips.no_autopilot"), true);
                 } else if (isAutopilot()) {
                     disengageAutopilot(player);
-                } else if (onGround() || !hasPower() || isDestroyed()) {
+                } else if (onGround() || afloat() || !hasPower() || isDestroyed()) {
                     player.displayClientMessage(Component.translatable("tips.autopilot_unavailable"), true);
                 } else {
                     engageAutopilot();
@@ -359,7 +366,7 @@ public class FixedWingVehicle extends AbstractVehicle
             // Server decides; client predicts with the synced state until it clears.
             return computeAutopilot();
         }
-        if (keys || stick || mouse && getDriver() != null || onGround() || !hasPower() || isDestroyed() || getDriver() == null && !autopilotControl) {
+        if (keys || stick || mouse && getDriver() != null || onGround() || afloat() || !hasPower() || isDestroyed() || getDriver() == null && !autopilotControl) {
             disengageAutopilot(getDriver() instanceof Player p ? p : null);
             return false;
         }
@@ -399,6 +406,8 @@ public class FixedWingVehicle extends AbstractVehicle
         }
         propped |= onGround && rollsOnGear() && !standsOnGear();
         boolean stance = onGround && rollsOnGear() && !propped;
+        sampleWater();
+        boolean afloat = immersion > 0 && !stance;
         physicsEngine.yawRotOnly = stance;
         if (onGround) {
             axes = getMainCubeOBB().obb().getAxes();
@@ -525,7 +534,7 @@ public class FixedWingVehicle extends AbstractVehicle
         double advance = getDeltaMovement().dot(forwardDirection) * PhysicsHelper.TICKS_PER_SECOND;
         float thrust = this.thrust * propulsion * (propellerSpeed > 0 && advance > propellerSpeed ? (float) (propellerSpeed / advance) : 1);
         double a = PhysicsHelper.accelerationPerTick(thrust, mass);
-        Vec3 thrustDirection = onGround ? new Vec3(forwardDirection.x, 0, forwardDirection.z).normalize() : forwardDirection;
+        Vec3 thrustDirection = onGround || afloat ? new Vec3(forwardDirection.x, 0, forwardDirection.z).normalize() : forwardDirection;
         if (thrustUnit != null) {
             thrustDirection = thrustUnit.worldVec();
         }
@@ -577,6 +586,9 @@ public class FixedWingVehicle extends AbstractVehicle
         aRaw -= PhysicsHelper.accelerationPerTick(fc, mass);
         airSpeed = airSpeed.normalize().scale(aRaw);
         al = airSpeed.length();
+        if (immersion > 0) {
+            airSpeed = waterForces(airSpeed, forwardDirection, propulsion);
+        }
         Quaternionf q = rotYXZ();
         double ke = scaleAir * al * turnRateBySpeed;
         double keTail = ke + scaleAir * propellerWash / PhysicsHelper.TICKS_PER_SECOND * propulsion * turnRateBySpeed;
@@ -594,7 +606,7 @@ public class FixedWingVehicle extends AbstractVehicle
         double inertia = 1 / load();
         // Weight on the ground resists the surfaces: authority = stall-angle lift / weight (current lift: see stance below).
         double stallLift = lift(f, angleOfAttackMax - flaps(Flap.STALL_SHIFT), liftToDragK, scaleAir) * wingLift;
-        float unloaded = onGround ? Mth.clamp((float) (stallLift / (mass * PhysicsHelper.GRAVITY)), 0, 1) : 1;
+        float unloaded = onGround || afloat ? Mth.clamp((float) (stallLift / (mass * PhysicsHelper.GRAVITY)), 0, 1) : 1;
         if (zRotInput != 0) {
             // Aileron moment ~ lift share; gear righting moment ~ the rest.
             double d = Math.max(Math.min(zTurnRate, ke * zTurnRate) * Math.max(0, 2 * unloaded - 1), rcs * zTurnRate);
@@ -602,7 +614,7 @@ public class FixedWingVehicle extends AbstractVehicle
         }
         // Past the stall angle (signed, deg); 0 on the ground and hovering on vectored thrust.
         double stallAngle = angleOfAttackMax - flaps(Flap.STALL_SHIFT);
-        double stalled = onGround || rcs != 0 ? 0
+        double stalled = onGround || afloat || rcs != 0 ? 0
                 : degreeX > stallAngle ? degreeX - stallAngle : degreeX < angleOfAttackMin ? degreeX - angleOfAttackMin : 0;
         // Dynamic pressure, of that at lift-off speed.
         double pressure = al / liftOffSpeed();
@@ -655,6 +667,11 @@ public class FixedWingVehicle extends AbstractVehicle
             float bank = groundSlope.roll();
             rot.x = rest + (rot.x - rest) * keep;
             rot.z = bank + (rot.z - bank) * keep;
+        } else if (afloat) {
+            float keep = GEAR_LEVEL_EASE + (1 - GEAR_LEVEL_EASE) * unloaded;
+            float rest = -(float) PlaningHull.trim(waterRide(airSpeed.dot(forwardDirection)));
+            rot.x += Mth.clamp((rest - rot.x) * (1 - keep), -WATER_RIGHTING, WATER_RIGHTING);
+            rot.z += Mth.clamp(-rot.z * (1 - keep), -WATER_RIGHTING, WATER_RIGHTING);
         }
         setXRot(rot.x);
         setYRot(rot.y);
@@ -664,6 +681,64 @@ public class FixedWingVehicle extends AbstractVehicle
         setYawInput(yRotInput);
         setRollInput(zRotInput);
         return force;
+    }
+
+    /** Riding on a float hull. */
+    public boolean afloat() {
+        return immersion > 0;
+    }
+
+    @Override
+    public boolean weightCarried() {
+        return afloat() && !isDestroyed();
+    }
+
+    @Override
+    protected boolean restSupported() {
+        return super.restSupported() || afloat();
+    }
+
+    private double waterRide(double forward) {
+        return Mth.clamp(forward / liftOffSpeed(), 0, 1);
+    }
+
+    /** Keel depth under bow, stern, both beam ends, centre. */
+    private void sampleWater() {
+        immersion = 0;
+        if (floatHull == null) {
+            return;
+        }
+        // Shared buoyancy levels and damps: no takeoff.
+        physicsEngine.density = 0;
+        double sum = 0;
+        for (int i = 0; i < 5; i++) {
+            double along = i == 0 ? 0.5 : i == 1 ? -0.5 : 0;
+            double across = i == 2 ? 0.5 : i == 3 ? -0.5 : 0;
+            Vec3 keel = relativeRotPos(position().add(across * floatHull.beam, floatHull.waterline - floatHull.draft,
+                    along * floatHull.length), false);
+            if (waterColumn.sample(level(), keel.x, keel.z, keel.y) && keel.y > waterColumn.bedY - 1) {
+                sum += Math.max(0, waterColumn.surfaceY - keel.y);
+            }
+        }
+        immersion = sum / 5 / floatHull.draft;
+    }
+
+    private Vec3 waterForces(Vec3 velocity, Vec3 heading, double propulsion) {
+        double g = physicsEngine.G;
+        Vec3 ahead = new Vec3(heading.x, 0, heading.z).normalize();
+        Vec3 abeam = new Vec3(ahead.z, 0, -ahead.x);
+        double forward = velocity.dot(ahead);
+        double ride = waterRide(forward);
+        double support = PlaningHull.support(g, immersion, ride);
+        double wet = Math.min(1, immersion);
+        if (controlUnit.leftYaw || controlUnit.rightYaw) {
+            double rate = WATER_TURN * wet * Math.min(1, Math.abs(forward) / WATER_STEERAGE + propulsion) * (1 - ride);
+            turnBy((float) (controlUnit.leftYaw ? -rate : rate));
+        }
+        return velocity
+                .add(0, support - g - velocity.y * PlaningHull.heaveDamping(g, floatHull.draft, immersion, ride), 0)
+                .subtract(ahead.scale(PlaningHull.drag(g, support, forward, ride)))
+                .subtract(abeam.scale(velocity.dot(abeam) * WATER_KEEL * wet));
     }
 
     @Override
@@ -879,6 +954,14 @@ public class FixedWingVehicle extends AbstractVehicle
     }
 
     private static final float GEAR_LEVEL_EASE = 0.7f;
+    /** Deg/tick, at most, toward the floating trim. TODO estimate. */
+    private static final float WATER_RIGHTING = 2;
+    /** Water rudder + asymmetric thrust, deg/tick. TODO estimate. */
+    private static final double WATER_TURN = 1.2;
+    /** b/t at full water rudder authority. */
+    private static final double WATER_STEERAGE = 0.15;
+    /** Share of sideways speed lost per tick. TODO estimate. */
+    private static final double WATER_KEEL = 0.2;
     /** Deg/tick per b/t horizontal airspeed with one wing gone (Flan's EntityPlane). */
     private static final float WING_LOSS_ROLL = 7;
 

@@ -38,6 +38,7 @@ public final class InteractionTypes {
         register(CombinedAssault.modLocation("refuel"), RefuelAction::create);
         register(CombinedAssault.modLocation("hose"), HoseAction::create);
         register(CombinedAssault.modLocation("fill_port"), FillPortAction::create);
+        register(CombinedAssault.modLocation("cargo_winch"), CargoWinchAction::create);
     }
 
     private InteractionTypes() {

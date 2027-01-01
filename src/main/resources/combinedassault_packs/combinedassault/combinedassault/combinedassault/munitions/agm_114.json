@@ -1,0 +1,14 @@
+{
+  "type": "missile",
+  "seeker": "beam_riding",
+  "threat": "tandem_heat",
+  "caliber": 178,
+  "damage": 1000,
+  "blast": 5,
+  "mass": 49,
+  "thrust": 11760,
+  "burn": 30,
+  "cda": 0.245,
+  "max_g": 18,
+  "ref_speed": 60
+}

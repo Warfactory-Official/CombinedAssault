@@ -2,7 +2,7 @@ package com.wf.combinedassault.hud.widget;
 
 import com.wf.combinedassault.hud.HudCache;
 import com.wf.combinedassault.weapon.AbstractVehicleWeapon;
-import com.wf.combinedassault.weapon.VehicleTool;
+import com.wf.combinedassault.weapon.SwitchedWeapon;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.ui.api.*;
 import com.wf.wflib.ui.api.widget.HudText;
@@ -91,8 +91,8 @@ public record WeaponList() implements WidgetDef {
             }
 
             private void drawStatus(Canvas canvas, AbstractVehicleWeapon<?> weapon, float right, float y, float edge, boolean active) {
-                if (weapon instanceof VehicleTool tool) {
-                    boolean on = tool.spinning();
+                if (weapon instanceof SwitchedWeapon tool) {
+                    boolean on = tool.running();
                     status(canvas, on ? "ON" : "--", right, y, scale(on ? TEXT : EMPTY, edge));
                     return;
                 }

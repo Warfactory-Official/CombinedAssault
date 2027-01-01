@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -28,7 +29,7 @@ public class LevelTrimGameTest {
     private static final int LANE_X = -2600;
     private static final int FLY_TICKS = 40;
 
-    private static final String[] JETS = {"a10", "av8b", "b2a", "f22a", "f35a", "su33", "su47", "tornado", "rafale", "f16c"};
+    private static final String[] JETS = {"a10", "av8b", "b2a", "f22a", "f35a", "su33", "su47", "tornado", "rafale", "f16c", "mig21", "f5a"};
     /** b/t: 270 km/h cruise (level trim AoA 0.5 deg), 320 km/h top (thrust == drag). */
     private static final double CRUISE = 3.75;
     private static final double TOP = 320 / 72.0;
@@ -83,15 +84,34 @@ public class LevelTrimGameTest {
         holdsHeight(helper, 9);
     }
 
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void mig21HoldsHeightAtLevelNose(GameTestHelper helper) {
+        holdsHeight(helper, 10);
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void f5aHoldsHeightAtLevelNose(GameTestHelper helper) {
+        holdsHeight(helper, 11);
+    }
+
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
     public static void jetsTopOutNear320(GameTestHelper helper) {
+        topsOut(helper, LANE_X, Arrays.copyOf(JETS, 10));
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
+    public static void earlyJetsTopOutNear320(GameTestHelper helper) {
+        topsOut(helper, LANE_X - 2400, Arrays.copyOfRange(JETS, 10, JETS.length));
+    }
+
+    private static void topsOut(GameTestHelper helper, int x, String[] ids) {
         ServerLevel level = helper.getLevel();
-        BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(LANE_X, 120, 0);
-        FixedWingVehicle[] jets = new FixedWingVehicle[JETS.length];
-        for (int i = 0; i < JETS.length; i++) {
+        BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(x, 120, 0);
+        FixedWingVehicle[] jets = new FixedWingVehicle[ids.length];
+        for (int i = 0; i < ids.length; i++) {
             BlockPos lane = base.offset(0, 0, 0).offset(-64 * (i + 1), 0, 0);
             force(level, lane, true, 36);
-            jets[i] = spawn(helper, lane, JETS[i]);
+            jets[i] = spawn(helper, lane, ids[i]);
             if (jets[i] == null) {
                 return;
             }
@@ -113,7 +133,7 @@ public class LevelTrimGameTest {
                     boolean ok = true;
                     for (int i = 0; i < jets.length; i++) {
                         double kmh = jets[i].getDeltaMovement().length() * 72;
-                        report.append(String.format(Locale.ROOT, "%s %.0f km/h y%.0f; ", JETS[i], kmh, jets[i].getY()));
+                        report.append(String.format(Locale.ROOT, "%s %.0f km/h y%.0f; ", ids[i], kmh, jets[i].getY()));
                         ok &= kmh > 300 && kmh < 340;
                         jets[i].discard();
                         force(level, base.offset(-64 * (i + 1), 0, 0), false, 36);

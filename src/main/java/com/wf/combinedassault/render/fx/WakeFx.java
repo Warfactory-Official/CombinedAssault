@@ -1,5 +1,7 @@
 package com.wf.combinedassault.render.fx;
 
+import com.wf.combinedassault.aircraft.FixedWingVehicle;
+import com.wf.combinedassault.aircraft.pojo.FloatHullInfo;
 import com.wf.combinedassault.dynamics.structure.VehicleCubeOBB;
 import com.wf.combinedassault.naval.Propeller;
 import com.wf.combinedassault.naval.ShipVehicle;
@@ -88,7 +90,13 @@ public final class WakeFx {
         double vz = v.getZ() - v.zo;
         double speed = Math.sqrt(vx * vx + vz * vz);
         if (speed > WAKE_SPEED) {
-            hull(level, v, rot, forward, right, speed);
+            if (v instanceof FixedWingVehicle plane && plane.floatHull != null) {
+                floats(level, plane, rot, forward, right, speed);
+            } else {
+                VehicleCubeOBB main = v.getMainCubeOBB();
+                hull(level, v, rot, forward, right, speed, main.offset(), main.obb().extents(),
+                        0.5 + (v instanceof ShipVehicle ship ? ship.params().airCushion : 0));
+            }
         }
         if (v instanceof ShipVehicle ship && ship.hasPower() && Math.abs(ship.throttle()) > 0.05F) {
             for (Propeller p : ship.propellers()) {
@@ -97,15 +105,22 @@ public final class WakeFx {
         }
     }
 
-    /** Main hull pierces the surface: stern raft trail, shoulder foam, bow spray. */
+    private static void floats(ClientLevel level, FixedWingVehicle plane, Quaternionf rot, Vec3 forward, Vec3 right,
+                               double speed) {
+        FloatHullInfo f = plane.floatHull;
+        float beam = f.hullBeam > 0 ? f.hullBeam : f.beam;
+        float side = (f.beam - beam) / 2;
+        Vector3f extents = new Vector3f(beam / 2, f.draft, f.length / 2);
+        for (float x = -side; x <= side; x += Math.max(side * 2, 1)) {
+            hull(level, plane, rot, forward, right, speed, new Vec3(x, f.waterline, 0), extents, 0.1);
+        }
+    }
+
+    /** Hull box pierces the surface, or clears it by {@code gap}: stern raft trail, shoulder foam, bow spray. */
     private static void hull(ClientLevel level, AbstractVehicle v, Quaternionf rot, Vec3 forward, Vec3 right,
-                             double speed) {
-        VehicleCubeOBB main = v.getMainCubeOBB();
-        Vec3 c = main.offset();
-        Vector3f e = main.obb().extents();
+                             double speed, Vec3 c, Vector3f e, double gap) {
         Vec3 centre = world(v, rot, c);
         double surface = surface(level, centre.x, centre.y + e.y, centre.z, e.y * 2 + 2);
-        double gap = 0.5 + (v instanceof ShipVehicle ship ? ship.params().airCushion : 0);
         if (Double.isNaN(surface) || surface < centre.y - e.y - gap || surface > centre.y + e.y + 0.5) {
             return;
         }

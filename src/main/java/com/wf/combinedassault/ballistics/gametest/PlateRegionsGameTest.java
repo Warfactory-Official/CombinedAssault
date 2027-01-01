@@ -102,6 +102,11 @@ public class PlateRegionsGameTest {
         probe(helper, 5, "gepard");
     }
 
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void t55PlatesAreWhereTheMeshBindsThem(GameTestHelper helper) {
+        probe(helper, 11, "t55");
+    }
+
     private static void probe(GameTestHelper helper, int lane, String vehicle) {
         ResourceLocation id = CombinedAssault.modLocation(vehicle);
         TestLanes.run(helper, LANE_Z + lane * LANE_PITCH, FLOOR_X, FLOOR_Z, id, (seq, v) -> seq

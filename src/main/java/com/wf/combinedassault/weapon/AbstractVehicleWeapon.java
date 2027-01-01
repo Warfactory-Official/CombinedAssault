@@ -13,6 +13,7 @@ import com.wf.combinedassault.vehicle.audio.WeaponSounds;
 import com.wf.combinedassault.vehicle.client.VehicleKeys;
 import com.wf.combinedassault.vehicle.crew.CrewRules;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.event.VehicleFireEvent;
 import com.wf.combinedassault.vehicle.message.ClientStationAction;
 import com.wf.combinedassault.vehicle.util.VectorUtil;
@@ -52,6 +53,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -129,6 +131,10 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         return barrel;
     }
 
+    /** Before {@link #defineSyncData}, all parts of the vehicle constructed. */
+    public void bindParts(Map<String, PartUnit<?>> parts) {
+    }
+
     public void defineSyncData(PartUnitSyncData syncData) {
         this.remainAmmoHolder = syncData.define(SyncDataSerializers.INT, this::setRemainAmmo, this::getRemainAmmo, remainAmmo);
         this.reloadTimeHolder = syncData.define(SyncDataSerializers.INT, this::setReloadTime, this::getReloadTime, reloadTime);
@@ -200,6 +206,11 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
         return Mth.clamp(1 - (reloadTime - partialTick) / reloadSpan, 0, 1);
     }
 
+    /** Of the round's own muzzle speed. */
+    public float launchSpeed() {
+        return barrel == null ? 1 : barrel.velocity();
+    }
+
     public abstract boolean shoot(List<AimContext> aimContexts, LivingEntity shooter);
 
     /**
@@ -232,7 +243,7 @@ public abstract class AbstractVehicleWeapon<T extends BaseVehicleWeaponData> imp
                 if (Munitions.fire(vehicle, weaponUnit, aimContext, feed(),
                         data.getInaccuracy() + spread + data.getUnbracedInaccuracy() * (1 - vehicle.braced()),
                         root.getLockedEntity(), cookOff ? null : root.gunner(), lead,
-                        barrel == null ? 1 : barrel.velocity())) {
+                        launchSpeed())) {
                     vehicle.queueRecoil(weaponUnit, data.getRecoil());
                     if (data.getRecoilImpulse() > 0) {
                         vehicle.recoiled(weaponUnit.aimPivot(), VectorUtil.rotToVec(aimContext.direction.x, aimContext.direction.y)

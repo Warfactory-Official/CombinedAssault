@@ -1,0 +1,443 @@
+{
+  "armor": {
+    "front": 2,
+    "side": 1,
+    "rear": 1,
+    "top": 1,
+    "bottom": 1,
+    "plates": {
+      "canopy": {
+        "curved": true,
+        "hull": 0.15,
+        "layers": [
+          {
+            "mm": 8,
+            "mat": "laminated"
+          }
+        ]
+      }
+    }
+  },
+  "type": "combinedassault:fixed_wing_vehicle",
+  "attributes": {
+    "thrust": 18000,
+    "thrust_k": 1.0,
+    "exhausts": [
+      {
+        "offset": [
+          0.54,
+          2.16,
+          1.62
+        ],
+        "radius": 0.08,
+        "smoke": 0.45,
+        "heat": 0
+      },
+      {
+        "offset": [
+          -0.54,
+          2.16,
+          1.62
+        ],
+        "radius": 0.08,
+        "smoke": 0.45,
+        "heat": 0
+      }
+    ],
+    "ceiling": 500,
+    "ceiling_hard": 750,
+    "x_rot_input_step": 0.25,
+    "y_rot_input_step": 0.4,
+    "z_rot_input_step": 0.2,
+    "air_drag_k_min": 6.8,
+    "air_drag_k_max": 27,
+    "lift_to_drag_k": 7.5,
+    "x_rot_input_drag_k": 1.0,
+    "y_rot_input_drag_k": 0.25,
+    "z_rot_input_drag_k": 0.125,
+    "turn_rate_by_speed": 0.4,
+    "x_turn_rate": 1.8,
+    "y_turn_rate": 2.0,
+    "z_turn_rate": 3.8,
+    "propeller_speed": 30,
+    "propeller_wash": 9,
+    "ground_pitch": 12.5
+  },
+  "physics_info": {
+    "mass": 3700,
+    "friction": 5500
+  },
+  "max_health": 320,
+  "view_info": {
+    "third_person_distance": 15,
+    "third_person_distance_zoomed": 6
+  },
+  "energy_info": {
+    "energy_capacity": 350,
+    "energy_consumption_per_tick": 0.0026
+  },
+  "defense_stats": {
+    "damage_threshold": 3,
+    "impact_multiplier": 3
+  },
+  "parts": [
+    {
+      "id": "right_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": -15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_aileron",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 15,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "right_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "left_elevator",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 20,
+      "roll": 0,
+      "yaw": 0,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "rudder",
+      "name": "part.combinedassault.control_surface",
+      "type": "combinedassault:control_surface",
+      "is_seat": false,
+      "pitch": 0,
+      "roll": 0,
+      "yaw": 25,
+      "rot_info": {
+        "x_rot_speed": 1
+      }
+    },
+    {
+      "id": "flaps",
+      "name": "part.combinedassault.flaps",
+      "type": "combinedassault:flaps",
+      "is_seat": false,
+      "stages": [
+        0.0,
+        20.0,
+        40.0
+      ],
+      "rot_info": {
+        "x_rot_speed": 1
+      },
+      "lift_gain": 0.4,
+      "drag_k": 0.7
+    },
+    {
+      "id": "pilot",
+      "name": "part.combinedassault.pilot",
+      "type": "combinedassault:weapon",
+      "doors": [
+        "canopy"
+      ],
+      "operator_on_weapon_unit": false,
+      "crew_roles": [
+        "driver",
+        "gunner"
+      ],
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "weapons": [
+        {
+          "id": "combinedassault:mg_17",
+          "part_unit_id": "mg_l",
+          "salvo": "mg"
+        },
+        {
+          "id": "combinedassault:mg_17",
+          "part_unit_id": "mg_r",
+          "salvo": "mg"
+        },
+        {
+          "id": "combinedassault:aerial_bomb",
+          "part_unit_id": "bomb",
+          "secondary": true,
+          "round_bones": [
+            "store_bomb"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mg_l",
+      "name": "part.combinedassault.wing_guns",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 500,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "left wing"
+    },
+    {
+      "id": "mg_r",
+      "name": "part.combinedassault.wing_guns",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 500,
+      "crosshair_style": "circle",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      },
+      "on_system": "right wing"
+    },
+    {
+      "id": "bomb",
+      "name": "part.combinedassault.centre_bomb",
+      "type": "combinedassault:weapon",
+      "is_seat": false,
+      "ammo_capacity": 1,
+      "crosshair_style": "none",
+      "rot_info": {
+        "x_rot_speed": 0,
+        "y_rot_speed": 0
+      }
+    },
+    {
+      "id": "rear_gun",
+      "name": "part.combinedassault.gunner",
+      "type": "combinedassault:weapon",
+      "doors": [
+        "rear_canopy"
+      ],
+      "operator_on_weapon_unit": false,
+      "pose": "sit",
+      "crew_roles": [
+        "gunner"
+      ],
+      "handling": "manual",
+      "render_bone": "rear_gun",
+      "optical_sight_type": "operator",
+      "zoom_max": 2,
+      "crosshair_style": "cross",
+      "ammo_capacity": 75,
+      "rot_info": {
+        "x_rot_speed": 5,
+        "y_rot_speed": 5,
+        "y_rot": 180,
+        "need_power": false
+      },
+      "weapons": [
+        "combinedassault:mg_15"
+      ]
+    },
+    {
+      "id": "airbrake",
+      "name": "part.combinedassault.dive_brakes",
+      "type": "combinedassault:airbrake",
+      "is_seat": false,
+      "drag_k": 2.2
+    },
+    {
+      "id": "canopy",
+      "name": "part.combinedassault.canopy",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "rear_canopy",
+      "name": "part.combinedassault.gunner_canopy",
+      "type": "combinedassault:door",
+      "is_seat": false
+    },
+    {
+      "id": "landing_gear",
+      "name": "part.combinedassault.landing_gear",
+      "type": "combinedassault:landing_gear",
+      "is_seat": false
+    }
+  ],
+  "screens": {
+    "flight": {
+      "layout": "combinedassault:ju87_flight",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "engine": {
+      "layout": "combinedassault:ju87_engine",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "systems": {
+      "layout": "combinedassault:ju87_systems",
+      "kind": "mfd",
+      "max_fps": 20
+    },
+    "hud": {
+      "layout": "combinedassault:ju87_sight",
+      "kind": "mfd",
+      "max_fps": 10,
+      "overlay": true
+    }
+  },
+  "model": "combinedassault:models/aircraft/ju87/ju87.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/ju87.png",
+    "controller": "combinedassault:ju87_controller",
+    "engine": {
+      "start": {
+        "event": "combinedassault:piston_engine_start",
+        "range": 300
+      },
+      "stop": {
+        "event": "combinedassault:piston_engine_stop",
+        "range": 300
+      },
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:piston_engine_run",
+            "range": 600
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              0.7
+            ],
+            [
+              1,
+              1.05
+            ]
+          ],
+          "gate": [
+            [
+              0.1,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:dive_siren",
+            "range": 700
+          },
+          "input": "speed",
+          "volume": [
+            [
+              0.155,
+              0
+            ],
+            [
+              0.18,
+              0.45
+            ],
+            [
+              0.22,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.15,
+              0.62
+            ],
+            [
+              0.2,
+              1.0
+            ],
+            [
+              0.28,
+              1.3
+            ]
+          ]
+        }
+      ]
+    },
+    "cabin_muffle": 0.6,
+    "tab_index": 529,
+    "variants": {
+      "ju87_black": {
+        "paint": "combinedassault:black",
+        "reskin": {
+          "combinedassault:textures/aircraft/ju87/ju87.png": "combinedassault:textures/aircraft/ju87/ju87_neutral.png"
+        }
+      },
+      "ju87_olive_drab": {
+        "paint": "combinedassault:olive_drab",
+        "reskin": {
+          "combinedassault:textures/aircraft/ju87/ju87.png": "combinedassault:textures/aircraft/ju87/ju87_neutral.png"
+        }
+      },
+      "ju87_sand": {
+        "paint": "combinedassault:sand",
+        "reskin": {
+          "combinedassault:textures/aircraft/ju87/ju87.png": "combinedassault:textures/aircraft/ju87/ju87_neutral.png"
+        }
+      },
+      "ju87_urban": {
+        "paint": "combinedassault:urban",
+        "reskin": {
+          "combinedassault:textures/aircraft/ju87/ju87.png": "combinedassault:textures/aircraft/ju87/ju87_neutral.png"
+        }
+      },
+      "ju87_winter": {
+        "paint": "combinedassault:winter",
+        "reskin": {
+          "combinedassault:textures/aircraft/ju87/ju87.png": "combinedassault:textures/aircraft/ju87/ju87_neutral.png"
+        }
+      },
+      "ju87_woodland": {
+        "paint": "combinedassault:woodland",
+        "reskin": {
+          "combinedassault:textures/aircraft/ju87/ju87.png": "combinedassault:textures/aircraft/ju87/ju87_neutral.png"
+        }
+      }
+    }
+  },
+  "airbrake_part_id": "airbrake"
+}

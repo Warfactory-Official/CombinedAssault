@@ -3,7 +3,6 @@ package com.wf.combinedassault.render.entity.vehicle;
 import com.maydaymemory.mae.basic.Pose;
 import com.wf.combinedassault.aircraft.RotorStrike;
 import com.wf.combinedassault.aircraft.WingLoss;
-import com.wf.combinedassault.ballistics.component.ComponentKind;
 import com.wf.combinedassault.ballistics.component.HullComponents;
 import com.wf.combinedassault.ballistics.hit.HitModel;
 import com.wf.combinedassault.ballistics.hit.VehicleHits;
@@ -82,7 +81,7 @@ public final class VehicleFrame {
             if (node.mesh().disc() != null && RotorStrike.rotor(node.kind())) {
                 int pool = pools.indexOf(node.systemId());
                 modelInstance.setBoneVisible(node.mesh().name(), pool < 0 || pools.health(pool) > 0);
-            } else if (node.kind() == ComponentKind.WING && node.mesh().mesh() != null) {
+            } else if (WingLoss.root(nodes, node)) {
                 modelInstance.setBoneVisible(node.mesh().name(), !WingLoss.spent(node, pools));
             }
         }

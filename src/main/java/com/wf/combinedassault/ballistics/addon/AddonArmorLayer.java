@@ -193,10 +193,11 @@ public final class AddonArmorLayer {
         if (groups == null) {
             Map<String, VehicleCubeGroup> byName = new HashMap<>();
             for (VehicleCubeOBB cube : VectorUtil.hullCubes(vehicle)) {
-                for (VehicleCubeGroup group = cube.group; group != null; group = group.parent) {
-                    if (!group.name.isEmpty()) {
-                        byName.putIfAbsent(group.name, group);
-                    }
+                nameChain(byName, cube.group);
+            }
+            if (vehicle.hits() != null) {
+                for (VehicleCubeGroup group : vehicle.hits().groups()) {
+                    nameChain(byName, group);
                 }
             }
             VehicleCubeGroup[] resolved = new VehicleCubeGroup[mounts.size()];
@@ -206,6 +207,14 @@ public final class AddonArmorLayer {
             groups = resolved;
         }
         return groups[mount];
+    }
+
+    private static void nameChain(Map<String, VehicleCubeGroup> byName, @Nullable VehicleCubeGroup from) {
+        for (VehicleCubeGroup group = from; group != null; group = group.parent) {
+            if (!group.name.isEmpty()) {
+                byName.putIfAbsent(group.name, group);
+            }
+        }
     }
 
     /** Panel -> world: {@code world = centre + rotation * p}. */

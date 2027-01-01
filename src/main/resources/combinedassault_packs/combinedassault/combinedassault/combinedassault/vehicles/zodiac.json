@@ -1,0 +1,187 @@
+{
+  "type": "combinedassault:ship",
+  "attributes": {
+    "waterline": 0.2,
+    "draft": 0.28,
+    "max_speed_forward": 0.64,
+    "max_speed_backward": 0.12,
+    "acceleration_time": 3,
+    "throttle_rate": 1.4,
+    "rudder_rate": 2.6,
+    "turn_rate": 48,
+    "turn_lag": 0.6,
+    "low_speed_turn": 0.5,
+    "drift": 0.6,
+    "heel": -0.6,
+    "trim": 2.5,
+    "heave_period": 1.2,
+    "righting_rate": 30,
+    "min_keel_clearance": 0.25,
+    "shallow_drag": 1.1,
+    "sink_at": 0.67,
+    "flood_draft": 0.25,
+    "list_max": 12
+  },
+  "max_health": 40,
+  "view_info": {
+    "third_person_distance": 6,
+    "third_person_distance_zoomed": 0.5
+  },
+  "energy_info": {
+    "energy_capacity": 20,
+    "energy_consumption_per_tick": 0.0003
+  },
+  "defense_stats": {
+    "damage_threshold": 0,
+    "impact_multiplier": 0.25
+  },
+  "armor": {
+    "front": 1,
+    "side": 1,
+    "rear": 1,
+    "top": 1,
+    "bottom": 1
+  },
+  "physics_info": {
+    "mass": 220,
+    "radar_cross_section": 0.02
+  },
+  "storage": {
+    "slots": 9
+  },
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "modes": [
+        "sling"
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "helm",
+      "name": "helm",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "pose": "sit",
+      "protect_passenger": false
+    },
+    {
+      "id": "crew_1",
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "pose": "sit",
+      "protect_passenger": false
+    },
+    {
+      "id": "crew_2",
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "pose": "sit",
+      "protect_passenger": false
+    },
+    {
+      "id": "crew_3",
+      "name": "part.combinedassault.passenger",
+      "type": "combinedassault:generic",
+      "is_seat": true,
+      "pose": "sit",
+      "protect_passenger": false
+    }
+  ],
+  "model": "combinedassault:models/ships/zodiac/zodiac.glb",
+  "display": {
+    "controller": "combinedassault:zodiac_controller",
+    "icon": "combinedassault:textures/slot/zodiac.png",
+    "tab_index": 710,
+    "engine": {
+      "loops": [
+        {
+          "sound": {
+            "event": "combinedassault:boat_engine_idle",
+            "range": 48
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0,
+              1
+            ],
+            [
+              0.2,
+              1
+            ],
+            [
+              0.4,
+              0
+            ]
+          ],
+          "pitch": [
+            [
+              0,
+              1.25
+            ],
+            [
+              0.4,
+              1.4
+            ]
+          ],
+          "gate": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        },
+        {
+          "sound": {
+            "event": "combinedassault:boat_engine_run",
+            "range": 128
+          },
+          "input": "throttle",
+          "volume": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.4,
+              0.8
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "pitch": [
+            [
+              0.2,
+              1.0
+            ],
+            [
+              1,
+              1.35
+            ]
+          ],
+          "gate": [
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "description": ""
+  }
+}

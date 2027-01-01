@@ -2,6 +2,7 @@ package com.wf.combinedassault.aircraft.data;
 
 import com.google.gson.annotations.SerializedName;
 import com.wf.combinedassault.aircraft.pojo.Exhaust;
+import com.wf.combinedassault.aircraft.pojo.FloatHullInfo;
 import com.wf.combinedassault.vehicle.data.BaseVehicleDataPojo;
 import net.minecraft.world.phys.Vec3;
 
@@ -107,6 +108,10 @@ public class FixedWingVehicleDataPojo extends BaseVehicleDataPojo {
         /** Hover pitch/roll authority from reaction controls, x/z_turn_rate share at full power, nozzles vertical. */
         @SerializedName("vtol_turn_rate")
         public float vtolTurnRate = 0;
+
+        /** Seaplane; absent = land plane. */
+        @SerializedName("float_hull")
+        public FloatHullInfo floatHull;
 
         @SerializedName("vortex_offsets")
         public List<Vec3> vortexOffsets = new ArrayList<>();

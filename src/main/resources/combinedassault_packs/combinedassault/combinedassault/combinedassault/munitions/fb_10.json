@@ -1,0 +1,15 @@
+{
+  "type": "missile",
+  "seeker": "semi_active_radar",
+  "threat": "he",
+  "caliber": 120,
+  "damage": 99,
+  "blast": 8,
+  "proximity": 2,
+  "mass": 30,
+  "thrust": 4800,
+  "burn": 30,
+  "cda": 0.15,
+  "max_g": 18,
+  "ref_speed": 120
+}

@@ -1,0 +1,175 @@
+{
+  "type": "combinedassault:generic",
+  "attributes": {},
+  "max_health": 420,
+  "view_info": {
+    "third_person_distance": 16,
+    "third_person_distance_zoomed": 0
+  },
+  "energy_info": {
+    "energy_capacity": 0,
+    "energy_consumption_per_tick": 0.01
+  },
+  "physics_info": {
+    "mass": 7500
+  },
+  "storage": {
+    "slots": 18
+  },
+  "cargo": {
+    "door": "ramps",
+    "max_mass": 25000
+  },
+  "interactions": {
+    "ramps": {
+      "node": [
+        "handle_ramp_l",
+        "handle_ramp_r"
+      ],
+      "name": "part.combinedassault.m172.ramps",
+      "actions": [
+        {
+          "type": "combinedassault:toggle",
+          "part": "ramps"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "ramps",
+      "name": "part.combinedassault.m172.ramps",
+      "type": "combinedassault:door",
+      "is_seat": false,
+      "opens_on_dismount": false
+    },
+    {
+      "id": "ramp_l",
+      "name": "part.combinedassault.m172.ramps",
+      "type": "combinedassault:generic",
+      "is_seat": false
+    },
+    {
+      "id": "ramp_r",
+      "name": "part.combinedassault.m172.ramps",
+      "type": "combinedassault:generic",
+      "is_seat": false
+    },
+    {
+      "id": "wheel_0_l",
+      "name": "wheel_0_l",
+      "type": "combinedassault:suspension",
+      "max_health": 120,
+      "spring_stiffness": 600000,
+      "damping": 38000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_0_r",
+      "name": "wheel_0_r",
+      "type": "combinedassault:suspension",
+      "max_health": 120,
+      "spring_stiffness": 600000,
+      "damping": 38000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_1_l",
+      "name": "wheel_1_l",
+      "type": "combinedassault:suspension",
+      "max_health": 120,
+      "spring_stiffness": 600000,
+      "damping": 38000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "wheel_1_r",
+      "name": "wheel_1_r",
+      "type": "combinedassault:suspension",
+      "max_health": 120,
+      "spring_stiffness": 600000,
+      "damping": 38000,
+      "rest_length": 0.3,
+      "max_compression": 0.15,
+      "max_droop": 0.08,
+      "max_extension": 0.2
+    },
+    {
+      "id": "leg_l",
+      "name": "leg_l",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 600000,
+      "damping": 40000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    },
+    {
+      "id": "leg_r",
+      "name": "leg_r",
+      "type": "combinedassault:suspension",
+      "component": "generic",
+      "detachable": false,
+      "spring_stiffness": 600000,
+      "damping": 40000,
+      "rest_length": 0.1,
+      "max_compression": 0.05,
+      "max_extension": 1.0,
+      "max_droop": 0.4,
+      "stow_when_towed": true
+    }
+  ],
+  "towing": {
+    "towable": {
+      "enabled": true,
+      "tags": [
+        "semi_trailer",
+        "trailer"
+      ],
+      "modes": [
+        "hitch",
+        "cable"
+      ]
+    }
+  },
+  "model": "combinedassault:models/ground/m172/m172.glb",
+  "display": {
+    "icon": "combinedassault:textures/slot/m172.png",
+    "controller": "combinedassault:m172_controller",
+    "tab_index": 221,
+    "variants": {
+      "m172_black": {
+        "paint": "combinedassault:black"
+      },
+      "m172_olive_drab": {
+        "paint": "combinedassault:olive_drab"
+      },
+      "m172_sand": {
+        "paint": "combinedassault:sand"
+      },
+      "m172_urban": {
+        "paint": "combinedassault:urban"
+      },
+      "m172_winter": {
+        "paint": "combinedassault:winter"
+      },
+      "m172_woodland": {
+        "paint": "combinedassault:woodland"
+      }
+    },
+    "description": ""
+  }
+}

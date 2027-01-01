@@ -3,6 +3,7 @@ package com.wf.combinedassault.pack.client;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.pack.OffSystemDefs;
@@ -10,6 +11,7 @@ import com.wf.combinedassault.pack.PackTypes;
 import com.wf.combinedassault.pack.client.vehicle.BaseDisplay;
 import com.wf.combinedassault.pack.client.vehicle.VehicleDisplay;
 import com.wf.combinedassault.pack.script.ScriptContextFactory;
+import com.wf.combinedassault.render.gem.GemRenderModelLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -23,9 +25,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.platform.ids.Ids;
 
@@ -53,29 +58,32 @@ public class DisplayManager extends SimplePreparableReloadListener<Map<ResourceL
     public Map<ResourceLocation, JsonElement> prepare(@NotNull ResourceManager manager, @NotNull ProfilerFiller pProfiler) {
         Map<ResourceLocation, JsonElement> out = new LinkedHashMap<>();
         switch (path) {
-            case "vehicle" -> CommonAssetsManager.vehicleDefs().forEach((id, def) -> {
-                JsonObject display = def.has("display") ? def.getAsJsonObject("display") : new JsonObject();
-                JsonObject base = new JsonObject();
-                base.add("type", def.get("type"));
-                base.add("model", def.get("model"));
-                copy(display, "icon", base, "slot_texture");
-                copy(display, "controller", base, "animation_controller");
-                copy(display, "engine", base, "engine");
-                copy(display, "cabin_muffle", base, "cabin_muffle");
-                copy(display, "tab_index", base, "tab_index");
-                copy(display, "description", base, "description");
-                copy(display, "paint", base, "paint");
-                copy(display, "reskin", base, "reskin");
-                copy(display, "track", base, "track_config");
-                out.put(id, base);
-                if (display.has("variants")) {
-                    for (var variant : display.getAsJsonObject("variants").entrySet()) {
-                        JsonObject copy = base.deepCopy();
-                        variant.getValue().getAsJsonObject().entrySet().forEach(e -> copy.add(e.getKey(), e.getValue()));
-                        out.put(Ids.of(id.getNamespace(), variant.getKey()), copy);
+            case "vehicle" -> {
+                CommonAssetsManager.vehicleDefs().forEach((id, def) -> {
+                    JsonObject display = def.has("display") ? def.getAsJsonObject("display") : new JsonObject();
+                    JsonObject base = new JsonObject();
+                    base.add("type", def.get("type"));
+                    base.add("model", def.get("model"));
+                    copy(display, "icon", base, "slot_texture");
+                    copy(display, "controller", base, "animation_controller");
+                    copy(display, "engine", base, "engine");
+                    copy(display, "cabin_muffle", base, "cabin_muffle");
+                    copy(display, "tab_index", base, "tab_index");
+                    copy(display, "description", base, "description");
+                    copy(display, "paint", base, "paint");
+                    copy(display, "reskin", base, "reskin");
+                    copy(display, "track", base, "track_config");
+                    out.put(id, base);
+                    if (display.has("variants")) {
+                        for (var variant : display.getAsJsonObject("variants").entrySet()) {
+                            JsonObject copy = base.deepCopy();
+                            variant.getValue().getAsJsonObject().entrySet().forEach(e -> copy.add(e.getKey(), e.getValue()));
+                            out.put(Ids.of(id.getNamespace(), variant.getKey()), copy);
+                        }
                     }
-                }
-            });
+                });
+                GemRenderModelLoader.readAhead(manager, models(out.values()));
+            }
             case "weapon" -> CommonAssetsManager.weaponDefs().forEach((id, def) -> {
                 JsonObject weapon = new JsonObject();
                 weapon.addProperty("type", CombinedAssault.MOD_ID + ":weapon");
@@ -89,6 +97,19 @@ public class DisplayManager extends SimplePreparableReloadListener<Map<ResourceL
                 out.put(id, decoration);
             });
             default -> throw new IllegalStateException("display kind " + path);
+        }
+        return out;
+    }
+
+    private static Set<ResourceLocation> models(Collection<JsonElement> displays) {
+        Set<ResourceLocation> out = new HashSet<>();
+        for (JsonElement display : displays) {
+            if (display.getAsJsonObject().get("model") instanceof JsonPrimitive model) {
+                ResourceLocation id = Ids.tryParse(model.getAsString());
+                if (id != null) {
+                    out.add(id);
+                }
+            }
         }
         return out;
     }
