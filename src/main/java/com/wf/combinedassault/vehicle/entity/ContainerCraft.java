@@ -110,6 +110,17 @@ public abstract class ContainerCraft extends Entity implements ContainerEntity, 
         return gap <= 1 ? 2 : 3;
     }
 
+    /**
+     * Client: moving, and the server has been silent. Stepping on runs the hull further ahead than a deck rider can be
+     * carried back.
+     */
+    protected boolean outranServer() {
+        return tickCount - lastReport[0] > SILENT_TICKS && getDeltaMovement().lengthSqr() > SILENT_SPEED_SQR;
+    }
+
+    private static final int SILENT_TICKS = 10;
+    private static final double SILENT_SPEED_SQR = 0.25;
+
     /** What the server last said about where this is, which is what a rider's frame is derived from. */
     @Override
     public double lerpTargetX() {

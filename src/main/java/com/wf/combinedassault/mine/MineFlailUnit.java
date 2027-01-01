@@ -3,6 +3,7 @@ package com.wf.combinedassault.mine;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.mine.api.MineEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -39,21 +40,26 @@ public class MineFlailUnit extends SwitchableUnit<MineFlailData> {
             return;
         }
         if (vehicle.level() instanceof ServerLevel level) {
-            beat(level);
+            beat(level, Ground.of(level));
         } else {
             throwEarth(vehicle.level());
         }
     }
 
-    private void beat(ServerLevel level) {
+    public void beat(ServerLevel level, Ground ground) {
         AABB strike = getData().strike;
         double reach = strike.getSize() * 1.5;
         Player driver = vehicle.getDriver() instanceof Player player ? player : null;
-        for (MineEntity mine : level.getEntitiesOfClass(MineEntity.class, AABB.ofSize(TowLinks.worldPoint(vehicle, strike.getCenter()), reach, reach, reach))) {
-            Vec3 pivot = vehicle.position().add(vehicle.centerOffset);
-            Vector3f at = vehicle.rotYXZ().transformInverse(mine.position().subtract(pivot).toVector3f());
-            if (strike.contains(vehicle.centerOffset.add(at.x, at.y, at.z))) {
-                mine.detonateOnCommand(level, driver);
+        Vec3 here = vehicle.position();
+        Vec3 drum = TowLinks.worldPoint(vehicle, strike.getCenter());
+        AABB search = ground.leaving(here.x, here.z, drum.x, drum.z).box(AABB.ofSize(drum, reach, reach, reach));
+        for (AABB area : ground.areas(search)) {
+            for (MineEntity mine : level.getEntitiesOfClass(MineEntity.class, area)) {
+                Vector3f at = vehicle.rotYXZ().transformInverse(
+                        ground.seen(here, mine.position()).subtract(here.add(vehicle.centerOffset)).toVector3f());
+                if (strike.contains(vehicle.centerOffset.add(at.x, at.y, at.z))) {
+                    mine.detonateOnCommand(level, driver);
+                }
             }
         }
     }

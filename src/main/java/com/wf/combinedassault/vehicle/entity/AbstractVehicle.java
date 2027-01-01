@@ -1321,7 +1321,7 @@ public abstract class AbstractVehicle extends ContainerCraft
             if (prediction != null && !prediction.tick(this)) {
                 dropPrediction();
             }
-            if (prediction == null && !this.isRemoved() && !harnessed) {
+            if (prediction == null && !this.isRemoved() && !harnessed && !outranServer()) {
                 aiStep();
             }
             tickSound();
