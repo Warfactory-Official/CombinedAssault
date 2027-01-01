@@ -7,6 +7,8 @@ import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.combinedassault.pack.CommonAssetsManager;
 import com.wf.combinedassault.tow.TowLinks;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.mine.api.MineItem;
 import com.wf.wflib.mine.api.MineEntity;
 import com.wf.wflib.platform.ids.Ids;
@@ -120,6 +122,61 @@ public class MineFlailGameTest {
                     lane.end(mines);
                 })
                 .thenSucceed();
+    }
+
+    /** Hull short of an edge, drum past it. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void aMineFlailReachesOverAnEdge(GameTestHelper helper) {
+        Lane lane = lane(helper, 4, 0);
+        List<MineEntity> mines = new ArrayList<>();
+        int x = lane.start.getX();
+        int z = lane.start.getZ();
+        Ground ground = new Folded(z + 3, z + 30, new Turn(0, -1, 1, 0, x + z + 5.0, z - x + 54.0));
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    mines.add(bury(helper.getLevel(), lane.start, 0, 54));
+                    lane.flail().beat(helper.getLevel(), Ground.FLAT);
+                    lane.check(helper, mines, !mines.getFirst().isRemoved(), "the drum reached 50 blocks over flat ground");
+                    lane.flail().beat(helper.getLevel(), ground);
+                    lane.check(helper, mines, mines.getFirst().isRemoved(), "the drum left the mine past the edge");
+                    lane.end(mines);
+                })
+                .thenSucceed();
+    }
+
+    /** Edge at z = {@code edge}; the ground past it lies beyond z = {@code other}. */
+    private record Folded(double edge, double other, Turn turn) implements Ground {
+
+        @Override
+        public Turn view(double fromX, double fromZ, double x, double z) {
+            return fromZ > other == z > other ? Turn.NONE : z > other ? turn.inverse() : turn;
+        }
+
+        @Override
+        public Turn leaving(double fromX, double fromZ, double x, double z) {
+            return fromZ < other && z > edge ? turn : Turn.NONE;
+        }
+
+        @Override
+        public double edge(double fromX, double fromZ, double x, double z) {
+            return 1.0;
+        }
+
+        @Override
+        public Vec3 travel(double fromX, double y, double fromZ, double dx, double dz) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<AABB> areas(AABB box) {
+            return box.maxZ > edge && box.maxZ < other ? List.of(box, turn.box(box)) : List.of(box);
+        }
+
+        @Override
+        public List<Turn> within(double x, double z, double reach) {
+            return List.of(Turn.NONE);
+        }
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 500)

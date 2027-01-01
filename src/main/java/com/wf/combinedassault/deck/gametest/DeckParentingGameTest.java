@@ -386,6 +386,55 @@ public class DeckParentingGameTest {
                 .thenSucceed();
     }
 
+    /** A deck and its hand moved together far at once (over a planet edge): the hand keeps its place on it. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 400)
+    public static void aHandMovedWithItsDeckKeepsItsPlace(GameTestHelper helper) {
+        ShipVehicle boat = spawn(helper, BOAT, 24, 13, 10, 0);
+        if (boat == null) {
+            return;
+        }
+        TrialCrew crew = new TrialCrew();
+        IronGolem[] hand = new IronGolem[1];
+        Vector3d stood = new Vector3d();
+        helper.startSequence()
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    if (!crew.muster(helper.getLevel(), boat, 1, 0, null)) {
+                        helper.fail("no deck to muster a hand on");
+                    }
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    hand[0] = helper.getLevel().getEntitiesOfClass(IronGolem.class, helper.getBounds()).get(0);
+                    DeckAttachment attachment = VehicleParenting.attachmentOf(hand[0]);
+                    if (attachment == null || !attachment.gripped()) {
+                        helper.fail("the hand never stood on the deck, so this proves nothing");
+                        return;
+                    }
+                    VehicleParenting.toLocal(boat.deckSnapshot(), hand[0].getX(), hand[0].getY(), hand[0].getZ(), stood);
+                    boat.setPos(boat.position().add(0, 24, 0));
+                    hand[0].setPos(hand[0].position().add(0, 24, 0));
+                })
+                .thenExecuteFor(5, () -> {
+                    DeckAttachment attachment = VehicleParenting.attachmentOf(hand[0]);
+                    if (attachment == null || attachment.vehicle() != boat || !attachment.gripped()) {
+                        helper.fail("the hand lost its grip over the jump");
+                    }
+                })
+                .thenExecute(() -> {
+                    Vector3d now = VehicleParenting.toLocal(boat.deckSnapshot(), hand[0].getX(), hand[0].getY(),
+                            hand[0].getZ(), new Vector3d());
+                    crew.dismiss();
+                    discard(boat);
+                    if (now.distance(stood) > 0.5) {
+                        helper.fail(String.format(Locale.ROOT, "the hand stood at %s on the deck and is now at %s",
+                                stood.toString(NumberFormat.getInstance(Locale.ROOT)),
+                                now.toString(NumberFormat.getInstance(Locale.ROOT))));
+                    }
+                })
+                .thenSucceed();
+    }
+
     /** Parked vehicle's chunk loads before its hull's (a world load): it holds where it was, then parks again. */
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, batch = "naval", template = POOL, timeoutTicks = 500)
     public static void aParkedVehicleLoadedBeforeItsHullWaitsForIt(GameTestHelper helper) {
