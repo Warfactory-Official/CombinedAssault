@@ -62,7 +62,7 @@ public final class CaHudSource {
         }
         if (ride.getId() != instancesFor || !vehicle.current() || hull != null && !hull.current() || !scope.current()) {
             instancesFor = ride.getId();
-            vehicle = UiLayouts.get(CaHudPresets.VEHICLE).instantiate().context(CONTEXT);
+            vehicle = UiLayouts.get(CaHudPresets.base(ride)).instantiate().context(CONTEXT);
             ResourceLocation preset = preset(ride);
             hull = preset == null ? null : UiLayouts.get(preset).instantiate().context(CONTEXT);
             scope = UiLayouts.get(CaHudPresets.SCOPE).instantiate().context(CONTEXT);

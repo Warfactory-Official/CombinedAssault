@@ -1,0 +1,14 @@
+{
+  "use": ["combinedassault:hud_plain"],
+  "root": {"type": "column", "gap": 1.5, "align": "end", "children": [
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_stage}", "key": "key.combinedassault.toggle_engine.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_throttle_up}", "key": "key.combinedassault.up.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_throttle_down}", "key": "key.combinedassault.down.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_pitch_down}", "key": "key.combinedassault.forward.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_pitch_up}", "key": "key.combinedassault.backward.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_yaw_left}", "key": "key.combinedassault.left.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_yaw_right}", "key": "key.combinedassault.right.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_roll_left}", "key": "key.combinedassault.left_yaw.desc", "right": true},
+    {"type": "key_hint", "label": "{tr:hud.combinedassault.hint.rocket_roll_right}", "key": "key.combinedassault.right_yaw.desc", "right": true}
+  ]}
+}

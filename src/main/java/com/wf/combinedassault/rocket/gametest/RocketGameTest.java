@@ -4,6 +4,7 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.deck.VehicleHarness;
 import com.wf.combinedassault.rocket.RocketVehicle;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,7 +25,7 @@ public class RocketGameTest {
 
     private static final String TEMPLATE = "empty";
     private static final int LANE_X = 18000, LANE_PITCH = 160, PAD = 6;
-    private static final double SPACE = 1900;
+    private static final double SPACE = 1900, ALOFT = 2600;
     /** Booster off the core's axis, joined. */
     private static final double JOINED = 2.45;
 
@@ -87,6 +88,43 @@ public class RocketGameTest {
                     boolean flies = third.lit() && !core.lit() && third.stages().size() == 2 && third.tilt() < 2;
                     clear(helper, 1, all);
                     helper.assertTrue(gap > 5 && flies, "gap " + gap + " " + state);
+                })
+                .thenSucceed();
+    }
+
+    /** Nothing loaded around it, then set down far off, as an edge between two faces of a planet does. */
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aRocketAloftFliesOnOverAnEdge(GameTestHelper helper) {
+        RocketVehicle rocket = onPad(helper, 10);
+        List<RocketVehicle> all = rocket.stages();
+        Turn turn = Turn.shift(0, 1088);
+        double[] at = new double[2];
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(rocket::stage)
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    double up = ALOFT - rocket.getY();
+                    all.forEach(part -> part.setPos(part.position().add(0, up, 0)));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rocket.isAlwaysTicking(), "not aloft " + state(rocket)))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    for (RocketVehicle part : all) {
+                        part.setPos(turn.point(part.position()));
+                        part.setDeltaMovement(turn.direction(part.getDeltaMovement()));
+                        part.crossed(turn);
+                    }
+                    at[0] = rocket.fuel();
+                    at[1] = rocket.getY();
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    String state = state(rocket);
+                    boolean flies = rocket.fuel() < at[0] && rocket.getY() > at[1] + 5 && rocket.stages().size() == 7;
+                    stacked(helper, rocket);
+                    clear(helper, 10, all);
+                    helper.assertTrue(flies, "stands still " + state);
                 })
                 .thenSucceed();
     }

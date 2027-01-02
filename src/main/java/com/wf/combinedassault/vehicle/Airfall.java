@@ -133,6 +133,13 @@ public final class Airfall {
         }
     }
 
+    /** {@code vehicle} was moved over an edge of the ground: {@link #tick} no longer runs at the old mark. */
+    public void crossed(AbstractVehicle vehicle, ServerLevel level) {
+        if (marked != null) {
+            mark(vehicle, level, vehicle.chunkPosition());
+        }
+    }
+
     private void rise(AbstractVehicle vehicle, ServerLevel level) {
         aloft = true;
         mark(vehicle, level, vehicle.chunkPosition());

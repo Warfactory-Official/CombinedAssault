@@ -9,6 +9,7 @@ import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.entity.NoneVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.orbital.api.OrbitalNet;
 import com.wf.wflib.orbital.api.SatBody;
 import com.wf.wflib.orbital.api.SatCondition;
@@ -227,6 +228,14 @@ public class SatelliteVehicle extends NoneVehicle implements SatBody {
                     VehiclePartSpawner.popOff(part);
                 }
             }
+        }
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        super.crossed(turn);
+        if (level() instanceof ServerLevel level) {
+            airfall.crossed(this, level);
         }
     }
 

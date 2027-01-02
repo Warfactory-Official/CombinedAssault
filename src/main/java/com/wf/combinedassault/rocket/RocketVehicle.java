@@ -1,6 +1,7 @@
 package com.wf.combinedassault.rocket;
 
 import com.wf.wflib.core.api.Surroundings;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.platform.nbt.Nbt;
 import com.wf.wflib.physics.api.DeckFrame;
 import com.wf.combinedassault.CombinedAssault;
@@ -859,6 +860,14 @@ public class RocketVehicle extends NoneVehicle {
     private boolean deskGone(ServerLevel level) {
         BlockPos desk = mission.desk();
         return desk != null && level.isLoaded(desk) && !level.getBlockState(desk).is(DeskContent.DESK.get());
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        super.crossed(turn);
+        if (level() instanceof ServerLevel level) {
+            airfall.crossed(this, level);
+        }
     }
 
     @Override

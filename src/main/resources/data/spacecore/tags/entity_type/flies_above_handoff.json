@@ -1,0 +1,6 @@
+{
+  "values": [
+    { "id": "combinedassault:rocket", "required": false },
+    { "id": "combinedassault:satellite", "required": false }
+  ]
+}

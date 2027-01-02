@@ -5146,6 +5146,11 @@ public abstract class AbstractVehicle extends ContainerCraft
     }
 
     @Override
+    public boolean crossesToSpace() {
+        return !isRemote();
+    }
+
+    @Override
     public List<AbstractVehicle> crossesSpaceWith() {
         AbstractVehicle first = this;
         while (VehicleHarness.carrierOf(first) instanceof AbstractVehicle carrier) {

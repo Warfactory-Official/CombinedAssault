@@ -4,11 +4,15 @@ import com.wf.combinedassault.CombinedAssault;
 import com.wf.combinedassault.hud.widget.*;
 import com.wf.combinedassault.naval.client.ShipWidgets;
 import com.wf.combinedassault.radar.client.RadarWidgets;
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.combinedassault.vehicle.screen.MfdWidgets;
 import com.wf.combinedassault.walker.client.WalkerWidgets;
 import com.wf.wflib.ui.api.json.UiWidgetTypes;
 import com.wf.wflib.ui.api.json.WidgetReader;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * CA's HUD presets: JSON layouts {@code assets/combinedassault/wf_ui/layouts/<id>.json} (components under
@@ -24,7 +28,18 @@ public final class CaHudPresets {
     public static final ResourceLocation HIT = CombinedAssault.modLocation("hit");
     public static final ResourceLocation INDIRECT = CombinedAssault.modLocation("indirect");
 
+    private static final Map<Class<? extends AbstractVehicle>, ResourceLocation> OWN = new HashMap<>();
+
     private CaHudPresets() {
+    }
+
+    /** Vehicles of exactly this class show {@code layout} in place of {@code vehicle}. */
+    public static void own(Class<? extends AbstractVehicle> type, ResourceLocation layout) {
+        OWN.put(type, layout);
+    }
+
+    static ResourceLocation base(AbstractVehicle vehicle) {
+        return OWN.getOrDefault(vehicle.getClass(), VEHICLE);
     }
 
     static void registerWidgets() {

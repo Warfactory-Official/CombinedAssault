@@ -1,0 +1,280 @@
+{
+  "use": [
+    "combinedassault:hud_plain"
+  ],
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 8",
+        "pivot": "top",
+        "child": {
+          "type": "bar",
+          "w": 230,
+          "h": 1.25,
+          "value": "vehicle.hull",
+          "back": "$off",
+          "fill": "vehicle.hull_state == 3 && !blink(0.5) ? $off : $white"
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) - 115",
+        "y": "ui.height - 11",
+        "pivot": "bottom_left",
+        "child": {
+          "type": "row",
+          "gap": 7,
+          "align": "end",
+          "children": [
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "end",
+              "children": [
+                {
+                  "type": "hud_text",
+                  "text": "{round(ca_rocket.speed)}",
+                  "color": "$white",
+                  "scale": 1.6
+                },
+                {
+                  "type": "hud_text",
+                  "text": "m/s",
+                  "color": "$gray",
+                  "scale": 0.7
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "svg": "combinedassault:vector/hud/altitude.svg",
+                  "w": 8,
+                  "h": 8,
+                  "color": "$gray"
+                },
+                {
+                  "type": "hud_text",
+                  "text": "{round(ca_rocket.height)}",
+                  "color": "$white",
+                  "scale": 0.85
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) + 115",
+        "y": "ui.height - 11",
+        "pivot": "bottom_right",
+        "child": {
+          "type": "row",
+          "gap": 7,
+          "align": "end",
+          "children": [
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "svg": "combinedassault:vector/hud/throttle.svg",
+                  "w": 8,
+                  "h": 8,
+                  "color": "$gray"
+                },
+                {
+                  "type": "hud_text",
+                  "text": "{round(ca_rocket.throttle * 100)}%",
+                  "color": "$white",
+                  "scale": 0.85
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "svg": "combinedassault:vector/hud/fuel.svg",
+                  "w": 8,
+                  "h": 8,
+                  "color": "$gray"
+                },
+                {
+                  "type": "hud_text",
+                  "text": "{round(ca_rocket.tank * 100)}%",
+                  "color": "ca_rocket.tank < 0.05 && !blink(0.5) ? $off : $white",
+                  "scale": 0.85
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "when",
+        "if": "ca_rocket.launched",
+        "then": {
+          "type": "place",
+          "x": "floor(ui.width / 2) - 115",
+          "y": "ui.height - 28",
+          "pivot": "bottom_left",
+          "child": {
+            "type": "hud_text",
+            "text": "{tr:ui.vehicle_rotary_wing.vspeed(ca_rocket.climb|+.0)}",
+            "color": "$gray",
+            "scale": 0.75
+          }
+        }
+      },
+      {
+        "type": "when",
+        "if": "ca_rocket.launched",
+        "then": {
+          "type": "place",
+          "x": "floor(ui.width / 2) + 115",
+          "y": "ui.height - 28",
+          "pivot": "bottom_right",
+          "child": {
+            "type": "hud_text",
+            "text": "T+{round(ca_rocket.time)}",
+            "color": "$gray",
+            "scale": 0.75
+          }
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 28",
+        "pivot": "bottom",
+        "child": {
+          "type": "when",
+          "if": "ca_rocket.presses <= 4",
+          "then": {
+            "type": "when",
+            "if": "ca_rocket.presses == 0",
+            "then": {
+              "type": "hud_text",
+              "text": "{tr:ui.combinedassault.rocket.next.0}",
+              "color": "$white",
+              "scale": 0.8
+            },
+            "else": {
+              "type": "when",
+              "if": "ca_rocket.presses == 1",
+              "then": {
+                "type": "hud_text",
+                "text": "{tr:ui.combinedassault.rocket.next.1}",
+                "color": "$white",
+                "scale": 0.8
+              },
+              "else": {
+                "type": "when",
+                "if": "ca_rocket.presses == 2",
+                "then": {
+                  "type": "hud_text",
+                  "text": "{tr:ui.combinedassault.rocket.next.2}",
+                  "color": "$white",
+                  "scale": 0.8
+                },
+                "else": {
+                  "type": "when",
+                  "if": "ca_rocket.presses == 3",
+                  "then": {
+                    "type": "hud_text",
+                    "text": "{tr:ui.combinedassault.rocket.next.3}",
+                    "color": "$white",
+                    "scale": 0.8
+                  },
+                  "else": {
+                    "type": "hud_text",
+                    "text": "{tr:ui.combinedassault.rocket.next.4}",
+                    "color": "$white",
+                    "scale": 0.8
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "when",
+        "if": "ca_rocket.launched && abs(ca_rocket.aim - ca_rocket.tilt) > 3 && ca_rocket.presses <= 4",
+        "then": {
+          "type": "stack",
+          "children": [
+            {
+              "type": "place",
+              "x": "floor(ui.width / 2)",
+              "y": "ui.height - 44",
+              "pivot": "center",
+              "child": {
+                "type": "rect",
+                "w": 90,
+                "h": 1,
+                "color": "$off"
+              }
+            },
+            {
+              "type": "place",
+              "x": "floor(ui.width / 2) - 45 + clamp(ca_rocket.tilt, 0, 120) * 0.75",
+              "y": "ui.height - 44",
+              "pivot": "center",
+              "child": {
+                "type": "rect",
+                "w": 1,
+                "h": 7,
+                "color": "$white"
+              }
+            },
+            {
+              "type": "place",
+              "x": "floor(ui.width / 2) - 45 + clamp(ca_rocket.aim, 0, 120) * 0.75",
+              "y": "ui.height - 46",
+              "pivot": "bottom",
+              "child": {
+                "type": "poly",
+                "points": [
+                  -3,
+                  -4,
+                  3,
+                  -4,
+                  0,
+                  0
+                ],
+                "color": "$white"
+              }
+            },
+            {
+              "type": "place",
+              "x": "floor(ui.width / 2) + 49",
+              "y": "ui.height - 44",
+              "pivot": "left",
+              "child": {
+                "type": "hud_text",
+                "text": "{round(ca_rocket.tilt)}° / {round(ca_rocket.aim)}°",
+                "color": "$gray",
+                "scale": 0.7
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
