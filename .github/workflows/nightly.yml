@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           # repo:workflow:branch. Upstream head run must pass before -SNAPSHOT deps resolve; 3 min grace for it to appear.
-          for up in WfLib:nightly.yml:main Advanced-Hitbox-Framework:nightly.yml:main GemRender:nightly.yml:main; do
+          for up in Advanced-Hitbox-Framework:nightly.yml:main GemRender:nightly.yml:main; do
             IFS=: read -r repo wf branch <<<"$up"
             head=$(gh api "repos/Warfactory-Official/$repo/commits/$branch" -q .sha)
             status=; conclusion=; sha=; url=
@@ -36,6 +36,17 @@ jobs:
             [ "$conclusion" = success ] || { echo "::error::$repo $wf $conclusion at ${sha::7}: $url"; exit 1; }
             echo "$repo $wf ok at ${sha::7}"
           done
+          # WfLib publishes from Jenkins, reported as a commit status.
+          sha=$(gh api repos/Warfactory-Official/WfLib/commits/main -q .sha)
+          state=
+          for i in $(seq 1 160); do
+            state=$(gh api "repos/Warfactory-Official/WfLib/commits/$sha/status" \
+              -q '[.statuses[] | select(.context == "continuous-integration/jenkins/branch") | .state][0] // "missing"') || true
+            case "$state" in success|failure|error) break;; esac
+            sleep 15
+          done
+          [ "$state" = success ] || { echo "::error::WfLib Jenkins ${state:-unknown} at ${sha::7}"; exit 1; }
+          echo "WfLib Jenkins ok at ${sha::7}"
 
       - name: Checkout
         uses: actions/checkout@v4
