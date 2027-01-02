@@ -29,10 +29,10 @@ public final class RocketHud {
             double z = r.getZ() - r.zo;
             return Math.sqrt(x * x + y * y + z * z) * 20;
         });
-        Signals.num(ROCKET, "climb", r -> (r.getY() - r.yo) * 20);
-        Signals.num(ROCKET, "height", RocketVehicle::getY);
+        Signals.num(ROCKET, "climb", RocketVehicle::climb);
+        Signals.num(ROCKET, "height", RocketVehicle::height);
         Signals.num(ROCKET, "tilt", RocketVehicle::tilt);
-        Signals.num(ROCKET, "aim", r -> Guide.tilt(r.getY(), (r.getY() - r.yo) * 20, r.presses() >= UPPER));
+        Signals.num(ROCKET, "aim", r -> Guide.tilt(r.height(), r.climb(), r.presses() >= UPPER));
         Signals.num(ROCKET, "tank", RocketVehicle::tank);
         Signals.num(ROCKET, "throttle", RocketVehicle::throttleSet);
         Signals.num(ROCKET, "presses", RocketVehicle::presses);

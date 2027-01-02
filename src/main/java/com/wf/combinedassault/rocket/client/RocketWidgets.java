@@ -113,15 +113,15 @@ public final class RocketWidgets {
     }
 
     private static double climb(RocketVehicle rocket) {
-        return (rocket.getY() - rocket.yo) * 20;
+        return rocket.climb();
     }
 
     private static double flat(RocketVehicle rocket) {
-        return Math.hypot(rocket.getX() - rocket.xo, rocket.getZ() - rocket.zo) * 20;
+        return rocket.flat();
     }
 
     private static double aim(RocketVehicle rocket) {
-        return Guide.tilt(rocket.getY(), climb(rocket), rocket.presses() >= UPPER);
+        return Guide.tilt(rocket.height(), climb(rocket), rocket.presses() >= UPPER);
     }
 
     private static int fade(int argb, double alpha) {
@@ -149,7 +149,7 @@ public final class RocketWidgets {
         private final float[] trail = new float[512];
         private int points;
         private long launch, sampled;
-        private double fromX, fromZ;
+        private double downrange;
 
         Ascent(SubjectRef<RocketVehicle> ref) {
             super(ref, 150, 120);
@@ -170,18 +170,18 @@ public final class RocketWidgets {
         private void sample(RocketVehicle rocket) {
             if (points == 0 || rocket.launched() != launch || rocket.launched() == 0) {
                 launch = rocket.launched();
-                fromX = rocket.getX();
-                fromZ = rocket.getZ();
+                downrange = 0;
                 points = 0;
-                sampled = 0;
+                sampled = rocket.level().getGameTime();
             }
             long now = rocket.level().getGameTime();
             if (now - sampled < 20 && points > 0 || points * 2 >= trail.length) {
                 return;
             }
+            downrange += rocket.flat() * (now - sampled) / 20;
             sampled = now;
-            trail[points * 2] = px(Math.hypot(rocket.getX() - fromX, rocket.getZ() - fromZ));
-            trail[points * 2 + 1] = py(rocket.getY());
+            trail[points * 2] = px(downrange);
+            trail[points * 2 + 1] = py(rocket.height());
             points++;
         }
 
@@ -208,8 +208,8 @@ public final class RocketWidgets {
             }
             c.line(X0, Y1, X1, Y1, 0.9F, DIM);
             c.line(X0, Y0, X0, Y1, 0.9F, DIM);
-            float x = Mth.clamp(px(Math.hypot(rocket.getX() - fromX, rocket.getZ() - fromZ)), X0, X1);
-            float y = Mth.clamp(py(rocket.getY()), Y0, Y1);
+            float x = Mth.clamp(px(downrange), X0, X1);
+            float y = Mth.clamp(py(rocket.height()), Y0, Y1);
             c.ring(x, y, 4 + (float) pulse() * 3, 0.8F, fade(LINE, 0.8 - 0.6 * pulse()));
             c.push().translate(x, y).rotate((float) Math.toRadians(rocket.tilt()));
             c.triangle(0, -5, -2.4F, 3, 2.4F, 3, WHITE);
@@ -219,7 +219,7 @@ public final class RocketWidgets {
             double flat = flat(rocket);
             figure(c, 18, "speed", Math.round(Math.hypot(climb, flat)), 0, "m/s");
             figure(c, 39, "climb", Math.round(climb), 0, "m/s");
-            figure(c, 60, "height", rocket.getY() / 1000, 1, "km");
+            figure(c, 60, "height", rocket.height() / 1000, 1, "km");
 
             // Nose against the guide: quarter circle, up to level.
             float cx = 112, cy = 112, r = 24;
@@ -393,8 +393,8 @@ public final class RocketWidgets {
 
         @Override
         void show(Canvas c, RocketVehicle rocket, float partialTick) {
-            float high = (float) Mth.clamp(rocket.getY() / 30_000, 0, 1);
-            float dark = (float) Math.sqrt(high);
+            float high = (float) Mth.clamp(rocket.height() / 30_000, 0, 1);
+            float dark = (float) (1 - Mth.clamp(rocket.surroundings().air(rocket.position()), 0, 1));
             double tilt = rocket.tilt();
             double nose = 90 - tilt;
             float horizon = C + (float) (nose + 6 * high) * PER_DEGREE;

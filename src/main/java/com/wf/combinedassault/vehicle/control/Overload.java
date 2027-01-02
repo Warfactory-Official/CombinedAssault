@@ -15,10 +15,12 @@ public final class Overload {
     public boolean lostControl;
     public int endureTick;
     public int unconsciousnessTick;
-    private Vec3 lastVelocity = Vec3.ZERO;
+    /** Null: not flying a tick ago. */
+    @Nullable
+    private Vec3 lastVelocity;
 
     public void crossed(Turn turn) {
-        lastVelocity = turn.direction(lastVelocity);
+        lastVelocity = lastVelocity == null ? null : turn.direction(lastVelocity);
     }
 
     public void reset() {
@@ -27,7 +29,7 @@ public final class Overload {
         endureTick = 0;
         unconsciousnessTick = 0;
         currentG = 1;
-        lastVelocity = Vec3.ZERO;
+        lastVelocity = null;
     }
 
     /** {@code velocity} blocks/tick, null => not flying; {@code up} the hull's up axis. */
@@ -41,10 +43,10 @@ public final class Overload {
         if (velocity == null) {
             endureTick = 0;
             currentG = 1;
-            lastVelocity = Vec3.ZERO;
+            lastVelocity = null;
             return;
         }
-        Vec3 apparent = velocity.subtract(lastVelocity).scale(400).subtract(new Vec3(0, -gravity, 0));
+        Vec3 apparent = velocity.subtract(lastVelocity == null ? velocity : lastVelocity).scale(400).subtract(new Vec3(0, -gravity, 0));
         currentG = (float) (apparent.dot(up.normalize()) / gravity);
         if (!lostControl) {
             if (currentG >= 2 || currentG <= -1) {

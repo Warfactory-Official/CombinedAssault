@@ -1,5 +1,6 @@
 package com.wf.combinedassault.dynamics;
 
+import com.wf.wflib.core.api.Surroundings;
 import com.wf.combinedassault.ballistics.component.ComponentDamage;
 import com.wf.combinedassault.dynamics.part.LandingGearUnit;
 import com.wf.combinedassault.dynamics.part.SuspensionUnit;
@@ -103,7 +104,8 @@ public final class VehicleCapture {
         captureTow(v, s);
         s.carried = v.weightCarried();
         s.gear = !s.sprung && v.rollsOnGear();
-        s.acceleration.set(0, v.isNoGravity() || s.carried ? 0 : -PhysicsEngine.G, 0);
+        s.acceleration.set(0, v.isNoGravity() || s.carried ? 0
+                : -PhysicsEngine.G * (float) Surroundings.of(v.level()).gravity(v.position()), 0);
         engine.buoyancy(s.velocity, s.acceleration);
         if (v.bodyDrag()) {
             engine.bodyDrag(s.velocity, s.hullRotation, main.obb().extents());

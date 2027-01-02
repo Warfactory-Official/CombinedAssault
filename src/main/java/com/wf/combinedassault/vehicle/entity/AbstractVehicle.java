@@ -1,5 +1,10 @@
 package com.wf.combinedassault.vehicle.entity;
 
+import org.joml.Quaternionf;
+import org.joml.Matrix3f;
+import org.joml.Quaterniondc;
+import com.wf.wflib.physics.api.DeckFrame;
+import com.wf.wflib.core.api.SpaceCrosser;
 import com.wf.combinedassault.radar.RadarUnit;
 import com.wf.combinedassault.vehicle.VehicleNetwork;
 import com.wf.combinedassault.ballistics.fire.VehicleFire;
@@ -194,7 +199,7 @@ public abstract class AbstractVehicle extends ContainerCraft
         implements RemoteTickEntity, OBBEntity, ICustomVehicle, IEntityWithComplexSpawn, DetachedBodyHost,
         HarnessCarrier, DeckBody, Predictable<ControlUnit>, TargetIlluminator, BeamSource,
         TelemetryReporter, InterceptTarget, LaserTarget,
-        RadioCarrier, HullBody, BlastTarget, EdgeConvoy {
+        RadioCarrier, HullBody, BlastTarget, EdgeConvoy, SpaceCrosser {
 
     public static final double REACH = 8;
     public static final EntityDataAccessor<Float> X_ROT = SynchedEntityData.defineId(AbstractVehicle.class, EntityDataSerializers.FLOAT);
@@ -1840,6 +1845,16 @@ public abstract class AbstractVehicle extends ContainerCraft
             if (prediction != null) {
                 return;
             }
+            if (this.lerpSteps > 0 && distanceToSqr(lerpX, lerpY, lerpZ) > FAR_MOVE * FAR_MOVE) {
+                setPos(lerpX, lerpY, lerpZ);
+                setXRot(lerpXRot);
+                setYRot(lerpYRot);
+                setZRot(lerpZRot);
+                setOldPosAndRot();
+                zRotO = zRot;
+                lerpSteps = 0;
+                lerpRotSteps = 0;
+            }
             if (this.lerpSteps > 0) {
                 double dX = this.getX() + (this.lerpX - this.getX()) / (double)this.lerpSteps;
                 double dY = this.getY() + (this.lerpY - this.getY()) / (double)this.lerpSteps;
@@ -2438,9 +2453,14 @@ public abstract class AbstractVehicle extends ContainerCraft
         return false;
     }
 
-    /** First look pitch in a seat without a weapon, degrees. */
+    /** First look pitch in a seat without a weapon, degrees; {@link #crewReclined}: from the hull. */
     public float seatedPitch(float current) {
         return current;
+    }
+
+    /** Strapped in on their backs: heads turn with the hull, no push blacks them out. */
+    public boolean crewReclined() {
+        return false;
     }
 
     public void setRemote(RemoteRole role) {
@@ -5067,6 +5087,9 @@ public abstract class AbstractVehicle extends ContainerCraft
         return prediction;
     }
 
+    /** Blocks between two reports past which a client jumps there: other coordinates, not a flight. */
+    private static final double FAR_MOVE = 512;
+
     /** Quarter turns given by edges of the ground so far, 0..3. */
     public int edgeQuarter() {
         return edgeQuarter;
@@ -5120,6 +5143,33 @@ public abstract class AbstractVehicle extends ContainerCraft
         if (level().isClientSide() && LocalVehiclePlayer.instance().vehicle == this) {
             LocalVehiclePlayer.instance().crossed(turn);
         }
+    }
+
+    @Override
+    public List<AbstractVehicle> crossesSpaceWith() {
+        AbstractVehicle first = this;
+        while (VehicleHarness.carrierOf(first) instanceof AbstractVehicle carrier) {
+            first = carrier;
+        }
+        List<AbstractVehicle> all = new ArrayList<>(List.of(first));
+        for (int i = 0; i < all.size(); i++) {
+            all.addAll(all.get(i).harnessedVehicles());
+        }
+        return all;
+    }
+
+    @Override
+    public void turnForSpace(Quaterniondc turn) {
+        float[] angles = new float[3];
+        DeckFrame.toEulerYXZ(new Quaternionf(turn).mul(rotYXZ()), new Matrix3f(), angles);
+        setYRot(angles[0]);
+        setXRot(angles[1]);
+        setZRot(angles[2]);
+        yRotO = yRot;
+        xRotO = xRot;
+        zRotO = zRot;
+        turn.transform(physicsEngine.angularVelocity);
+        physicsRestTicks = 0;
     }
 
     /** What {@link #writePrediction} covers past position, yaw and motion. */

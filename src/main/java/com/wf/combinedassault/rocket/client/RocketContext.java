@@ -30,7 +30,7 @@ public final class RocketContext extends VehicleContext<RocketVehicle> {
         seenTick = entity.tickCount;
         Vec3 now = new Vec3(entity.getX() - entity.xo, entity.getY() - entity.yo, entity.getZ() - entity.zo);
         if (step != null) {
-            felt += (now.subtract(step).add(0, PhysicsEngine.G, 0).length() / PhysicsEngine.G - felt) * NEEDLE;
+            felt += (now.subtract(step).add(entity.up().scale(PhysicsEngine.G * entity.surroundings().gravity(entity.position()))).length() / PhysicsEngine.G - felt) * NEEDLE;
         }
         step = now;
     }

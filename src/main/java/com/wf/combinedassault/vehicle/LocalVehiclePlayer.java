@@ -154,7 +154,7 @@ public class LocalVehiclePlayer {
             OverloadHandler.setActive(false);
             return;
         }
-        boolean flying = vehicle != null && !vehicle.isRemote() && !vehicle.onGround();
+        boolean flying = vehicle != null && !vehicle.isRemote() && !vehicle.onGround() && !vehicle.crewReclined();
         overload.tick(VehicleConfig.common().overloadCapacityMultiplier(), PhysicsEngine.G * 400,
                 flying ? vehicle.getDeltaMovement() : null,
                 flying ? new Vec3(vehicle.getMainCubeOBB().obb().getAxes()[1]) : Vec3.ZERO);
@@ -235,9 +235,9 @@ public class LocalVehiclePlayer {
                 }
                 if (cockpitLook()) {
                     Quaternionf vehicleRot = lookFrame(partUnit, 1.0F);
-                    if (aircraftCockpit()) {
-                        // Head fixed in the airframe; free look released => recentres on the nose.
-                        if (!input.freeCamera && (cockpitPilot() || !(partUnit instanceof WeaponUnit))) {
+                    if (headRides()) {
+                        // Free look released => an airframe's head recentres on the nose.
+                        if (aircraftCockpit() && !input.freeCamera && (cockpitPilot() || !(partUnit instanceof WeaponUnit))) {
                             playerLocalXRot *= HEAD_RECENTRE;
                             playerLocalYRot *= HEAD_RECENTRE;
                         }
@@ -263,7 +263,7 @@ public class LocalVehiclePlayer {
                         cameraAimRotY = rot.y;
                         cameraAimRotZ = rot.z;
                     }
-                    if (aircraftCockpit()) {
+                    if (headRides()) {
                         player.setXRot(cameraAimRotX);
                         player.setYRot(cameraAimRotY);
                     }
@@ -388,7 +388,7 @@ public class LocalVehiclePlayer {
                 }
             }
             if (toViewType == ViewType.OPERATOR && viewType != ViewType.OPERATOR) {
-                playerLocalXRot = 0;
+                playerLocalXRot = vehicle.crewReclined() ? vehicle.seatedPitch(0) : 0;
                 playerLocalYRot = 0;
             }
             viewType = toViewType;
@@ -440,6 +440,12 @@ public class LocalVehiclePlayer {
                 playerLerpSteps = 8;
             }
         } else {
+            if (vehicle.crewReclined()) {
+                playerLocalXRot = vehicle.seatedPitch(0);
+                playerLocalYRot = 0;
+                playerLerpSteps = 0;
+                return;
+            }
             playerLerpXRot = vehicle.seatedPitch(getPlayer().getXRot());
             playerLerpYRot = seat.partUnit.getSeatRot();
             playerLerpSteps = 8;
@@ -556,6 +562,11 @@ public class LocalVehiclePlayer {
     public boolean aircraftCockpit() {
         return cockpitLook() && (vehicle instanceof FixedWingVehicle || vehicle instanceof RotaryWingVehicle && !vehicle.isRemote())
                 && directAttitude() == null || wheelDriver();
+    }
+
+    /** Look kept relative to the hull, not to the world. */
+    private boolean headRides() {
+        return aircraftCockpit() || vehicle != null && cockpitLook() && vehicle.crewReclined();
     }
 
     /** Wheeled driver in the cockpit view, no weapon at the seat: mouse X = steering wheel outside free look. */
@@ -806,7 +817,7 @@ public class LocalVehiclePlayer {
         if (fpv != null && viewType == ViewType.OPERATOR) {
             return vehicle.rotYXZ(partialTick).rotateX((float) Math.toRadians(-fpv.cameraTilt()));
         }
-        if (aircraftCockpit() && !periscope() && seat.partUnit != null) {
+        if (headRides() && !periscope() && seat.partUnit != null) {
             return lookFrame(seat.partUnit, partialTick)
                     .rotateY((float) Math.toRadians(-playerLocalYRot - headEaseY * (1 - partialTick)))
                     .rotateX((float) Math.toRadians(playerLocalXRot + headEaseX * (1 - partialTick)));

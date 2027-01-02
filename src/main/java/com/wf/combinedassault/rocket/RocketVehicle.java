@@ -1,5 +1,6 @@
 package com.wf.combinedassault.rocket;
 
+import com.wf.wflib.core.api.Surroundings;
 import com.wf.wflib.platform.nbt.Nbt;
 import com.wf.wflib.physics.api.DeckFrame;
 import com.wf.combinedassault.CombinedAssault;
@@ -66,8 +67,6 @@ public class RocketVehicle extends NoneVehicle {
 
     private static final double DT = 0.05;
     private static final double SEA_LEVEL_AIR = 1.225;
-    /** Blocks the air takes to thin by e: next to nothing at the edge of space, y 1900. */
-    private static final double AIR_SCALE = 300;
     /** Joint further than this off the axis => parts sideways. */
     private static final double SIDE_JOINT = 0.5;
 
@@ -77,6 +76,8 @@ public class RocketVehicle extends NoneVehicle {
     private static final EntityDataAccessor<Integer> PRESSES = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> THROTTLE = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.FLOAT);
     /** Least fuel share of a lit engine aboard. */
+    private static final EntityDataAccessor<Float> CLIMB = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> FLAT = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TANK = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.FLOAT);
     /** This stage's own, in hundredths: one packet per percent. */
     private static final EntityDataAccessor<Integer> FUEL = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.INT);
@@ -295,7 +296,7 @@ public class RocketVehicle extends NoneVehicle {
             }
         }
         Stack stack = stack(all);
-        return stack.thrust() * throttle > stack.mass() * GRAVITY;
+        return stack.thrust() * throttle > stack.mass() * GRAVITY * surroundings().gravity(position());
     }
 
     /**
@@ -599,7 +600,7 @@ public class RocketVehicle extends NoneVehicle {
     @Nullable
     private Orbit orbit() {
         Vec3 way = getDeltaMovement().scale(20);
-        return Orbit.of(getY(), way.x, way.y, way.z, Orbit.trim(stage, fuel, 0));
+        return surroundings().space() ? null : Orbit.of(getY(), way.x, way.y, way.z, Orbit.trim(stage, fuel, 0));
     }
 
     /** The last stage has run dry: hand the satellite over if that buys an orbit. */
@@ -680,7 +681,40 @@ public class RocketVehicle extends NoneVehicle {
     }
 
     private double air() {
-        return SEA_LEVEL_AIR * Math.exp(-Math.max(0, getY() - level().getSeaLevel()) / AIR_SCALE);
+        return SEA_LEVEL_AIR * surroundings().air(position());
+    }
+
+    public Surroundings surroundings() {
+        return Surroundings.of(level());
+    }
+
+    /** Blocks over the ground's zero. */
+    public double height() {
+        return surroundings().height(position());
+    }
+
+    /** m/s away from the ground. */
+    public double climb() {
+        return entityData.get(CLIMB);
+    }
+
+    /** m/s along the ground. */
+    public double flat() {
+        return entityData.get(FLAT);
+    }
+
+    // Client positions glide to reports that come unevenly: no speed from them.
+    private void clock() {
+        Vec3 step = getDeltaMovement().scale(20);
+        Vec3 up = up();
+        double climb = step.dot(up);
+        entityData.set(CLIMB, (float) climb);
+        entityData.set(FLAT, (float) step.subtract(up.scale(climb)).length());
+    }
+
+    /** Away from the ground. */
+    public Vec3 up() {
+        return surroundings().up(position());
     }
 
     @Override
@@ -689,6 +723,8 @@ public class RocketVehicle extends NoneVehicle {
         builder.define(BURN, 0F);
         builder.define(PRESSES, 0);
         builder.define(THROTTLE, 1F);
+        builder.define(CLIMB, 0F);
+        builder.define(FLAT, 0F);
         builder.define(TANK, 0F);
         builder.define(FUEL, 100);
         builder.define(LAUNCHED, 0L);
@@ -799,10 +835,13 @@ public class RocketVehicle extends NoneVehicle {
         if (!crewed() && !getPassengers().isEmpty() && (isDestroyed() || deskGone(level))) {
             ejectPassengers();
         }
-        if (crewed() && launched() != 0 && !onGround() && getDeltaMovement().y < 0
+        if (crewed() && launched() != 0 && !onGround() && getDeltaMovement().y < 0 && !surroundings().space()
                 && getY() < level.getMaxBuildHeight() + VehicleParachute.stopping(getDeltaMovement().length())
                 && !VehicleHarness.isMounted(this) && harnessedVehicles().isEmpty()) {
             parachute().setFitted(true);
+        }
+        if (!VehicleHarness.isMounted(this)) {
+            clock();
         }
         if (launched() != 0 && clamp == null && !VehicleHarness.isMounted(this)) {
             airfall.tick(this, level);
@@ -875,6 +914,11 @@ public class RocketVehicle extends NoneVehicle {
     @Override
     public float seatedPitch(float current) {
         return crewed() ? PANEL_PITCH : current;
+    }
+
+    @Override
+    public boolean crewReclined() {
+        return crewed();
     }
 
     @Override
@@ -983,6 +1027,6 @@ public class RocketVehicle extends NoneVehicle {
 
     /** Degrees the nose is off straight up. */
     public double tilt() {
-        return Math.toDegrees(Math.acos(Mth.clamp(rotYXZ().transform(new Vector3f(0, 1, 0)).y, -1, 1)));
+        return Math.toDegrees(Math.acos(Mth.clamp(rotYXZ().transform(new Vector3f(0, 1, 0)).dot(up().toVector3f()), -1, 1)));
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 import java.util.List;
@@ -88,6 +89,29 @@ public class RocketGameTest {
                     helper.assertTrue(gap > 5 && flies, "gap " + gap + " " + state);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+    public static void aJoinedRocketTurnsWholeForSpace(GameTestHelper helper) {
+        RocketVehicle rocket = onPad(helper, 9);
+        helper.startSequence().thenIdle(40).thenExecute(() -> {
+            List<AbstractVehicle> all = rocket.stages().getLast().crossesSpaceWith();
+            List<Vec3> arms = all.stream().map(part -> part.position().subtract(rocket.position())).toList();
+            Quaterniond turn = new Quaterniond().rotateYXZ(2.1, -0.9, 0.7);
+            all.forEach(part -> part.turnForSpace(turn));
+            rocket.updateOBBs();
+            VehicleHarness.applyChildren(rocket);
+            double off = 0;
+            for (int i = 0; i < all.size(); i++) {
+                Vector3d arm = turn.transform(new Vector3d(arms.get(i).x, arms.get(i).y, arms.get(i).z));
+                Vec3 at = all.get(i).position().subtract(rocket.position());
+                off = Math.max(off, arm.distance(at.x, at.y, at.z));
+            }
+            boolean leads = all.getFirst() == rocket && all.containsAll(rocket.stages());
+            clear(helper, 9, List.of(rocket));
+            helper.assertTrue(leads, "goes along: " + all.size());
+            helper.assertTrue(off < 0.02, "parts off by " + off);
+        }).thenSucceed();
     }
 
     @GameTest(templateNamespace = CombinedAssault.MOD_ID, template = TEMPLATE, timeoutTicks = 800)

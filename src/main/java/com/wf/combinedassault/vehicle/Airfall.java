@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TickingTracker;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -50,6 +51,9 @@ public final class Airfall {
     private boolean hanging;
     @Nullable
     private ChunkPos marked;
+    /** Of {@link #marked}: a body may have gone to another level since. */
+    @Nullable
+    private ServerLevel markedIn;
 
     /** Server, each tick. */
     public void tick(AbstractVehicle vehicle, ServerLevel level) {
@@ -156,16 +160,20 @@ public final class Airfall {
     }
 
     private void mark(AbstractVehicle vehicle, ServerLevel level, @Nullable ChunkPos at) {
-        if (at == null ? marked == null : at.equals(marked)) {
+        if (at == null ? marked == null : at.equals(marked) && level == markedIn) {
             return;
         }
-        var marks = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).combinedassault$ticking();
         if (marked != null) {
-            marks.removeTicket(MARK, marked, MARK_LEVEL, vehicle.getUUID());
+            marks(markedIn).removeTicket(MARK, marked, MARK_LEVEL, vehicle.getUUID());
         }
         if (at != null) {
-            marks.addTicket(MARK, at, MARK_LEVEL, vehicle.getUUID());
+            marks(level).addTicket(MARK, at, MARK_LEVEL, vehicle.getUUID());
         }
         marked = at;
+        markedIn = at == null ? null : level;
+    }
+
+    private static TickingTracker marks(ServerLevel level) {
+        return ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).combinedassault$ticking();
     }
 }

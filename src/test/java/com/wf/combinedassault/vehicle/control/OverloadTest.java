@@ -19,6 +19,14 @@ class OverloadTest {
     }
 
     @Test
+    void aSeatInAMovingVehicleIsNoJolt() {
+        Overload o = new Overload();
+        o.tick(1, G, null, UP);
+        o.tick(1, G, new Vec3(0, 5, 0), UP);
+        assertEquals(1, o.currentG, 1e-6);
+    }
+
+    @Test
     void sustainedPullFaintsAndRecovers() {
         Overload o = new Overload();
         o.tick(1, G, new Vec3(0, 0, 0), UP);
