@@ -135,6 +135,8 @@ public class RocketVehicle extends NoneVehicle {
     private static final double SETTLE = 0.1;
     private static final float LEVEL = 0.2F;
     private static final double GRAVITY = 9.81;
+    /** m/s^2. Nothing falls in space: a lone crewed ship comes to rest, so crew can leave it and others can dock. */
+    private static final double STATION_BRAKE = 30;
 
     /** {@code stages}: joined when taken; fewer => it is not whole. */
     private record Clamp(BlockPos pad, Vec3 base, int stages) {
@@ -761,6 +763,9 @@ public class RocketVehicle extends NoneVehicle {
         } else if (burning || !onGround()) {
             RocketBody body = body(stack);
             body.accelerate(throttle, turn, air(), DT);
+            if (!burning && crewed() && all.size() == 1 && surroundings().space()) {
+                body.brake(STATION_BRAKE, DT);
+            }
             body.burn(throttle, DT);
             burnt(all, stack);
             Vec3 way = new Vec3(body.velocity.x, body.velocity.y, body.velocity.z).scale(DT);

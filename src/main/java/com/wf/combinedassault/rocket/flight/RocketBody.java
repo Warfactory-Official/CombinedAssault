@@ -72,6 +72,12 @@ public final class RocketBody {
         velocity.fma(dt / stack.mass(), rotation.transform(force));
     }
 
+    /** Sheds speed toward rest. @param rate m/s^2 */
+    public void brake(double rate, double dt) {
+        double speed = velocity.length();
+        velocity.mul(speed > rate * dt ? 1 - rate * dt / speed : 0);
+    }
+
     /** The centre of mass moves as fuel leaves: {@link #velocity} follows it. */
     public void burn(double throttle, double dt) {
         Vector3d shift = new Vector3d(stack.centre());

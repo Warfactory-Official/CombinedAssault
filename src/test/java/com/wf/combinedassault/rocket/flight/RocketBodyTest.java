@@ -54,6 +54,23 @@ class RocketBodyTest {
     }
 
     @Test
+    void brakingShedsSpeedAlongTheWayAndEndsAtRest() {
+        RocketBody b = soyuz(GIMBAL);
+        b.velocity.set(300, 1100, -200);
+        Vector3d way = b.velocity.normalize(new Vector3d());
+        double speed = b.velocity.length();
+        b.brake(30, DT);
+        assertEquals(speed - 1.5, b.velocity.length(), 1e-9);
+        assertEquals(1, b.velocity.normalize(new Vector3d()).dot(way), 1e-12);
+        for (int i = 0; i < 1000; i++) {
+            b.brake(30, DT);
+        }
+        assertEquals(0, b.velocity.length());
+        b.brake(30, DT);
+        assertEquals(0, b.velocity.length());
+    }
+
+    @Test
     void wholeRocketWeighsItsPartsAndBalancesOnItsAxis() {
         Stack s = soyuz(GIMBAL).stack;
         assertEquals(306_176, s.mass(), 1);
