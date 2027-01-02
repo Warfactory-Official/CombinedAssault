@@ -6,6 +6,7 @@ import org.joml.Quaterniondc;
 import com.wf.wflib.physics.api.DeckFrame;
 import com.wf.wflib.core.api.SpaceCrosser;
 import com.wf.combinedassault.radar.RadarUnit;
+import com.wf.combinedassault.replay.ReplayHost;
 import com.wf.combinedassault.vehicle.VehicleNetwork;
 import com.wf.combinedassault.ballistics.fire.VehicleFire;
 import com.wf.combinedassault.ballistics.fire.FireContacts;
@@ -5152,6 +5153,9 @@ public abstract class AbstractVehicle extends ContainerCraft
 
     @Override
     public List<AbstractVehicle> crossesSpaceWith() {
+        if (level().getServer() instanceof ReplayHost) {
+            return List.of();
+        }
         AbstractVehicle first = this;
         while (VehicleHarness.carrierOf(first) instanceof AbstractVehicle carrier) {
             first = carrier;

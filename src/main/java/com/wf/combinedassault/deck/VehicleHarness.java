@@ -298,6 +298,10 @@ public final class VehicleHarness {
         if (!deferToOwnTick || !ticking || child.lastTickTime() == gameTime) {
             child.harness().apply(child, deck);
         }
+        // Its riders tick within its own tick, already past.
+        if (child.lastTickTime() == gameTime) {
+            child.getPassengers().forEach(child::positionRider);
+        }
     }
 
     // "Attach" = falling asleep on a carrier.

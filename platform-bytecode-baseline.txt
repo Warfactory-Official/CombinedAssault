@@ -2213,6 +2213,7 @@ com.wf.combinedassault.rocket.gametest.ControlDeskGameTest -> net.minecraft.worl
 com.wf.combinedassault.rocket.gametest.ControlDeskGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.combinedassault.rocket.gametest.ControlDeskGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.combinedassault.rocket.gametest.RocketGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.combinedassault.rocket.gametest.RocketGameTest -> net.minecraft.world.entity.Entity#startRiding
 com.wf.combinedassault.rocket.gametest.RocketGameTest -> net.minecraft.world.level.Level#getGameTime
 com.wf.combinedassault.rocket.gametest.RocketGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.combinedassault.rocket.gametest.RocketGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate

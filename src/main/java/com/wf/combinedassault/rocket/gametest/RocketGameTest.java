@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -134,6 +135,10 @@ public class RocketGameTest {
         RocketVehicle rocket = onPad(helper, 9);
         helper.startSequence().thenIdle(40).thenExecute(() -> {
             List<AbstractVehicle> all = rocket.stages().getLast().crossesSpaceWith();
+            AbstractVehicle top = all.getLast();
+            ArmorStand rider = new ArmorStand(helper.getLevel(), top.getX(), top.getY(), top.getZ());
+            helper.getLevel().addFreshEntity(rider);
+            boolean seated = rider.startRiding(top, true);
             List<Vec3> arms = all.stream().map(part -> part.position().subtract(rocket.position())).toList();
             Quaterniond turn = new Quaterniond().rotateYXZ(2.1, -0.9, 0.7);
             all.forEach(part -> part.turnForSpace(turn));
@@ -145,10 +150,15 @@ public class RocketGameTest {
                 Vec3 at = all.get(i).position().subtract(rocket.position());
                 off = Math.max(off, arm.distance(at.x, at.y, at.z));
             }
+            Vec3 sits = rider.position();
+            top.positionRider(rider);
+            double left = rider.position().distanceTo(sits);
+            rider.discard();
             boolean leads = all.getFirst() == rocket && all.containsAll(rocket.stages());
             clear(helper, 9, List.of(rocket));
             helper.assertTrue(leads, "goes along: " + all.size());
             helper.assertTrue(off < 0.02, "parts off by " + off);
+            helper.assertTrue(seated && left < 0.02, "rider left behind by " + left);
         }).thenSucceed();
     }
 
