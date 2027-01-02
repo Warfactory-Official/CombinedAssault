@@ -52,6 +52,7 @@ public final class RocketExhaustFx {
     private static final float LENGTH = 20;
     /** Blocks over which the plume grows by its own width. */
     private static final float THIN_AIR = 700;
+    private static final float WIDEST = 3.6F;
     private static final double GROUND_REACH = 45;
     private static final int AWAY_TICKS = 100;
     private static final int LIGHT_RGB = 0xFFB468;
@@ -210,7 +211,8 @@ public final class RocketExhaustFx {
         double uy = (v.getY() - v.yo) * 20;
         double uz = (v.getZ() - v.zo) * 20;
         float r = cluster(v);
-        float wide = 1 + Math.max(0, (float) (py - v.level().getSeaLevel())) / THIN_AIR;
+        float wide = v.surroundings().space() ? WIDEST
+                : Math.min(WIDEST, 1 + Math.max(0, (float) (py - v.level().getSeaLevel())) / THIN_AIR);
         float length = LENGTH * r * (0.5F + 0.5F * burn);
         int step = far ? 2 : 1;
         for (int i = 0; i < PUFFS; i += step) {

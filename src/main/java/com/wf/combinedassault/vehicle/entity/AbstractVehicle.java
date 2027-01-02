@@ -2770,6 +2770,16 @@ public abstract class AbstractVehicle extends ContainerCraft
         }
     }
 
+    /** Server: {@code rider} into the free seat {@code seatIndex}, no hatch or reach asked. */
+    public boolean reboard(LivingEntity rider, int seatIndex) {
+        requestedSeat = seatIndex;
+        try {
+            return rider.startRiding(this, true);
+        } finally {
+            requestedSeat = -1;
+        }
+    }
+
     public void onEnterVehicle(LivingEntity livingEntity) {
         if (!level().isClientSide()) {
             remoteRole.entered(livingEntity);

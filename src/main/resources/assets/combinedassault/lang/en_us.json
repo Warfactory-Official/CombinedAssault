@@ -691,6 +691,7 @@
   "ui.combinedassault.helm.shallow": "SHALLOW WATER",
   "ui.combinedassault.helm.crush": "CRUSH DEPTH",
   "key.combinedassault.tow_couple.desc": "Couple / Uncouple Tow",
+  "key.combinedassault.tether_reel.desc": "Reel In Safety Line (hold)",
   "key.combinedassault.wheel_adjust.desc": "Wheel modifier: flaps / gear shift",
   "key.combinedassault.wheel_vector.desc": "Wheel modifier: VTOL nozzle",
   "hud.combinedassault.hint.wheel": "Wheel",

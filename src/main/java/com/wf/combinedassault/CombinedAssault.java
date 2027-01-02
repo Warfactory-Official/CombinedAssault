@@ -22,6 +22,7 @@ import com.wf.combinedassault.tow.TowSystem;
 import com.wf.combinedassault.uav.UavSystem;
 import com.wf.combinedassault.vehicle.VehicleSystem;
 import com.wf.combinedassault.rocket.RocketSystem;
+import com.wf.combinedassault.tether.TetherSystem;
 import com.wf.combinedassault.satellite.SatelliteSystem;
 import com.wf.combinedassault.walker.WalkerSystem;
 import com.wf.combinedassault.weapon.WeaponSystem;
@@ -62,6 +63,7 @@ public class CombinedAssault {
             new RailSystem(),
             new WalkerSystem(),
             new RocketSystem(),
+            new TetherSystem(),
             new SatelliteSystem(),
             new NavalSystem(),
             new AircraftSystem(),

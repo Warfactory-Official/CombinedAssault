@@ -110,6 +110,9 @@ public class RocketVehicle extends NoneVehicle {
     private static final SoundSpec IGNITION = SoundSpec.of(CombinedAssault.modLocation("rocket_ignition"), 1, 600);
     private static final SoundSpec SEPARATION = SoundSpec.of(CombinedAssault.modLocation("rocket_separation"), 1, 400);
 
+    /** Safety lines out, see {@code Tether}. */
+    private static final EntityDataAccessor<CompoundTag> TETHERS = SynchedEntityData.defineId(RocketVehicle.class, EntityDataSerializers.COMPOUND_TAG);
+
     private RocketPojo.Attributes attributes;
     private Stage stage;
     /** kg; NaN = not filled yet. */
@@ -731,6 +734,16 @@ public class RocketVehicle extends NoneVehicle {
         builder.define(TANK, 0F);
         builder.define(FUEL, 100);
         builder.define(LAUNCHED, 0L);
+        builder.define(TETHERS, Nbt.tag());
+    }
+
+    /** Both sides; not to be edited in place. */
+    public CompoundTag tethers() {
+        return entityData.get(TETHERS);
+    }
+
+    public void tethers(CompoundTag tethers) {
+        entityData.set(TETHERS, tethers);
     }
 
     @Override
