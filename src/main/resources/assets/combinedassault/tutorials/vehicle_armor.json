@@ -1,0 +1,113 @@
+{
+  "title": "Vehicle armour",
+  "size": [15, 5, 15],
+  "floor": ["minecraft:smooth_stone", "minecraft:polished_andesite"],
+  "camera": {"yaw": 35, "pitch": 20, "zoom": 2.1, "focus": [7.5, 0.8, 8]},
+  "steps": [
+    {
+      "title": "Light armour",
+      "actions": [
+        {"do": "entity", "id": "car", "type": "combinedassault:wheeled_vehicle", "at": [2.5, 0, 7.5], "yaw": -90, "nbt": "{CombinedAssaultId:\"combinedassault:humvee\",CombinedAssaultDisplayId:\"combinedassault:humvee\"}", "tick": true},
+        {"do": "move", "id": "car", "at": [7.5, 0, 7.5], "ticks": 60},
+        {"do": "wait"},
+        {"do": "line", "from": [7, 1.1, 14.5], "to": [7, 1, 8.7], "color": "#7FD858", "ticks": 80},
+        {"do": "sound", "sound": "minecraft:block.anvil.land", "volume": 0.4, "pitch": 1.6},
+        {"do": "text", "text": "The Humvee has 13 mm of steel on its sides. Rifle rounds stop there."},
+        {"do": "wait"},
+        {"do": "line", "from": [6.6, 1.1, 14.5], "to": [6.6, 1, 5], "color": "#F05040", "ticks": 80},
+        {"do": "text", "text": "A .50 goes through, and can hit whoever sits behind."}
+      ]
+    },
+    {
+      "title": "Strong and weak",
+      "actions": [
+        {"do": "remove", "id": "car"},
+        {"do": "entity", "id": "tank", "type": "combinedassault:tracked_vehicle", "at": [7.5, 0, 4], "yaw": 0, "nbt": "{CombinedAssaultId:\"combinedassault:m1a2\",CombinedAssaultDisplayId:\"combinedassault:m1a2\"}", "tick": true},
+        {"do": "camera", "yaw": -30, "pitch": 18, "zoom": 1.8, "focus": [7.8, 1.1, 10.5]},
+        {"do": "move", "id": "tank", "at": [7.5, 0, 7.5], "ticks": 60},
+        {"do": "wait"},
+        {"do": "text", "text": "Front: several hundred millimetres. Almost nothing gets through.", "at": [7.5, 1.3, 11.1]},
+        {"do": "wait"},
+        {"do": "camera", "yaw": 60, "focus": [7.5, 1.2, 7.5]},
+        {"do": "wait"},
+        {"do": "line", "from": [14.5, 1.1, 7.5], "to": [9.3, 1, 7.5], "color": "#F05040", "ticks": 80},
+        {"do": "text", "text": "Hull side: about 70 mm. An RPG gets through."},
+        {"do": "wait"},
+        {"do": "camera", "yaw": 155, "pitch": 30},
+        {"do": "wait"},
+        {"do": "text", "text": "Rear and roof: 30 to 50 mm. Aim here, and never show it.", "at": [7.5, 1.6, 3.8]}
+      ]
+    },
+    {
+      "title": "Angle counts",
+      "actions": [
+        {"do": "camera", "yaw": 90, "pitch": 8, "zoom": 1.6, "focus": [7.5, 1.2, 9]},
+        {"do": "wait"},
+        {"do": "text", "text": "A sloped plate is thicker along the path of the shot."},
+        {"do": "wait"},
+        {"do": "line", "from": [7.5, 1.9, 14.8], "to": [7.5, 1.45, 10.3], "color": "#F0B040", "ticks": 80},
+        {"do": "wait", "ticks": 4},
+        {"do": "line", "from": [7.5, 1.45, 10.3], "to": [7.5, 3.4, 5], "color": "#F0B040", "ticks": 76},
+        {"do": "text", "text": "Too flat, and the round skips off. Long darts need a much flatter angle for that than older shells."},
+        {"do": "wait"},
+        {"do": "text", "text": "So point your front at the enemy. Never park side-on."}
+      ]
+    },
+    {
+      "title": "Round types",
+      "actions": [
+        {"do": "camera", "yaw": 35, "pitch": 18, "zoom": 1.7, "focus": [7.5, 1.2, 7.5]},
+        {"do": "wait"},
+        {"do": "text", "text": "Kinetic rounds punch through by speed. They get weaker with distance."},
+        {"do": "wait"},
+        {"do": "text", "text": "Shaped charges burn through with a jet. Distance does not matter, but modern armour resists them better."},
+        {"do": "wait"},
+        {"do": "text", "text": "High explosive rarely pierces a tank. It breaks tracks, optics and light vehicles."}
+      ]
+    },
+    {
+      "title": "After a hit",
+      "actions": [
+        {"do": "camera", "yaw": 70, "pitch": 18, "zoom": 1.7, "focus": [7.5, 1.3, 7.5]},
+        {"do": "wait"},
+        {"do": "line", "from": [14.8, 1.2, 8], "to": [9.2, 1.1, 8], "color": "#F05040", "ticks": 110},
+        {"do": "wait", "ticks": 4},
+        {"do": "line", "from": [9.2, 1.1, 8], "to": [6.5, 1.8, 8.8], "color": "#F0B040", "ticks": 100},
+        {"do": "line", "from": [9.2, 1.1, 8], "to": [6.3, 1.3, 8.2], "color": "#F0B040", "ticks": 100},
+        {"do": "line", "from": [9.2, 1.1, 8], "to": [6.3, 0.8, 7.6], "color": "#F0B040", "ticks": 100},
+        {"do": "line", "from": [9.2, 1.1, 8], "to": [6.6, 1.5, 7], "color": "#F0B040", "ticks": 100},
+        {"do": "text", "text": "Fragments spray inside. They hurt the crew, the engine, the gun and the ammunition."},
+        {"do": "wait"},
+        {"do": "text", "text": "If the plate holds, nothing behind it is hurt."}
+      ]
+    },
+    {
+      "title": "Add-on armour",
+      "actions": [
+        {"do": "remove", "id": "tank"},
+        {"do": "entity", "id": "t90", "type": "combinedassault:tracked_vehicle", "at": [7.5, 0, 7.5], "yaw": 0, "nbt": "{CombinedAssaultId:\"combinedassault:t90\",CombinedAssaultDisplayId:\"combinedassault:t90\",AddonArmor:{Mounts:[{Id:\"port_skirt_1\",Fit:1b,Live:-1L},{Id:\"port_skirt_2\",Fit:1b,Live:-1L},{Id:\"port_skirt_3\",Fit:1b,Live:-1L},{Id:\"port_glacis\",Fit:1b,Live:-1L},{Id:\"port_cheek\",Fit:1b,Live:-1L},{Id:\"port_turret_side\",Fit:1b,Live:-1L},{Id:\"starboard_skirt_1\",Fit:1b,Live:-1L},{Id:\"starboard_skirt_2\",Fit:1b,Live:-1L},{Id:\"starboard_skirt_3\",Fit:1b,Live:-1L},{Id:\"starboard_glacis\",Fit:1b,Live:-1L},{Id:\"starboard_cheek\",Fit:1b,Live:-1L},{Id:\"starboard_turret_side\",Fit:1b,Live:-1L},{Id:\"port_rear_slat\",Fit:3b},{Id:\"starboard_rear_slat\",Fit:3b},{Id:\"rear_slat\",Fit:3b},{Id:\"turret_bustle_slat\",Fit:3b}]}}", "tick": true},
+        {"do": "camera", "yaw": -45, "pitch": 20, "zoom": 1.8, "focus": [7.9, 1.1, 10.5]},
+        {"do": "wait"},
+        {"do": "input", "key": "key.use", "item": "combinedassault:era_brick", "text": "Reactive bricks break up shaped charges. Each works once.", "at": [7.5, 1.3, 11.6]},
+        {"do": "wait"},
+        {"do": "text", "text": "Heavy bricks also weaken darts."},
+        {"do": "wait"},
+        {"do": "camera", "yaw": 145, "focus": [7.1, 1.1, 4]},
+        {"do": "wait"},
+        {"do": "input", "key": "key.use", "item": "combinedassault:slat_panel", "text": "Slat armour crushes RPG warheads. Bullets and darts pass.", "at": [7.5, 1.4, 2.6]},
+        {"do": "wait"},
+        {"do": "text", "text": "Hold the part and look at the vehicle: free mounts light up. Fit it from the probe menu."}
+      ]
+    },
+    {
+      "title": "Keep it alive",
+      "actions": [
+        {"do": "camera", "yaw": -45, "focus": [7.9, 1.1, 10.5]},
+        {"do": "wait"},
+        {"do": "input", "key": "key.wflib.probe_activate", "item": "combinedassault:repair_tool", "text": "Look at the vehicle with a welding torch and choose a repair.", "at": [7.5, 1.3, 11.6]},
+        {"do": "wait"},
+        {"do": "text", "text": "Plates get weaker where they are hit again and again. Turn and move."}
+      ]
+    }
+  ]
+}

@@ -205,6 +205,10 @@ public abstract class GroundVehicle extends AbstractVehicle {
     /** Signed forward speed, blocks/tick. */
     public abstract float getForwardSpeed();
 
+    /** Client, a level no server drives: motion as drawn. {@code forward} blocks/tick, {@code turn} rad/s of yaw. */
+    public void setDrawnMotion(float forward, float turn) {
+    }
+
     /** Track belt speed past the hull, blocks/s, of a track {@code lateral} blocks left (+) of the centreline. */
     public abstract double trackSpeed(double lateral);
 

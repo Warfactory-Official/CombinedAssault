@@ -513,6 +513,11 @@ public class WheeledVehicle extends GroundVehicle implements IAnimationEntity<Wh
         return this.entityData.get(FORWARD_SPEED);
     }
 
+    @Override
+    public void setDrawnMotion(float forward, float turn) {
+        entityData.set(FORWARD_SPEED, forward);
+    }
+
     /** Half-track: belts follow the ground, yaw rate measured (front wheels steer, tracks only roll). */
     @Override
     public double trackSpeed(double lateral) {

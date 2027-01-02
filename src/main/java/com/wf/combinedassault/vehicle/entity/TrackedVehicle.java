@@ -124,6 +124,12 @@ public class TrackedVehicle extends GroundVehicle
     }
 
     @Override
+    public void setDrawnMotion(float forward, float turn) {
+        entityData.set(FORWARD_SPEED, forward);
+        entityData.set(TURN_SPEED, turn);
+    }
+
+    @Override
     public double trackSpeed(double lateral) {
         return getForwardSpeed() * 20.0 + getTurnSpeed() * lateral;
     }

@@ -8,6 +8,7 @@ import com.wf.combinedassault.render.entity.vehicle.VehicleRender;
 import com.wf.combinedassault.render.model.VehicleModelInstance;
 import com.wf.combinedassault.render.model.VehicleRenderState;
 import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
+import com.wf.combinedassault.vehicle.entity.GroundVehicle;
 import com.wf.combinedassault.vehicle.part.PartUnit;
 import com.wf.combinedassault.vehicle.part.RotatableUnit;
 import com.wf.combinedassault.vehicle.part.SwitchableUnit;
@@ -19,6 +20,7 @@ import com.wf.combinedassault.weapon.part.MissileHolderUnit;
 import com.wf.combinedassault.weapon.part.WeaponUnit;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -40,17 +42,28 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
     private boolean seen;
     private double seenX;
     private double seenZ;
+    private float seenYaw;
     /** Ground covered along the vehicle's own heading since it was first drawn, in blocks. */
     private double rolled;
+    /** In a level no server drives: speeds come from the drawn motion. */
+    private final boolean posed;
 
     public VehicleContext(E entity) {
         super(entity);
+        posed = !(entity.level() instanceof ClientLevel);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (rolls) {
+        if (posed) {
+            // setOldPosAndRot writes Entity's fields, hidden by the vehicle's own.
+            E vehicle = getEntity();
+            vehicle.xRotO = vehicle.getXRot();
+            vehicle.yRotO = vehicle.getYRot();
+            vehicle.zRotO = vehicle.getZRot();
+        }
+        if (rolls || posed) {
             advanceRoll();
         }
         if (spins) {
@@ -66,16 +79,25 @@ public class VehicleContext<E extends AbstractVehicle> extends EntityContext<E> 
         E vehicle = getEntity();
         double x = Mth.lerp(partialTick, vehicle.xo, vehicle.getX());
         double z = Mth.lerp(partialTick, vehicle.zo, vehicle.getZ());
+        float yaw = Mth.rotLerp(partialTick, vehicle.yRotO, vehicle.getYRot());
+        double step = 0;
+        float turn = 0;
         if (seen) {
             double dx = x - seenX;
             double dz = z - seenZ;
             if (dx * dx + dz * dz <= MAX_STEP * MAX_STEP) {
-                float yaw = Mth.rotLerp(partialTick, vehicle.yRotO, vehicle.getYRot()) * Mth.DEG_TO_RAD;
-                rolled += dz * Mth.cos(yaw) - dx * Mth.sin(yaw);
+                step = dz * Mth.cos(yaw * Mth.DEG_TO_RAD) - dx * Mth.sin(yaw * Mth.DEG_TO_RAD);
+                turn = Mth.wrapDegrees(yaw - seenYaw) * Mth.DEG_TO_RAD;
+                rolled += step;
             }
+        }
+        float seconds = frameSeconds();
+        if (posed && seconds > 0 && vehicle instanceof GroundVehicle ground) {
+            ground.setDrawnMotion((float) (step / (seconds * 20)), turn / seconds);
         }
         seenX = x;
         seenZ = z;
+        seenYaw = yaw;
         seen = true;
     }
 
