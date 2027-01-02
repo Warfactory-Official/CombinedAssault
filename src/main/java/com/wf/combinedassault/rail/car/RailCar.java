@@ -819,7 +819,7 @@ public class RailCar extends AbstractVehicle implements IAnimationEntity<Abstrac
 
     private void move(EntityDataAccessor<Float> lever, boolean more, boolean less, float step) {
         float to = entityData.get(lever) + (more ? step : 0) - (less ? step : 0);
-        entityData.set(lever, Mth.clamp(to, 0, 1));
+        entityData.set(lever, Mth.clamp(Math.round(to / step) * step, 0, 1));
     }
 
     /** Against a buffer stop, whose rams take {@link Trains#JOLT} without harm. */

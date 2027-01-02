@@ -76,7 +76,8 @@
         5.0,
         21.0
       ],
-      "pitch": -90,
+      "yaw": 90,
+      "roll": 90,
       "accepts": [
         "combinedassault:soyuz_core"
       ]

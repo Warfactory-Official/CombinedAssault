@@ -1,0 +1,251 @@
+{
+  "use": [
+    "combinedassault:hud_plain"
+  ],
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 8",
+        "pivot": "top",
+        "child": {
+          "type": "bar",
+          "w": 230,
+          "h": 1.25,
+          "value": "vehicle.hull",
+          "back": "$off",
+          "fill": "vehicle.hull_state == 3 && !blink(0.5) ? $off : $white"
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) - 115",
+        "y": "ui.height - 11",
+        "pivot": "bottom_left",
+        "child": {
+          "type": "row",
+          "gap": 7,
+          "align": "end",
+          "children": [
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "end",
+              "children": [
+                {
+                  "type": "hud_text",
+                  "text": "{round(rail_car.speed)}",
+                  "color": "$white",
+                  "scale": 1.6
+                },
+                {
+                  "type": "hud_text",
+                  "text": "km/h",
+                  "color": "$gray",
+                  "scale": 0.7
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "svg": "combinedassault:vector/hud/shift.svg",
+                  "w": 8,
+                  "h": 8,
+                  "color": "$gray"
+                },
+                {
+                  "type": "when",
+                  "if": "rail_car.reverser > 0",
+                  "then": {
+                    "type": "hud_text",
+                    "text": "{tr:ui.combinedassault.rail.forward}",
+                    "color": "$white",
+                    "scale": 0.85
+                  },
+                  "else": {
+                    "type": "when",
+                    "if": "rail_car.reverser < 0",
+                    "then": {
+                      "type": "hud_text",
+                      "text": "{tr:ui.combinedassault.rail.reverse}",
+                      "color": "$white",
+                      "scale": 0.85
+                    },
+                    "else": {
+                      "type": "hud_text",
+                      "text": "{tr:ui.combinedassault.rail.neutral}",
+                      "color": "$white",
+                      "scale": 0.85
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "when",
+              "if": "rail_car.limited",
+              "then": {
+                "type": "hud_text",
+                "text": "max {round(rail_car.limit)}",
+                "color": "rail_car.overspeed && !blink(0.5) ? $off : $white",
+                "scale": 0.85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2) + 115",
+        "y": "ui.height - 11",
+        "pivot": "bottom_right",
+        "child": {
+          "type": "row",
+          "gap": 7,
+          "align": "end",
+          "children": [
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "svg": "combinedassault:vector/hud/throttle.svg",
+                  "w": 8,
+                  "h": 8,
+                  "color": "$gray"
+                },
+                {
+                  "type": "hud_text",
+                  "text": "{round(rail_car.throttle * 100)}%",
+                  "color": "$white",
+                  "scale": 0.85
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "svg": "combinedassault:vector/hud/fuel.svg",
+                  "w": 8,
+                  "h": 8,
+                  "color": "$gray"
+                },
+                {
+                  "type": "hud_text",
+                  "text": "{vehicle.fuel|.0}%",
+                  "color": "vehicle.fuel < 5 && !blink(0.5) ? $off : $white",
+                  "scale": 0.85
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "place",
+        "x": "floor(ui.width / 2)",
+        "y": "ui.height - 28",
+        "pivot": "bottom",
+        "child": {
+          "type": "row",
+          "gap": 40,
+          "align": "end",
+          "children": [
+            {
+              "type": "column",
+              "gap": 2,
+              "align": "start",
+              "children": [
+                {
+                  "type": "hud_text",
+                  "text": "{tr:ui.combinedassault.rail.train_brake}",
+                  "color": "$gray",
+                  "scale": 0.7
+                },
+                {
+                  "type": "bar",
+                  "w": 50,
+                  "h": 1.25,
+                  "value": "rail_car.train_brake",
+                  "back": "$off",
+                  "fill": "$white"
+                }
+              ]
+            },
+            {
+              "type": "column",
+              "gap": 2,
+              "align": "start",
+              "children": [
+                {
+                  "type": "hud_text",
+                  "text": "{tr:ui.combinedassault.rail.pressure}",
+                  "color": "$gray",
+                  "scale": 0.7
+                },
+                {
+                  "type": "bar",
+                  "w": 50,
+                  "h": 1.25,
+                  "value": "rail_car.brake_pressure",
+                  "back": "$off",
+                  "fill": "$gray"
+                }
+              ]
+            },
+            {
+              "type": "column",
+              "gap": 2,
+              "align": "start",
+              "children": [
+                {
+                  "type": "hud_text",
+                  "text": "{tr:ui.combinedassault.rail.loco_brake}",
+                  "color": "$gray",
+                  "scale": 0.7
+                },
+                {
+                  "type": "bar",
+                  "w": 50,
+                  "h": 1.25,
+                  "value": "rail_car.loco_brake",
+                  "back": "$off",
+                  "fill": "$white"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "when",
+        "if": "rail_car.overspeed",
+        "then": {
+          "type": "place",
+          "x": "floor(ui.width / 2)",
+          "y": "ui.height - 46",
+          "pivot": "bottom",
+          "child": {
+            "type": "hud_text",
+            "text": "{tr:ui.combinedassault.rail.slow_down}",
+            "color": "blink(0.8) ? $red : $off",
+            "scale": 1
+          }
+        }
+      }
+    ]
+  }
+}

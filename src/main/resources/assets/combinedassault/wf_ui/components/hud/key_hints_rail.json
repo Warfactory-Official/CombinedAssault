@@ -1,0 +1,60 @@
+{
+  "use": [
+    "combinedassault:hud_plain"
+  ],
+  "root": {
+    "type": "column",
+    "gap": 1.5,
+    "align": "end",
+    "children": [
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_throttle_up}",
+        "key": "key.combinedassault.forward.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_throttle_down}",
+        "key": "key.combinedassault.backward.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_train_brake_on}",
+        "key": "key.combinedassault.up.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_train_brake_off}",
+        "key": "key.combinedassault.down.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_loco_brake_on}",
+        "key": "key.combinedassault.right.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_loco_brake_off}",
+        "key": "key.combinedassault.left.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_forward}",
+        "key": "key.combinedassault.functional_up.desc",
+        "right": true
+      },
+      {
+        "type": "key_hint",
+        "label": "{tr:hud.combinedassault.hint.rail_reverse}",
+        "key": "key.combinedassault.functional_down.desc",
+        "right": true
+      }
+    ]
+  }
+}

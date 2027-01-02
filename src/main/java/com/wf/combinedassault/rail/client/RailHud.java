@@ -1,21 +1,17 @@
 package com.wf.combinedassault.rail.client;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.hud.CaHudPresets;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.wflib.ui.api.Signals;
 import com.wf.wflib.ui.api.Subject;
-import com.wf.wflib.ui.api.UiHud;
-import com.wf.wflib.ui.api.UiInstance;
-import com.wf.wflib.ui.api.UiLayouts;
 import net.minecraft.client.Minecraft;
 
-/** The driver's desk. */
+/** Readings of the locomotive the player drives. */
 public final class RailHud {
 
     private static final Subject<RailCar> CAR = Subject.register("rail_car", RailCar.class, RailHud::driven);
     private static final float KMH = 3.6F;
-
-    private static UiInstance desk;
 
     private RailHud() {
     }
@@ -30,15 +26,7 @@ public final class RailHud {
         Signals.num(CAR, "train_brake", RailCar::trainBrake);
         Signals.num(CAR, "loco_brake", RailCar::locoBrake);
         Signals.num(CAR, "brake_pressure", RailCar::brakePressure);
-        UiHud.addSource(UiHud.Layer.MAIN, CombinedAssault.modLocation("rail"), 1, out -> {
-            if (driven() == null) {
-                return;
-            }
-            if (desk == null || !desk.current()) {
-                desk = UiLayouts.get(CombinedAssault.modLocation("rail")).instantiate();
-            }
-            out.add(desk);
-        });
+        CaHudPresets.own(RailCar.class, CombinedAssault.modLocation("rail"));
     }
 
     private static RailCar driven() {

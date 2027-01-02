@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -31,6 +32,8 @@ public class PadGameTest {
     private static final String BATCH = "rocket_pad";
     /** Upright rocket axis ahead of the erector's middle; base from the track's line. */
     private static final double AXIS = 20, BASE = -2.64;
+    /** Heading of the upright rocket from its car's: the tower's arm ends at the capsule's hatch. */
+    private static final float HATCH = 90;
 
     /** What one test lays and spawns. */
     /** Floats step by whole blocks there; middle of a chunk, as the lanes. */
@@ -135,6 +138,8 @@ public class PadGameTest {
                     String state = String.format(Locale.ROOT, "tilt %.2f, off the car %s", site.rocket.tilt(), off);
                     helper.assertTrue(site.rocket.tilt() < 0.5 && Math.abs(off.x) < 0.1 && Math.abs(off.z - AXIS) < 0.1
                             && Math.abs(site.rocket.getY() - site.from.y - BASE) < 0.1, state);
+                    helper.assertTrue(Math.abs(Mth.wrapDegrees(site.rocket.getYRot() - site.car.getYRot() - HATCH)) < 1,
+                            "hatch away from the tower, heading " + site.rocket.getYRot());
                     for (RocketVehicle part : site.stages) {
                         if (part.getVehicleId().getPath().equals("soyuz_third_stage")) {
                             helper.assertTrue(Math.abs(part.getY() - site.rocket.getY() - 27.8) < 0.1, "third stage " + part.position());
