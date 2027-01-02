@@ -1,8 +1,10 @@
 package com.wf.combinedassault.rocket.client;
 
 import com.wf.combinedassault.CombinedAssault;
+import com.wf.combinedassault.hud.HudSubjects;
 import com.wf.combinedassault.rocket.RocketVehicle;
 import com.wf.combinedassault.rocket.flight.Guide;
+import com.wf.combinedassault.vehicle.entity.AbstractVehicle;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.gemrender.ui.TextBuffer;
 import com.wf.wflib.ui.api.Binder;
@@ -40,19 +42,19 @@ public final class RocketWidgets {
     }
 
     private interface Maker {
-        Widget make(SubjectRef<RocketVehicle> rocket);
+        Widget make(SubjectRef<AbstractVehicle> rocket);
     }
 
     private static WidgetDef def(Maker maker) {
-        return (Binder binder) -> maker.make(binder.subject(RocketHud.ROCKET));
+        return (Binder binder) -> maker.make(binder.subject(HudSubjects.VEHICLE));
     }
 
     private abstract static class Display extends Widget {
         final TextBuffer text = new TextBuffer(24);
-        private final SubjectRef<RocketVehicle> ref;
+        private final SubjectRef<AbstractVehicle> ref;
         private final float w, h;
 
-        Display(SubjectRef<RocketVehicle> ref, float w, float h) {
+        Display(SubjectRef<AbstractVehicle> ref, float w, float h) {
             this.ref = ref;
             this.w = w;
             this.h = h;
@@ -68,10 +70,10 @@ public final class RocketWidgets {
         public void draw(UiEval ev, float x, float y, float bw, float bh) {
             Canvas c = ev.canvas;
             c.gradient(x, y, x + w, y + h, GLASS_TOP, GLASS_BOTTOM);
-            RocketVehicle rocket = ref.get(ev);
-            if (rocket == null) {
+            if (!(ref.get(ev) instanceof RocketVehicle ship)) {
                 return;
             }
+            RocketVehicle rocket = ship.root();
             c.pushClip(x, y, x + w, y + h);
             c.push().translate(x, y);
             show(c, rocket, ev.partialTick);
@@ -151,7 +153,7 @@ public final class RocketWidgets {
         private long launch, sampled;
         private double downrange;
 
-        Ascent(SubjectRef<RocketVehicle> ref) {
+        Ascent(SubjectRef<AbstractVehicle> ref) {
             super(ref, 150, 120);
             for (int i = 0; i < PLAN.length; i += 2) {
                 plan[i] = px(PLAN[i]);
@@ -260,7 +262,7 @@ public final class RocketWidgets {
         private final Quaternionf turned = new Quaternionf();
         private final Vector3f at = new Vector3f();
 
-        Stack(SubjectRef<RocketVehicle> ref) {
+        Stack(SubjectRef<AbstractVehicle> ref) {
             super(ref, 150, 120);
         }
 
@@ -382,7 +384,7 @@ public final class RocketWidgets {
 
         private final float[] starX = new float[STARS], starY = new float[STARS];
 
-        Periscope(SubjectRef<RocketVehicle> ref) {
+        Periscope(SubjectRef<AbstractVehicle> ref) {
             super(ref, SIZE, SIZE);
             java.util.Random random = new java.util.Random(1957);
             for (int i = 0; i < STARS; i++) {
